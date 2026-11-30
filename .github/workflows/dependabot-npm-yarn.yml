@@ -1,7 +1,7 @@
 name: Build K6 (Dependabot)
 
 # Dependabot's npm updates only touch src/test/k6's type-checking devDependencies (typescript, @types/k6), so the
-# full Maven/GraalVM build (dependabot-code.yml) would be wasted work: only the k6 type-check is relevant here.
+# full Maven/GraalVM build (build-code.yml) would be wasted work: only the k6 type-check is relevant here.
 on:
   push:
     branches:

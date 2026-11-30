@@ -1,0 +1,32 @@
+name: Dependabot auto-merge
+
+# Enables auto-merge on every Dependabot Maven PR. GitHub then merges it only once the ruleset's required check
+# ("Build source code / Check Maven artifact", i.e. Maven verify) passes; if it fails, dependabot-fix.yml tries a fix.
+on:
+  pull_request:
+    branches:
+      - 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge
+    if: github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/maven/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable auto-merge (squash)
+        if: steps.metadata.outputs.package-ecosystem == 'maven'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
