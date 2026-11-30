@@ -44,9 +44,10 @@ jobs:
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          # Only PRs authored by Dependabot itself are ever touched: any other PR (even one with a lookalike branch name) is skipped.
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --author 'app/dependabot' --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then
-            echo "No open PR for $BRANCH; nothing to fix"; echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+            echo "No open Dependabot PR for $BRANCH; nothing to fix"; echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # Only fix the branch's latest commit (a newer push supersedes this failed run).
           tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --jq .commit.sha)

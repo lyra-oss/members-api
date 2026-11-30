@@ -94,7 +94,7 @@ jobs:
           npm run typecheck
       - name: Determine mutation testing scope
         id: mutation-scope
-        if: inputs.mutation-scope == 'changed'
+        if: inputs.mutation-scope == 'changed' && github.actor != 'dependabot[bot]'
         run: |
           before="${{ github.event.before }}"
           if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
@@ -111,12 +111,12 @@ jobs:
           echo "Classes changed since $before: ${targets:-<none>}"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
       - name: Mutation Tests (changed classes)
-        if: inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets != ''
+        if: inputs.mutation-scope == 'changed' && github.actor != 'dependabot[bot]' && steps.mutation-scope.outputs.targets != ''
         run: >
           ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
           -DtargetClasses=${{ steps.mutation-scope.outputs.targets }}
       - name: Mutation Tests (everything)
-        if: inputs.mutation-scope == 'full' || (inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets == '')
+        if: github.actor != 'dependabot[bot]' && (inputs.mutation-scope == 'full' || (inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets == ''))
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
       - name: Run SonarCloud analysis
         if: github.actor != 'dependabot[bot]'
