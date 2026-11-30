@@ -115,9 +115,7 @@ public final class K6PerformanceSupport {
 
     /**
      * k6 exits non-zero when any threshold fails, the same way Gatling's own assertions used to fail the run - see each
-     * script's {@code thresholds} option. {@link WaitingConsumer#waitUntil} only guarantees the completion marker has
-     * been logged, which can race the container's own state transition to "exited" by a moment, so this polls briefly
-     * rather than reading a possibly stale/absent exit code immediately.
+     * script's {@code thresholds} option.
      */
     private static boolean exitedSuccessfully(final String containerId) {
         final long deadline = System.nanoTime() + EXIT_POLL_TIMEOUT.toNanos();
