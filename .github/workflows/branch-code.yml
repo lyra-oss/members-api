@@ -6,7 +6,6 @@ on:
       - 'main'
       - 'dependabot/npm_and_yarn/**'
     paths-ignore:
-      - '.github/workflows/dependabot-code.yml'
       - '.github/dependabot.yml'
 
 concurrency:
