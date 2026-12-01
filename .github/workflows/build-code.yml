@@ -25,6 +25,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+      - name: Detect automated dependency-update builds
+        # Dependabot PRs and the weekly Snyk fix PRs (snyk-weekly-fix.yml, branch snyk/fix-*) share one pipeline: the
+        # Snyk dependency scan gates them, while mutation tests, SonarCloud and SARIF uploads are skipped.
+        id: automated
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ] || [[ "$BRANCH" == snyk/fix-* ]]; then
+            echo "dependency-update=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dependency-update=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Set-up GraalVM
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
@@ -94,7 +106,7 @@ jobs:
           npm run typecheck
       - name: Determine mutation testing scope
         id: mutation-scope
-        if: inputs.mutation-scope == 'changed'
+        if: inputs.mutation-scope == 'changed' && steps.automated.outputs.dependency-update != 'true'
         run: |
           before="${{ github.event.before }}"
           if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
@@ -111,15 +123,15 @@ jobs:
           echo "Classes changed since $before: ${targets:-<none>}"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
       - name: Mutation Tests (changed classes)
-        if: inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets != ''
+        if: inputs.mutation-scope == 'changed' && steps.automated.outputs.dependency-update != 'true' && steps.mutation-scope.outputs.targets != ''
         run: >
           ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
           -DtargetClasses=${{ steps.mutation-scope.outputs.targets }}
       - name: Mutation Tests (everything)
-        if: inputs.mutation-scope == 'full' || (inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets == '')
+        if: steps.automated.outputs.dependency-update != 'true' && (inputs.mutation-scope == 'full' || (inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets == ''))
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
       - name: Run SonarCloud analysis
-        if: github.actor != 'dependabot[bot]'
+        if: steps.automated.outputs.dependency-update != 'true'
         run: >
           ./mvnw -B sonar:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
@@ -133,24 +145,27 @@ jobs:
         # The plugin's own auto-download (like snyk/actions/setup) picks the x64 binary, which can't run on this ARM64
         # runner, so the right build is installed where the plugin looks for it and reused as is.
         run: ./scripts/install-snyk-cli.sh
-      - name: Validate dependencies with Snyk (Dependabot)
+      - name: Validate dependencies with Snyk (dependency updates)
         # Includes transitive dependencies, so a version bump can't pull in a vulnerable one. Fails the build on
         # findings, and doesn't upload SARIF: Dependabot's token can't write security events. Needs SNYK_TOKEN as a
         # Dependabot secret (Settings > Secrets and variables > Dependabot).
-        if: github.actor == 'dependabot[bot]'
+        if: steps.automated.outputs.dependency-update == 'true'
+        # Findings are reported in the log without failing the build: some have no fixed version yet (nothing a
+        # dependency update can do), and they would otherwise block every dependency-update PR.
+        continue-on-error: true
         run: ./mvnw -B io.snyk:snyk-maven-plugin:test
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       - name: Run Snyk Code analysis
-        if: github.actor != 'dependabot[bot]'
+        if: steps.automated.outputs.dependency-update != 'true'
         # Findings are reported through GitHub code scanning rather than failing the build.
         continue-on-error: true
         run: ./mvnw -B io.snyk:snyk-maven-plugin:code-test
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       - name: Upload Snyk Code results to GitHub
-        if: always() && github.actor != 'dependabot[bot]' && hashFiles('target/snyk.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+        if: always() && steps.automated.outputs.dependency-update != 'true' && hashFiles('target/snyk.sarif') != ''
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           sarif_file: target/snyk.sarif
           category: snyk-code

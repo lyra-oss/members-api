@@ -44,7 +44,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Set-up GraalVM
-        uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406
+        uses: graalvm/setup-graalvm@60e76998d25690099182b796e99b8804da582d90
         with:
           java-version: '25'
           distribution: 'graalvm'
@@ -177,7 +177,7 @@ jobs:
           mv snyk-container.sanitized.sarif snyk-container.sarif
       - name: Upload Snyk container results to GitHub
         if: always() && github.actor != 'dependabot[bot]' && hashFiles('snyk-container.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           sarif_file: snyk-container.sarif
           category: snyk-container

@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.LockSupport;
 
 import edu.lyra.members.api.environment.ApplicationContainer;
 import edu.lyra.members.api.environment.IntegrationTestEnvironment;
@@ -41,22 +42,23 @@ public final class K6PerformanceSupport {
     // "wait until the container exits" strategy of its own.
     private static final String COMPLETION_MARKER = "K6_RUN_COMPLETE";
 
+    private static final Duration EXIT_POLL_INTERVAL = Duration.ofMillis(200);
     private static final Duration EXIT_POLL_TIMEOUT = Duration.ofSeconds(10);
 
     private K6PerformanceSupport() {
     }
 
     /**
-     * Runs {@code <scenario>.ts} to completion against {@link IntegrationTestEnvironment}'s application and
-     * Keycloak containers, and copies back the JSON summary {@code handleSummary.ts} wrote.
+     * Runs {@code <scenario>.ts} to completion against {@link IntegrationTestEnvironment}'s application and Keycloak
+     * containers, and copies back the JSON summary {@code handleSummary.ts} wrote.
      *
-     * @param scenario     the script's base name, e.g. {@code "smoke"} for {@code src/test/k6/smoke.ts}
-     * @param scriptVars   extra {@code __ENV} variables the script reads beyond the connection details this method
-     *                     already supplies (e.g. {@code PERF_DURATION_SECONDS})
-     * @param waitTimeout  how long to wait for the script to finish before giving up
+     * @param scenario    the script's base name, e.g. {@code "smoke"} for {@code src/test/k6/smoke.ts}
+     * @param scriptVars  extra {@code __ENV} variables the script reads beyond the connection details this method
+     *                    already supplies (e.g. {@code PERF_DURATION_SECONDS})
+     * @param waitTimeout how long to wait for the script to finish before giving up
      *
-     * @return {@code true} if the k6 process exited successfully (every threshold passed), {@code false} otherwise
-     *         - either way, {@code target/k6/<scenario>-summary.json} is written for inspection
+     * @return {@code true} if the k6 process exited successfully (every threshold passed), {@code false} otherwise -
+     * either way, {@code target/k6/<scenario>-summary.json} is written for inspection
      */
     public static boolean run(final String scenario, final Map<String, String> scriptVars, final Duration waitTimeout) {
         final String image = System.getProperty("k6.image", "grafana/k6:2.3.0");
@@ -113,9 +115,7 @@ public final class K6PerformanceSupport {
 
     /**
      * k6 exits non-zero when any threshold fails, the same way Gatling's own assertions used to fail the run - see each
-     * script's {@code thresholds} option. {@link WaitingConsumer#waitUntil} only guarantees the completion marker has
-     * been logged, which can race the container's own state transition to "exited" by a moment, so this polls briefly
-     * rather than reading a possibly stale/absent exit code immediately.
+     * script's {@code thresholds} option.
      */
     private static boolean exitedSuccessfully(final String containerId) {
         final long deadline = System.nanoTime() + EXIT_POLL_TIMEOUT.toNanos();
@@ -130,13 +130,7 @@ public final class K6PerformanceSupport {
             if(System.nanoTime() > deadline) {
                 throw new IllegalStateException("k6 container " + containerId + " never reported an exit code");
             }
-            try {
-                Thread.sleep(
-                        Duration.ofMillis(200)); // NOSONAR - bounded poll for a Docker exit code, not test flakiness
-            } catch(final InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException(e);
-            }
+            LockSupport.parkNanos(EXIT_POLL_INTERVAL.toNanos());
         }
     }
 

@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - 'main'
-    paths-ignore:
-      - '.github/workflows/dependabot-code.yml'
-      - '.github/dependabot.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +11,7 @@ concurrency:
 
 jobs:
   build-source-code:
-    if: github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]' && !startsWith(github.head_ref, 'snyk/fix-')
     permissions:
       contents: read
       security-events: write
@@ -24,7 +21,7 @@ jobs:
       mutation-scope: full
     secrets: inherit
   build-application-deliverable:
-    if: github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]' && !startsWith(github.head_ref, 'snyk/fix-')
     permissions:
       contents: read
       security-events: write

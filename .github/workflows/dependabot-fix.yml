@@ -1,0 +1,167 @@
+name: Dependabot fix
+
+# When Maven verify fails on a Dependabot Maven PR, a remote Claude agent (claude-code-action, authenticated through
+# workload identity federation - no static API key) tries to fix the code and pushes the fix to the Dependabot branch.
+# The push re-runs "Build Code"; with auto-merge already enabled the PR merges once the required check passes.
+# The weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*) get the same treatment, with a prompt
+# that also enforces the POM conventions in .github/snyk-fix-instructions.md.
+#
+# Runs from the default branch (workflow_run), which is what lets it use OIDC; the Anthropic federation rule is pinned
+# to this file's path on main, and the job condition below restricts it to Dependabot Maven and Snyk fix branches.
+on:
+  workflow_run:
+    workflows: ['Build Code']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-fix-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+env:
+  MAX_ATTEMPTS: 2
+
+jobs:
+  fix:
+    name: Fix failing dependency-update PR
+    if: >-
+      github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && (
+        (github.event.workflow_run.user.login == 'dependabot[bot]'
+          && startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/'))
+        || startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+      )
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - name: Find the pull request and check the attempt budget
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Dependabot branches: only PRs authored by Dependabot itself are ever touched (a lookalike branch name from
+          # anyone else is skipped). Snyk branches: the job condition already restricts to same-repository branches,
+          # whose pushers all have write access, so any open PR for the branch qualifies.
+          author_filter=(--author 'app/dependabot')
+          if [[ "$BRANCH" == snyk/fix-* ]]; then author_filter=(); fi
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open "${author_filter[@]}" --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            echo "No open dependency-update PR for $BRANCH; nothing to fix"; echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Only fix the branch's latest commit (a newer push supersedes this failed run).
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --jq .commit.sha)
+          if [ "$tip" != "$HEAD_SHA" ]; then
+            echo "Branch has moved on from $HEAD_SHA; skipping"; echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          attempts=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name | select(startswith("claude-fix-attempt-"))] | length')
+          if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
+            gh pr comment "$number" --repo "$GITHUB_REPOSITORY" \
+              --body "🤖 Maven verify still fails after $attempts automated fix attempts; leaving this PR for manual review (auto-merge stays blocked)."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          label="claude-fix-attempt-$((attempts + 1))"
+          gh label create "$label" --repo "$GITHUB_REPOSITORY" --color 5319e7 --force >/dev/null
+          gh pr edit "$number" --repo "$GITHUB_REPOSITORY" --add-label "$label"
+          {
+            echo "proceed=true"
+            echo "number=$number"
+            echo "sha=$tip"
+            echo "attempt=$((attempts + 1))"
+          } >> "$GITHUB_OUTPUT"
+      - name: Checkout the pull request branch
+        if: steps.pr.outputs.proceed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Pin to the exact commit that was verified as the branch tip (same-repo branch, never a fork).
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 0
+      - name: Set-up GraalVM
+        if: steps.pr.outputs.proceed == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          cache: 'maven'
+      - name: Install the Snyk CLI
+        if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+        run: ./scripts/install-snyk-cli.sh
+      - name: Fix the failure with Claude (Snyk fix PR)
+        if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          anthropic_federation_rule_id: fdrl_0176YYryFpth7MxerLqFvmmH
+          anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
+          anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
+          anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
+          # The job condition above already restricts this to same-repository snyk/fix-* branches.
+          allowed_bots: '*'
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(jq:*),Bash(gh run view:*),Bash(gh run list:*),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
+          prompt: |
+            Pull request #${{ steps.pr.outputs.number }} (branch `${{ github.event.workflow_run.head_branch }}`) updates
+            Maven dependencies to fix Snyk-reported vulnerabilities and its "Build Code" run failed:
+            ${{ github.event.workflow_run.html_url }}
+            (this is automated fix attempt ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}).
+
+            Read and follow `.github/snyk-fix-instructions.md` (POM conventions: version-property-first, then
+            <dependencyManagement>; no redundant transitive overrides). Then:
+
+            1. Read the failed job logs with `gh run view ${{ github.event.workflow_run.id }} --log-failed`.
+            2. Work out why the build failed: either the Snyk dependency scan still reports vulnerabilities
+               (the bump was insufficient or conflicts with another version) or the bump broke compilation/tests
+               (API changes, behaviour changes, architecture/mutation tests...). Reproduce with `./mvnw -B verify`
+               (and `./mvnw -B io.snyk:snyk-maven-plugin:test` for the scan).
+            3. Fix it minimally, following the instructions file. Follow the repository's CLAUDE.md.
+            4. Re-run until both pass (the `-Dit.image` integration tests need Docker/image and may be skipped
+               locally; unit tests, ArchUnit and JaCoCo checks must pass).
+            5. Commit with a message starting `fix:` and push to the SAME branch:
+               `git push origin HEAD:${{ github.event.workflow_run.head_branch }}`.
+
+            Hard rules: never delete, disable or weaken tests, coverage or mutation thresholds; never edit
+            anything under `.github/`; never touch other branches; do not revert the vulnerability fixes
+            (if it genuinely cannot be made to work, change nothing and explain why in a PR comment with
+            `gh pr comment ${{ steps.pr.outputs.number }}`).
+      - name: Fix the failure with Claude (Dependabot PR)
+        if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/')
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
+        with:
+          anthropic_federation_rule_id: fdrl_0176YYryFpth7MxerLqFvmmH
+          anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
+          anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
+          anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
+          allowed_bots: 'dependabot[bot]'
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(gh run view:*),Bash(gh run list:*),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
+          prompt: |
+            Dependabot's pull request #${{ steps.pr.outputs.number }} (branch `${{ github.event.workflow_run.head_branch }}`) bumps
+            Maven dependencies and its "Build Code" run failed: ${{ github.event.workflow_run.html_url }}
+            (this is automated fix attempt ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}).
+
+            1. Read the failed job logs with `gh run view ${{ github.event.workflow_run.id }} --log-failed`.
+            2. Work out why the dependency bump broke the build (API changes, behaviour changes, new
+               transitive versions, failing architecture/mutation tests...) and reproduce it with `./mvnw -B verify`.
+            3. Fix the production or test code minimally so the bump is compatible. Follow the repository's CLAUDE.md.
+            4. Re-run `./mvnw -B verify` until it passes (the `-Dit.image` integration tests need Docker/image
+               and may be skipped locally; unit tests, ArchUnit and JaCoCo checks must pass).
+            5. Commit with a message starting `fix:` and push to the SAME branch:
+               `git push origin HEAD:${{ github.event.workflow_run.head_branch }}`.
+
+            Hard rules: never delete, disable or weaken tests, coverage or mutation thresholds; never edit
+            anything under `.github/`; never touch other branches; do not revert the dependency bump
+            (if it genuinely cannot be made compatible, change nothing and explain why in a PR comment with
+            `gh pr comment ${{ steps.pr.outputs.number }}`).
