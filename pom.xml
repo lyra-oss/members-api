@@ -39,10 +39,6 @@
         <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
         <sonar.coverage.exclusions>**/MembersApiApplication.java,**/*MapperImpl.java,**/ProtobufRuntimeHints.java,**/HibernateRuntimeHints.java,**/HibernateValidatorRuntimeHints.java,**/SecurityRequirementRuntimeHints.java</sonar.coverage.exclusions>
         <!-- Dependency versions -->
-        <jackson-2-bom.version>2.22.3</jackson-2-bom.version>
-        <jackson-bom.version>3.2.3</jackson-bom.version>
-        <logback.version>1.6.5</logback.version>
-        <tomcat.version>11.0.26</tomcat.version>
         <cucumber.version>8.1.0</cucumber.version>
         <okhttp.version>5.5.1</okhttp.version>
         <archunit.version>1.5.1</archunit.version>
@@ -50,11 +46,15 @@
         <datafaker.version>2.7.0</datafaker.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-        <postgresql.version>42.7.14</postgresql.version>
-        <hibernate-validator.version>9.1.5.Final</hibernate-validator.version>
         <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
         <testcontainers-k6.version>2.0.5</testcontainers-k6.version>
         <k6.image>grafana/k6:2.3.0</k6.image>
+        <!-- Dependency versions overridden due to vulnerabilities -->
+        <commons-codec.version>1.23.0</commons-codec.version>
+        <jackson-2-bom.version>2.22.3</jackson-2-bom.version>
+        <jackson-bom.version>3.2.4</jackson-bom.version>
+        <postgresql.version>42.7.15</postgresql.version>
+        <tomcat.version>11.0.29</tomcat.version>
         <!-- Plugin versions -->
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <snyk-maven-plugin.version>2.3.0</snyk-maven-plugin.version>
@@ -99,6 +99,12 @@
                 <version>${cucumber.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- Dependency versions overridden due to vulnerabilities -->
+            <dependency>
+                <groupId>org.objenesis</groupId>
+                <artifactId>objenesis</artifactId>
+                <version>3.6</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
