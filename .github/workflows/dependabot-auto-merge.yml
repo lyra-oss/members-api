@@ -2,6 +2,7 @@ name: Dependabot auto-merge
 
 # Enables auto-merge on every Dependabot Maven PR. GitHub then merges it only once the ruleset's required check
 # ("Build source code / Check Maven artifact", i.e. Maven verify) passes; if it fails, dependabot-fix.yml tries a fix.
+# The same applies to the weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*).
 on:
   pull_request:
     branches:
@@ -26,6 +27,22 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Enable auto-merge (squash)
         if: steps.metadata.outputs.package-ecosystem == 'maven'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  auto-merge-snyk:
+    name: Enable auto-merge (Snyk fix)
+    # Same-repository branches only: pushing a snyk/fix-* branch needs write access, and a fork can't spoof the prefix.
+    if: >-
+      startsWith(github.head_ref, 'snyk/fix-')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge (squash)
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
