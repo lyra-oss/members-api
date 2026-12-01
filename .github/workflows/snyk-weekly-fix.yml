@@ -1,0 +1,122 @@
+name: Snyk weekly fix
+
+# Every Friday, scans the dependencies with Snyk (transitive ones included). If it finds vulnerabilities, a remote
+# Claude agent (claude-code-action, authenticated through workload identity federation - no static API key) updates
+# pom.xml following .github/snyk-fix-instructions.md, pushes a snyk/fix-<date> branch and opens a pull request.
+#
+# From there the Dependabot pipeline takes over: "Build Code" runs on the branch (Snyk dependency scan as the gate),
+# dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs the branch if the build fails.
+#
+# Runs from the default branch, which is what lets it use OIDC; the Anthropic federation rule is pinned to this file's
+# path on main. The pushes/PR are made with the Claude GitHub App's token (not GITHUB_TOKEN), so they trigger the
+# regular workflows.
+on:
+  schedule:
+    - cron: '0 19 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snyk-weekly-fix
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Fix vulnerable dependencies
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - name: Skip when a Snyk fix PR is already open
+        id: open-pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName \
+            --jq '[.[] | select(.headRefName | startswith("snyk/fix-"))] | length')
+          echo "A Snyk fix PR is already open: $open"
+          echo "skip=$([ "$open" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Checkout code
+        if: steps.open-pr.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set-up GraalVM
+        if: steps.open-pr.outputs.skip != 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          cache: 'maven'
+      - name: Install the Snyk CLI
+        if: steps.open-pr.outputs.skip != 'true'
+        id: snyk
+        run: echo "executable=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_OUTPUT"
+      - name: Scan the dependencies with Snyk
+        if: steps.open-pr.outputs.skip != 'true'
+        id: scan
+        # The CLI's exit code 1 just means "vulnerabilities found", which is what this job reacts to; real failures
+        # (exit code 2 or more, e.g. a bad token) still fail the step.
+        run: |
+          status=0
+          ${{ steps.snyk.outputs.executable }} test --json-file-output=snyk-report.json || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+          # Condensed view for the agent: one entry per vulnerable package version, with every dependency path to it.
+          # Only fixable findings are kept: those with no fixed version, or only a pre-release one (milestone, alpha,
+          # beta, RC), can't be acted on - they'd make the agent run (and the job fail to produce a PR) every week.
+          jq '[ (if type == "array" then .[] else . end) | .vulnerabilities[]? ]
+              | group_by(.id + "|" + .packageName + "@" + .version)
+              | map({
+                  id: .[0].id, title: .[0].title, severity: .[0].severity,
+                  package: .[0].packageName, version: .[0].version,
+                  cves: (.[0].identifiers.CVE // []),
+                  fixedIn: [.[0].fixedIn[]? | select(test("(?i)[-.](m|alpha|beta|rc|snapshot|ea)[-.]?[0-9]*$") | not)],
+                  paths: (map(.from[1:] | join(" > ")) | unique)
+                })
+              | map(select(.fixedIn | length > 0))' snyk-report.json > snyk-findings.json
+          count=$(jq length snyk-findings.json)
+          echo "Vulnerable packages: $count"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Fix the vulnerabilities with Claude
+        if: steps.open-pr.outputs.skip != 'true' && steps.scan.outputs.count != '0'
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          anthropic_federation_rule_id: fdrl_015orXXUZbBD6wpZ61NP5qmW
+          anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
+          anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
+          anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(jq:*),Bash(git status:*),Bash(git diff:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*)"
+          prompt: |
+            Snyk found ${{ steps.scan.outputs.count }} vulnerable dependency version(s) in this project on `main`.
+            The condensed findings are in `snyk-findings.json` (full Snyk output: `snyk-report.json`; both untracked).
+
+            Read and follow `.github/snyk-fix-instructions.md` exactly: it defines the order of precedence (1. update
+            a version property, 2. add a `<dependencyManagement>` entry), the rules about not forcing transitive
+            versions their parent already fixes, the audit that removes now-redundant overrides, how to group the
+            vulnerability-driven version properties in the POM, and the verification steps.
+
+            Then:
+            1. Create the branch `snyk/fix-${{ steps.scan.outputs.date }}` from the current commit
+               (`git checkout -b ...`).
+            2. Make the changes and verify them as the instructions say.
+            3. Commit (message starting `fix(deps):`), push the branch
+               (`git push origin snyk/fix-${{ steps.scan.outputs.date }}`) and open a pull request against `main`
+               with `gh pr create`, titled `fix(deps): Fix Snyk vulnerabilities (${{ steps.scan.outputs.date }})`,
+               with the full dependency-review summary the instructions ask for (fixes, overrides removed,
+               overrides kept, not fixed, verification) as its description. Do not enable auto-merge yourself; a workflow does it.
+
+            If nothing can be fixed (e.g. no fixed versions exist yet), change nothing, do not open a PR, and say why.
