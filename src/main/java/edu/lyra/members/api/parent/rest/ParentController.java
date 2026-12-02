@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
 import edu.lyra.members.api.parent.Parent;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,8 @@ class ParentController {
     private final ParentAdapter                   adapter;
     private final PagedResourcesAssembler<Parent> pagedAssembler;
 
+    @Operation(summary = "List parents",
+               description = "Returns a page of parents.")
     @SecurityRequirement(name = "oauth2", scopes = "parents.read")
     @GetMapping
     PagedModel<ParentModel> findAll(final Pageable pageable) {
@@ -40,6 +44,8 @@ class ParentController {
         return this.adapter.findAll(pageable, this.pagedAssembler);
     }
 
+    @Operation(summary = "Get a parent",
+               description = "Returns one parent by id.")
     @SecurityRequirement(name = "oauth2", scopes = "parents.read")
     @GetMapping("/{id}")
     ResponseEntity<ParentModel> get(final @PathVariable UUID id) {
@@ -47,6 +53,9 @@ class ParentController {
         return ResponseEntities.okOrNotFound(this.adapter.findById(id));
     }
 
+    @Operation(summary = "Register a parent",
+               description = "Registers a parent and returns it, with its URI in the Location header.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "parents.create")
     @PostMapping
     ResponseEntity<ParentModel> create(final @Valid @RequestBody ParentRequest request) {
@@ -56,6 +65,9 @@ class ParentController {
         return ResponseEntity.created(location).body(model);
     }
 
+    @Operation(summary = "Update a parent",
+               description = "Partially updates a parent; fields left out are unchanged.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "parents.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody ParentPatchRequest request) {
@@ -63,6 +75,9 @@ class ParentController {
         return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
     }
 
+    @Operation(summary = "Delete a parent",
+               description = "Deletes a parent. Fails while they still have kids linked.")
+    @ApiResponse(responseCode = "409", description = "The parent still has kids linked")
     @SecurityRequirement(name = "oauth2", scopes = "parents.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
@@ -70,6 +85,8 @@ class ParentController {
         return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
     }
 
+    @Operation(summary = "Link a kid to a parent",
+               description = "Makes the parent responsible for the kid.")
     @SecurityRequirement(name = "oauth2", scopes = "parents.update")
     @PutMapping("/{id}/kids/{kidId}")
     ResponseEntity<Void> bindKid(final @PathVariable UUID id, final @PathVariable UUID kidId) {

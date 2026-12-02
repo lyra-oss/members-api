@@ -1,5 +1,6 @@
 package edu.lyra.members.api.root.rest;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.hateoas.Link;
@@ -16,6 +17,8 @@ class RootController {
     private static final String[] COLLECTION_RELS =
             { "schools", "teachers", "parents", "kids", "classrooms", "persons" };
 
+    @Operation(summary = "API entry point",
+               description = "Returns links to every collection of the API.")
     @SecurityRequirement(name = "oauth2")
     @GetMapping("/")
     RootModel index() {

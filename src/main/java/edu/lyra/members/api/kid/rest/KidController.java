@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
 import edu.lyra.members.api.kid.Kid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,9 @@ class KidController {
     private final KidAdapter                   adapter;
     private final PagedResourcesAssembler<Kid> pagedAssembler;
 
+    @Operation(summary = "List kids",
+               description = "Returns a page of the kids visible to the caller: all of them for an admin, their own " +
+                             "children for a parent, the kids of the classrooms they teach or tutor for a teacher.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.read")
     @GetMapping
     PagedModel<KidModel> findAll(final Pageable pageable) {
@@ -39,6 +44,8 @@ class KidController {
         return this.adapter.findAll(pageable, this.pagedAssembler);
     }
 
+    @Operation(summary = "Get a kid",
+               description = "Returns one kid by id, if visible to the caller.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.read")
     @GetMapping("/{id}")
     ResponseEntity<KidModel> get(final @PathVariable UUID id) {
@@ -46,6 +53,9 @@ class KidController {
         return ResponseEntities.okOrNotFound(this.adapter.findById(id));
     }
 
+    @Operation(summary = "Register a kid",
+               description = "Registers a kid and returns it, with its URI in the Location header. The caller must " +
+                             "already be a registered parent.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.create")
     @PostMapping
     ResponseEntity<KidModel> create(final @Valid @RequestBody KidRequest request) {
@@ -55,6 +65,10 @@ class KidController {
         return ResponseEntity.created(location).body(model);
     }
 
+    @Operation(summary = "Update a kid",
+               description = "Partially updates a kid; fields left out are unchanged. Can also relink the kid to " +
+                             "another parent or classroom.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "kids.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody KidPatchRequest request) {
@@ -62,6 +76,8 @@ class KidController {
         return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
     }
 
+    @Operation(summary = "Delete a kid",
+               description = "Deletes a kid.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {

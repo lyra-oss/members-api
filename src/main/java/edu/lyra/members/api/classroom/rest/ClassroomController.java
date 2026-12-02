@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.Classroom;
 import edu.lyra.members.api.config.web.ResponseEntities;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,8 @@ class ClassroomController {
     private final ClassroomAdapter                   adapter;
     private final PagedResourcesAssembler<Classroom> pagedAssembler;
 
+    @Operation(summary = "List classrooms",
+               description = "Returns a page of classrooms.")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.read")
     @GetMapping
     PagedModel<ClassroomModel> findAll(final Pageable pageable) {
@@ -40,6 +44,8 @@ class ClassroomController {
         return this.adapter.findAll(pageable, this.pagedAssembler);
     }
 
+    @Operation(summary = "Get a classroom",
+               description = "Returns one classroom by id.")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.read")
     @GetMapping("/{id}")
     ResponseEntity<ClassroomModel> get(final @PathVariable UUID id) {
@@ -47,6 +53,11 @@ class ClassroomController {
         return ResponseEntities.okOrNotFound(this.adapter.findById(id));
     }
 
+    @Operation(summary = "Create a classroom",
+               description = "Creates a classroom in a school, optionally with a tutor from that same school, and " +
+                             "returns it with its URI in the Location header.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
+    @ApiResponse(responseCode = "422", description = "The tutor does not belong to the classroom's school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.create")
     @PostMapping
     ResponseEntity<ClassroomModel> create(final @Valid @RequestBody ClassroomRequest request) {
@@ -56,6 +67,9 @@ class ClassroomController {
         return ResponseEntity.created(location).body(model);
     }
 
+    @Operation(summary = "Update a classroom",
+               description = "Partially updates a classroom's course and group.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody ClassroomPatchRequest request) {
@@ -63,6 +77,9 @@ class ClassroomController {
         return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
     }
 
+    @Operation(summary = "Delete a classroom",
+               description = "Deletes a classroom. Fails while kids are still enrolled.")
+    @ApiResponse(responseCode = "409", description = "The classroom still has kids enrolled")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
@@ -70,6 +87,9 @@ class ClassroomController {
         return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
     }
 
+    @Operation(summary = "Add a teacher to a classroom",
+               description = "Assigns a teacher to the classroom. The teacher must belong to the classroom's school.")
+    @ApiResponse(responseCode = "422", description = "The teacher does not belong to the classroom's school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PutMapping("/{id}/teachers/{teacherId}")
     ResponseEntity<Void> addTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
@@ -77,6 +97,10 @@ class ClassroomController {
         return ResponseEntities.noContentOrNotFound(this.adapter.addTeacher(id, teacherId));
     }
 
+    @Operation(summary = "Set a classroom's tutor",
+               description = "Makes a teacher the classroom's tutor. The teacher must belong to the classroom's " +
+                             "school.")
+    @ApiResponse(responseCode = "422", description = "The teacher does not belong to the classroom's school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PutMapping("/{id}/tutor/{teacherId}")
     ResponseEntity<Void> setTutor(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
@@ -84,6 +108,8 @@ class ClassroomController {
         return ResponseEntities.noContentOrNotFound(this.adapter.setTutor(id, teacherId));
     }
 
+    @Operation(summary = "Enroll a kid in a classroom",
+               description = "Enrolls the kid in the classroom.")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PutMapping("/{id}/kids/{kidId}")
     ResponseEntity<Void> enrollKid(final @PathVariable UUID id, final @PathVariable UUID kidId) {

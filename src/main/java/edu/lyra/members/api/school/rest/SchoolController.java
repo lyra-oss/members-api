@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
 import edu.lyra.members.api.school.School;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,8 @@ class SchoolController {
     private final SchoolAdapter                   adapter;
     private final PagedResourcesAssembler<School> pagedAssembler;
 
+    @Operation(summary = "List schools",
+               description = "Returns a page of schools.")
     @SecurityRequirement(name = "oauth2", scopes = "schools.read")
     @GetMapping
     PagedModel<SchoolModel> findAll(final Pageable pageable) {
@@ -39,6 +43,8 @@ class SchoolController {
         return this.adapter.findAll(pageable, this.pagedAssembler);
     }
 
+    @Operation(summary = "Get a school",
+               description = "Returns one school by id.")
     @SecurityRequirement(name = "oauth2", scopes = "schools.read")
     @GetMapping("/{id}")
     ResponseEntity<SchoolModel> get(final @PathVariable UUID id) {
@@ -46,6 +52,8 @@ class SchoolController {
         return ResponseEntities.okOrNotFound(this.adapter.findById(id));
     }
 
+    @Operation(summary = "Create a school",
+               description = "Creates a school and returns it, with its URI in the Location header.")
     @SecurityRequirement(name = "oauth2", scopes = "schools.create")
     @PostMapping
     ResponseEntity<SchoolModel> create(final @Valid @RequestBody SchoolRequest request) {
@@ -55,6 +63,8 @@ class SchoolController {
         return ResponseEntity.created(location).body(model);
     }
 
+    @Operation(summary = "Update a school",
+               description = "Updates the school's name.")
     @SecurityRequirement(name = "oauth2", scopes = "schools.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody SchoolRequest request) {
@@ -62,6 +72,9 @@ class SchoolController {
         return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
     }
 
+    @Operation(summary = "Delete a school",
+               description = "Deletes a school. Fails while it still has classrooms or teachers.")
+    @ApiResponse(responseCode = "409", description = "The school still has classrooms or teachers linked")
     @SecurityRequirement(name = "oauth2", scopes = "schools.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {

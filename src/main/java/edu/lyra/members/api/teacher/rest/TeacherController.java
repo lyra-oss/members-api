@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
 import edu.lyra.members.api.teacher.Teacher;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,8 @@ class TeacherController {
     private final TeacherAdapter                   adapter;
     private final PagedResourcesAssembler<Teacher> pagedAssembler;
 
+    @Operation(summary = "List teachers",
+               description = "Returns a page of teachers.")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.read")
     @GetMapping
     PagedModel<TeacherModel> findAll(final Pageable pageable) {
@@ -39,6 +43,8 @@ class TeacherController {
         return this.adapter.findAll(pageable, this.pagedAssembler);
     }
 
+    @Operation(summary = "Get a teacher",
+               description = "Returns one teacher by id.")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.read")
     @GetMapping("/{id}")
     ResponseEntity<TeacherModel> get(final @PathVariable UUID id) {
@@ -46,6 +52,10 @@ class TeacherController {
         return ResponseEntities.okOrNotFound(this.adapter.findById(id));
     }
 
+    @Operation(summary = "Register a teacher",
+               description = "Registers a teacher at an existing school and returns it, with its URI in the Location " +
+                             "header.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.create")
     @PostMapping
     ResponseEntity<TeacherModel> create(final @Valid @RequestBody TeacherRequest request) {
@@ -55,6 +65,9 @@ class TeacherController {
         return ResponseEntity.created(location).body(model);
     }
 
+    @Operation(summary = "Update a teacher",
+               description = "Partially updates a teacher; fields left out are unchanged.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody TeacherPatchRequest request) {
@@ -62,6 +75,9 @@ class TeacherController {
         return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
     }
 
+    @Operation(summary = "Delete a teacher",
+               description = "Deletes a teacher. Fails while they are still assigned to a classroom.")
+    @ApiResponse(responseCode = "409", description = "The teacher is still assigned to a classroom")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {

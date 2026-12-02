@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,8 @@ class SchoolAssociationsController {
 
     private final SchoolAdapter adapter;
 
+    @Operation(summary = "Get a teacher's school",
+               description = "Returns the school the teacher belongs to.")
     @SecurityRequirement(name = "oauth2", scopes = { "teachers.read", "schools.read" })
     @GetMapping("/teachers/{teacherId}/school")
     ResponseEntity<SchoolModel> findByTeacher(final @PathVariable UUID teacherId) {
@@ -25,6 +28,8 @@ class SchoolAssociationsController {
         return ResponseEntities.okOrNotFound(this.adapter.findByTeacher(teacherId));
     }
 
+    @Operation(summary = "Get a classroom's school",
+               description = "Returns the school the classroom belongs to.")
     @SecurityRequirement(name = "oauth2", scopes = { "classrooms.read", "schools.read" })
     @GetMapping("/classrooms/{classroomId}/school")
     ResponseEntity<SchoolModel> findByClassroom(final @PathVariable UUID classroomId) {
