@@ -1,0 +1,28 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/parents/:id"
+  method: DELETE
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{parentId}}"
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "A human-readable explanation of what went wrong",
+        "timestamp": "2026-01-15T10:30:00Z"
+      }
+order: 1000

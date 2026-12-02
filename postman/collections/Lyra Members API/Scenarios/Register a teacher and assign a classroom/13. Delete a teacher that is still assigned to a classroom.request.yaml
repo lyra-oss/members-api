@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Deletes a teacher. Fails while they are still assigned to a classroom.
+
+  **Required scope:** `teachers.delete`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 409 | The teacher is still assigned to a classroom |
+url: "{{baseUrl}}/teachers/:id"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  id: "{{teacherId}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Responds 409 Conflict', () => pm.response.to.have.status(409));
+      pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
+    language: text/javascript
+examples: ./.resources/13. Delete a teacher that is still assigned to a classroom.resources/examples
+order: 13000

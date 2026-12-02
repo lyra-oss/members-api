@@ -1,0 +1,28 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/classrooms"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "course": 1,
+        "group": "A",
+        "school": "{{schoolId}}"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Location: "{{baseUrl}}/classrooms/{{newId}}"
+  body:
+    type: text
+    content: ""
+order: 1000

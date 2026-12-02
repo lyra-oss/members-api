@@ -1,0 +1,38 @@
+$kind: http-request
+description: |-
+  Partially updates a classroom's course and group.
+
+  **Required scope:** `classrooms.update`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 400 | The request is invalid, or it refers to a resource that does not exist |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 409 | A resource with the same unique values already exists |
+url: "{{baseUrl}}/classrooms/:id"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+pathVariables:
+  id: "{{classroomId}}"
+body:
+  type: json
+  content: |-
+    {
+      "course": 3,
+      "group": "B"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    language: text/javascript
+examples: ./.resources/Update a classroom.resources/examples
+order: 4000

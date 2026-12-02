@@ -1,0 +1,19 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/persons/:id"
+  method: GET
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{personId}}"
+response:
+  statusCode: 403
+  statusText: Forbidden
+  body:
+    type: text
+    content: ""
+order: 3000

@@ -1,0 +1,26 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_parent}}"
+request:
+  url: "{{baseUrl}}/kids"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Pablo",
+        "surname": "Garcia",
+        "birthdate": "2019-04-12"
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  body:
+    type: text
+    content: ""
+order: 4000

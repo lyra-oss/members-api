@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Returns one classroom by id.
+
+  **Required scope:** `classrooms.read`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 200 | OK |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+url: "{{baseUrl}}/classrooms/:id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  id: 00000000-0000-0000-0000-000000000000
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 404 Not Found', () => pm.response.to.have.status(404));
+    language: text/javascript
+examples: ./.resources/2. Get a classroom that does not exist.resources/examples
+order: 2000

@@ -1,0 +1,28 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/parents/:id"
+  method: PATCH
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  pathVariables:
+    id: "{{parentId}}"
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Maria",
+        "surname": "Garcia",
+        "mail": "maria.garcia@example.com"
+      }
+response:
+  statusCode: 404
+  statusText: Not Found
+  body:
+    type: text
+    content: ""
+order: 5000

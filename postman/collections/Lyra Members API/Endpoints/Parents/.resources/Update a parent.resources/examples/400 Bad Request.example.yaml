@@ -1,0 +1,43 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/parents/:id"
+  method: PATCH
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  pathVariables:
+    id: "{{parentId}}"
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Maria",
+        "surname": "Garcia",
+        "mail": "maria.garcia@example.com"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "https://lyra.sagittec.com/problems/validation-error",
+        "title": "Validation failed",
+        "status": 400,
+        "timestamp": "2026-01-15T10:30:00Z",
+        "errors": [
+          {
+            "entity": "schoolRequest",
+            "property": "name",
+            "message": "must not be blank"
+          }
+        ]
+      }
+order: 2000

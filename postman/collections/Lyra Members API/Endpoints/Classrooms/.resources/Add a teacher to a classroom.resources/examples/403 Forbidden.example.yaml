@@ -1,0 +1,20 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/classrooms/:id/teachers/:teacherId"
+  method: PUT
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{classroomId}}"
+    teacherId: "{{teacherId}}"
+response:
+  statusCode: 403
+  statusText: Forbidden
+  body:
+    type: text
+    content: ""
+order: 3000

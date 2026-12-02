@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  A parent registers themself and their child; an admin enrols the child in a classroom. A classroom that still
+  has kids enrolled cannot be deleted, and neither can a parent who still has kids.
+order: 4000

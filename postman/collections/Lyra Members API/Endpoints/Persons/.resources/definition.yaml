@@ -1,0 +1,3 @@
+$kind: collection
+description: People known to the system, and the parent and teacher roles an admin can grant or revoke
+order: 7000

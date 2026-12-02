@@ -1,0 +1,3 @@
+$kind: collection
+description: "Complete stories through the API. Each folder can be run on its own: it creates the data it needs, checks every response and removes what it created."
+order: 1000

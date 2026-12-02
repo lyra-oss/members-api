@@ -1,0 +1,27 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/teachers"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Lucia",
+        "surname": "Fernandez",
+        "mail": "lucia.fernandez@example.com",
+        "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+      }
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  body:
+    type: text
+    content: ""
+order: 3000

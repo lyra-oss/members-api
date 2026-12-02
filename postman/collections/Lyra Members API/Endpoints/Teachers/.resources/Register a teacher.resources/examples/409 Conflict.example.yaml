@@ -1,0 +1,36 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/teachers"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Lucia",
+        "surname": "Fernandez",
+        "mail": "lucia.fernandez@example.com",
+        "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "A human-readable explanation of what went wrong",
+        "timestamp": "2026-01-15T10:30:00Z"
+      }
+order: 5000

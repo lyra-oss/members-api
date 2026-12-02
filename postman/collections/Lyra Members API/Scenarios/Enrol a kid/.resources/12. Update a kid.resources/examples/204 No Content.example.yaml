@@ -1,0 +1,30 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/kids/:id"
+  method: PATCH
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  pathVariables:
+    id: "{{kidId}}"
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Pablo Jose",
+        "surname": "Garcia",
+        "birthdate": "2019-04-12",
+        "parent": "{{parentId}}",
+        "classroom": "{{classroomId}}"
+      }
+response:
+  statusCode: 204
+  statusText: No Content
+  body:
+    type: text
+    content: ""
+order: 1000

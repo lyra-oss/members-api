@@ -1,0 +1,40 @@
+$kind: http-request
+description: |-
+  Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header.
+
+  **Required scope:** `classrooms.create`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 201 | Created |
+  | 400 | The request is invalid, or it refers to a resource that does not exist |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 409 | A resource with the same unique values already exists |
+  | 422 | The tutor does not belong to the classroom's school |
+url: "{{baseUrl}}/classrooms"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "course": 3,
+      "group": "B",
+      "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+      "tutor": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Responds 201 Created', () => pm.response.to.have.status(201));
+      pm.test('Returns the new resource\'s URI in Location', () => pm.response.to.have.header('Location'));
+    language: text/javascript
+examples: ./.resources/Create a classroom.resources/examples
+order: 2000

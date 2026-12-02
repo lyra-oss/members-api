@@ -1,0 +1,42 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/classrooms"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "course": 3,
+        "group": "B",
+        "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+        "tutor": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "https://lyra.sagittec.com/problems/validation-error",
+        "title": "Validation failed",
+        "status": 400,
+        "timestamp": "2026-01-15T10:30:00Z",
+        "errors": [
+          {
+            "entity": "schoolRequest",
+            "property": "name",
+            "message": "must not be blank"
+          }
+        ]
+      }
+order: 2000
