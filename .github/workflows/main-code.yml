@@ -12,6 +12,11 @@ on:
       - 'postman/**'
       - '.postman/**'
       - '.github/workflows/postman-sync.yml'
+      # Agent configuration (Claude Code settings, skills, MCP servers): nothing the build or the application reads.
+      - '.claude/**'
+      - '.agents/**'
+      - '.mcp.json'
+      - 'skills-lock.json'
 
 jobs:
   build-source-code:
