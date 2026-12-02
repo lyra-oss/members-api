@@ -64,9 +64,9 @@ export function readScenario(): void {
   const auth: Params = { headers: { Authorization: `Bearer ${authenticate()}` } };
 
   expect200("root", client.rootIndex(auth).response);
-  expect200("schools", client.schoolFindAll({ pageable: {} }, auth).response);
-  expect200("parents", client.parentFindAll({ pageable: {} }, auth).response);
-  expect200("kids", client.kidFindAll({ pageable: {} }, auth).response);
-  expect200("teachers", client.teacherFindAll({ pageable: {} }, auth).response);
-  expect200("classrooms", client.classroomFindAll({ pageable: {} }, auth).response);
+  expect200("schools", client.schoolFindAll({}, auth).response);
+  expect200("parents", client.parentFindAll({}, auth).response);
+  expect200("kids", client.kidFindAll({}, auth).response);
+  expect200("teachers", client.teacherFindAll({}, auth).response);
+  expect200("classrooms", client.classroomFindAll({}, auth).response);
 }
