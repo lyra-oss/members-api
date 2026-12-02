@@ -8,6 +8,10 @@ on:
       - '.github/workflows/pr-code.yml'
       - '.github/workflows/branch-code.yml'
       - '.github/dependabot*.yml'
+      # Already built and checked in the pull request that changed them; postman-sync.yml publishes them.
+      - 'postman/**'
+      - '.postman/**'
+      - '.github/workflows/postman-sync.yml'
 
 jobs:
   build-source-code:

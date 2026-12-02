@@ -7,6 +7,10 @@ on:
       - 'dependabot/npm_and_yarn/**'
     paths-ignore:
       - '.github/dependabot.yml'
+      # The Postman collection is generated from the code and checked, by running it, in the pull request's build.
+      - 'postman/**'
+      - '.postman/**'
+      - '.github/workflows/postman-sync.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

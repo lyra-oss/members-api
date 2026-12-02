@@ -2,6 +2,11 @@ name: Postman sync
 on:
   push:
     branches: ["main"]
+    # Only what the workspace actually shows: the collection, its environments and the workspace registration.
+    paths:
+      - 'postman/**'
+      - '.postman/**'
+      - '.github/workflows/postman-sync.yml'
 
 concurrency:
   group: postman-sync-${{ github.ref }}

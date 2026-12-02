@@ -21,7 +21,12 @@ jobs:
       mutation-scope: full
     secrets: inherit
   build-application-deliverable:
-    if: github.actor != 'dependabot[bot]' && !startsWith(github.head_ref, 'snyk/fix-')
+    # Not filtered with "paths-ignore" on the trigger: the required "Check Maven artifact" check has to report on every
+    # pull request. A change that touches nothing but the Postman collection (build-source-code's postman-only output)
+    # can't affect the native image, so only this job is skipped.
+    if: >-
+      github.actor != 'dependabot[bot]' && !startsWith(github.head_ref, 'snyk/fix-')
+      && needs.build-source-code.outputs.postman-only != 'true'
     permissions:
       contents: read
       security-events: write
