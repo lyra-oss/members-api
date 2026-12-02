@@ -74,7 +74,7 @@ public final class K6PerformanceSupport {
                 .withScriptVar("PERF_BASE_URL", ApplicationContainer.networkUrl(IntegrationTestEnvironment.APPLICATION_ALIAS))
                 .withScriptVar("PERF_TOKEN_URL", IntegrationTestEnvironment.KEYCLOAK.issuerUri() + "/protocol/openid-connect/token")
                 // Seeded by src/test/resources/keycloak-fixtures/test-fixtures.json, the same test-only Keycloak
-                // user BaseIT/EndpointSmokeIT already authenticate as - not a real credential.
+                // user BaseIT and the Postman collection run already authenticate as - not a real credential.
                 .withScriptVar("PERF_USERNAME", "smoke.parent@example.com") // NOSONAR
                 .withScriptVar("PERF_PASSWORD", "password")) { // NOSONAR
             //@formatter:on
