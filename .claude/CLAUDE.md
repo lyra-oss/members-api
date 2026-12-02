@@ -13,3 +13,12 @@ or reading files when you need to understand or locate code:
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
+
+## API artifacts (Postman collection and k6 client)
+
+The Postman collection (`postman/collections/`) and the k6 client (`src/test/k6/generated/`) are generated from the
+application's OpenAPI description - never edit them by hand. **Any change to an endpoint, a request/response record or
+model, a validation rule, a security requirement or scope, an error response, or `OpenApiConfiguration` must be
+documented with the OpenAPI annotations, covered in `src/test/resources/postman/scenarios.yaml`, and followed by
+`./scripts/generate-api-artifacts.sh`, committing the regenerated files with the change.** Follow the `api-artifacts`
+skill for the full procedure, and run `./scripts/generate-api-artifacts.sh --check` before finishing.

@@ -63,19 +63,49 @@ sees no kids and cannot update anyone else's records.
 
 ## Exploring the API
 
-A [Postman](https://www.postman.com/) collection covering every endpoint lives at
-`postman/members-api.postman_collection.json` — import it and point its `baseUrl` variable at a running instance to
-explore the API. It is generated from the application's own OpenAPI description
-(`scripts/generate-postman-collection.sh`),
-so the API is never defined twice; CI fails if it drifts from the code. After changing the API, regenerate it and
-commit the result:
+A [Postman](https://www.postman.com/) collection is the API's live, testable documentation. It lives in Postman's
+folder format under `postman/collections/Lyra Members API/` and is published to the team's Postman workspace from
+`main` (`.postman/resources.yaml`, `.github/workflows/postman-sync.yml`). It has two parts:
+
+- **Scenarios** - complete, self-checking stories through the API (set up a school, register a teacher, enrol a kid,
+  grant and revoke roles, handle errors). Each creates the data it needs, asserts every response and removes what it
+  created, so it can be run again right away. They are defined in `src/test/resources/postman/scenarios.yaml`.
+- **Endpoints** - every operation, grouped by resource, with its description, required scope, example request body
+  and every documented response saved as an example.
+
+To use it, select the `local` environment (`postman/environments/local.environment.yaml`) and set the
+identity-provider variables: `tokenUrl`, `grantType`, `clientId` and each persona's (`admin`, `parent`, `teacher`)
+`...Username`, `...Password` and `...Scope`. A pre-request script fetches the tokens, and nothing in the collection is
+specific to one identity provider. To run the scenarios from a terminal:
 
 ```shell
-./scripts/generate-postman-collection.sh
+postman collection run "postman/collections/Lyra Members API" -i Scenarios -e postman/environments/local.environment.yaml
+```
+
+`PostmanCollectionIT` runs exactly that against the containerized deliverable on every build, so the collection cannot
+silently drift from the API.
+
+## Generated API artifacts
+
+The collection and the k6 client below are **generated** from the application's own OpenAPI description (springdoc,
+exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never defined twice. Never edit them by hand
+(edits made in the Postman app are overwritten): document the API with the OpenAPI annotations, cover it in
+`src/test/resources/postman/scenarios.yaml`, and regenerate after any API change:
+
+```shell
+./scripts/generate-api-artifacts.sh           # regenerate; commit the result
+./scripts/generate-api-artifacts.sh --check   # verify without writing
+```
+
+CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
+To catch it before pushing, enable the opt-in pre-push hook once per clone:
+
+```shell
+git config core.hooksPath .githooks
 ```
 
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a
-build-time artifact (see `OpenApiExportTest`) that feeds the collection above.
+build-time artifact (see `OpenApiExportTest`).
 
 ## Performance testing
 
@@ -87,14 +117,10 @@ reflect the native image actually shipped. `load.ts`, `stress.ts` and `soak.ts` 
 commented out until it's needed; `workflow_dispatch` still lets you run it by hand.
 
 `src/test/k6/generated/lyraMembersAPI.ts` is a typed client generated from the application's own OpenAPI
-description (see `scripts/generate-k6-client.sh`), the same source of truth the committed Postman collection comes
-from - `support.ts` builds on it for the one scenario every script shares (authenticate, then list every domain
-resource), differing only in injection profile and thresholds. Regenerate it after an API change and commit the
-result:
-
-```shell
-./scripts/generate-k6-client.sh
-```
+description (see [Generated API artifacts](#generated-api-artifacts)), the same source of truth the committed Postman
+collection comes from - `support.ts` builds on it for the one scenario every script shares (authenticate, then list
+every domain resource), differing only in injection profile and thresholds. It is regenerated together with the
+Postman collection.
 
 The easiest way to run a script yourself is through its `*IT` wrapper, the same way CI does: `K6PerformanceSupport`
 runs k6 as its own container on the same Docker network as the (already-running, reused) Testcontainers
