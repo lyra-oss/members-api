@@ -1,13 +1,38 @@
 {
-    "enabledPlugins": {
-        "claude-code-setup@claude-plugins-official": true
-    },
     "permissions": {
         "allow": [
-            "mcp__codegraph__*"
+            "mcp__codegraph__*",
+            "Bash(./mvnw validate *)",
+            "Bash(./mvnw test *)",
+            "Bash(./mvnw verify *)",
+            "Bash(./mvnw editorconfig:check *)",
+            "Bash(./mvnw editorconfig:format *)",
+            "Bash(./scripts/generate-api-artifacts.sh --check)"
         ]
     },
     "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Edit|Write|NotebookEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-generated.py"
+                    }
+                ]
+            }
+        ],
+        "Stop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-format.sh",
+                        "timeout": 300
+                    }
+                ]
+            }
+        ],
         "UserPromptSubmit": [
             {
                 "hooks": [
@@ -18,5 +43,8 @@
                 ]
             }
         ]
+    },
+    "enabledPlugins": {
+        "claude-code-setup@claude-plugins-official": true
     }
 }

@@ -127,6 +127,10 @@ A pre-commit hook formats the files being committed. Enable the repository's hoo
 git config core.hooksPath .githooks
 ```
 
+The same setting enables a `commit-msg` hook that requires a
+[Conventional Commits](https://www.conventionalcommits.org/) title (skip it with `SKIP_COMMIT_MSG_CHECK=1 git commit`).
+CI applies the same rule to pull request titles, since `main` only allows squash merges.
+
 If a file that needs formatting also has unstaged changes, the commit is rejected rather than mixing them in. Skip the
 hook with `SKIP_FORMAT=1 git commit` or `git commit --no-verify`.
 

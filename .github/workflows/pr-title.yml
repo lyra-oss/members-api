@@ -1,0 +1,24 @@
+name: Check pull request title
+
+# main only allows squash merges, so the pull request title usually becomes the commit title on main.
+on:
+  pull_request:
+    types: [ opened, edited, reopened, synchronize ]
+    branches:
+      - 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  check-title:
+    name: Check pull request title
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check the title follows Conventional Commits
+        # Passed through the environment, never interpolated into the script: the title is user-controlled.
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: ./scripts/check-commit-title.sh "$TITLE"

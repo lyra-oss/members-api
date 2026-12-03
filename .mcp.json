@@ -23,7 +23,8 @@
         "@auth0/auth0-mcp-server",
         "run",
         "--tools",
-        "*"
+        "*",
+        "--read-only"
       ],
       "env": {
         "DEBUG": "auth0-mcp"
