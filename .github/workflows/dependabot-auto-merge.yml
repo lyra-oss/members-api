@@ -1,12 +1,20 @@
 name: Dependabot auto-merge
 
-# Enables auto-merge on every Dependabot Maven PR. GitHub then merges it only once the ruleset's required check
-# ("Build source code / Check Maven artifact", i.e. Maven verify) passes; if it fails, dependabot-fix.yml tries a fix.
-# The same applies to the weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*).
+# Enables auto-merge on Dependabot's Maven, npm and GitHub Actions PRs. GitHub then merges one only once the ruleset's
+# required checks pass ("Build source code / Check Maven artifact" is reported by branch-code.yml for Maven and GitHub
+# Actions updates and by dependabot-npm-yarn.yml for npm ones); a failing Maven one gets a fix attempt from
+# dependabot-fix.yml. The same applies to the weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, snyk/fix-*).
+#
+# A PR qualifies by its branch prefix together with the labels Dependabot gives that ecosystem.
+#
+# Only GITHUB_TOKEN is used, on purpose. GitHub may refuse to let it merge changes to files under .github/workflows/
+# (it can't be granted the "workflows" permission): such a GitHub Actions update then has to be merged by hand.
 on:
   pull_request:
     branches:
       - 'main'
+    # "labeled": Dependabot may add its labels after the PR is opened.
+    types: [opened, reopened, synchronize, labeled]
 
 permissions:
   contents: read
@@ -14,19 +22,23 @@ permissions:
 jobs:
   auto-merge:
     name: Enable auto-merge
-    if: github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/maven/')
+    if: >-
+      github.actor == 'dependabot[bot]'
+      && contains(github.event.pull_request.labels.*.name, 'dependencies')
+      && (
+        (startsWith(github.head_ref, 'dependabot/maven/')
+          && contains(github.event.pull_request.labels.*.name, 'java'))
+        || (startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
+          && contains(github.event.pull_request.labels.*.name, 'javascript'))
+        || (startsWith(github.head_ref, 'dependabot/github_actions/')
+          && contains(github.event.pull_request.labels.*.name, 'github_actions'))
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Enable auto-merge (squash)
-        if: steps.metadata.outputs.package-ecosystem == 'maven'
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}

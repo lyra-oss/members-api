@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   typecheck:
-    name: Type-check the k6 performance scripts
+    # Named after the status check the main branch's ruleset requires: this job is the whole verification of an npm
+    # update, and without that context its pull request could never be merged. Keep it in step with the ruleset.
+    name: Build source code / Check Maven artifact
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout code
