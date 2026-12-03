@@ -134,6 +134,20 @@ CI applies the same rule to pull request titles, since `main` only allows squash
 If a file that needs formatting also has unstaged changes, the commit is rejected rather than mixing them in. Skip the
 hook with `SKIP_FORMAT=1 git commit` or `git commit --no-verify`.
 
+Before formatting, it rejects hand edits to files that a tool owns:
+
+| Files                                                | Accepted only when                                          |
+|------------------------------------------------------|-------------------------------------------------------------|
+| `postman/collections/`, `src/test/k6/generated/`     | they match `./scripts/generate-api-artifacts.sh`            |
+| `src/test/resources/keycloak/lyra-realm.json`        | it matches `./scripts/generate-test-keycloak-realm.sh`      |
+| Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
+| `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
+| `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
+
+Both lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
+lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
+that change alone and give the reason in the message.
+
 ## Performance testing
 
 [k6](https://k6.io/) scripts live under `src/test/k6`. `smoke.ts` runs automatically against every native image

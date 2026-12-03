@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Applies .editorconfig to the files being committed (editorconfig-maven-plugin). It formats a copy of the staged
+# First rejects hand edits to files that a tool owns (scripts/check-protected-files.sh; skip with
+# SKIP_PROTECTED_FILES_CHECK=1).
+# Then applies .editorconfig to the files being committed (editorconfig-maven-plugin). It formats a copy of the staged
 # content, so unstaged changes are never pulled into the commit: a file needing no unstaged work is fixed and re-staged,
 # while one that also has unstaged changes rejects the commit. Skip with SKIP_FORMAT=1 git commit, or --no-verify.
 #
 # Opt-in, once per clone:  git config core.hooksPath .githooks
 set -euo pipefail
+
+[ "${SKIP_PROTECTED_FILES_CHECK:-}" = "1" ] || "$(git rev-parse --show-toplevel)/scripts/check-protected-files.sh"
 
 [ "${SKIP_FORMAT:-}" = "1" ] && exit 0
 root=$(git rev-parse --show-toplevel)
