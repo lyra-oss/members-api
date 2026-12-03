@@ -64,6 +64,11 @@ npx --yes @grafana/openapi-to-k6@0.4.1 target/openapi.json "$workdir/k6" --disab
 # imports and calls this client (src/test/k6/support.ts) is still fully type-checked as normal.
 { echo "// @ts-nocheck"; cat "$workdir/k6/lyraMembersAPI.ts"; } > "$workdir/k6-client.ts"
 
+# --- Formatting ---------------------------------------------------------------------------------------------------
+# The same .editorconfig rules the pre-commit hook applies, so formatting a commit can never make these files stale.
+cp pom.xml .editorconfig "$workdir/"
+./mvnw -B -q -f "$workdir/pom.xml" editorconfig:format -Deditorconfig.includes='collections/**,k6-client.ts'
+
 if [ "$check" = true ]; then
   stale=false
   diff -ru "$collection_dir" "$workdir/collections/$collection_name" || stale=true

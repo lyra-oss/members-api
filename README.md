@@ -107,6 +107,20 @@ git config core.hooksPath .githooks
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a
 build-time artifact (see `OpenApiExportTest`).
 
+## Code formatting
+
+[`editorconfig-maven-plugin`](https://github.com/ec4j/editorconfig-maven-plugin) applies the rules in `.editorconfig`:
+
+```shell
+./mvnw editorconfig:format   # fix
+./mvnw editorconfig:check    # verify without writing
+```
+
+It covers the standard EditorConfig properties (charset, line endings, final newline, trailing whitespace, indentation
+style and, for XML, indentation size). It ignores IntelliJ's `ij_*` properties and `max_line_length`; Java layout is
+still IntelliJ's and Checkstyle's job, so keep the `ij_java_*` settings in `.editorconfig` and `checkstyle.xml` in
+agreement. It also fails on a property with an empty value, so remove any that an IDE export adds to `.editorconfig`.
+
 ## Performance testing
 
 [k6](https://k6.io/) scripts live under `src/test/k6`. `smoke.ts` runs automatically against every native image
