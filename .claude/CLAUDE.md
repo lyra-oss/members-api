@@ -32,6 +32,19 @@ Before finishing a change, and always before committing it:
 3. The README and any other affected files are updated.
 4. Never silence a finding with a change that makes no sense; explain the false positive instead.
 
+## Protected files
+
+`scripts/check-protected-files.sh` (run by the pre-commit hook; the README lists the files and rules) rejects hand edits
+to files that a tool owns, including both lock files: `skills-lock.json` and `src/test/k6/package-lock.json`.
+
+- When it rejects a commit, fix the cause: run the generator or tool that owns the file.
+- Skip it only for a legitimate exception, where the owning tool produced the change on its own: for example
+  `npm update` or `npm audit fix` changing only `package-lock.json`, or a skill update changing only its lock entry.
+- Skipping turns off every rule for that commit, so commit the exception alone: check
+  `git diff --cached --name-status`, run `SKIP_PROTECTED_FILES_CHECK=1 git commit`, and give the reason in the commit
+  body.
+- Ask before skipping, saying which file and why. Never use `--no-verify` to get past it.
+
 ## Third-party skills
 
 The vendored skills (`skills-lock.json`) give general advice: where they disagree with this file or with the project's

@@ -8,6 +8,9 @@
             "Bash(./mvnw editorconfig:check *)",
             "Bash(./mvnw editorconfig:format *)",
             "Bash(./scripts/generate-api-artifacts.sh --check)"
+        ],
+        "ask": [
+            "Bash(SKIP_PROTECTED_FILES_CHECK=1 *)"
         ]
     },
     "hooks": {
