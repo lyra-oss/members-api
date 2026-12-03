@@ -7,6 +7,8 @@ on:
       - 'postman/**'
       - '.postman/**'
       - '.github/workflows/postman-sync.yml'
+  # To publish by hand when the push didn't (e.g. its commit message carried a skip-CI marker).
+  workflow_dispatch:
 
 concurrency:
   group: postman-sync-${{ github.ref }}
