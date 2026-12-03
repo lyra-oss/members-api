@@ -260,13 +260,13 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       - name: Upload Snyk npm results to GitHub (k6 scripts)
         if: steps.scope.outputs.agent-only != 'true' && always() && steps.automated.outputs.dependency-update != 'true' && hashFiles('snyk-npm-k6.sarif') != ''
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
         with:
           sarif_file: snyk-npm-k6.sarif
           category: snyk-npm-k6
       - name: Upload Snyk Code results to GitHub
         if: steps.scope.outputs.agent-only != 'true' && always() && steps.automated.outputs.dependency-update != 'true' && hashFiles('target/snyk.sarif') != ''
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
         with:
           sarif_file: target/snyk.sarif
           category: snyk-code
