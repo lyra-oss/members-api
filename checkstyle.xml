@@ -24,6 +24,9 @@
     - wrapped expressions break AFTER the operator (OperatorWrap option=eol);
     - static imports go LAST (ImportOrder option=bottom), java.* first in both regular and static
       groups;
+    - only annotations, '.' and array brackets must hug what follows them: IntelliJ has a single
+      "spaces around unary operators" switch (.editorconfig), which the '! condition' style needs on,
+      so it also spaces the other unary operators (sign, complement, prefix increment and decrement);
     - column-aligned field declarations are allowed (no SingleSpaceSeparator);
     - HideUtilityClassConstructor is omitted: Lombok's @UtilityClass generates the private
       constructor after the source is parsed.
@@ -197,7 +200,7 @@
         </module>
         <module name="NoWhitespaceAfter">
             <property name="tokens"
-                      value="AT, INC, DEC, UNARY_MINUS, UNARY_PLUS, BNOT, DOT, ARRAY_DECLARATOR, INDEX_OP"/>
+                      value="AT, DOT, ARRAY_DECLARATOR, INDEX_OP"/>
         </module>
         <module name="NoWhitespaceBefore"/>
         <module name="GenericWhitespace"/>
