@@ -45,6 +45,10 @@
         ]
     },
     "enabledPlugins": {
-        "claude-code-setup@claude-plugins-official": true
+        "claude-code-setup@claude-plugins-official": true,
+        "jdtls-lsp@claude-plugins-official": true,
+        "auth0@claude-plugins-official": true,
+        "claude-md-management@claude-plugins-official": true,
+        "sonarqube@claude-plugins-official": true
     }
 }
