@@ -27,6 +27,11 @@ if [ "$expected" != "$actual" ]; then
   echo "Checksum mismatch for $binary: expected $expected, got $actual" >&2
   exit 1
 fi
+chmod +x "$dest/$binary"
+# Fail here, with the details, if the binary can't run on this machine, instead of at its first use by a later step.
+if ! "$dest/$binary" --version >&2; then
+  echo "$binary can't run on $(uname -s)-$(uname -m): $(file "$dest/$binary" 2>&1 || true)" >&2
+  exit 1
+fi
 mv "$dest/$binary" "$dest/$target"
-chmod +x "$dest/$target"
 echo "$dest/$target"
