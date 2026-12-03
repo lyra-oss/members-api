@@ -25,6 +25,13 @@ while read -r _ local_sha _ remote_sha; do
 done
 
 if [ "$needs_check" = true ]; then
+  # --check compares the working tree, so uncommitted generated files would pass it without being pushed.
+  uncommitted=$(git status --porcelain -- postman/collections src/test/k6/generated)
+  if [ -n "$uncommitted" ]; then
+    echo "$uncommitted" >&2
+    echo "pre-push: commit or discard these changes to the generated files and push again." >&2
+    exit 1
+  fi
   log=$(mktemp)
   trap 'rm -f "$log"' EXIT
   echo "pre-push: checking the generated Postman collection and k6 client are up to date..."
