@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 zero=0000000000000000000000000000000000000000
-relevant='^(src/main/|src/test/java/edu/lyra/members/api/postman/|src/test/resources/postman/|scripts/generate-api-artifacts\.sh|pom\.xml)'
+relevant='^(postman/|\.postman/|src/main/|src/test/java/edu/lyra/members/api/postman/|src/test/resources/postman/|scripts/generate-api-artifacts\.sh|pom\.xml)'
 needs_check=false
 while read -r _ local_sha _ remote_sha; do
   [ "$local_sha" = "$zero" ] && continue                        # a branch deletion
