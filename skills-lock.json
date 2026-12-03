@@ -1,47 +1,68 @@
 {
-  "version": 2,
   "skills": {
     "floci": {
-      "source": "floci-io/floci-cli",
       "commit": "0a4faaf71d31ee7cc458d07b952fcc15d48c0319",
-      "sourceType": "github",
+      "computedHash": "184a2f873fdfb6e125a57d1fa0c75f81d2b19b70959492d9d46007930d308e92",
       "skillPath": "skills/floci/SKILL.md",
-      "computedHash": "184a2f873fdfb6e125a57d1fa0c75f81d2b19b70959492d9d46007930d308e92"
+      "source": "floci-io/floci-cli",
+      "sourceType": "github"
+    },
+    "java-springboot": {
+      "commit": "248b8a4c2574212218cf6b219c9d8c6eca1eefca",
+      "computedHash": "7a3a5343773c126e788966041eca919180e3347f01b66d5dea8dd9923cafd897",
+      "skillPath": "skills/java-springboot/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "k6": {
+      "commit": "8fb72a527961f05e708f53d2a0500709e12d7970",
+      "computedHash": "64134d01f65a7eac154b8cab18a0cbb761ba5c1fb1b275ba7f9590ca4cfdb35a",
+      "skillPath": "skills/grafana-k6/k6/SKILL.md",
+      "source": "grafana/skills",
+      "sourceType": "github"
     },
     "refactor-module": {
-      "source": "hashicorp/agent-skills",
       "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
-      "sourceType": "github",
+      "computedHash": "64ebe229f5556a162308cbdf7c240d36de58dd2a0106734fa23f946a2c83864d",
       "skillPath": "plugins/terraform/skills/refactor-module/SKILL.md",
-      "computedHash": "64ebe229f5556a162308cbdf7c240d36de58dd2a0106734fa23f946a2c83864d"
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github"
+    },
+    "spring-security": {
+      "commit": "248b8a4c2574212218cf6b219c9d8c6eca1eefca",
+      "computedHash": "c1fa8c28347cfc1c8bc5449b08ec4a101bbe8ca5e075ac3b647f6f0b9213f7dd",
+      "skillPath": "skills/spring-security/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
     },
     "terraform-policy": {
-      "source": "hashicorp/agent-skills",
       "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
-      "sourceType": "github",
+      "computedHash": "c243fc3645563f45a12b707cd6dc9ab08b477ae0a739a77f0e53b7379668507d",
       "skillPath": "plugins/terraform/skills/terraform-policy/SKILL.md",
-      "computedHash": "c243fc3645563f45a12b707cd6dc9ab08b477ae0a739a77f0e53b7379668507d"
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github"
     },
     "terraform-stacks": {
-      "source": "hashicorp/agent-skills",
       "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
-      "sourceType": "github",
+      "computedHash": "380b33f57c2beaa7d8710619ed688e1c0f14cbc5da7fc98bf19d4d2d252476d1",
       "skillPath": "plugins/terraform/skills/terraform-stacks/SKILL.md",
-      "computedHash": "380b33f57c2beaa7d8710619ed688e1c0f14cbc5da7fc98bf19d4d2d252476d1"
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github"
     },
     "terraform-style-guide": {
-      "source": "hashicorp/agent-skills",
       "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
-      "sourceType": "github",
+      "computedHash": "39a686ad7d71d99e5fbead0a5cbd666c096af8d38d152f7597eb314e5b2b622c",
       "skillPath": "plugins/terraform/skills/terraform-style-guide/SKILL.md",
-      "computedHash": "39a686ad7d71d99e5fbead0a5cbd666c096af8d38d152f7597eb314e5b2b622c"
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github"
     },
     "terraform-test": {
-      "source": "hashicorp/agent-skills",
       "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
-      "sourceType": "github",
+      "computedHash": "8c66c1856320d5b74eb54b89f9c2553ff7e5733bfc08135edd922830287d0c0f",
       "skillPath": "plugins/terraform/skills/terraform-test/SKILL.md",
-      "computedHash": "8c66c1856320d5b74eb54b89f9c2553ff7e5733bfc08135edd922830287d0c0f"
+      "source": "hashicorp/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
