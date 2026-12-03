@@ -25,12 +25,18 @@ Before finishing a change, and always before committing it:
 
 1. Check every changed file, including YAML and workflows, for errors and warnings:
    - **With IntelliJ available** (its MCP tools respond and have this project open): its inspections must report none.
-   - **Without IntelliJ**: run `./mvnw test-compile`, plus whatever else applies and is available (SonarQube analysis,
-     `actionlint`, `shellcheck`, `bash -n`). Say that IntelliJ's inspections were not run and which files were left
-     unchecked; never report them as clean.
+   - **Without IntelliJ**: run `./mvnw test-compile`, plus whatever else applies and is available (Java language server
+     diagnostics, SonarQube analysis, `actionlint`, `shellcheck`, `bash -n`). Say that IntelliJ's inspections were not
+     run and which files were left unchecked; never report them as clean.
 2. `./mvnw validate editorconfig:check` passes.
 3. The README and any other affected files are updated.
 4. Never silence a finding with a change that makes no sense; explain the false positive instead.
+
+## Third-party skills
+
+The vendored skills (`skills-lock.json`) give general advice: where they disagree with this file or with the project's
+conventions, the project wins. In particular, k6 scripts live in `src/test/k6/` (not `k6/scripts/`) and are run through
+their `*IT` wrappers (see the README); ask before installing or building tools.
 
 ## Dependencies and workflows
 
