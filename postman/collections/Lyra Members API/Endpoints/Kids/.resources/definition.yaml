@@ -1,0 +1,3 @@
+$kind: collection
+description: Kids, linked to a parent and enrolled in a classroom; a caller only sees the kids their role allows
+order: 5000

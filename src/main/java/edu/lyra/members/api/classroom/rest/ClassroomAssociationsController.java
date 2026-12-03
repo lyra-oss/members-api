@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.Classroom;
 import edu.lyra.members.api.config.web.ResponseEntities;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,8 @@ class ClassroomAssociationsController {
     private final ClassroomAdapter adapter;
     private final PagedResourcesAssembler<Classroom> pagedAssembler;
 
+    @Operation(summary = "Get a kid's classroom",
+               description = "Returns the classroom the kid is enrolled in.")
     @SecurityRequirement(name = "oauth2", scopes = { "kids.read", "classrooms.read" })
     @GetMapping("/kids/{kidId}/classroom")
     ResponseEntity<ClassroomModel> findByKid(final @PathVariable UUID kidId) {
@@ -30,6 +33,8 @@ class ClassroomAssociationsController {
         return ResponseEntities.okOrNotFound(this.adapter.findByKid(kidId));
     }
 
+    @Operation(summary = "List a school's classrooms",
+               description = "Returns a page of the classrooms of one school.")
     @SecurityRequirement(name = "oauth2", scopes = { "schools.read", "classrooms.read" })
     @GetMapping("/schools/{schoolId}/classrooms")
     ResponseEntity<PagedModel<ClassroomModel>> findBySchool(

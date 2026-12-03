@@ -1,7 +1,7 @@
 // What every performance script in this directory shares: where the deliverable under test and its Keycloak realm
 // are, how a virtual user logs in, and the read-only scenario each script drives at its own load profile. Business
-// logic and per-endpoint correctness are already covered elsewhere (EndpointSmokeIT, the unit suite); this only
-// measures how the running deliverable behaves under concurrent load.
+// logic and per-endpoint correctness are already covered elsewhere (the Postman collection run, the unit suite); this
+// only measures how the running deliverable behaves under concurrent load.
 //
 // None of these have a built-in default and must be supplied as environment variables: PERF_BASE_URL/PERF_TOKEN_URL
 // because the API's version segment and Keycloak's port are both assigned dynamically (a random Testcontainers host
@@ -64,9 +64,9 @@ export function readScenario(): void {
   const auth: Params = { headers: { Authorization: `Bearer ${authenticate()}` } };
 
   expect200("root", client.rootIndex(auth).response);
-  expect200("schools", client.schoolFindAll({ pageable: {} }, auth).response);
-  expect200("parents", client.parentFindAll({ pageable: {} }, auth).response);
-  expect200("kids", client.kidFindAll({ pageable: {} }, auth).response);
-  expect200("teachers", client.teacherFindAll({ pageable: {} }, auth).response);
-  expect200("classrooms", client.classroomFindAll({ pageable: {} }, auth).response);
+  expect200("schools", client.schoolFindAll({}, auth).response);
+  expect200("parents", client.parentFindAll({}, auth).response);
+  expect200("kids", client.kidFindAll({}, auth).response);
+  expect200("teachers", client.teacherFindAll({}, auth).response);
+  expect200("classrooms", client.classroomFindAll({}, auth).response);
 }

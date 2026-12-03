@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  The entry point. A client that knows nothing but the base URL starts here and follows the links it
+  returns to every collection.
+order: 1000

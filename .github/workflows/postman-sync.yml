@@ -1,0 +1,33 @@
+name: Postman sync
+on:
+  push:
+    branches: ["main"]
+    # Only what the workspace actually shows: the collection, its environments and the workspace registration.
+    paths:
+      - 'postman/**'
+      - '.postman/**'
+      - '.github/workflows/postman-sync.yml'
+
+concurrency:
+  group: postman-sync-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  postman-sync:
+    name: Postman sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the Postman CLI
+        uses: ./.github/actions/setup-postman-cli
+      - name: Push workspace
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+        run: |
+          postman login --with-api-key "$POSTMAN_API_KEY"
+          postman workspace push --yes

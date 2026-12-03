@@ -1,0 +1,30 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/schools/:id"
+  method: GET
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{schoolId}}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "id": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+        "name": "Lyra International School",
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/schools/3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+          }
+        }
+      }
+order: 1000

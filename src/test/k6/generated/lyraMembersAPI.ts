@@ -12,38 +12,48 @@ import http from "k6/http";
 import type { Params, Response } from "k6/http";
 
 export interface GrantTeacherRoleRequest {
+  /** Id of the school the new teacher belongs to */
   school: string;
 }
 
 export interface TeacherRequest {
   /**
+   * Given name
    * @minLength 0
    * @maxLength 100
    */
   name: string;
   /**
+   * Family name
    * @minLength 0
    * @maxLength 100
    */
   surname: string;
   /**
+   * Email address; unique across all persons
    * @minLength 0
    * @maxLength 200
    */
   mail: string;
+  /** Id of the school the teacher belongs to */
   school: string;
 }
 
 export interface TeacherModel {
+  /** Id of the teacher */
   id?: string;
+  /** Given name */
   name?: string;
+  /** Family name */
   surname?: string;
+  /** Email address */
   mail?: string;
   _links?: Links;
 }
 
 export interface SchoolRequest {
   /**
+   * Name of the school
    * @minLength 0
    * @maxLength 100
    */
@@ -51,23 +61,28 @@ export interface SchoolRequest {
 }
 
 export interface SchoolModel {
+  /** Id of the school */
   id?: string;
+  /** Name of the school */
   name?: string;
   _links?: Links;
 }
 
 export interface ParentRequest {
   /**
+   * Given name
    * @minLength 0
    * @maxLength 100
    */
   name: string;
   /**
+   * Family name
    * @minLength 0
    * @maxLength 100
    */
   surname: string;
   /**
+   * Email address; unique across all persons
    * @minLength 0
    * @maxLength 200
    */
@@ -75,67 +90,90 @@ export interface ParentRequest {
 }
 
 export interface ParentModel {
+  /** Id of the parent */
   id?: string;
+  /** Given name */
   name?: string;
+  /** Family name */
   surname?: string;
+  /** Email address */
   mail?: string;
   _links?: Links;
 }
 
 export interface KidRequest {
   /**
+   * Given name
    * @minLength 0
    * @maxLength 100
    */
   name: string;
   /**
+   * Family name
    * @minLength 0
    * @maxLength 100
    */
   surname: string;
+  /** Date of birth, in the past */
   birthdate: string;
 }
 
 export interface KidModel {
+  /** Id of the kid */
   id?: string;
+  /** Given name */
   name?: string;
+  /** Family name */
   surname?: string;
+  /** Date of birth */
   birthdate?: string;
   _links?: Links;
 }
 
 export interface ClassroomRequest {
   /**
+   * Course number, from 1 to 6
    * @maximum 6
    */
   course?: number;
-  /** @pattern ^[A-Z]$ */
+  /**
+   * Group letter, A to Z
+   * @pattern ^[A-Z]$
+   */
   group: string;
+  /** Id of the school the classroom belongs to */
   school: string;
+  /** Id of the tutor teacher, who must belong to the same school; optional */
   tutor?: string;
 }
 
 export interface ClassroomModel {
+  /** Id of the classroom */
   id?: string;
+  /** Course number */
   course?: number;
+  /** Group letter */
   group?: string;
   _links?: Links;
 }
 
 export interface TeacherPatchRequest {
   /**
+   * New given name; omit to keep it
    * @minLength 0
    * @maxLength 100
    * @pattern \s*\S.*
    */
   name?: string;
   /**
+   * New family name; omit to keep it
    * @minLength 0
    * @maxLength 100
    * @pattern \s*\S.*
    */
   surname?: string;
   /**
+   * New email address; omit to keep it
    * @minLength 0
    * @maxLength 200
    * @pattern \s*\S.*
@@ -145,18 +183,21 @@ export interface TeacherPatchRequest {
 
 export interface ParentPatchRequest {
   /**
+   * New given name; omit to keep it
    * @minLength 0
    * @maxLength 100
    * @pattern \s*\S.*
    */
   name?: string;
   /**
+   * New family name; omit to keep it
    * @minLength 0
    * @maxLength 100
    * @pattern \s*\S.*
    */
   surname?: string;
   /**
+   * New email address; omit to keep it
    * @minLength 0
    * @maxLength 200
    * @pattern \s*\S.*
@@ -166,37 +207,38 @@ export interface ParentPatchRequest {
 
 export interface KidPatchRequest {
   /**
+   * New given name; omit to keep it
    * @minLength 0
    * @maxLength 100
    * @pattern \s*\S.*
    */
   name?: string;
   /**
+   * New family name; omit to keep it
    * @minLength 0
    * @maxLength 100
    * @pattern \s*\S.*
    */
   surname?: string;
+  /** New date of birth, in the past; omit to keep it */
   birthdate?: string;
+  /** Id of the parent to relink the kid to; omit to keep it */
   parent?: string;
+  /** Id of the classroom to enroll the kid in; omit to keep it */
   classroom?: string;
 }
 
 export interface ClassroomPatchRequest {
   /**
+   * New course number, from 1 to 6; omit to keep it
    * @maximum 6
    */
   course?: number;
-  /** @pattern ^[A-Z]$ */
+  /**
+   * New group letter, A to Z; omit to keep it
+   * @pattern ^[A-Z]$
+   */
   group?: string;
-}
-
-export interface Pageable {
-  /** @minimum 0 */
-  page?: number;
-  /** @minimum 1 */
-  size?: number;
-  sort?: string[];
 }
 
 export interface PageMetadata {
@@ -247,9 +289,13 @@ export interface PagedModelPersonModel {
 }
 
 export interface PersonModel {
+  /** Id of the person */
   id?: string;
+  /** Given name */
   name?: string;
+  /** Family name */
   surname?: string;
+  /** Email address */
   mail?: string;
   _links?: Links;
 }
@@ -278,6 +324,22 @@ export interface RootModel {
   _links?: Links;
 }
 
+export type ProblemErrorsItem = { [key: string]: string };
+
+/**
+ * RFC 9457 problem details describing why a request failed
+ */
+export interface Problem {
+  type?: string;
+  title?: string;
+  status?: unknown;
+  /** Human-readable explanation, when there is one */
+  detail?: string;
+  timestamp?: string;
+  /** Per-field validation errors or conflict codes */
+  errors?: ProblemErrorsItem[];
+}
+
 export interface Link {
   href?: string;
   hreflang?: string;
@@ -294,43 +356,173 @@ export interface Links {
 }
 
 export type TeacherFindAllParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type SchoolFindAllParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type ParentFindAllParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type KidFindAllParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type ClassroomFindAllParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type TeacherAssociationsFindBySchoolParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type ClassroomAssociationsFindBySchoolParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type PersonFindAllParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type KidAssociationsFindByParentParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 export type TeacherAssociationsFindByClassroomParams = {
-  pageable: Pageable;
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
 };
 
 /**
@@ -349,6 +541,10 @@ export class LyraMembersAPIClient {
     this.commonRequestParameters = clientOptions.commonRequestParameters || {};
   }
 
+  /**
+   * Makes the person a teacher at the given school. Admin only.
+   * @summary Grant the teacher role
+   */
   personGrantTeacherRole(
     id: string,
     grantTeacherRoleRequest: GrantTeacherRoleRequest,
@@ -389,6 +585,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom.
+   * @summary Revoke the teacher role
+   */
   personRevokeTeacherRole(
     id: string,
     requestParameters?: Params,
@@ -422,6 +622,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Makes the person a parent. Admin only.
+   * @summary Grant the parent role
+   */
   personGrantParentRole(
     id: string,
     requestParameters?: Params,
@@ -455,6 +659,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Removes the person's parent role. Admin only. Fails while they still have kids linked.
+   * @summary Revoke the parent role
+   */
   personRevokeParentRole(
     id: string,
     requestParameters?: Params,
@@ -488,6 +696,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Makes the parent responsible for the kid.
+   * @summary Link a kid to a parent
+   */
   parentBindKid(
     id: string,
     kidId: string,
@@ -522,6 +734,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
+   * @summary Set a classroom's tutor
+   */
   classroomSetTutor(
     id: string,
     teacherId: string,
@@ -558,6 +774,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Assigns a teacher to the classroom. The teacher must belong to the classroom's school.
+   * @summary Add a teacher to a classroom
+   */
   classroomAddTeacher(
     id: string,
     teacherId: string,
@@ -594,6 +814,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Enrolls the kid in the classroom.
+   * @summary Enroll a kid in a classroom
+   */
   classroomEnrollKid(
     id: string,
     kidId: string,
@@ -630,8 +854,12 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of teachers.
+   * @summary List teachers
+   */
   teacherFindAll(
-    params: TeacherFindAllParams,
+    params?: TeacherFindAllParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -664,12 +892,16 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Registers a teacher at an existing school and returns it, with its URI in the Location header.
+   * @summary Register a teacher
+   */
   teacherCreate(
     teacherRequest: TeacherRequest,
     requestParameters?: Params,
   ): {
     response: Response;
-    data: TeacherModel;
+    data: void;
     operationId: string;
   } {
     const k6url = new URL(this.cleanBaseUrl + `/teachers`);
@@ -703,8 +935,12 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of schools.
+   * @summary List schools
+   */
   schoolFindAll(
-    params: SchoolFindAllParams,
+    params?: SchoolFindAllParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -737,6 +973,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Creates a school and returns it, with its URI in the Location header.
+   * @summary Create a school
+   */
   schoolCreate(
     schoolRequest: SchoolRequest,
     requestParameters?: Params,
@@ -776,8 +1016,12 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of parents.
+   * @summary List parents
+   */
   parentFindAll(
-    params: ParentFindAllParams,
+    params?: ParentFindAllParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -810,12 +1054,16 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Registers a parent and returns it, with its URI in the Location header.
+   * @summary Register a parent
+   */
   parentCreate(
     parentRequest: ParentRequest,
     requestParameters?: Params,
   ): {
     response: Response;
-    data: ParentModel;
+    data: void;
     operationId: string;
   } {
     const k6url = new URL(this.cleanBaseUrl + `/parents`);
@@ -849,8 +1097,12 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of the kids visible to the caller: all of them for an admin, their own children for a parent, the kids of the classrooms they teach or tutor for a teacher.
+   * @summary List kids
+   */
   kidFindAll(
-    params: KidFindAllParams,
+    params?: KidFindAllParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -883,6 +1135,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent.
+   * @summary Register a kid
+   */
   kidCreate(
     kidRequest: KidRequest,
     requestParameters?: Params,
@@ -922,8 +1178,12 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of classrooms.
+   * @summary List classrooms
+   */
   classroomFindAll(
-    params: ClassroomFindAllParams,
+    params?: ClassroomFindAllParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -956,12 +1216,16 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header.
+   * @summary Create a classroom
+   */
   classroomCreate(
     classroomRequest: ClassroomRequest,
     requestParameters?: Params,
   ): {
     response: Response;
-    data: ClassroomModel;
+    data: void;
     operationId: string;
   } {
     const k6url = new URL(this.cleanBaseUrl + `/classrooms`);
@@ -995,6 +1259,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns one teacher by id.
+   * @summary Get a teacher
+   */
   teacherGet(
     id: string,
     requestParameters?: Params,
@@ -1028,6 +1296,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Deletes a teacher. Fails while they are still assigned to a classroom.
+   * @summary Delete a teacher
+   */
   teacherDelete(
     id: string,
     requestParameters?: Params,
@@ -1061,6 +1333,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Partially updates a teacher; fields left out are unchanged.
+   * @summary Update a teacher
+   */
   teacherUpdate(
     id: string,
     teacherPatchRequest: TeacherPatchRequest,
@@ -1101,6 +1377,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns one school by id.
+   * @summary Get a school
+   */
   schoolGet(
     id: string,
     requestParameters?: Params,
@@ -1134,6 +1414,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Deletes a school. Fails while it still has classrooms or teachers.
+   * @summary Delete a school
+   */
   schoolDelete(
     id: string,
     requestParameters?: Params,
@@ -1167,6 +1451,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Updates the school's name.
+   * @summary Update a school
+   */
   schoolUpdate(
     id: string,
     schoolRequest: SchoolRequest,
@@ -1207,6 +1495,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns one parent by id.
+   * @summary Get a parent
+   */
   parentGet(
     id: string,
     requestParameters?: Params,
@@ -1240,6 +1532,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Deletes a parent. Fails while they still have kids linked.
+   * @summary Delete a parent
+   */
   parentDelete(
     id: string,
     requestParameters?: Params,
@@ -1273,6 +1569,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Partially updates a parent; fields left out are unchanged.
+   * @summary Update a parent
+   */
   parentUpdate(
     id: string,
     parentPatchRequest: ParentPatchRequest,
@@ -1313,6 +1613,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns one kid by id, if visible to the caller.
+   * @summary Get a kid
+   */
   kidGet(
     id: string,
     requestParameters?: Params,
@@ -1346,6 +1650,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Deletes a kid.
+   * @summary Delete a kid
+   */
   kidDelete(
     id: string,
     requestParameters?: Params,
@@ -1379,6 +1687,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Partially updates a kid; fields left out are unchanged. Can also relink the kid to another parent or classroom.
+   * @summary Update a kid
+   */
   kidUpdate(
     id: string,
     kidPatchRequest: KidPatchRequest,
@@ -1419,6 +1731,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns one classroom by id.
+   * @summary Get a classroom
+   */
   classroomGet(
     id: string,
     requestParameters?: Params,
@@ -1452,6 +1768,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Deletes a classroom. Fails while kids are still enrolled.
+   * @summary Delete a classroom
+   */
   classroomDelete(
     id: string,
     requestParameters?: Params,
@@ -1485,6 +1805,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Partially updates a classroom's course and group.
+   * @summary Update a classroom
+   */
   classroomUpdate(
     id: string,
     classroomPatchRequest: ClassroomPatchRequest,
@@ -1525,6 +1849,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns the school the teacher belongs to.
+   * @summary Get a teacher's school
+   */
   schoolAssociationsFindByTeacher(
     teacherId: string,
     requestParameters?: Params,
@@ -1558,9 +1886,13 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of the teachers of one school.
+   * @summary List a school's teachers
+   */
   teacherAssociationsFindBySchool(
     schoolId: string,
-    params: TeacherAssociationsFindBySchoolParams,
+    params?: TeacherAssociationsFindBySchoolParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -1593,9 +1925,13 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of the classrooms of one school.
+   * @summary List a school's classrooms
+   */
   classroomAssociationsFindBySchool(
     schoolId: string,
-    params: ClassroomAssociationsFindBySchoolParams,
+    params?: ClassroomAssociationsFindBySchoolParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -1628,8 +1964,12 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of every person. Admin only.
+   * @summary List persons
+   */
   personFindAll(
-    params: PersonFindAllParams,
+    params?: PersonFindAllParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -1662,6 +2002,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns one person by id. Admin only.
+   * @summary Get a person
+   */
   personGet(
     id: string,
     requestParameters?: Params,
@@ -1695,9 +2039,13 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of the kids linked to one parent.
+   * @summary List a parent's kids
+   */
   kidAssociationsFindByParent(
     parentId: string,
-    params: KidAssociationsFindByParentParams,
+    params?: KidAssociationsFindByParentParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -1730,6 +2078,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns the parent the kid is linked to.
+   * @summary Get a kid's parent
+   */
   parentAssociationsFindByKid(
     kidId: string,
     requestParameters?: Params,
@@ -1763,6 +2115,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns the classroom the kid is enrolled in.
+   * @summary Get a kid's classroom
+   */
   classroomAssociationsFindByKid(
     kidId: string,
     requestParameters?: Params,
@@ -1796,6 +2152,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns the teacher who is the tutor of the classroom.
+   * @summary Get a classroom's tutor
+   */
   teacherAssociationsFindTutorOf(
     classroomId: string,
     requestParameters?: Params,
@@ -1831,9 +2191,13 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns a page of the teachers assigned to one classroom.
+   * @summary List a classroom's teachers
+   */
   teacherAssociationsFindByClassroom(
     classroomId: string,
-    params: TeacherAssociationsFindByClassroomParams,
+    params?: TeacherAssociationsFindByClassroomParams,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -1866,6 +2230,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns the school the classroom belongs to.
+   * @summary Get a classroom's school
+   */
   schoolAssociationsFindByClassroom(
     classroomId: string,
     requestParameters?: Params,
@@ -1901,6 +2269,10 @@ export class LyraMembersAPIClient {
     };
   }
 
+  /**
+   * Returns links to every collection of the API.
+   * @summary API entry point
+   */
   rootIndex(requestParameters?: Params): {
     response: Response;
     data: RootModel;

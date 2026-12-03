@@ -1,0 +1,40 @@
+$kind: http-request
+description: |-
+  Registers a teacher at an existing school and returns it, with its URI in the Location header.
+
+  **Required scope:** `teachers.create`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 201 | Created |
+  | 400 | The request is invalid, or it refers to a resource that does not exist |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 409 | A resource with the same unique values already exists |
+url: "{{baseUrl}}/teachers"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Lucia",
+      "surname": "Fernandez",
+      "mail": "{{teacherUsername}}",
+      "school": "{{schoolId}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_teacher}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Responds 201 Created', () => pm.response.to.have.status(201));
+      pm.test('Returns the new resource\'s URI in Location', () => pm.response.to.have.header('Location'));
+      pm.collectionVariables.set('teacherId', pm.response.json().id);
+    language: text/javascript
+examples: ./.resources/2. Register a teacher.resources/examples
+order: 2000

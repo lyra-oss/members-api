@@ -1,7 +1,9 @@
-name: Build K6 (Dependabot)
+name: Build npm (Dependabot)
 
-# Dependabot's npm updates only touch src/test/k6's type-checking devDependencies (typescript, @types/k6), so the
-# full Maven/GraalVM build (build-code.yml) would be wasted work: only the k6 type-check is relevant here.
+# Dependabot's npm updates only touch src/test/k6's type-checking devDependencies (typescript, @types/k6), so the full
+# Maven/GraalVM build (build-code.yml) would be wasted work: only the k6 type-check is relevant here, plus a Snyk scan
+# of the project's dependencies. (The Postman collection generator is Java, and the Postman CLI is installed through
+# Postman's GitHub Action, so neither is an npm dependency.)
 on:
   push:
     branches:
@@ -24,3 +26,15 @@ jobs:
           cd src/test/k6
           npm ci --ignore-scripts
           npm run typecheck
+      - name: Install the Snyk CLI
+        id: snyk
+        run: echo "executable=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_OUTPUT"
+      - name: Scan the dependencies with Snyk
+        # Reported in the log without failing the build, like the Maven dependency-update scan: some findings have no
+        # fixed version yet, which a version bump can't do anything about. Exit code 2 or more is a real failure.
+        run: |
+          status=0
+          ${{ steps.snyk.outputs.executable }} test --file=src/test/k6/package.json || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

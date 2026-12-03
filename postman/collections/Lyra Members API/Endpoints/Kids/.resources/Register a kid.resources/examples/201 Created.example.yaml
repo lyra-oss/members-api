@@ -1,0 +1,40 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_parent}}"
+request:
+  url: "{{baseUrl}}/kids"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Pablo",
+        "surname": "Garcia",
+        "birthdate": "2019-04-12"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: "*/*"
+    Location: "{{baseUrl}}/kids/{{newId}}"
+  body:
+    type: json
+    content: |-
+      {
+        "id": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24",
+        "name": "Pablo",
+        "surname": "Garcia",
+        "birthdate": "2019-04-12",
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/kids/e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+          }
+        }
+      }
+order: 1000

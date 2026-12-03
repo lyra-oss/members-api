@@ -1,0 +1,58 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/schools?page=0&size=20"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    - key: page
+      value: "0"
+      disabled: false
+      description: Zero-based page index (0..N)
+    - key: size
+      value: "20"
+      disabled: false
+      description: The size of the page to be returned
+    - key: sort
+      value: ""
+      disabled: true
+      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "_embedded": {
+          "schools": [
+            {
+              "id": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+              "name": "Lyra International School",
+              "_links": {
+                "self": {
+                  "href": "http://localhost/v0/schools/3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+                }
+              }
+            }
+          ]
+        },
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/schools?page=0&size=20"
+          }
+        },
+        "page": {
+          "size": 20,
+          "totalElements": 1,
+          "totalPages": 1,
+          "number": 0
+        }
+      }
+order: 1000

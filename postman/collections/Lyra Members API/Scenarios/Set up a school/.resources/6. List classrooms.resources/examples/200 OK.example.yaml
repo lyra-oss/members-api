@@ -1,0 +1,59 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/classrooms?page=0&size=20"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    - key: page
+      value: "0"
+      disabled: false
+      description: Zero-based page index (0..N)
+    - key: size
+      value: "20"
+      disabled: false
+      description: The size of the page to be returned
+    - key: sort
+      value: ""
+      disabled: true
+      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "_embedded": {
+          "classrooms": [
+            {
+              "id": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90",
+              "course": 3,
+              "group": "B",
+              "_links": {
+                "self": {
+                  "href": "http://localhost/v0/classrooms/5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+                }
+              }
+            }
+          ]
+        },
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/classrooms?page=0&size=20"
+          }
+        },
+        "page": {
+          "size": 20,
+          "totalElements": 1,
+          "totalPages": 1,
+          "number": 0
+        }
+      }
+order: 1000

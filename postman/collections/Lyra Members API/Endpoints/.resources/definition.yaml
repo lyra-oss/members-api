@@ -1,0 +1,3 @@
+$kind: collection
+description: Every operation of the API, grouped by resource.
+order: 2000

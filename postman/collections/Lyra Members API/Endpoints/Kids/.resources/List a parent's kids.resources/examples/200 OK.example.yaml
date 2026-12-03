@@ -1,0 +1,62 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/parents/:parentId/kids?page=0&size=20"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    - key: page
+      value: "0"
+      disabled: false
+      description: Zero-based page index (0..N)
+    - key: size
+      value: "20"
+      disabled: false
+      description: The size of the page to be returned
+    - key: sort
+      value: ""
+      disabled: true
+      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+  pathVariables:
+    parentId: "{{parentId}}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "_embedded": {
+          "kids": [
+            {
+              "id": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24",
+              "name": "Pablo",
+              "surname": "Garcia",
+              "birthdate": "2019-04-12",
+              "_links": {
+                "self": {
+                  "href": "http://localhost/v0/kids/e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+                }
+              }
+            }
+          ]
+        },
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/kids?page=0&size=20"
+          }
+        },
+        "page": {
+          "size": 20,
+          "totalElements": 1,
+          "totalPages": 1,
+          "number": 0
+        }
+      }
+order: 1000

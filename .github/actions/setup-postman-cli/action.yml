@@ -1,0 +1,14 @@
+name: Set up the Postman CLI
+description: >-
+  Installs the Postman CLI through npm, at its latest version (the generated collection has
+  been byte-identical across CLI releases, so no version is pinned; if a release ever changes the output, the stale-
+  artifact autofix regenerates it). The CLI stays on the PATH for the rest of the job.
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Postman CLI
+      shell: bash
+      # Postman's GitHub Action is not used: it references a third-party action by tag, which the repository's
+      # "pin every action to a SHA" policy rejects. The runner image already ships Node and npm; sudo is needed to write the global prefix.
+      run: sudo npm install --global postman-cli

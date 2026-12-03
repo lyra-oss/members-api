@@ -1,0 +1,52 @@
+---
+name: api-artifacts
+description: Keep the committed Postman collection and k6 client in sync with the API. Use whenever you add, remove or change an endpoint, a request/response record or model, a validation rule, a security requirement or scope, an error response, or OpenApiConfiguration; whenever you touch the Postman generator (src/test/java/.../postman/, scenarios.yaml) or anything under postman/; and before pushing any such change.
+---
+
+# API artifacts: the Postman collection and the k6 client
+
+Two committed outputs are **generated** from the application's own OpenAPI description (springdoc, exported by
+`OpenApiExportTest` to `target/openapi.json`) - never edit them by hand, and never define the API twice:
+
+| Output | Where | Built from |
+| --- | --- | --- |
+| Postman collection (folder format) | `postman/collections/Lyra Members API/` | OpenAPI + `src/test/resources/postman/scenarios.yaml`, by `PostmanCollectionGenerator` (test sources, unit-tested), converted by the Postman CLI |
+| k6 client | `src/test/k6/generated/lyraMembersAPI.ts` | OpenAPI |
+
+`postman/environments/local.environment.yaml` is hand-written (identity-provider variables, personas).
+`.github/workflows/postman-sync.yml` publishes everything under `postman/` to the Postman workspace on `main`, so
+edits made in the Postman app are overwritten the next time the collection is regenerated: change the code or
+`scenarios.yaml` instead.
+
+## After any API change
+
+1. **Document it where it is declared**, because the collection's descriptions, examples and saved responses all come
+   from the OpenAPI description:
+   - `@Operation(summary, description)` on every controller method; `@ApiResponse` only for responses specific to one
+     operation (a `409` conflict, a `422`). `201`/`204`, `400`, `401`, `403` and `404` are derived in
+     `OpenApiConfiguration` - don't repeat them.
+   - `@Schema(description, example)` on every request-record component and model field. Examples use the shared ids in
+     `ApiExamples`, so references between examples line up.
+   - A new vertical slice also needs its tag in `OpenApiConfiguration`'s `TAGS` (keyed by the slice's package name).
+2. **Cover it in `src/test/resources/postman/scenarios.yaml`.** The generator fails unless every operation appears in at least one
+   step that expects its success status. Add the step to the scenario that tells its story (or a new scenario), make
+   the scenario clean up what it creates so it can be re-run, and mind that `POST /parents`, `/teachers` and `/kids`
+   bind to the *caller's* identity (see the file's header for the step options).
+3. **Regenerate and commit the result:** `./scripts/generate-api-artifacts.sh`. Review the diff - it should contain
+   exactly the change you intended. `./scripts/generate-api-artifacts.sh --check` verifies without writing (the
+   opt-in `.githooks/pre-push` hook, CI and the autofix workflow all run it).
+4. **Run the scenarios against the real deliverable** when you changed behavior, not just documentation:
+   `./mvnw -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=PostmanCollectionIT verify` (needs
+   Docker). A failing step means either the code or the scenario is wrong - never weaken an assertion to make it pass.
+
+## Gotchas
+
+- Generation must stay deterministic (same input, same bytes): no random ids, timestamps or `Map.of` with several
+  entries in anything that reaches the OpenAPI description or the generator - `--check` is a plain diff.
+- The Postman CLI's version is deliberately not pinned (its output has been identical across releases): CI installs the
+  latest through Postman's GitHub Action (`.github/actions/setup-postman-cli`); install any recent one locally. If a
+  release ever changes the generated files, `--check` fails and the autofix job (or you) regenerates and commits.
+- Pass `-Dmaven.build.cache.enabled=false` when running `OpenApiExportTest` by hand: the build cache skips the
+  executions that set the test JVM's arguments, and the fork then fails to start. The generator script already does.
+- Identity-provider details (token URL, grant type, client, usernames, scopes) live only in the environment file; the
+  collection's pre-request script is provider-agnostic. Keep it that way when authentication changes.

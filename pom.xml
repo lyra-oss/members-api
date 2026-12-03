@@ -398,6 +398,12 @@
                 <artifactId>snyk-maven-plugin</artifactId>
                 <version>${snyk-maven-plugin.version}</version>
                 <configuration>
+                    <!-- Never replace a CLI that is already installed: on ARM64 runners the plugin's own download is the
+                         x64 build, which overwrote the right one that CI had just installed. A missing CLI is still
+                         downloaded. -->
+                    <cli>
+                        <updatePolicy>never</updatePolicy>
+                    </cli>
                     <args>
                         <arg>--sarif-file-output=${project.build.directory}/snyk.sarif</arg>
                     </args>

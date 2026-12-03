@@ -1,0 +1,19 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/classrooms/:id"
+  method: DELETE
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{classroomId}}"
+response:
+  statusCode: 204
+  statusText: No Content
+  body:
+    type: text
+    content: ""
+order: 1000

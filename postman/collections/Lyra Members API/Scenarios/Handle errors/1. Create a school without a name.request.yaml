@@ -1,0 +1,35 @@
+$kind: http-request
+description: |-
+  Creates a school and returns it, with its URI in the Location header.
+
+  **Required scope:** `schools.create`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 201 | Created |
+  | 400 | The request is invalid, or it refers to a resource that does not exist |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+url: "{{baseUrl}}/schools"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": ""
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Responds 400 Bad Request', () => pm.response.to.have.status(400));
+      pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
+    language: text/javascript
+examples: ./.resources/1. Create a school without a name.resources/examples
+order: 1000

@@ -1,0 +1,41 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/"
+  method: GET
+  headers:
+    Accept: application/json
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "_links": {
+          "classrooms": {
+            "href": "http://localhost/v0/classrooms"
+          },
+          "kids": {
+            "href": "http://localhost/v0/kids"
+          },
+          "parents": {
+            "href": "http://localhost/v0/parents"
+          },
+          "persons": {
+            "href": "http://localhost/v0/persons"
+          },
+          "schools": {
+            "href": "http://localhost/v0/schools"
+          },
+          "teachers": {
+            "href": "http://localhost/v0/teachers"
+          }
+        }
+      }
+order: 1000

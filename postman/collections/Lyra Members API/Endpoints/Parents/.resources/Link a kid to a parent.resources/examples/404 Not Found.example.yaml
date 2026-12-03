@@ -1,0 +1,20 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/parents/:id/kids/:kidId"
+  method: PUT
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{parentId}}"
+    kidId: "{{kidId}}"
+response:
+  statusCode: 404
+  statusText: Not Found
+  body:
+    type: text
+    content: ""
+order: 4000

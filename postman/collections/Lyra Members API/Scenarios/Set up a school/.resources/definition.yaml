@@ -1,0 +1,3 @@
+$kind: collection
+description: An admin creates a school with a classroom, browses and renames them, and removes them again.
+order: 2000

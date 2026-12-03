@@ -11,6 +11,19 @@ on:
         required: false
         type: string
         default: 'full'
+    outputs:
+      postman-only:
+        description: >
+          "true" when the change touches nothing but the Postman collection (postman/ and .postman/): everything the
+          collection can't affect - the full test suite, mutation tests, SonarCloud, Snyk and the native image - is
+          skipped, and only the collection's own checks run.
+        value: ${{ jobs.build.outputs.postman-only }}
+      agent-only:
+        description: >
+          "true" when the change touches nothing but agent configuration (.claude/, .agents/, .mcp.json,
+          skills-lock.json), which neither the build nor the application reads: every step is skipped, so the required
+          check still reports without doing any work.
+        value: ${{ jobs.build.outputs.agent-only }}
 
 permissions:
   contents: read
@@ -20,6 +33,9 @@ jobs:
   build:
     name: Check Maven artifact
     runs-on: ubuntu-24.04-arm
+    outputs:
+      postman-only: ${{ steps.scope.outputs.postman-only }}
+      agent-only: ${{ steps.scope.outputs.agent-only }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -37,47 +53,88 @@ jobs:
           else
             echo "dependency-update=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Detect changes that only touch the Postman collection or the agent configuration
+        # The required "Check Maven artifact" check has to report on every pull request, so these changes can't be
+        # filtered out at the workflow level (the check would stay pending forever); they are recognized here instead,
+        # and the steps they can't affect are skipped. Anything else in the change - or a change that can't be
+        # determined - means a full build.
+        id: scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          else
+            changed="unknown"
+          fi
+          postman=false
+          other=false
+          [ -n "$changed" ] || other=true
+          while IFS= read -r file; do
+            case "$file" in
+              postman/*|.postman/*) postman=true ;;
+              .claude/*|.agents/*|.mcp.json|skills-lock.json) ;;
+              *) other=true ;;
+            esac
+          done <<< "$changed"
+          postman_only=false
+          agent_only=false
+          if [ "$other" = false ]; then
+            if [ "$postman" = true ]; then postman_only=true; else agent_only=true; fi
+          fi
+          echo "postman-only=$postman_only" >> "$GITHUB_OUTPUT"
+          echo "agent-only=$agent_only" >> "$GITHUB_OUTPUT"
       - name: Set-up GraalVM
+        if: steps.scope.outputs.agent-only != 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           java-version: '25'
           distribution: 'graalvm'
           cache: 'maven'
       - name: Cache SonarCloud packages
+        if: steps.scope.outputs.agent-only != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
       - name: Cache npm packages
-        # Covers both npx's on-demand downloads (openapi-to-postmanv2, @grafana/openapi-to-k6) and "npm ci"'s
-        # install of src/test/k6/package.json's type-checking devDependencies - all share the same ~/.npm cache.
+        if: steps.scope.outputs.agent-only != 'true'
+        # Covers npx's on-demand download (@grafana/openapi-to-k6) and "npm ci"'s install of
+        # src/test/k6/package.json's type-checking devDependencies - both share the same ~/.npm cache.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.npm
           key: >-
-            ${{ runner.os }}-npm-openapi-to-postmanv2-6.3.3-openapi-to-k6-0.4.1-${{
+            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
             hashFiles('src/test/k6/package-lock.json') }}
       - name: Restore the Buildpacks cache
+        if: steps.scope.outputs.agent-only != 'true'
         id: buildpacks-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: /tmp/buildpacks-layers.tar.gz
           key: buildpacks-jvm
       - name: Load the Buildpacks cache
-        if: steps.buildpacks-cache.outputs.cache-matched-key != ''
+        if: steps.scope.outputs.agent-only != 'true' && steps.buildpacks-cache.outputs.cache-matched-key != ''
         run: |
           docker run --rm -v members-api.build-cache:/cache/build -v members-api.launch-cache:/cache/launch \
             -v /tmp:/backup busybox tar xzf /backup/buildpacks-layers.tar.gz -C /cache
       - name: Build the JVM deliverable
-        run: ./mvnw -B clean spring-boot:build-image
+        if: steps.scope.outputs.agent-only != 'true'
+        # Nothing but the collection changed: the unit tests can't be affected, so packaging skips them.
+        run: ./mvnw -B clean spring-boot:build-image ${{ steps.scope.outputs.postman-only == 'true' && '-DskipTests' || '' }}
       - name: Determine image reference
+        if: steps.scope.outputs.agent-only != 'true'
         id: image
         run: >
           echo "reference=ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate
           -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
       - name: Save the Buildpacks cache
-        if: always()
+        if: steps.scope.outputs.agent-only != 'true' && always()
         # Removed first: the container can't overwrite a file the (unprivileged, differently-UID-mapped) restore
         # step above already wrote, only create a new one.
         run: |
@@ -85,18 +142,32 @@ jobs:
           docker run --rm -v members-api.build-cache:/cache/build -v members-api.launch-cache:/cache/launch \
             -v /tmp:/backup busybox tar czf /backup/buildpacks-layers.tar.gz -C /cache build launch
       - name: Upload the Buildpacks cache
-        if: always()
+        if: steps.scope.outputs.agent-only != 'true' && always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: /tmp/buildpacks-layers.tar.gz
           key: buildpacks-jvm
+      - name: Set up the Postman CLI
+        if: steps.scope.outputs.agent-only != 'true'
+        # Postman's own GitHub Action, at the version pinned in scripts/generate-api-artifacts.sh.
+        uses: ./.github/actions/setup-postman-cli
       - name: Verify against the JVM image
+        if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
+        # PostmanCollectionIT (every scenario of the committed collection, against the real containers) is part of
+        # this suite; it is also the only integration test that exercises every route end to end.
         run: ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} verify
-      - name: Check the Postman collection is up to date
-        run: ./scripts/generate-postman-collection.sh --check
-      - name: Check the k6 client is up to date
-        run: ./scripts/generate-k6-client.sh --check
+      - name: Run the Postman collection against the JVM image
+        if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only == 'true'
+        # Nothing but the collection changed: run just its own scenarios (and no unit tests) against the image.
+        run: >
+          ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dtest=NoSuchTest
+          -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=PostmanCollectionIT verify
+      - name: Check the generated API artifacts are up to date
+        if: steps.scope.outputs.agent-only != 'true'
+        # The Postman collection and the k6 client, both generated from the application's OpenAPI description.
+        run: ./scripts/generate-api-artifacts.sh --check
       - name: Type-check the k6 performance scripts
+        if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
         # --ignore-scripts: neither devDependency (typescript, @types/k6) needs an install-time lifecycle script to
         # function, so this just removes the arbitrary-code-execution surface a compromised transitive dependency's
         # postinstall script would otherwise have.
@@ -106,7 +177,7 @@ jobs:
           npm run typecheck
       - name: Determine mutation testing scope
         id: mutation-scope
-        if: inputs.mutation-scope == 'changed' && steps.automated.outputs.dependency-update != 'true'
+        if: steps.scope.outputs.agent-only != 'true' && inputs.mutation-scope == 'changed' && steps.automated.outputs.dependency-update != 'true' && steps.scope.outputs.postman-only != 'true'
         run: |
           before="${{ github.event.before }}"
           if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
@@ -123,15 +194,15 @@ jobs:
           echo "Classes changed since $before: ${targets:-<none>}"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
       - name: Mutation Tests (changed classes)
-        if: inputs.mutation-scope == 'changed' && steps.automated.outputs.dependency-update != 'true' && steps.mutation-scope.outputs.targets != ''
+        if: steps.scope.outputs.agent-only != 'true' && inputs.mutation-scope == 'changed' && steps.automated.outputs.dependency-update != 'true' && steps.scope.outputs.postman-only != 'true' && steps.mutation-scope.outputs.targets != ''
         run: >
           ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
           -DtargetClasses=${{ steps.mutation-scope.outputs.targets }}
       - name: Mutation Tests (everything)
-        if: steps.automated.outputs.dependency-update != 'true' && (inputs.mutation-scope == 'full' || (inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets == ''))
+        if: steps.scope.outputs.agent-only != 'true' && steps.automated.outputs.dependency-update != 'true' && steps.scope.outputs.postman-only != 'true' && (inputs.mutation-scope == 'full' || (inputs.mutation-scope == 'changed' && steps.mutation-scope.outputs.targets == ''))
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
       - name: Run SonarCloud analysis
-        if: steps.automated.outputs.dependency-update != 'true'
+        if: steps.scope.outputs.agent-only != 'true' && steps.automated.outputs.dependency-update != 'true' && steps.scope.outputs.postman-only != 'true'
         run: >
           ./mvnw -B sonar:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
@@ -142,14 +213,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - name: Install the Snyk CLI
+        if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
+        id: snyk
         # The plugin's own auto-download (like snyk/actions/setup) picks the x64 binary, which can't run on this ARM64
         # runner, so the right build is installed where the plugin looks for it and reused as is.
-        run: ./scripts/install-snyk-cli.sh
+        run: echo "executable=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_OUTPUT"
       - name: Validate dependencies with Snyk (dependency updates)
         # Includes transitive dependencies, so a version bump can't pull in a vulnerable one. Fails the build on
         # findings, and doesn't upload SARIF: Dependabot's token can't write security events. Needs SNYK_TOKEN as a
         # Dependabot secret (Settings > Secrets and variables > Dependabot).
-        if: steps.automated.outputs.dependency-update == 'true'
+        if: steps.scope.outputs.agent-only != 'true' && steps.automated.outputs.dependency-update == 'true' && steps.scope.outputs.postman-only != 'true'
         # Findings are reported in the log without failing the build: some have no fixed version yet (nothing a
         # dependency update can do), and they would otherwise block every dependency-update PR.
         continue-on-error: true
@@ -157,14 +230,37 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       - name: Run Snyk Code analysis
-        if: steps.automated.outputs.dependency-update != 'true'
+        if: steps.scope.outputs.agent-only != 'true' && steps.automated.outputs.dependency-update != 'true' && steps.scope.outputs.postman-only != 'true'
         # Findings are reported through GitHub code scanning rather than failing the build.
         continue-on-error: true
         run: ./mvnw -B io.snyk:snyk-maven-plugin:code-test
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Scan the npm dependencies with Snyk (k6 scripts)
+        # Snyk Code above already analyses the JavaScript/TypeScript sources themselves (it scans the whole project);
+        # this covers what it doesn't: the k6 npm project's dependencies, read from its lockfile. Findings are
+        # reported through GitHub code scanning rather than failing the build (the CLI's exit code 1 just means
+        # "vulnerabilities found"; 2 or more is a real failure and still fails the step).
+        if: steps.scope.outputs.agent-only != 'true' && steps.automated.outputs.dependency-update != 'true' && steps.scope.outputs.postman-only != 'true'
+        run: |
+          status=0
+          ${{ steps.snyk.outputs.executable }} test --file=src/test/k6/package.json --sarif-file-output=snyk-npm-k6.sarif || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+          # Snyk emits a null "security-severity" for some findings, which GitHub code scanning rejects.
+          if [ -f snyk-npm-k6.sarif ]; then
+            jq 'del(.runs[].tool.driver.rules[]?.properties["security-severity"]? | select(. == null or . == "null"))' \
+              snyk-npm-k6.sarif > snyk-npm-k6.tmp && mv snyk-npm-k6.tmp snyk-npm-k6.sarif
+          fi
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Upload Snyk npm results to GitHub (k6 scripts)
+        if: steps.scope.outputs.agent-only != 'true' && always() && steps.automated.outputs.dependency-update != 'true' && hashFiles('snyk-npm-k6.sarif') != ''
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
+        with:
+          sarif_file: snyk-npm-k6.sarif
+          category: snyk-npm-k6
       - name: Upload Snyk Code results to GitHub
-        if: always() && steps.automated.outputs.dependency-update != 'true' && hashFiles('target/snyk.sarif') != ''
+        if: steps.scope.outputs.agent-only != 'true' && always() && steps.automated.outputs.dependency-update != 'true' && hashFiles('target/snyk.sarif') != ''
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           sarif_file: target/snyk.sarif

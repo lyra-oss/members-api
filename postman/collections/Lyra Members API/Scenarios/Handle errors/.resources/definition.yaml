@@ -1,0 +1,5 @@
+$kind: collection
+description: |-
+  Failures are problem-details documents. A request that breaks a validation rule is a 400 naming each offending
+  property, and an id nothing answers to is a 404.
+order: 6000

@@ -1,0 +1,30 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/kids/:id"
+  method: PATCH
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  pathVariables:
+    id: "{{kidId}}"
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Pablo",
+        "surname": "Garcia",
+        "birthdate": "2019-04-12",
+        "parent": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+        "classroom": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  body:
+    type: text
+    content: ""
+order: 4000

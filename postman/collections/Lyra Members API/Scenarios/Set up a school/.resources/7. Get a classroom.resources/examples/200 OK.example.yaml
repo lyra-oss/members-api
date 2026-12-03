@@ -1,0 +1,31 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/classrooms/:id"
+  method: GET
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{classroomId}}"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "id": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90",
+        "course": 3,
+        "group": "B",
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/classrooms/5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+          }
+        }
+      }
+order: 1000
