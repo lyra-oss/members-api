@@ -8,10 +8,6 @@ on:
       - '.github/workflows/pr-code.yml'
       - '.github/workflows/branch-code.yml'
       - '.github/dependabot*.yml'
-      # Already built and checked in the pull request that changed them; postman-sync.yml publishes them.
-      - 'postman/**'
-      - '.postman/**'
-      - '.github/workflows/postman-sync.yml'
       # Agent configuration (Claude Code settings, skills, MCP servers): nothing the build or the application reads.
       - '.claude/**'
       - '.agents/**'
@@ -29,6 +25,11 @@ jobs:
       mutation-scope: full
     secrets: inherit
   build-application-deliverable:
+    # A change to nothing but the Postman collection or the agent configuration can't affect the image: don't build
+    # or publish a new one (which also skips the clean-up job below).
+    if: >-
+      needs.build-source-code.outputs.postman-only != 'true'
+      && needs.build-source-code.outputs.agent-only != 'true'
     permissions:
       contents: read
       security-events: write

@@ -14,9 +14,9 @@ on:
     outputs:
       postman-only:
         description: >
-          "true" when the change touches nothing but the Postman collection (postman/ and .postman/): everything the
-          collection can't affect - the full test suite, mutation tests, SonarCloud, Snyk and the native image - is
-          skipped, and only the collection's own checks run.
+          "true" when the change touches nothing but the Postman collection and its publishing (postman/, .postman/,
+          postman-sync.yml): everything the collection can't affect - the full test suite, mutation tests,
+          SonarCloud, Snyk and the native image - is skipped, and only the collection's own checks run.
         value: ${{ jobs.build.outputs.postman-only }}
       agent-only:
         description: >
@@ -65,7 +65,8 @@ jobs:
         run: |
           if [ -n "$BASE_REF" ]; then
             changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          # A force-push (e.g. Dependabot rebasing its branch) leaves BEFORE pointing at a commit that isn't fetched.
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
           else
             changed="unknown"
@@ -75,7 +76,7 @@ jobs:
           [ -n "$changed" ] || other=true
           while IFS= read -r file; do
             case "$file" in
-              postman/*|.postman/*) postman=true ;;
+              postman/*|.postman/*|.github/workflows/postman-sync.yml) postman=true ;;
               .claude/*|.agents/*|.mcp.json|skills-lock.json) ;;
               *) other=true ;;
             esac
@@ -125,7 +126,7 @@ jobs:
             -v /tmp:/backup busybox tar xzf /backup/buildpacks-layers.tar.gz -C /cache
       - name: Build the JVM deliverable
         if: steps.scope.outputs.agent-only != 'true'
-        # Nothing but the collection changed: the unit tests can't be affected, so packaging skips them.
+        # Nothing but the collection changed: package without tests; the Postman ones run in their own step below.
         run: ./mvnw -B clean spring-boot:build-image ${{ steps.scope.outputs.postman-only == 'true' && '-DskipTests' || '' }}
       - name: Determine image reference
         if: steps.scope.outputs.agent-only != 'true'
@@ -158,10 +159,14 @@ jobs:
         run: ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} verify
       - name: Run the Postman collection against the JVM image
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only == 'true'
-        # Nothing but the collection changed: run just its own scenarios (and no unit tests) against the image.
+        # Nothing but the collection changed: run every Java class that deals with it (the OpenAPI export, the
+        # generator and its tests, and the scenarios against the image) and no other test. JaCoCo is skipped because
+        # its coverage thresholds only make sense for the whole suite; the build cache, because it can't tell this
+        # test selection from another one and doesn't see the collection's files.
         run: >
-          ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dtest=NoSuchTest
-          -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=PostmanCollectionIT verify
+          ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }}
+          '-Dtest=OpenApiExportTest,PostmanCollection*Test' -Dsurefire.failIfNoSpecifiedTests=false
+          -Dit.test=PostmanCollectionIT -Djacoco.skip=true -Dmaven.build.cache.enabled=false verify
       - name: Check the generated API artifacts are up to date
         if: steps.scope.outputs.agent-only != 'true'
         # The Postman collection and the k6 client, both generated from the application's OpenAPI description.
