@@ -9,6 +9,6 @@ runs:
   steps:
     - name: Install the Postman CLI
       shell: bash
-      # Postman's GitHub Action is not used: it calls actions/setup-node@v4 by tag, which the repository's
+      # Postman's GitHub Action is not used: it references a third-party action by tag, which the repository's
       # "pin every action to a SHA" policy rejects. The runner image already ships Node and npm; sudo is needed to write the global prefix.
       run: sudo npm install --global postman-cli
