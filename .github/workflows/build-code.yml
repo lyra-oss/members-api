@@ -65,7 +65,8 @@ jobs:
         run: |
           if [ -n "$BASE_REF" ]; then
             changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
-          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          # A force-push (e.g. Dependabot rebasing its branch) leaves BEFORE pointing at a commit that isn't fetched.
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
           else
             changed="unknown"
