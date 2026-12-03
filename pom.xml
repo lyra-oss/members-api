@@ -478,10 +478,10 @@
                         <!-- Only what a change to this project never edits. Generated files stay in scope:
                              scripts/generate-api-artifacts.sh formats its output with the same rules. -->
                         <exclude>mvnw.cmd</exclude>
-                        <!-- Vendored skills (skills-lock.json), and the links to every skill -->
-                        <exclude>.agents/skills/floci/**</exclude>
-                        <exclude>.agents/skills/refactor-module/**</exclude>
-                        <exclude>.agents/skills/terraform-*/**</exclude>
+                        <!-- Vendored skills (skills-lock.json): every skill except this project's own, so add a new
+                             skill of ours to the list -->
+                        <exclude>%regex[[.]agents/skills/(?!(api-artifacts|dependency-fix|ready)/).*]</exclude>
+                        <!-- The links to every skill -->
                         <exclude>.claude/skills/**</exclude>
                         <!-- Local tool state, never committed -->
                         <exclude>.claude/*.lock</exclude>

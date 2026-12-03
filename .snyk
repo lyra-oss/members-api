@@ -1,0 +1,7 @@
+# Snyk policy file (https://docs.snyk.io/manage-risk/policies/the-.snyk-file)
+version: v1.25.0
+exclude:
+  global:
+    # Sample code shipped with agent skills: illustrative snippets that are never built, run or deployed here. Only
+    # their examples/ folders are excluded, so any other script a skill ships is still analysed.
+    - .agents/skills/*/examples/**
