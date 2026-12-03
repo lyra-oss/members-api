@@ -40,6 +40,7 @@
         <sonar.coverage.exclusions>**/MembersApiApplication.java,**/*MapperImpl.java,**/ProtobufRuntimeHints.java,**/HibernateRuntimeHints.java,**/HibernateValidatorRuntimeHints.java,**/SecurityRequirementRuntimeHints.java</sonar.coverage.exclusions>
         <!-- Dependency versions -->
         <cucumber.version>8.1.0</cucumber.version>
+        <json.version>20260814</json.version>
         <okhttp.version>5.5.1</okhttp.version>
         <archunit.version>1.5.1</archunit.version>
         <instancio.version>6.2.2</instancio.version>
@@ -190,6 +191,19 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <!-- CVE-2026-110974, no fixed release: org.json below provides the same API to JSONassert -->
+                <exclusion>
+                    <groupId>com.vaadin.external.google</groupId>
+                    <artifactId>android-json</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>${json.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
