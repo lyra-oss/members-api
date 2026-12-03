@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Applies .editorconfig to the files being committed (editorconfig-maven-plugin). It formats a copy of the staged
+# content, so unstaged changes are never pulled into the commit: a file needing no unstaged work is fixed and re-staged,
+# while one that also has unstaged changes rejects the commit. Skip with SKIP_FORMAT=1 git commit, or --no-verify.
+#
+# Opt-in, once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+
+[ "${SKIP_FORMAT:-}" = "1" ] && exit 0
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+staged="$work/staged"
+tree="$work/tree"
+log="$work/format.log"
+
+git diff --cached --name-only --diff-filter=ACMR -z >"$staged"
+[ -s "$staged" ] || exit 0
+
+# The staged files, plus what Maven needs to format them
+git checkout-index --prefix="$tree/" -z --stdin <"$staged"
+git checkout-index --force --prefix="$tree/" -- pom.xml .editorconfig
+
+if ! ./mvnw -B -q -f "$tree/pom.xml" editorconfig:format >"$log" 2>&1; then
+  tail -40 "$log" >&2
+  echo >&2
+  echo "pre-commit: formatting failed (SKIP_FORMAT=1 git commit skips it)." >&2
+  exit 1
+fi
+
+fixable=()
+blocked=()
+while IFS= read -r -d '' file; do
+  [ -f "$tree/$file" ] && [ ! -L "$tree/$file" ] || continue  # symlinks and submodules
+  # Compare as Git would store them, so line-ending conversion alone is not a change
+  formatted=$(git hash-object --path="$file" "$tree/$file")
+  [ "$formatted" = "$(git rev-parse ":$file")" ] && continue
+  if git diff --quiet -- "$file"; then
+    fixable+=("$file")
+  else
+    blocked+=("$file")
+  fi
+done <"$staged"
+
+if [ "${#blocked[@]}" -gt 0 ]; then
+  echo "pre-commit: these files need formatting but also have unstaged changes:" >&2
+  printf '  %s\n' "${blocked[@]}" >&2
+  echo "Run ./mvnw editorconfig:format, stage what you want to commit and commit again." >&2
+  exit 1
+fi
+
+if [ "${#fixable[@]}" -gt 0 ]; then
+  for file in "${fixable[@]}"; do
+    cp "$tree/$file" "$file"
+    git add -- "$file"
+    echo "pre-commit: formatted $file"
+  done
+  if git diff --cached --quiet; then
+    echo "pre-commit: nothing left to commit after formatting." >&2
+    exit 1
+  fi
+fi

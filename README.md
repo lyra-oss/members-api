@@ -98,7 +98,7 @@ exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never d
 ```
 
 CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
-To catch it before pushing, enable the opt-in pre-push hook once per clone:
+To catch it before pushing, enable the repository's opt-in hooks (including the pre-push check) once per clone:
 
 ```shell
 git config core.hooksPath .githooks
@@ -106,6 +106,29 @@ git config core.hooksPath .githooks
 
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a
 build-time artifact (see `OpenApiExportTest`).
+
+## Code formatting
+
+[`editorconfig-maven-plugin`](https://github.com/ec4j/editorconfig-maven-plugin) applies the rules in `.editorconfig`:
+
+```shell
+./mvnw editorconfig:format   # fix
+./mvnw editorconfig:check    # verify without writing
+```
+
+It covers the standard EditorConfig properties (charset, line endings, final newline, trailing whitespace, indentation
+style and, for XML, indentation size). It ignores IntelliJ's `ij_*` properties and `max_line_length`; Java layout is
+still IntelliJ's and Checkstyle's job, so keep the `ij_java_*` settings in `.editorconfig` and `checkstyle.xml` in
+agreement. It also fails on a property with an empty value, so remove any that an IDE export adds to `.editorconfig`.
+
+A pre-commit hook formats the files being committed. Enable the repository's hooks once per clone:
+
+```shell
+git config core.hooksPath .githooks
+```
+
+If a file that needs formatting also has unstaged changes, the commit is rejected rather than mixing them in. Skip the
+hook with `SKIP_FORMAT=1 git commit` or `git commit --no-verify`.
 
 ## Performance testing
 

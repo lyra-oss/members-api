@@ -40,6 +40,7 @@
         <sonar.coverage.exclusions>**/MembersApiApplication.java,**/*MapperImpl.java,**/ProtobufRuntimeHints.java,**/HibernateRuntimeHints.java,**/HibernateValidatorRuntimeHints.java,**/SecurityRequirementRuntimeHints.java</sonar.coverage.exclusions>
         <!-- Dependency versions -->
         <cucumber.version>8.1.0</cucumber.version>
+        <json.version>20260814</json.version>
         <okhttp.version>5.5.1</okhttp.version>
         <archunit.version>1.5.1</archunit.version>
         <instancio.version>6.2.2</instancio.version>
@@ -56,6 +57,7 @@
         <postgresql.version>42.7.15</postgresql.version>
         <tomcat.version>11.0.29</tomcat.version>
         <!-- Plugin versions -->
+        <editorconfig-maven-plugin.version>0.2.0</editorconfig-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <snyk-maven-plugin.version>2.3.0</snyk-maven-plugin.version>
         <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
@@ -190,6 +192,19 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+            <exclusions>
+                <!-- CVE-2026-110974, no fixed release: org.json below provides the same API to JSONassert -->
+                <exclusion>
+                    <groupId>com.vaadin.external.google</groupId>
+                    <artifactId>android-json</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>${json.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -451,6 +466,30 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <!-- Applies .editorconfig: ./mvnw editorconfig:format (or editorconfig:check). Not bound to the
+                     lifecycle; .githooks/pre-commit runs it on the files being committed. -->
+                <groupId>org.ec4j.maven</groupId>
+                <artifactId>editorconfig-maven-plugin</artifactId>
+                <version>${editorconfig-maven-plugin.version}</version>
+                <configuration>
+                    <excludes>
+                        <!-- Only what a change to this project never edits. Generated files stay in scope:
+                             scripts/generate-api-artifacts.sh formats its output with the same rules. -->
+                        <exclude>mvnw.cmd</exclude>
+                        <!-- Vendored skills (skills-lock.json), and the links to every skill -->
+                        <exclude>.agents/skills/floci/**</exclude>
+                        <exclude>.agents/skills/refactor-module/**</exclude>
+                        <exclude>.agents/skills/terraform-*/**</exclude>
+                        <exclude>.claude/skills/**</exclude>
+                        <!-- Local tool state, never committed -->
+                        <exclude>.claude/*.lock</exclude>
+                        <exclude>.codegraph/**</exclude>
+                        <exclude>.idea/**</exclude>
+                        <exclude>**/node_modules/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
