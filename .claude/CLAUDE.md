@@ -14,6 +14,29 @@ or reading files when you need to understand or locate code:
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
 
+## Build and verify
+
+- Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
+- Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90.
+
+## Definition of done
+
+Before finishing a change, and always before committing it:
+
+1. Check every changed file, including YAML and workflows, for errors and warnings:
+   - **With IntelliJ available** (its MCP tools respond and have this project open): its inspections must report none.
+   - **Without IntelliJ**: run `./mvnw test-compile`, plus whatever else applies and is available (SonarQube analysis,
+     `actionlint`, `shellcheck`, `bash -n`). Say that IntelliJ's inspections were not run and which files were left
+     unchecked; never report them as clean.
+2. `./mvnw validate editorconfig:check` passes.
+3. The README and any other affected files are updated.
+4. Never silence a finding with a change that makes no sense; explain the false positive instead.
+
+## Dependencies and workflows
+
+- Check the latest version of a dependency or action before pinning it.
+- No personal access tokens in workflows.
+
 ## API artifacts (Postman collection and k6 client)
 
 The Postman collection (`postman/collections/`) and the k6 client (`src/test/k6/generated/`) are generated from the
@@ -34,3 +57,9 @@ skill for the full procedure, and run `./scripts/generate-api-artifacts.sh --che
   build working. Stage by path (`git add <paths>`), never `git add -A`, and check `git diff --cached --name-status`
   before every commit.
 - Only commit when asked to.
+
+## Pull requests
+
+- `main` only allows squash merges, so each pull request becomes one commit there: give it a Conventional Commits title,
+  and use separate pull requests for changes that must stay separate in `main`'s history.
+- Don't add `[skip ci]` to commits that touch code, `pom.xml` or workflows: the squash message collects them all.
