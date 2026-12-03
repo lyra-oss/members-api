@@ -28,6 +28,7 @@ class OpenApiExamplesConfiguration {
     private static final String BASE_URL     = "http://localhost/v0";
     private static final String MODEL_SUFFIX = "Model";
     private static final String PAGED_PREFIX = "PagedModel";
+    private static final String LINKS = "_links";
     private static final String ROOT_MODEL   = "RootModel";
     private static final int    PAGE_SIZE    = 20;
 
@@ -60,7 +61,7 @@ class OpenApiExamplesConfiguration {
     // A schema with nothing to show gets no example at all, rather than an explicit "example": null.
     @SuppressWarnings("rawtypes")
     private void setIfPresent(final Schema schema, final Object example) {
-        if(example != null) {
+        if(example != null && ! (example instanceof Map<?, ?> map && map.isEmpty())) {
             schema.setExample(example);
         }
     }
@@ -71,14 +72,14 @@ class OpenApiExamplesConfiguration {
         schemas.keySet().stream().filter(name -> name.startsWith(PAGED_PREFIX))
                .map(name -> this.pluralRel(name.substring(PAGED_PREFIX.length()))).sorted()
                .forEach(rel -> links.put(rel, Map.of("href", "%s/%s".formatted(BASE_URL, rel))));
-        return Map.of("_links", links);
+        return Map.of(LINKS, links);
     }
 
     @SuppressWarnings("rawtypes")
     private Map<String, Object> objectExample(final String name, final Schema<?> schema) {
         final Map<String, Schema> properties = schema.getProperties();
         if(properties == null) {
-            return null;
+            return Map.of();
         }
         final Map<String, Object> example = new LinkedHashMap<>();
         properties.forEach((property, definition) -> {
@@ -87,10 +88,10 @@ class OpenApiExamplesConfiguration {
             }
         });
         if(example.isEmpty()) {
-            return null;
+            return Map.of();
         }
         if(name.endsWith(MODEL_SUFFIX)) {
-            example.put("_links", Map.of("self", Map.of("href", this.selfHref(name, example.get("id")))));
+            example.put(LINKS, Map.of("self", Map.of("href", this.selfHref(name, example.get("id")))));
         }
         return example;
     }
@@ -108,7 +109,7 @@ class OpenApiExamplesConfiguration {
         final Map<String, Object> example = new LinkedHashMap<>();
         example.put("_embedded", Map.of(rel, List.of(item)));
         final String self = "%s/%s?page=0&size=%d".formatted(BASE_URL, rel, PAGE_SIZE);
-        example.put("_links", Map.of("self", Map.of("href", self)));
+        example.put(LINKS, Map.of("self", Map.of("href", self)));
         final Map<String, Object> page = new LinkedHashMap<>();
         page.put("size", PAGE_SIZE);
         page.put("totalElements", 1);

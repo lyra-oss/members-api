@@ -305,14 +305,17 @@ class OpenApiConfiguration {
                 .description("RFC 9457 problem details describing why a request failed")
                 .addProperty("type", new StringSchema().format("uri").example(
                         "https://lyra.sagittec.com/problems/validation-error"))
-                .addProperty("title", new StringSchema().example("Validation failed"))
-                .addProperty("status", new Schema<Integer>().type("integer").example(BAD_REQUEST))
+                .addProperty(TITLE, new StringSchema().example("Validation failed"))
+                .addProperty(STATUS, new Schema<Integer>().type("integer").example(BAD_REQUEST))
                 .addProperty("detail", new StringSchema().description("Human-readable explanation, when there is one"))
-                .addProperty("timestamp", new StringSchema().format("date-time"))
+                .addProperty(TIMESTAMP, new StringSchema().format("date-time"))
                 .addProperty("errors", errors));
         //@formatter:on
     }
 
+    private static final String TITLE     = "title";
+    private static final String STATUS    = "status";
+    private static final String TIMESTAMP = "timestamp";
     private static final int BAD_REQUEST  = 400;
     private static final int CONFLICT     = 409;
     private static final int UNPROCESSABLE = 422;
@@ -341,10 +344,10 @@ class OpenApiConfiguration {
     private static Example problemExample(final int status, final String title) {
         final Map<String, Object> problem = new LinkedHashMap<>();
         problem.put("type", "about:blank");
-        problem.put("title", title);
-        problem.put("status", status);
+        problem.put(TITLE, title);
+        problem.put(STATUS, status);
         problem.put("detail", "A human-readable explanation of what went wrong");
-        problem.put("timestamp", "2026-01-15T10:30:00Z");
+        problem.put(TIMESTAMP, "2026-01-15T10:30:00Z");
         return new Example().value(problem);
     }
 
@@ -355,9 +358,9 @@ class OpenApiConfiguration {
         error.put("message", "must not be blank");
         final Map<String, Object> problem = new LinkedHashMap<>();
         problem.put("type", "https://lyra.sagittec.com/problems/validation-error");
-        problem.put("title", "Validation failed");
-        problem.put("status", BAD_REQUEST);
-        problem.put("timestamp", "2026-01-15T10:30:00Z");
+        problem.put(TITLE, "Validation failed");
+        problem.put(STATUS, BAD_REQUEST);
+        problem.put(TIMESTAMP, "2026-01-15T10:30:00Z");
         problem.put("errors", List.of(error));
         return problem;
     }

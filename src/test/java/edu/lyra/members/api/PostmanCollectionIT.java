@@ -63,9 +63,9 @@ class PostmanCollectionIT {
         try {
             final Process process = new ProcessBuilder(CLI, "--version").redirectErrorStream(true).start();
             return process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0;
-        } catch(final IOException e) {
+        } catch(final IOException _) {
             return false;
-        } catch(final InterruptedException e) {
+        } catch(final InterruptedException _) {
             Thread.currentThread().interrupt();
             return false;
         }
