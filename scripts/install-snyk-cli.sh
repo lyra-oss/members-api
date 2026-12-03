@@ -4,7 +4,7 @@
 # path of the installed executable.
 #
 # It is installed where snyk-maven-plugin looks for (and, if missing or stale, downloads) its own CLI, so the plugin
-# reuses it without any POM configuration. That location is ~/.local/share/snyk/snyk-linux on Linux and
+# reuses it (together with its checksum file, see below). That location is ~/.local/share/snyk/snyk-linux on Linux and
 # ~/Library/Application Support/Snyk/snyk-macos on macOS (honouring XDG_DATA_HOME on Linux).
 #
 # Usage: scripts/install-snyk-cli.sh
@@ -34,4 +34,7 @@ if ! "$dest/$binary" --version >&2; then
   exit 1
 fi
 mv "$dest/$binary" "$dest/$target"
+# The plugin only reuses a CLI that has a matching "<name>.sha256" file beside it (one line, checksum first); without
+# one it deletes the binary and downloads its own, which on ARM64 runners is the x64 build.
+echo "$expected  $target" > "$dest/$target.sha256"
 echo "$dest/$target"
