@@ -1,6 +1,6 @@
 name: Set up the Postman CLI
 description: >-
-  Installs the Postman CLI through Postman's own GitHub Action, at its latest version (the generated collection has
+  Installs the Postman CLI through npm, at its latest version (the generated collection has
   been byte-identical across CLI releases, so no version is pinned; if a release ever changes the output, the stale-
   artifact autofix regenerates it). The CLI stays on the PATH for the rest of the job.
 
@@ -8,7 +8,7 @@ runs:
   using: composite
   steps:
     - name: Install the Postman CLI
-      uses: postmanlabs/postman-cli-action@f4cd5fda93190809fff5a5ea6a9a5c5d3d8ef1e8 # v1
-      with:
-        # The action installs and then runs one command; --version makes this a plain setup step.
-        command: --version
+      shell: bash
+      # Postman's GitHub Action is not used: it calls actions/setup-node@v4 by tag, which the repository's
+      # "pin every action to a SHA" policy rejects. The runner image already ships Node and npm.
+      run: npm install --global postman-cli

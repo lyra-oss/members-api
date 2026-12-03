@@ -23,8 +23,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Install the Postman CLI
+        uses: ./.github/actions/setup-postman-cli
       - name: Push workspace
-        uses: postmanlabs/postman-cli-action@f4cd5fda93190809fff5a5ea6a9a5c5d3d8ef1e8 # v1
-        with:
-          api-key: ${{ secrets.POSTMAN_API_KEY }}
-          command: postman workspace push --yes
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+        run: |
+          postman login --with-api-key "$POSTMAN_API_KEY"
+          postman workspace push --yes
