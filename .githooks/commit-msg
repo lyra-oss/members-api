@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Rejects a commit whose title doesn't follow Conventional Commits. Skip with SKIP_COMMIT_MSG_CHECK=1 git commit, or
+# --no-verify.
+#
+# Opt-in, once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+
+[ "${SKIP_COMMIT_MSG_CHECK:-}" = "1" ] && exit 0
+title=$(grep -vE '^(#|[[:space:]]*$)' "$1" | head -n 1 || true)
+case "$title" in
+  # Titles Git writes itself, and an empty message, which Git rejects on its own.
+  '' | 'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+"$(git rev-parse --show-toplevel)/scripts/check-commit-title.sh" "$title"
