@@ -88,6 +88,10 @@ jobs:
         with:
           path: /tmp/buildpacks-layers.tar.gz
           key: buildpacks-native
+      - name: Install the Postman CLI
+        # PostmanCollectionIT runs the collection's scenarios against the image verified below.
+        if: inputs.run-verification
+        uses: ./.github/actions/setup-postman-cli
       - name: Verify the native image
         if: inputs.run-verification
         # clean first: the native build just before this leaves target/spring-aot's generated bean-definition
