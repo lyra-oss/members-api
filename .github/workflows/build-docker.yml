@@ -199,3 +199,11 @@ jobs:
           subject-name: ghcr.io/lyra-oss/members-api
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+      - name: Monitor the published image in Snyk
+        # "container test" above only reports to the log and to GitHub; only "monitor" creates a project in the Snyk
+        # app, which Snyk then keeps retesting. Limited to published images, so that pull request builds don't replace
+        # the snapshot of what was actually shipped. Last, so that a Snyk outage can't leave a pushed image unattested.
+        if: inputs.push-image && github.actor != 'dependabot[bot]'
+        run: ${{ steps.snyk.outputs.executable }} container monitor ${{ steps.image.outputs.reference }}
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
