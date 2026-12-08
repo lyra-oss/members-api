@@ -1,8 +1,8 @@
 package edu.lyra.members.api.parent.rest;
 
-import edu.lyra.members.api.kid.KidRepository;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.PersonRepository;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

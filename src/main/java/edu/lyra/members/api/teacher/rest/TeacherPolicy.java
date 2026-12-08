@@ -1,9 +1,9 @@
 package edu.lyra.members.api.teacher.rest;
 
-import edu.lyra.members.api.classroom.ClassroomRepository;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.TeacherAssignedToClassroomException;
-import edu.lyra.members.api.teacher.Teacher;
+import edu.lyra.members.api.teacher.domain.Teacher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;

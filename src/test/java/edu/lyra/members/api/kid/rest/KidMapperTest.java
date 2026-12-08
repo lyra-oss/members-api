@@ -3,9 +3,9 @@ package edu.lyra.members.api.kid.rest;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.Classroom;
-import edu.lyra.members.api.kid.Kid;
-import edu.lyra.members.api.parent.Parent;
+import edu.lyra.members.api.classroom.domain.Classroom;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.parent.domain.Parent;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.test.util.ReflectionTestUtils;

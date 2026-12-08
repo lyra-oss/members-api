@@ -10,7 +10,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import edu.lyra.members.api.person.Person;
+import edu.lyra.members.api.person.domain.Person;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -19,7 +19,7 @@ class PersonRulesTest {
 
     private static final String PERSON_PACKAGE = "edu.lyra.members.api.person..";
 
-    private static final String PERSON_BUILDER = "edu.lyra.members.api.person.Person$PersonBuilder";
+    private static final String PERSON_BUILDER = "edu.lyra.members.api.person.domain.Person$PersonBuilder";
 
     private static final Set<String> REGISTRATION_HANDLERS = Set.of("edu.lyra.members.api.teacher.rest.TeacherAdapter",
                                                                     "edu.lyra.members.api.parent.rest.ParentAdapter");

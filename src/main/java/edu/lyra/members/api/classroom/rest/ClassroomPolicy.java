@@ -1,10 +1,10 @@
 package edu.lyra.members.api.classroom.rest;
 
-import edu.lyra.members.api.classroom.Classroom;
+import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.ClassroomHasKidsException;
-import edu.lyra.members.api.kid.KidRepository;
-import edu.lyra.members.api.teacher.Teacher;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.teacher.domain.Teacher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;

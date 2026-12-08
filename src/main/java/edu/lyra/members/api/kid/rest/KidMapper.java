@@ -1,8 +1,8 @@
 package edu.lyra.members.api.kid.rest;
 
-import edu.lyra.members.api.classroom.Classroom;
-import edu.lyra.members.api.kid.Kid;
-import edu.lyra.members.api.parent.Parent;
+import edu.lyra.members.api.classroom.domain.Classroom;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.parent.domain.Parent;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

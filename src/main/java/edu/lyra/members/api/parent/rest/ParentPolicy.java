@@ -2,9 +2,9 @@ package edu.lyra.members.api.parent.rest;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.kid.Kid;
-import edu.lyra.members.api.kid.KidRepository;
-import edu.lyra.members.api.parent.Parent;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.parent.domain.Parent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;

@@ -2,7 +2,7 @@ package edu.lyra.members.api.parent.rest;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.parent.Parent;
+import edu.lyra.members.api.parent.domain.Parent;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.test.util.ReflectionTestUtils;

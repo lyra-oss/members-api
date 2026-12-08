@@ -2,7 +2,7 @@ package edu.lyra.members.api.school.rest;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.school.School;
+import edu.lyra.members.api.school.domain.School;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

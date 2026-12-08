@@ -1,6 +1,6 @@
 package edu.lyra.members.api.kid.rest;
 
-import edu.lyra.members.api.kid.Kid;
+import edu.lyra.members.api.kid.domain.Kid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

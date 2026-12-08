@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.InstancioSupport;
-import edu.lyra.members.api.parent.Parent;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.Person;
-import edu.lyra.members.api.school.School;
-import edu.lyra.members.api.school.SchoolRepository;
+import edu.lyra.members.api.parent.domain.Parent;
+import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.school.domain.SchoolRepository;
 import net.datafaker.Faker;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.AfterEach;

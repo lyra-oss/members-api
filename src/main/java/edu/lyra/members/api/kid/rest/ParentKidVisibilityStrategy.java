@@ -1,8 +1,8 @@
 package edu.lyra.members.api.kid.rest;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.kid.Kid;
-import edu.lyra.members.api.kid.KidRepository;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.domain.KidRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

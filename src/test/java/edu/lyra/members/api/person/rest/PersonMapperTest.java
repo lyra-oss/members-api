@@ -2,7 +2,7 @@ package edu.lyra.members.api.person.rest;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.person.Person;
+import edu.lyra.members.api.person.domain.Person;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 

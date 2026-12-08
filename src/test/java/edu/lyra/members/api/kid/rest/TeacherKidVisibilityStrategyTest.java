@@ -4,8 +4,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
-import edu.lyra.members.api.kid.Kid;
-import edu.lyra.members.api.kid.KidRepository;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.domain.KidRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

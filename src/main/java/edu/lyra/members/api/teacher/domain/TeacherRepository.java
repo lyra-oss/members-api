@@ -1,4 +1,4 @@
-package edu.lyra.members.api.teacher;
+package edu.lyra.members.api.teacher.domain;
 
 import java.util.UUID;
 

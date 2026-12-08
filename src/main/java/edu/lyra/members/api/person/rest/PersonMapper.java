@@ -1,6 +1,6 @@
 package edu.lyra.members.api.person.rest;
 
-import edu.lyra.members.api.person.Person;
+import edu.lyra.members.api.person.domain.Person;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
 

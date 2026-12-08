@@ -6,9 +6,9 @@ import java.util.UUID;
 
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
-import edu.lyra.members.api.parent.Parent;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.Person;
+import edu.lyra.members.api.parent.domain.Parent;
+import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.Person;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;

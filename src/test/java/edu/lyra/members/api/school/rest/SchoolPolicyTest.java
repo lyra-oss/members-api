@@ -3,10 +3,10 @@ package edu.lyra.members.api.school.rest;
 import java.util.List;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.ClassroomRepository;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.exceptions.SchoolHasReferencesException;
-import edu.lyra.members.api.school.School;
-import edu.lyra.members.api.teacher.TeacherRepository;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.teacher.domain.TeacherRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

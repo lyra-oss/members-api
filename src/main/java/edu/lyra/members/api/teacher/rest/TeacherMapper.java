@@ -1,7 +1,7 @@
 package edu.lyra.members.api.teacher.rest;
 
-import edu.lyra.members.api.school.School;
-import edu.lyra.members.api.teacher.Teacher;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.teacher.domain.Teacher;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Builder;
 import org.mapstruct.Mapper;

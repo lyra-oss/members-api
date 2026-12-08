@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.UUID;
 
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
-import edu.lyra.members.api.kid.KidRepository;
-import edu.lyra.members.api.parent.Parent;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.Person;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.parent.domain.Parent;
+import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.Person;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;

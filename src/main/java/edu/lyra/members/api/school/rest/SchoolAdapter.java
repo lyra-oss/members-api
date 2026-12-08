@@ -3,12 +3,12 @@ package edu.lyra.members.api.school.rest;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.Classroom;
-import edu.lyra.members.api.classroom.ClassroomRepository;
-import edu.lyra.members.api.school.School;
-import edu.lyra.members.api.school.SchoolRepository;
-import edu.lyra.members.api.teacher.Teacher;
-import edu.lyra.members.api.teacher.TeacherRepository;
+import edu.lyra.members.api.classroom.domain.Classroom;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.school.domain.SchoolRepository;
+import edu.lyra.members.api.teacher.domain.Teacher;
+import edu.lyra.members.api.teacher.domain.TeacherRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;

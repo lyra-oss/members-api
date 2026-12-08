@@ -1,8 +1,8 @@
 package edu.lyra.members.api.school.rest;
 
-import edu.lyra.members.api.classroom.ClassroomRepository;
-import edu.lyra.members.api.school.SchoolRepository;
-import edu.lyra.members.api.teacher.TeacherRepository;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
+import edu.lyra.members.api.school.domain.SchoolRepository;
+import edu.lyra.members.api.teacher.domain.TeacherRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

@@ -1,11 +1,11 @@
-package edu.lyra.members.api.teacher;
+package edu.lyra.members.api.teacher.domain;
 
 import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
-import edu.lyra.members.api.person.Person;
-import edu.lyra.members.api.person.PersonRole;
-import edu.lyra.members.api.school.School;
+import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRole;
+import edu.lyra.members.api.school.domain.School;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;

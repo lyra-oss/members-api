@@ -228,17 +228,17 @@ class NamingRulesTest {
                      .haveSimpleNameEndingWith("Repository");
 
     /**
-     * Spring Data {@code @Repository} beans must live directly in their aggregate's package, not inside its "..rest"
-     * sub-package.
+     * Spring Data {@code @Repository} beans are persistence details of their aggregate, so they must live in its
+     * "..domain" package.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.person.PersonRepository}
+     * <p>Compliant: {@code edu.lyra.members.api.person.domain.PersonRepository}
      *
      * <p>Violation: {@code edu.lyra.members.api.person.rest.PersonRepository}
      */
     @ArchTest
-    static final ArchRule repositoriesLiveInTheirAggregateRoot =
+    static final ArchRule repositoriesLiveInTheirDomainPackage =
             classes().that().areAnnotatedWith(org.springframework.stereotype.Repository.class).should()
-                     .resideOutsideOfPackages("..rest");
+                     .resideInAPackage("..domain");
 
     /**
      * Every {@code @Entity} must also carry an explicit {@code @Table} annotation, so the backing table name is never

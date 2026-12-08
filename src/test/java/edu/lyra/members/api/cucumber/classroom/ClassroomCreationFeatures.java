@@ -2,7 +2,7 @@ package edu.lyra.members.api.cucumber.classroom;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.ClassroomRepository;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;

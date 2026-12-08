@@ -2,7 +2,7 @@ package edu.lyra.members.api.classroom.rest;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.Classroom;
+import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.web.ResponseEntities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;

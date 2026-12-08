@@ -1,11 +1,11 @@
-package edu.lyra.members.api.kid;
+package edu.lyra.members.api.kid.domain;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.Classroom;
+import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.jpa.Auditable;
-import edu.lyra.members.api.parent.Parent;
+import edu.lyra.members.api.parent.domain.Parent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;

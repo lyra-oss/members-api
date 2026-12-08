@@ -3,7 +3,7 @@ package edu.lyra.members.api.teacher.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.teacher.Teacher;
+import edu.lyra.members.api.teacher.domain.Teacher;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;

@@ -3,7 +3,7 @@ package edu.lyra.members.api.cucumber;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import edu.lyra.members.api.person.PersonRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.en.Given;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;

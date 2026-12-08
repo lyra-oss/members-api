@@ -1,6 +1,6 @@
 package edu.lyra.members.api.school.rest;
 
-import edu.lyra.members.api.school.School;
+import edu.lyra.members.api.school.domain.School;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

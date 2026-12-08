@@ -1,11 +1,11 @@
 package edu.lyra.members.api.person.rest;
 
-import edu.lyra.members.api.classroom.ClassroomRepository;
-import edu.lyra.members.api.kid.KidRepository;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.PersonRepository;
-import edu.lyra.members.api.school.SchoolRepository;
-import edu.lyra.members.api.teacher.TeacherRepository;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.SchoolRepository;
+import edu.lyra.members.api.teacher.domain.TeacherRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

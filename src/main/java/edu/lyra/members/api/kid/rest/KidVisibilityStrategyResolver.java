@@ -2,7 +2,7 @@ package edu.lyra.members.api.kid.rest;
 
 import java.util.List;
 
-import edu.lyra.members.api.kid.Kid;
+import edu.lyra.members.api.kid.domain.Kid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
