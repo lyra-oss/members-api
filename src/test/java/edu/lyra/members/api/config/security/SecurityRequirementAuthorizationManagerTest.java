@@ -16,7 +16,6 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
@@ -24,6 +23,8 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import static java.util.Objects.requireNonNull;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -50,14 +51,18 @@ class SecurityRequirementAuthorizationManagerTest {
 
     @Test
     void deniesWhenThereIsNoAuthentication() {
-        assertFalse(this.manager.authorize(() -> null, this.context).isGranted());
+        assertFalse(this.isGranted(() -> null));
+    }
+
+    private boolean isGranted(final Supplier<Authentication> authentication) {
+        return requireNonNull(this.manager.authorize(authentication, this.context)).isGranted();
     }
 
     @Test
     void deniesWhenNotAuthenticated() {
         final TestingAuthenticationToken token = new TestingAuthenticationToken("user", "n/a");
         token.setAuthenticated(false);
-        assertFalse(this.manager.authorize(() -> token, this.context).isGranted());
+        assertFalse(this.isGranted(() -> token));
     }
 
     @Test
@@ -66,7 +71,7 @@ class SecurityRequirementAuthorizationManagerTest {
         final Authentication anonymous = new AnonymousAuthenticationToken(
                 "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
         //@formatter:on
-        assertFalse(this.manager.authorize(() -> anonymous, this.context).isGranted());
+        assertFalse(this.isGranted(() -> anonymous));
     }
 
     @Test
@@ -83,7 +88,7 @@ class SecurityRequirementAuthorizationManagerTest {
     }
 
     private Authentication authenticatedWithNoAuthorities() {
-        return new TestingAuthenticationToken("user", "n/a", List.<GrantedAuthority>of());
+        return new TestingAuthenticationToken("user", "n/a", List.of());
     }
 
     private static HandlerMethod handlerMethodFor(final String methodName) {
@@ -97,17 +102,24 @@ class SecurityRequirementAuthorizationManagerTest {
     }
 
     @Test
+    void grantsWhenTheRequestIsNotServedByAControllerMethod()
+            throws Exception {
+        when(this.handlerMapping.getHandler(this.request)).thenReturn(new HandlerExecutionChain(new Object()));
+        assertTrue(this.isGranted(this::authenticatedWithNoAuthorities));
+    }
+
+    @Test
     void grantsWhenNoHandlerMatchesTheRequest()
             throws Exception {
         when(this.handlerMapping.getHandler(this.request)).thenReturn(null);
-        assertTrue(this.manager.authorize(this::authenticatedWithNoAuthorities, this.context).isGranted());
+        assertTrue(this.isGranted(this::authenticatedWithNoAuthorities));
     }
 
     @Test
     void grantsWhenThePathMatchesOnlyUnderAnotherHttpMethod()
             throws Exception {
         when(this.handlerMapping.getHandler(this.request)).thenThrow(new HttpRequestMethodNotSupportedException("PUT"));
-        assertTrue(this.manager.authorize(this::authenticatedWithNoAuthorities, this.context).isGranted());
+        assertTrue(this.isGranted(this::authenticatedWithNoAuthorities));
     }
 
     @Test

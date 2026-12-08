@@ -32,7 +32,9 @@ A Spring Modulith modular monolith: `person`, `school` and `kid`, each with `res
 ## Build and verify
 
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
-- Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90.
+- Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90, and 90% line and branch coverage
+  both overall and on new code.
+- Write scripts in Java or TypeScript, never in Python.
 
 ## Definition of done
 
@@ -44,8 +46,10 @@ Before finishing a change, and always before committing it:
      diagnostics, SonarQube analysis, `actionlint`, `shellcheck`, `bash -n`). Say that IntelliJ's inspections were not
      run and which files were left unchecked; never report them as clean.
 2. `./mvnw validate editorconfig:check` passes.
-3. The README and any other affected files are updated.
-4. Never silence a finding with a change that makes no sense; explain the false positive instead.
+3. `java scripts/CheckCoverage.java` passes after `./mvnw test jacoco:report -Dmaven.build.cache.enabled=false`. Write
+   the missing tests; only generated code may be added to `sonar.coverage.exclusions`.
+4. The README and any other affected files are updated.
+5. Never silence a finding with a change that makes no sense; explain the false positive instead.
 
 ## Protected files
 

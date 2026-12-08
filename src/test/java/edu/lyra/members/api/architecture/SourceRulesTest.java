@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Rules about what ArchUnit cannot see in bytecode: comments and local names.
+ * Rules about what ArchUnit cannot see in bytecode: comments, local names and scripts.
  *
  * @author Esteban Cristóbal Rodríguez
  */
@@ -65,11 +65,22 @@ class SourceRulesTest {
     }
 
     private static Stream<Path> javaFiles(final Path root) {
+        return filesUnder(root).filter(file -> file.toString().endsWith(".java"));
+    }
+
+    private static Stream<Path> filesUnder(final Path root) {
         try(final Stream<Path> files = Files.walk(root)) {
-            return files.filter(file -> file.toString().endsWith(".java")).toList().stream();
+            return files.filter(Files::isRegularFile).toList().stream();
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    @Test
+    void scriptsAreNotWrittenInPython() {
+        // Scripts with logic are written in Java or TypeScript, the languages the project already builds with.
+        assertThat(Stream.of(Path.of("scripts"), Path.of(".githooks")).flatMap(SourceRulesTest::filesUnder))
+                .isNotEmpty().noneMatch(file -> file.toString().endsWith(".py"));
     }
 
     private static String simpleName(final Path file) {

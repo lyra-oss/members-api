@@ -240,6 +240,16 @@ that change alone and give the reason in the message.
 `./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
 needs Docker.
 
+CI requires 90 % line and branch coverage, both overall and of the code a change adds:
+
+```shell
+./mvnw test jacoco:report -Dmaven.build.cache.enabled=false
+java scripts/CheckCoverage.java   # new code since origin/main; pass another revision if needed
+```
+
+Generated code is left out as SonarCloud leaves it out: the files in the pom's `sonar.coverage.exclusions`, and
+whatever has no source line, such as the methods Hibernate adds to entities.
+
 CI also requires a mutation score of 90:
 
 ```shell

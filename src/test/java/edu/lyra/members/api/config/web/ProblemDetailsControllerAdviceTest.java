@@ -86,6 +86,15 @@ class ProblemDetailsControllerAdviceTest {
                 .isEqualTo(create("https://lyra.sagittec.com/problems/constraint-violation"));
     }
 
+    @Test
+    void anyOtherConstraintReportedByHibernateIsNotADuplicate() {
+        final DataIntegrityViolationException violation = new DataIntegrityViolationException(
+                DATABASE_MESSAGE,
+                new ConstraintViolationException(DATABASE_MESSAGE, new SQLException(), ConstraintKind.OTHER, "FK"));
+        assertThat(bodyOf(advice.handleDataIntegrityViolationException(violation)).getType())
+                .isEqualTo(create("https://lyra.sagittec.com/problems/referential-integrity-violation"));
+    }
+
     private static ProblemDetail bodyOf(final ResponseEntity<ProblemDetail> response) {
         return requireNonNull(response.getBody());
     }
