@@ -1,0 +1,93 @@
+package edu.lyra.members.api.architecture;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Rules about what ArchUnit cannot see in bytecode: comments and local names.
+ *
+ * @author Esteban Cristóbal Rodríguez
+ */
+class SourceRulesTest {
+
+    private static final List<String> MODULES = List.of("person", "school", "kid");
+
+    private static final Path MAIN = Path.of("src/main/java/edu/lyra/members/api");
+
+    private static final Path TEST = Path.of("src/test/java/edu/lyra/members/api");
+
+    private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|(?<![:\"])//[^\\n]*");
+
+    // Names that are plain words of the business, such as School, are deliberately not matched.
+    private static final Pattern TECHNICAL_NAME = Pattern.compile(
+            ".+(Repository|Service|Policy|Adapter|Mapper|Controller|Configuration|Guard|Model|View|Command|Request|" +
+            "Exception)");
+
+    private static final Pattern VIEW_CALLED_MODEL = Pattern.compile("View\\s+model\\b|void \\w*Model\\w*\\(");
+
+    @Test
+    void commentsDoNotNameTheInternalsOfAnotherModule() {
+        // Another module's internals change without notice, and after a split they are not even there to look up.
+        final Map<String, String> owners = MODULES.stream().flatMap(
+                module -> javaFiles(MAIN.resolve(module))
+                        .filter(file -> ! file.getParent().endsWith(module))
+                        .map(file -> Map.entry(simpleName(file), module)))
+                .filter(entry -> TECHNICAL_NAME.matcher(entry.getKey()).matches())
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
+        final Stream<String> offences = javaFiles(MAIN).flatMap(file -> {
+            final String comments = COMMENT.matcher(read(file)).results().map(MatchResult::group)
+                                           .collect(Collectors.joining(" "));
+            return owners.entrySet().stream()
+                         .filter(owner -> ! file.startsWith(MAIN.resolve(owner.getValue())))
+                         .filter(owner -> Pattern.compile("\\b" + owner.getKey() + "\\b").matcher(comments).find())
+                         .map(owner -> "%s names %s".formatted(file, owner.getKey()));
+        });
+
+        assertThat(owners).isNotEmpty();
+        assertThat(offences).isEmpty();
+    }
+
+    private static Stream<Path> javaFiles(final Path root) {
+        try(final Stream<Path> files = Files.walk(root)) {
+            return files.filter(file -> file.toString().endsWith(".java")).toList().stream();
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String simpleName(final Path file) {
+        return file.getFileName().toString().replace(".java", "");
+    }
+
+    private static String read(final Path file) {
+        try {
+            return Files.readString(file);
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void applicationTestsDoNotCallViewsModels() {
+        // A *Model is what the REST layer returns; the service layer returns *Views.
+        final List<Path> tests = MODULES.stream().flatMap(
+                module -> javaFiles(TEST.resolve(module).resolve("application"))).toList();
+
+        assertThat(tests).isNotEmpty()
+                         .allSatisfy(file -> assertThat(read(file)).doesNotContainPattern(VIEW_CALLED_MODEL));
+    }
+
+}

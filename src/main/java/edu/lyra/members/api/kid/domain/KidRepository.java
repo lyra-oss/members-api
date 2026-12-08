@@ -30,10 +30,7 @@ public interface KidRepository
     Page<Kid> findByParentIdOrderByNameAsc(final UUID parentId, final Pageable pageable);
 
     /**
-     * Counts the kids linked to the given parent.
-     *
-     * <p>Callers that only need to know whether a parent still has kids must use this instead of walking an
-     * association, so the database answers with a count rather than the application loading every row.
+     * Counts the kids linked to the given parent, without loading them.
      *
      * @param parentId the parent's id
      *
@@ -42,10 +39,7 @@ public interface KidRepository
     long countByParentId(final UUID parentId);
 
     /**
-     * Counts the kids enrolled in the given classroom.
-     *
-     * <p>Callers that only need to know whether a classroom still has kids must use this instead of walking an
-     * association, so the database answers with a count rather than the application loading every row.
+     * Counts the kids enrolled in the given classroom, without loading them.
      *
      * @param classroomId the classroom's id
      *

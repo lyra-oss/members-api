@@ -21,11 +21,7 @@ class ParentPolicy {
     }
 
     private boolean isNotAdminNorSelf(final Person parent) {
-        return ! (AuthenticatedPrincipal.isAdmin() || this.isSelf(parent));
-    }
-
-    private boolean isSelf(final Person parent) {
-        return AuthenticatedPrincipal.isSelf("parent", parent.getId());
+        return ! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf("parent", parent.getId()));
     }
 
     void authorizeDelete(final Person parent) {

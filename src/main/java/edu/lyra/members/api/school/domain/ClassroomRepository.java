@@ -40,10 +40,7 @@ public interface ClassroomRepository
     Page<Classroom> findBySchoolIdOrderByCourseAscGroupAsc(final UUID schoolId, final Pageable pageable);
 
     /**
-     * Counts the classrooms at the given school.
-     *
-     * <p>Callers that only need to know whether a school still has classrooms must use this instead of walking an
-     * association, so the database answers with a count rather than the application loading every row.
+     * Counts the classrooms at the given school, without loading them.
      *
      * @param schoolId the school's id
      *

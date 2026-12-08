@@ -31,8 +31,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
  *
  * <p>The tutor and the teaching staff are {@code Person}s with the teacher role, referenced by id only.
  *
- * <p>The enrolled {@code Kid}s are deliberately not mapped as a collection here: they are reached through
- * {@code KidRepository}, which pages and orders them, instead of being loaded whole into this entity.
+ * <p>The kids enrolled in it are not known here: the {@code kid} module refers to the classroom by id.
  *
  * @author Esteban Cristóbal Rodríguez
  * @see Auditable

@@ -33,10 +33,7 @@ public interface StaffMemberRepository
     Set<UUID> findTeacherIdsBySchoolId(final @Param("schoolId") UUID schoolId);
 
     /**
-     * Counts the teachers at the given school.
-     *
-     * <p>Callers that only need to know whether a school still has teachers must use this instead of loading them,
-     * so the database answers with a count rather than the application loading every row.
+     * Counts the teachers at the given school, without loading them.
      *
      * @param schoolId the school's id
      *

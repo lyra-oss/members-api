@@ -56,7 +56,7 @@ class PersonServiceTest {
     }
 
     @Test
-    void findByIdReturnsTheModelWhenThePersonExists() {
+    void findByIdReturnsTheViewWhenThePersonExists() {
         final UUID id = UUID.randomUUID();
         when(this.personRepository.findById(id)).thenReturn(Optional.of(aPerson(id)));
         assertEquals("Esteban", this.service.findById(id).orElseThrow().name());
