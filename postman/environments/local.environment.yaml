@@ -37,5 +37,5 @@ values:
     value: password
     enabled: true
   - key: teacherScope
-    value: teachers.create teachers.read teachers.update teachers.delete
+    value: teachers.create teachers.read teachers.update teachers.delete classrooms.read kids.read
     enabled: true

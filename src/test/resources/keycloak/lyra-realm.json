@@ -305,6 +305,9 @@
             "lastName": "User",
             "enabled": true,
             "emailVerified": true,
+            "realmRoles": [
+                "parent"
+            ],
             "credentials": [
                 {
                     "type": "password",
