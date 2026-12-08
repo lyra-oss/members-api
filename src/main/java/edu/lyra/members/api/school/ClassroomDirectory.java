@@ -1,7 +1,6 @@
 package edu.lyra.members.api.school;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,12 +30,23 @@ public interface ClassroomDirectory {
     Optional<UUID> tutorOf(UUID classroomId);
 
     /**
-     * Finds the classrooms a teacher tutors or teaches in.
+     * Checks whether a classroom belongs to a school.
      *
-     * @param teacherId the teacher's id
+     * @param classroomId the classroom's id
+     * @param schoolId    the school's id
      *
-     * @return the ids of those classrooms
+     * @return {@code true} if the classroom exists and is one of that school's
      */
-    Set<UUID> classroomsTaughtOrTutoredBy(UUID teacherId);
+    boolean belongsTo(UUID classroomId, UUID schoolId);
+
+    /**
+     * Checks whether a teacher tutors a classroom or is on its teaching staff.
+     *
+     * @param classroomId the classroom's id
+     * @param teacherId   the teacher's id
+     *
+     * @return {@code true} if the teacher is the tutor or teaches there
+     */
+    boolean isTaughtOrTutoredBy(UUID classroomId, UUID teacherId);
 
 }

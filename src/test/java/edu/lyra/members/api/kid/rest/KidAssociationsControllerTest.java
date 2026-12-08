@@ -75,4 +75,19 @@ class KidAssociationsControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, this.controller.unenroll(id, kidId).getStatusCode());
     }
 
+    @Test
+    void findByClassroomReturnsThePageWhenFoundAndNotFoundOtherwise() {
+        final UUID schoolId = UUID.randomUUID();
+        final UUID classroomId = UUID.randomUUID();
+        final Pageable pageable = Pageable.unpaged();
+        final Page<KidView> page = Page.empty();
+        final PagedModel<KidModel> expected = PagedModel.empty();
+        when(this.service.findByClassroom(schoolId, classroomId, pageable))
+                .thenReturn(Optional.of(page)).thenReturn(Optional.empty());
+        when(this.adapter.toPagedModel(page)).thenReturn(expected);
+        assertEquals(expected, this.controller.findByClassroom(schoolId, classroomId, pageable).getBody());
+        assertEquals(HttpStatus.NOT_FOUND,
+                     this.controller.findByClassroom(schoolId, classroomId, pageable).getStatusCode());
+    }
+
 }

@@ -340,4 +340,25 @@ class KidPolicyTest {
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRosterChange(classroom));
     }
 
+    @Test
+    void allowsAnAdminOrATeacherOfTheClassroomToListItsKids() {
+        final UUID teacherId = randomUUID();
+        final UUID classroom = randomUUID();
+        when(this.classroomDirectory.isTaughtOrTutoredBy(classroom, teacherId)).thenReturn(true);
+        authenticateAs(teacherId, "teacher");
+        assertDoesNotThrow(() -> this.policy.authorizeClassroomListing(classroom));
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeClassroomListing(classroom));
+    }
+
+    @Test
+    void rejectsAnyoneElseListingAClassroomsKids() {
+        final UUID classroom = randomUUID();
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeClassroomListing(classroom));
+        authenticateAs(randomUUID(), "teacher");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeClassroomListing(classroom));
+        authenticateAs(randomUUID(), "parent");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeClassroomListing(classroom));
+    }
+
 }

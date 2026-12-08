@@ -29,7 +29,6 @@ public class KidService {
     private final KidRepository                 kidRepository;
     private final PersonDirectory               personDirectory;
     private final ClassroomDirectory            classroomDirectory;
-    private final KidVisibilityStrategyResolver visibilityResolver;
     private final KidMapper                     mapper;
     private final KidPolicy                     policy;
 
@@ -45,14 +44,24 @@ public class KidService {
     }
 
     /**
-     * Lists the kids the caller may see.
+     * Lists the caller's own kids, or every kid for an admin.
      *
      * @param pageable the requested page
      *
      * @return the page of kids
      */
     public Page<KidView> findAll(final Pageable pageable) {
-        return this.visibilityResolver.resolve(pageable).map(this.mapper::toView);
+        return this.findOwnOrAll(pageable).map(this.mapper::toView);
+    }
+
+    private Page<Kid> findOwnOrAll(final Pageable pageable) {
+        if(AuthenticatedPrincipal.isAdmin()) {
+            return this.kidRepository.findAll(pageable);
+        }
+        return AuthenticatedPrincipal.currentId()
+                .filter(_ -> AuthenticatedPrincipal.hasRole("parent"))
+                .map(parentId -> this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+                .orElseGet(() -> Page.empty(pageable));
     }
 
     /**
@@ -208,6 +217,28 @@ public class KidService {
         found.get().setClassroomId(null);
         this.kidRepository.save(found.get());
         return true;
+    }
+
+    /**
+     * Lists the kids of one of a school's classrooms.
+     *
+     * @param schoolId    the school's id
+     * @param classroomId the classroom's id
+     * @param pageable    the requested page
+     *
+     * @return the page of kids, or empty if the school has no such classroom
+     */
+    public Optional<Page<KidView>> findByClassroom(
+            final UUID schoolId,
+            final UUID classroomId,
+            final Pageable pageable
+    ) {
+        if(! this.classroomDirectory.belongsTo(classroomId, schoolId)) {
+            return Optional.empty();
+        }
+        this.policy.authorizeClassroomListing(classroomId);
+        return Optional.of(this.kidRepository.findByClassroomIdOrderByNameAsc(classroomId, pageable)
+                                             .map(this.mapper::toView));
     }
 
 }

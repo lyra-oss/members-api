@@ -1,0 +1,33 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/schools/:schoolId/classrooms/:classroomId/kids?page=0&size=20"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    - key: page
+      value: "0"
+      disabled: false
+      description: Zero-based page index (0..N)
+    - key: size
+      value: "20"
+      disabled: false
+      description: The size of the page to be returned
+    - key: sort
+      value: ""
+      disabled: true
+      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+  pathVariables:
+    schoolId: "{{schoolId}}"
+    classroomId: "{{classroomId}}"
+response:
+  statusCode: 404
+  statusText: Not Found
+  body:
+    type: text
+    content: ""
+order: 4000

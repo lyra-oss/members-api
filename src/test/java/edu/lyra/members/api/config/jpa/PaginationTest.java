@@ -32,8 +32,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import static java.util.Comparator.comparing;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -43,8 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * behind the association endpoints, and those are the ones that can go wrong quietly:
  *
  * <ul>
- *     <li>{@code findIdsByTutorIdOrTeacherIds} joins a to-many to find the classrooms whose kids a teacher sees. The page
- *     of kids built from it must hold distinct entities, and its total must count entities rather than joined rows;</li>
+ *     <li>{@code isTaughtOrTutoredBy} joins a to-many to tell whether a teacher is in a classroom, and must answer
+ *     for the tutor and for each member of the staff alike;</li>
  *     <li>three of these reads carry an {@code @EntityGraph}, and a fetch plan that multiplied rows would break
  *     {@code LIMIT} and the count with it.</li>
  * </ul>
@@ -125,9 +125,7 @@ class PaginationTest {
         classroom.setSchool(school);
         classroom.setTutorId(tutor.getId());
 
-        // The tutor is deliberately not on the teaching staff: every kid then matches the tutor branch of
-        // findIdsByTutorIdOrTeacherIds once per staff teacher, so the join multiplies rows STAFF_TEACHERS-fold
-        // and only the set of ids brings it back to one row per classroom.
+        // The tutor is deliberately not on the teaching staff, so that both ways of being in a classroom are covered.
         // Named backwards so that seeding order is not name order: the listings are sorted by the person's name, so
         // a fixture that recorded insertion order would pass whether or not the query ordered anything.
         final List<Person> staffTeachers = new ArrayList<>();
@@ -258,31 +256,19 @@ class PaginationTest {
     }
 
     @Test
-    void aTutorsKidsArePagedAtAConstantCost() {
-        this.assertTeacherSeesTheKidsInPages("the kids a tutor may see", this.tutorId);
-    }
-
-    /**
-     * The school module answers which classrooms the teacher has, in one query however many staff share them, and the
-     * kid module then pages their kids.
-     *
-     * @param what      what is being paged, for assertion messages
-     * @param teacherId the teacher whose kids are paged
-     */
-    private void assertTeacherSeesTheKidsInPages(final String what, final UUID teacherId) {
-        final Statistics statistics = this.clearedStatistics();
-        final Set<UUID>  classrooms = this.classroomRepository.findIdsByTutorIdOrTeacherIds(teacherId);
-        assertEquals(QUERY_ONLY, statistics.getPrepareStatementCount(), "finding the classrooms must be one query");
-        assertEquals(Set.of(this.classroomId), classrooms);
-        assertPaging(what, this.kidIdsByName,
-                     page -> this.kidRepository.findByClassroomIdInOrderByNameAsc(classrooms,
-                                                                                  PageRequest.of(page, PAGE_SIZE)),
+    void aClassroomsKidsArePagedAtAConstantCost() {
+        assertPaging("a classroom's kids", this.kidIdsByName,
+                     page -> this.kidRepository.findByClassroomIdOrderByNameAsc(this.classroomId,
+                                                                                PageRequest.of(page, PAGE_SIZE)),
                      Kid::getId);
     }
 
     @Test
-    void aStaffTeachersKidsArePagedAtAConstantCost() {
-        this.assertTeacherSeesTheKidsInPages("the kids a staff teacher may see", this.staffTeacherId);
+    void theTutorAndTheStaffCountAsTeachingTheClassroomHoweverManyTheyAre() {
+        assertTrue(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.tutorId));
+        assertTrue(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.staffTeacherId));
+        assertFalse(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.parentId));
+        assertFalse(this.classroomRepository.isTaughtOrTutoredBy(this.parentId, this.tutorId));
     }
 
     @Test

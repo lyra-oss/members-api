@@ -66,6 +66,8 @@ scenarios:
       - op: teacherAssociationsFindBySchool
       - op: classroomAddTeacher
       - op: classroomSetTutor
+      - op: kidAssociationsFindByClassroom
+        as: teacher
       - op: teacherAssociationsFindByClassroom
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a classroom

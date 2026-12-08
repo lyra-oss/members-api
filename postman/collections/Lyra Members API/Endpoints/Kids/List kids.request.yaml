@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns a page of the kids visible to the caller: all of them for an admin, their own children for a parent, the kids of the classrooms they teach or tutor for a teacher.
+  Returns a page of the caller's own children, or of every kid for an admin.
 
   **Required scope:** `kids.read`
 

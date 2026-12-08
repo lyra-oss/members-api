@@ -65,4 +65,19 @@ class KidAssociationsController {
         return ResponseEntities.noContentOrNotFound(this.service.unenroll(id, kidId));
     }
 
+    @Operation(summary = "List a classroom's kids",
+               description = "Returns a page of the kids enrolled in one of a school's classrooms, for an admin, its " +
+                             "tutor or its teaching staff.")
+    @SecurityRequirement(name = "oauth2", scopes = { "classrooms.read", "kids.read" })
+    @GetMapping("/schools/{schoolId}/classrooms/{classroomId}/kids")
+    ResponseEntity<PagedModel<KidModel>> findByClassroom(
+            final @PathVariable UUID schoolId,
+            final @PathVariable UUID classroomId,
+            final Pageable pageable
+    ) {
+        log.debug("Listing kids for classroom {} of school {}, page {}", classroomId, schoolId, pageable);
+        return ResponseEntities.okOrNotFound(
+                this.service.findByClassroom(schoolId, classroomId, pageable).map(this.adapter::toPagedModel));
+    }
+
 }

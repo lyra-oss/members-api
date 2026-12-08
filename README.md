@@ -56,11 +56,14 @@ setting and removing the tutor), `parents.update` gates binding an existing kid 
 Beyond scopes, the token's `realm_access.roles` claim (mapped to `ROLE_*` authorities) determines *which*
 records a caller may read or update, on top of holding the required scope:
 
-| Role      | Entitlement                                                                                                                                                                                                                                                                                |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `admin`   | Full access — can read and update any parent, kid, teacher, school, or classroom, and move teachers between schools.                                                                                                                                                                       |
-| `parent`  | Can read and update only their own account, and only their own kids. Binding a kid to their own account is limited to a kid they themselves created.                                                                                                                                       |
-| `teacher` | Can read the kids in classrooms they teach or tutor, but can only *update* a kid, or manage a classroom's roster/teaching staff, for classrooms where they are the **tutor**. Can read and update only their own teacher account, join a school while they have none, and leave their own. |
+| Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
+|-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `admin`   | Full access — can read and update any parent, kid, teacher, school, or classroom, and move teachers between schools.                                                                                                                                                                                                                          |
+| `parent`  | Can read and update only their own account, and only their own kids. Binding a kid to their own account is limited to a kid they themselves created.                                                                                                                                                                                          |
+| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`), but can only *update* a kid, or manage a classroom's roster and teaching staff, where they are the **tutor**. Can read and update only their own teacher account, join a school while they have none, and leave their own. |
+
+`GET /kids` lists the caller's own children, so someone who is both a parent and a teacher finds their pupils through
+the classroom, not there. An admin gets every kid.
 
 A caller with neither role (only a scope) can create records and read/update their own account where applicable, but
 sees no kids and cannot update anyone else's records.

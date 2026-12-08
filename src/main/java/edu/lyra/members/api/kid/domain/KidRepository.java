@@ -1,6 +1,5 @@
 package edu.lyra.members.api.kid.domain;
 
-import java.util.Collection;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -55,13 +54,13 @@ public interface KidRepository
     long countByClassroomId(final UUID classroomId);
 
     /**
-     * Finds a page of the kids enrolled in any of the given classrooms, ordered by name.
+     * Finds a page of the kids enrolled in the given classroom, ordered by name.
      *
-     * @param classroomIds the classrooms' ids
-     * @param pageable     the requested page
+     * @param classroomId the classroom's id
+     * @param pageable    the requested page
      *
      * @return the matching page of kids
      */
-    Page<Kid> findByClassroomIdInOrderByNameAsc(final Collection<UUID> classroomIds, final Pageable pageable);
+    Page<Kid> findByClassroomIdOrderByNameAsc(final UUID classroomId, final Pageable pageable);
 
 }

@@ -85,4 +85,17 @@ class KidPolicy {
         }
     }
 
+    void authorizeClassroomListing(final UUID classroomId) {
+        log.debug("Authorizing the listing of the kids of classroom {}", classroomId);
+        if(! (AuthenticatedPrincipal.isAdmin() || this.isTeacherOf(classroomId))) {
+            throw new AccessDeniedException("Authenticated user cannot list the kids of this classroom");
+        }
+    }
+
+    private boolean isTeacherOf(final UUID classroomId) {
+        return AuthenticatedPrincipal.hasRole("teacher") && AuthenticatedPrincipal.currentId()
+                .map(teacherId -> this.classroomDirectory.isTaughtOrTutoredBy(classroomId, teacherId))
+                .orElse(false);
+    }
+
 }

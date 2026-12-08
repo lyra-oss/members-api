@@ -1,7 +1,6 @@
 package edu.lyra.members.api.school.application;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.school.ClassroomDirectory;
@@ -26,8 +25,13 @@ class RepositoryClassroomDirectory
     }
 
     @Override
-    public Set<UUID> classroomsTaughtOrTutoredBy(final UUID teacherId) {
-        return this.classroomRepository.findIdsByTutorIdOrTeacherIds(teacherId);
+    public boolean belongsTo(final UUID classroomId, final UUID schoolId) {
+        return this.classroomRepository.existsByIdAndSchoolId(classroomId, schoolId);
+    }
+
+    @Override
+    public boolean isTaughtOrTutoredBy(final UUID classroomId, final UUID teacherId) {
+        return this.classroomRepository.isTaughtOrTutoredBy(classroomId, teacherId);
     }
 
 }

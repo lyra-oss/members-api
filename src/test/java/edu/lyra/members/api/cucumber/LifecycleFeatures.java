@@ -140,4 +140,11 @@ public class LifecycleFeatures
         this.scenarioContext.getResultActions().andExpect(status().isNoContent());
     }
 
+    @When("I request the kids of classroom {int} {string} at school {string}")
+    public void requestKidsOfClassroom(final int course, final String group, final String schoolName)
+            throws Exception {
+        this.perform(get(this.scenarioContext.getLocation("school:" + schoolName) + "/classrooms/" +
+                         this.idOf("classroom:" + course + " " + group) + "/kids"));
+    }
+
 }

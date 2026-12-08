@@ -83,12 +83,13 @@ Feature: Classrooms and what depends on them
         Then the listing includes "Pablo Ruiz"
         And the listing does not include "Marta Ibáñez"
 
-    Scenario: Deleting a classroom releases its teachers and takes their access to its kids away
-        Given teacher "Marta Ibáñez" has been set as the classroom's tutor
-        And the classroom has been deleted
-        And I am authenticated as teacher "Marta Ibáñez" with "kids.read" scope
-        When I request the list of kids
-        Then the listing does not include "Alicia Cristóbal"
+    Scenario: A teacher taken out of a classroom can no longer list its kids
+        Given teacher "Marta Ibáñez" has been added to the classroom
+        And I am authenticated as an admin with "classrooms.update" scope
+        And I remove teacher "Marta Ibáñez" from the classroom
+        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.read,kids.read" scope
+        When I request the kids of classroom 1 "A" at school "Gloria Fuertes"
+        Then I receive a forbidden error
 
     Scenario: A school with classrooms cannot be deleted even without staff
         Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"

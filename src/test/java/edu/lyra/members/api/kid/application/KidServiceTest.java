@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
@@ -23,6 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -30,14 +32,15 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,18 +57,14 @@ class KidServiceTest {
 
     private KidPolicy policy;
 
-    private KidVisibilityStrategyResolver visibilityResolver;
 
     private KidService service;
 
     @BeforeEach
     void setUp() {
-        this.policy             = mock(KidPolicy.class);
-        this.visibilityResolver = mock(KidVisibilityStrategyResolver.class);
-        //@formatter:off
-        this.service = new KidService(this.kidRepository, this.personDirectory, this.classroomDirectory,
-                                      this.visibilityResolver, this.mapper, this.policy);
-        //@formatter:on
+        this.policy = mock(KidPolicy.class);
+        this.service = new KidService(this.kidRepository, this.personDirectory, this.classroomDirectory, this.mapper,
+                                      this.policy);
     }
 
     @AfterEach
@@ -116,9 +115,10 @@ class KidServiceTest {
         return id;
     }
 
-    private static void authenticateAs(final UUID id) {
+    private static void authenticateAs(final UUID id, final String... roles) {
         final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject(id.toString()).build();
-        final Authentication authentication = new JwtAuthenticationToken(jwt, List.of());
+        final Authentication authentication = new JwtAuthenticationToken(
+                jwt, Stream.of(roles).map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList());
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 
@@ -134,11 +134,53 @@ class KidServiceTest {
     }
 
     @Test
-    void findAllReturnsWhatTheVisibilityResolverAllows() {
+    void findAllReturnsEveryKidToAnAdmin() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.visibilityResolver.resolve(pageable)).thenReturn(new PageImpl<>(List.of(aKid())));
+        authenticateAs(UUID.randomUUID(), "admin");
+        when(this.kidRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(aKid())));
+        assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
+    }
+
+    @Test
+    void findAllReturnsAParentTheirOwnKidsOnlyEvenIfTheyAlsoTeach() {
+        final UUID     parentId = UUID.randomUUID();
+        final Pageable pageable = PageRequest.of(0, 20);
+        authenticateAs(parentId, "parent", "teacher");
+        when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+                .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
         verify(this.kidRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void findAllReturnsNothingToAnyoneElse() {
+        final Pageable pageable = PageRequest.of(0, 20);
+        assertTrue(this.service.findAll(pageable).isEmpty());
+        authenticateAs(UUID.randomUUID(), "teacher");
+        assertTrue(this.service.findAll(pageable).isEmpty());
+        verifyNoInteractions(this.kidRepository);
+    }
+
+    @Test
+    void findByClassroomReturnsEmptyWhenTheSchoolHasNoSuchClassroom() {
+        final UUID schoolId    = UUID.randomUUID();
+        final UUID classroomId = UUID.randomUUID();
+        when(this.classroomDirectory.belongsTo(classroomId, schoolId)).thenReturn(false);
+        assertEquals(Optional.empty(), this.service.findByClassroom(schoolId, classroomId, PageRequest.of(0, 20)));
+        verifyNoInteractions(this.policy);
+    }
+
+    @Test
+    void findByClassroomAuthorizesBeforeListing() {
+        final UUID     schoolId    = UUID.randomUUID();
+        final UUID     classroomId = UUID.randomUUID();
+        final Pageable pageable    = PageRequest.of(0, 20);
+        when(this.classroomDirectory.belongsTo(classroomId, schoolId)).thenReturn(true);
+        when(this.kidRepository.findByClassroomIdOrderByNameAsc(classroomId, pageable))
+                .thenReturn(new PageImpl<>(List.of(aKid())));
+        assertEquals("Alicia", this.service.findByClassroom(schoolId, classroomId, pageable).orElseThrow()
+                                           .getContent().getFirst().name());
+        verify(this.policy).authorizeClassroomListing(classroomId);
     }
 
     @Test

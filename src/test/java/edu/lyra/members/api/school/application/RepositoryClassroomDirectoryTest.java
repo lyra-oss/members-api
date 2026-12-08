@@ -1,7 +1,6 @@
 package edu.lyra.members.api.school.application;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.school.domain.Classroom;
@@ -11,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class RepositoryClassroomDirectoryTest {
 
     @Mock
@@ -50,11 +52,21 @@ class RepositoryClassroomDirectoryTest {
     }
 
     @Test
-    void listsTheClassroomsATeacherIsIn() {
-        final UUID      teacherId  = UUID.randomUUID();
-        final Set<UUID> classrooms = Set.of(UUID.randomUUID());
-        when(this.classroomRepository.findIdsByTutorIdOrTeacherIds(teacherId)).thenReturn(classrooms);
-        assertEquals(classrooms, this.directory.classroomsTaughtOrTutoredBy(teacherId));
+    void tellsWhetherAClassroomBelongsToASchool() {
+        final UUID classroomId = UUID.randomUUID();
+        final UUID schoolId    = UUID.randomUUID();
+        when(this.classroomRepository.existsByIdAndSchoolId(classroomId, schoolId)).thenReturn(true);
+        assertTrue(this.directory.belongsTo(classroomId, schoolId));
+        assertFalse(this.directory.belongsTo(classroomId, UUID.randomUUID()));
+    }
+
+    @Test
+    void tellsWhetherATeacherIsInAClassroom() {
+        final UUID classroomId = UUID.randomUUID();
+        final UUID teacherId   = UUID.randomUUID();
+        when(this.classroomRepository.isTaughtOrTutoredBy(classroomId, teacherId)).thenReturn(true);
+        assertTrue(this.directory.isTaughtOrTutoredBy(classroomId, teacherId));
+        assertFalse(this.directory.isTaughtOrTutoredBy(classroomId, UUID.randomUUID()));
     }
 
 }

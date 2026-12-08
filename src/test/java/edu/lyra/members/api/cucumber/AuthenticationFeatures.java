@@ -20,38 +20,42 @@ public class AuthenticationFeatures {
     private PersonRepository personRepository;
 
     @Given("I am authenticated with {string} scope")
-    public void iAmAuthenticatedWithScope(final String scope) {
-        scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString()))
-                                             .authorities(scopeAuthorities(scope)));
+    public void iAmAuthenticatedWithScope(final String scopes) {
+        this.authenticate(UUID.randomUUID().toString(), scopes);
     }
 
-    private static GrantedAuthority[] scopeAuthorities(final String commaSeparatedScopes) {
-        return Stream.of(commaSeparatedScopes.split(",")).map(String::strip)
-                     .map(scope -> new SimpleGrantedAuthority("SCOPE_" + scope)).toArray(GrantedAuthority[]::new);
+    private void authenticate(final String subject, final String commaSeparatedScopes, final String... roles) {
+        final GrantedAuthority[] authorities = Stream.concat(
+                Stream.of(commaSeparatedScopes.split(",")).map(scope -> "SCOPE_" + scope.strip()),
+                Stream.of(roles).map(role -> "ROLE_" + role)
+        ).map(SimpleGrantedAuthority::new).toArray(GrantedAuthority[]::new);
+        this.scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(subject)).authorities(authorities));
     }
 
     @Given("I am authenticated as {string} with {string} scope")
-    public void iAmAuthenticatedAsWithScope(final String email, final String scope) {
-        final String sub = personRepository.findByMail(email).orElseThrow().getId().toString();
-        scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(sub))
-                                             .authorities(new SimpleGrantedAuthority("SCOPE_" + scope),
-                                                          new SimpleGrantedAuthority("ROLE_parent")));
+    public void iAmAuthenticatedAsWithScope(final String email, final String scopes) {
+        final String subject = this.personRepository.findByMail(email).orElseThrow().getId().toString();
+        this.authenticate(subject, scopes, "parent");
     }
 
     @Given("I am authenticated as teacher {string} with {string} scope")
-    public void iAmAuthenticatedAsTeacherWithScope(final String teacherName, final String scope) {
-        final String location = scenarioContext.getLocation("teacher:" + teacherName);
-        final String sub      = location.substring(location.lastIndexOf('/') + 1);
-        scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(sub))
-                                             .authorities(new SimpleGrantedAuthority("SCOPE_" + scope),
-                                                          new SimpleGrantedAuthority("ROLE_teacher")));
+    public void iAmAuthenticatedAsTeacherWithScope(final String teacherName, final String scopes) {
+        this.authenticate(this.teacherId(teacherName), scopes, "teacher");
+    }
+
+    private String teacherId(final String teacherName) {
+        final String location = this.scenarioContext.getLocation("teacher:" + teacherName);
+        return location.substring(location.lastIndexOf('/') + 1);
+    }
+
+    @Given("I am authenticated as parent and teacher {string} with {string} scope")
+    public void iAmAuthenticatedAsParentAndTeacherWithScope(final String name, final String scopes) {
+        this.authenticate(this.teacherId(name), scopes, "parent", "teacher");
     }
 
     @Given("I am authenticated as an admin with {string} scope")
-    public void iAmAuthenticatedAsAdminWithScope(final String scope) {
-        scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString()))
-                                             .authorities(new SimpleGrantedAuthority("SCOPE_" + scope),
-                                                          new SimpleGrantedAuthority("ROLE_admin")));
+    public void iAmAuthenticatedAsAdminWithScope(final String scopes) {
+        this.authenticate(UUID.randomUUID().toString(), scopes, "admin");
     }
 
 }

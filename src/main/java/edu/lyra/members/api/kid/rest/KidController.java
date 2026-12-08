@@ -34,12 +34,11 @@ class KidController {
     private final KidAdapter adapter;
 
     @Operation(summary = "List kids",
-               description = "Returns a page of the kids visible to the caller: all of them for an admin, their own " +
-                             "children for a parent, the kids of the classrooms they teach or tutor for a teacher.")
+               description = "Returns a page of the caller's own children, or of every kid for an admin.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.read")
     @GetMapping
     PagedModel<KidModel> findAll(final Pageable pageable) {
-        log.debug("Listing kids visible to the authenticated principal, page {}", pageable);
+        log.debug("Listing the caller's kids, page {}", pageable);
         return this.adapter.toPagedModel(this.service.findAll(pageable));
     }
 

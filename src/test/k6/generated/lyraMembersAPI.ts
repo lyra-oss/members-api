@@ -293,6 +293,16 @@ export interface PagedModelClassroomModel {
   page?: PageMetadata;
 }
 
+export type _PagedModelKidModelEmbedded = {
+  kids?: KidModel[];
+};
+
+export interface PagedModelKidModel {
+  _embedded?: _PagedModelKidModelEmbedded;
+  _links?: Links;
+  page?: PageMetadata;
+}
+
 export type _PagedModelPersonModelEmbedded = {
   persons?: PersonModel[];
 };
@@ -321,16 +331,6 @@ export type _PagedModelParentModelEmbedded = {
 
 export interface PagedModelParentModel {
   _embedded?: _PagedModelParentModelEmbedded;
-  _links?: Links;
-  page?: PageMetadata;
-}
-
-export type _PagedModelKidModelEmbedded = {
-  kids?: KidModel[];
-};
-
-export interface PagedModelKidModel {
-  _embedded?: _PagedModelKidModelEmbedded;
   _links?: Links;
   page?: PageMetadata;
 }
@@ -473,6 +473,23 @@ export type TeacherAssociationsFindBySchoolParams = {
 };
 
 export type ClassroomAssociationsFindBySchoolParams = {
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
+};
+
+export type KidAssociationsFindByClassroomParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
@@ -1266,7 +1283,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of the kids visible to the caller: all of them for an admin, their own children for a parent, the kids of the classrooms they teach or tutor for a teacher.
+   * Returns a page of the caller's own children, or of every kid for an admin.
    * @summary List kids
    */
   kidFindAll(
@@ -2129,6 +2146,46 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "classroomAssociationsFindBySchool",
+    };
+  }
+
+  /**
+   * Returns a page of the kids enrolled in one of a school's classrooms, for an admin, its tutor or its teaching staff.
+   * @summary List a classroom's kids
+   */
+  kidAssociationsFindByClassroom(
+    schoolId: string,
+    classroomId: string,
+    params?: KidAssociationsFindByClassroomParams,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: PagedModelKidModel;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl +
+        `/schools/${schoolId}/classrooms/${classroomId}/kids` +
+        `?${new URLSearchParams(params).toString()}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request("GET", k6url.toString(), undefined, {
+      ...mergedRequestParameters,
+    });
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "kidAssociationsFindByClassroom",
     };
   }
 

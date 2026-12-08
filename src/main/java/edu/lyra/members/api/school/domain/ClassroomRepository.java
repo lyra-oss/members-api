@@ -1,6 +1,5 @@
 package edu.lyra.members.api.school.domain;
 
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -64,13 +63,30 @@ public interface ClassroomRepository
     boolean existsByTutorIdOrTeacherIds(final @Param("teacherId") UUID teacherId);
 
     /**
-     * Finds the ids of the classrooms the given teacher tutors or teaches in.
+     * Checks whether the given classroom is one of the given school's.
      *
-     * @param teacherId the teacher's id
+     * @param id       the classroom's id
+     * @param schoolId the school's id
      *
-     * @return the ids of those classrooms
+     * @return {@code true} if it is
      */
-    @Query("select c.id from Classroom c left join c.teacherIds t where c.tutorId = :teacherId or t = :teacherId")
-    Set<UUID> findIdsByTutorIdOrTeacherIds(final @Param("teacherId") UUID teacherId);
+    boolean existsByIdAndSchoolId(final UUID id, final UUID schoolId);
+
+    /**
+     * Checks whether the given teacher tutors or teaches the given classroom.
+     *
+     * @param classroomId the classroom's id
+     * @param teacherId   the teacher's id
+     *
+     * @return {@code true} if the teacher is its tutor or on its teaching staff
+     */
+    @Query(
+            "select case when count(c) > 0 then true else false end from Classroom c left join c.teacherIds t " +
+            "where c.id = :classroomId and (c.tutorId = :teacherId or t = :teacherId)"
+    )
+    boolean isTaughtOrTutoredBy(
+            final @Param("classroomId") UUID classroomId,
+            final @Param("teacherId") UUID teacherId
+    );
 
 }
