@@ -1,5 +1,5 @@
 $kind: collection
 description: |-
-  A teacher registers themself at a school, and an admin makes them one of a classroom's teachers and its tutor.
-  A teacher still assigned to a classroom cannot be deleted.
+  A teacher registers themself and joins a school, and an admin makes them one of a classroom's teachers and its
+  tutor. A teacher still assigned to a classroom or a school cannot be deleted.
 order: 3000

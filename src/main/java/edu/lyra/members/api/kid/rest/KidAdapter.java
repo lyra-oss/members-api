@@ -9,8 +9,7 @@ import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -29,7 +28,7 @@ class KidAdapter
         implements RepresentationModelAssembler<Kid, KidModel> {
 
     private final KidRepository                 kidRepository;
-    private final ParentRepository              parentRepository;
+    private final PersonRepository              personRepository;
     private final ClassroomRepository           classroomRepository;
     private final KidVisibilityStrategyResolver visibilityResolver;
     private final KidMapper                     mapper;
@@ -49,7 +48,7 @@ class KidAdapter
             final Pageable pageable,
             final PagedResourcesAssembler<Kid> pagedAssembler
     ) {
-        if(! this.parentRepository.existsById(parentId)) {
+        if(! this.personRepository.existsByIdAndParentTrue(parentId)) {
             return Optional.empty();
         }
         final Page<Kid> page = this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable);
@@ -57,12 +56,12 @@ class KidAdapter
     }
 
     KidModel create(final KidRequest request) {
-        final Kid    kid     = this.mapper.toEntity(request);
-        final UUID   subject = AuthenticatedPrincipal.requireCurrentId();
-        final Parent parent  = this.policy.authorizeCreate(subject);
-        kid.setParent(parent);
+        final Kid  kid     = this.mapper.toEntity(request);
+        final UUID subject = AuthenticatedPrincipal.requireCurrentId();
+        this.policy.authorizeCreate(subject);
+        kid.setParentId(subject);
         final Kid saved = this.kidRepository.save(kid);
-        log.debug("Created kid {} under parent {}", saved.getId(), parent.getId());
+        log.debug("Created kid {} under parent {}", saved.getId(), subject);
         return this.toModel(saved);
     }
 
@@ -75,20 +74,22 @@ class KidAdapter
 
     Optional<KidModel> update(final UUID id, final KidPatchRequest request) {
         return this.kidRepository.findById(id).map(kid -> {
-            final Parent    newParent    = this.resolveParent(request.parent(), kid.getParent());
+            final UUID      newParentId  = this.resolveParent(request.parent(), kid.getParentId());
             final Classroom newClassroom = this.resolveClassroom(request.classroom(), kid.getClassroom());
-            this.policy.authorizeUpdate(kid, newParent, newClassroom);
-            this.mapper.update(request, kid, newParent, newClassroom);
+            this.policy.authorizeUpdate(kid, newParentId, newClassroom);
+            this.mapper.update(request, kid, newParentId, newClassroom);
             return this.toModel(this.kidRepository.save(kid));
         });
     }
 
-    private Parent resolveParent(final UUID requested, final Parent current) {
+    private UUID resolveParent(final UUID requested, final UUID current) {
         if(requested == null) {
             return current;
         }
-        return this.parentRepository.findById(requested).orElseThrow(
-                () -> new UnresolvableReferenceException("No parent found with id " + requested));
+        if(! this.personRepository.existsByIdAndParentTrue(requested)) {
+            throw new UnresolvableReferenceException("No parent found with id " + requested);
+        }
+        return requested;
     }
 
     private Classroom resolveClassroom(final UUID requested, final Classroom current) {

@@ -7,7 +7,6 @@ import edu.lyra.members.api.person.domain.Person;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -59,15 +57,12 @@ class PersonController {
     }
 
     @Operation(summary = "Grant the teacher role",
-               description = "Makes the person a teacher at the given school. Admin only.")
+               description = "Makes the person a teacher, eligible to be assigned to a school. Admin only.")
     @SecurityRequirement(name = "oauth2", scopes = { "teachers.create", "role:admin" })
     @PutMapping("/{id}/teacher")
-    ResponseEntity<Void> grantTeacherRole(
-            final @PathVariable UUID id,
-            final @Valid @RequestBody GrantTeacherRoleRequest request
-    ) {
+    ResponseEntity<Void> grantTeacherRole(final @PathVariable UUID id) {
         log.debug("Granting the teacher role to person {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.grantTeacherRole(id, request));
+        return ResponseEntities.noContentOrNotFound(this.adapter.grantTeacherRole(id));
     }
 
     @Operation(summary = "Revoke the parent role",
@@ -82,8 +77,8 @@ class PersonController {
 
     @Operation(summary = "Revoke the teacher role",
                description = "Removes the person's teacher role. Admin only. Fails while they are still assigned to " +
-                             "a classroom.")
-    @ApiResponse(responseCode = "409", description = "The person is still assigned to a classroom")
+                             "a classroom or a school.")
+    @ApiResponse(responseCode = "409", description = "The person is still assigned to a classroom or a school")
     @SecurityRequirement(name = "oauth2", scopes = { "teachers.create", "role:admin" })
     @DeleteMapping("/{id}/teacher")
     ResponseEntity<Void> revokeTeacherRole(final @PathVariable UUID id) {

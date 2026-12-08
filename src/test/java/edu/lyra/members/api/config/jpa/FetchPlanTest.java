@@ -7,13 +7,9 @@ import java.util.UUID;
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRole;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
 import jakarta.persistence.EntityManager;
 import org.hibernate.Session;
 import org.hibernate.stat.Statistics;
@@ -63,10 +59,7 @@ class FetchPlanTest {
     private KidRepository kidRepository;
 
     @Autowired
-    private ParentRepository parentRepository;
-
-    @Autowired
-    private TeacherRepository teacherRepository;
+    private PersonRepository personRepository;
 
     private UUID prolificParentId;
 
@@ -78,17 +71,17 @@ class FetchPlanTest {
             school.setName("school-" + i);
             this.entityManager.persist(school);
 
-            final Teacher tutor = Teacher.builder().person(aPerson("tutor-" + i)).school(school).build();
+            final Person tutor = aTeacher("tutor-" + i);
             this.entityManager.persist(tutor);
 
             final Classroom classroom = new Classroom();
             classroom.setCourse(1);
             classroom.setGroup("A");
             classroom.setSchool(school);
-            classroom.setTutor(tutor);
+            classroom.setTutorId(tutor.getId());
             this.entityManager.persist(classroom);
 
-            final Parent parent = Parent.builder().person(aPerson("parent-" + i)).build();
+            final Person parent = aParent("parent-" + i);
             this.entityManager.persist(parent);
 
             this.entityManager.persist(aKid("kid-" + i, i, parent, classroom));
@@ -96,7 +89,7 @@ class FetchPlanTest {
         }
 
         // One parent with a full page of kids, so the paged lookup below is a full page and keeps its count query.
-        final Parent prolific = Parent.builder().person(aPerson("prolific")).build();
+        final Person prolific = aParent("prolific");
         this.entityManager.persist(prolific);
         for(int i = 0; i < PAGE_SIZE; i++) {
             this.entityManager.persist(aKid("sibling-" + i, i, prolific, lastClassroom));
@@ -107,16 +100,22 @@ class FetchPlanTest {
         this.entityManager.clear();
     }
 
-    private static Person aPerson(final String slug) {
-        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").build();
+    private static Person aTeacher(final String slug) {
+        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").teacher(true)
+                     .build();
     }
 
-    private static Kid aKid(final String name, final int offset, final Parent parent, final Classroom classroom) {
+    private static Person aParent(final String slug) {
+        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
+                     .build();
+    }
+
+    private static Kid aKid(final String name, final int offset, final Person parent, final Classroom classroom) {
         final Kid kid = new Kid();
         kid.setName(name);
         kid.setSurname(name);
         kid.setBirthdate(LocalDate.of(2015, 1, 1).plusDays(offset));
-        kid.setParent(parent);
+        kid.setParentId(parent.getId());
         kid.setClassroom(classroom);
         return kid;
     }
@@ -134,20 +133,6 @@ class FetchPlanTest {
                      "only the kids themselves are rendered, so nothing else may be loaded");
     }
 
-    /**
-     * Reads exactly what the {@code *Mapper} reads when it renders a role, so a lazily loaded {@code Person} would show
-     * up as an extra statement here just as it would in production.
-     *
-     * @param roles the roles to render
-     */
-    private static void readTheRenderedIdentityFieldsOf(final Iterable<? extends PersonRole> roles) {
-        roles.forEach(role -> {
-            role.getName();
-            role.getSurname();
-            role.getMail();
-        });
-    }
-
     @Test
     void listingOneParentsKidsCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
@@ -163,15 +148,14 @@ class FetchPlanTest {
     }
 
     @Test
-    void listingParentsFetchesTheirPersonInTheSameQuery() {
+    void listingParentsCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Parent> parents = this.parentRepository.findAll(FIRST_PAGE).getContent();
-        readTheRenderedIdentityFieldsOf(parents);
+        final List<Person> parents = this.personRepository.findParents(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, parents.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
-                     "ParentRepository.findAll must join-fetch person; a lazy person costs one query per parent");
+                     "a parent is a single row, so a page of them is one query plus its count");
     }
 
     private Statistics clearedStatistics() {
@@ -181,15 +165,14 @@ class FetchPlanTest {
     }
 
     @Test
-    void listingTeachersFetchesTheirPersonInTheSameQuery() {
+    void listingTeachersCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Teacher> teachers = this.teacherRepository.findAll(FIRST_PAGE).getContent();
-        readTheRenderedIdentityFieldsOf(teachers);
+        final List<Person> teachers = this.personRepository.findTeachers(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, teachers.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
-                     "TeacherRepository.findAll must join-fetch person; a lazy person costs one query per teacher");
+                     "a teacher is a single row, so a page of them is one query plus its count");
     }
 
     @Test

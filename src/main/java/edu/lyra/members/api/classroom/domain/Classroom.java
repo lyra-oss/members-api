@@ -6,8 +6,9 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.teacher.domain.Teacher;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
@@ -16,8 +17,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -30,6 +29,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
  * A single course/group at a {@link School}, with an optional tutor and a teaching staff.
+ *
+ * <p>The tutor and the teaching staff are {@code Person}s with the teacher role, referenced by id only.
  *
  * <p>The enrolled {@code Kid}s are deliberately not mapped as a collection here: they are reached through
  * {@code KidRepository}, which pages and orders them, instead of being loaded whole into this entity.
@@ -69,18 +70,17 @@ public class Classroom
     private School school;
 
     @Setter
-    @Exclude
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Teacher tutor;
+    @Column(name = "TUTOR_ID")
+    private UUID tutorId;
 
     @Exclude
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
             name = "CLASSROOM_TEACHERS",
             joinColumns = @JoinColumn(name = "CLASSROOM_ID"),
-            inverseJoinColumns = @JoinColumn(name = "TEACHER_ID"),
             indexes = @Index(name = "IDX_CLASSROOM_TEACHERS_TEACHER_ID", columnList = "TEACHER_ID")
     )
-    private Set<Teacher> teachers = new HashSet<>();
+    @Column(name = "TEACHER_ID", nullable = false)
+    private Set<UUID> teacherIds = new HashSet<>();
 
 }

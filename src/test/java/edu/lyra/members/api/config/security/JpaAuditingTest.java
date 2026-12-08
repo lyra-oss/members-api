@@ -5,9 +5,8 @@ import java.util.List;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.InstancioSupport;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import net.datafaker.Faker;
@@ -36,7 +35,7 @@ class JpaAuditingTest {
     private TestEntityManager entityManager;
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Autowired
     private SchoolRepository schoolRepository;
@@ -49,8 +48,7 @@ class JpaAuditingTest {
     @Test
     void populatesCreatedByAndCreatedDateOnInsert() {
         final String subject = this.authenticate();
-        final Parent parent = Parent.builder().person(aPerson()).build();
-        final Parent saved  = this.parentRepository.save(parent);
+        final Person saved = this.personRepository.save(aPerson());
         this.entityManager.flush();
         assertEquals(subject, saved.getCreatedBy());
         assertEquals(subject, saved.getUpdatedBy());
@@ -84,18 +82,17 @@ class JpaAuditingTest {
     @Test
     void keepsCreationAuditInfoAndRefreshesModificationAuditInfoOnPersonUpdate() {
         authenticate();
-        final Parent parent  = Parent.builder().person(aPerson()).build();
-        final Parent created = this.parentRepository.save(parent);
+        final Person created = this.personRepository.save(aPerson());
         this.entityManager.flush();
-        final String        createdBy   = created.getPerson().getCreatedBy();
-        final LocalDateTime createdDate = created.getPerson().getCreatedDate();
+        final String        createdBy   = created.getCreatedBy();
+        final LocalDateTime createdDate = created.getCreatedDate();
         final String        editor      = this.authenticate();
-        created.getPerson().setSurname("García");
-        final Parent updated = this.parentRepository.save(created);
+        created.setSurname("García");
+        final Person updated = this.personRepository.save(created);
         this.entityManager.flush();
-        assertEquals(createdBy, updated.getPerson().getCreatedBy());
-        assertEquals(createdDate, updated.getPerson().getCreatedDate());
-        assertEquals(editor, updated.getPerson().getUpdatedBy());
+        assertEquals(createdBy, updated.getCreatedBy());
+        assertEquals(createdDate, updated.getCreatedDate());
+        assertEquals(editor, updated.getUpdatedBy());
     }
 
     @Test

@@ -582,8 +582,9 @@ class JpaEntityRulesTest {
     }
 
     private static String getterNameFor(final JavaField field) {
-        final String name = field.getName();
-        return "get" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        final String name   = field.getName();
+        final String prefix = field.getRawType().isEquivalentTo(boolean.class) ? "is" : "get";
+        return prefix + Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
 }

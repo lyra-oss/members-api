@@ -6,15 +6,17 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.classroom.domain.ClassroomRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.school.domain.StaffMember;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -47,7 +49,9 @@ class SchoolAdapterTest {
     @Mock
     private       SchoolRepository    repository;
     @Mock
-    private       TeacherRepository   teacherRepository;
+    private       StaffMemberRepository staffMemberRepository;
+    @Mock
+    private       PersonRepository    personRepository;
     @Mock
     private       ClassroomRepository classroomRepository;
     private       SchoolPolicy        policy;
@@ -57,7 +61,7 @@ class SchoolAdapterTest {
     @BeforeEach
     void setUp() {
         this.policy  = mock(SchoolPolicy.class);
-        this.adapter = new SchoolAdapter(this.repository, this.teacherRepository, this.classroomRepository, this.mapper,
+        this.adapter = new SchoolAdapter(this.repository, this.staffMemberRepository, this.personRepository, this.classroomRepository, this.mapper,
                                          this.policy);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
     }
@@ -177,17 +181,16 @@ class SchoolAdapterTest {
     @Test
     void findByTeacherReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.teacherRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.staffMemberRepository.findById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.adapter.findByTeacher(id));
     }
 
     @Test
     void findByTeacherReturnsTheTeachersSchool() {
-        final UUID    id      = UUID.randomUUID();
-        final School  school  = aSchool("Gloria Fuertes");
-        final Teacher teacher = new Teacher();
-        teacher.setSchool(school);
-        when(this.teacherRepository.findById(id)).thenReturn(Optional.of(teacher));
+        final UUID   id     = UUID.randomUUID();
+        final School school = aSchool("Gloria Fuertes");
+        when(this.staffMemberRepository.findById(id))
+                .thenReturn(Optional.of(StaffMember.builder().id(id).school(school).build()));
         assertEquals("Gloria Fuertes", this.adapter.findByTeacher(id).orElseThrow().getName());
     }
 
@@ -206,6 +209,73 @@ class SchoolAdapterTest {
         classroom.setSchool(school);
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
         assertEquals("Gloria Fuertes", this.adapter.findByClassroom(id).orElseThrow().getName());
+    }
+
+    @Test
+    void assignTeacherReturnsFalseWhenTheSchoolDoesNotExist() {
+        final UUID schoolId = UUID.randomUUID();
+        when(this.repository.findById(schoolId)).thenReturn(Optional.empty());
+        assertFalse(this.adapter.assignTeacher(schoolId, UUID.randomUUID()));
+        verify(this.staffMemberRepository, never()).save(any());
+    }
+
+    @Test
+    void assignTeacherReturnsFalseWhenThePersonIsNotATeacher() {
+        final School school = aSchool("Gloria Fuertes");
+        final UUID   person = UUID.randomUUID();
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        when(this.personRepository.existsByIdAndTeacherTrue(person)).thenReturn(false);
+        assertFalse(this.adapter.assignTeacher(school.getId(), person));
+        verify(this.staffMemberRepository, never()).save(any());
+    }
+
+    @Test
+    void assignTeacherAddsTheTeacherToTheStaff() {
+        final School school  = aSchool("Gloria Fuertes");
+        final UUID   teacher = UUID.randomUUID();
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        when(this.personRepository.existsByIdAndTeacherTrue(teacher)).thenReturn(true);
+        when(this.staffMemberRepository.findById(teacher)).thenReturn(Optional.empty());
+        assertTrue(this.adapter.assignTeacher(school.getId(), teacher));
+        verify(this.policy).authorizeStaffAssignment(school.getId(), teacher, null);
+        final ArgumentCaptor<StaffMember> saved = ArgumentCaptor.forClass(StaffMember.class);
+        verify(this.staffMemberRepository).save(saved.capture());
+        assertEquals(teacher, saved.getValue().getId());
+        assertEquals(school, saved.getValue().getSchool());
+    }
+
+    @Test
+    void assignTeacherMovesAnExistingStaffMember() {
+        final School      school  = aSchool("Gloria Fuertes");
+        final UUID        teacher = UUID.randomUUID();
+        final StaffMember current = StaffMember.builder().id(teacher).school(aSchool("Montessori Norte")).build();
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        when(this.personRepository.existsByIdAndTeacherTrue(teacher)).thenReturn(true);
+        when(this.staffMemberRepository.findById(teacher)).thenReturn(Optional.of(current));
+        assertTrue(this.adapter.assignTeacher(school.getId(), teacher));
+        verify(this.policy).authorizeStaffAssignment(school.getId(), teacher, current);
+        verify(this.staffMemberRepository).save(current);
+        assertEquals(school, current.getSchool());
+    }
+
+    @Test
+    void unassignTeacherReturnsFalseWhenTheTeacherWorksElsewhere() {
+        final UUID teacher = UUID.randomUUID();
+        when(this.staffMemberRepository.findById(teacher)).thenReturn(
+                Optional.of(StaffMember.builder().id(teacher).school(aSchool("Montessori Norte")).build()));
+        assertFalse(this.adapter.unassignTeacher(UUID.randomUUID(), teacher));
+        verify(this.staffMemberRepository, never()).delete(any());
+    }
+
+    @Test
+    void unassignTeacherAuthorizesBeforeRemovingTheStaffMember() {
+        final School      school  = aSchool("Gloria Fuertes");
+        final UUID        teacher = UUID.randomUUID();
+        final StaffMember current = StaffMember.builder().id(teacher).school(school).build();
+        when(this.staffMemberRepository.findById(teacher)).thenReturn(Optional.of(current));
+        assertTrue(this.adapter.unassignTeacher(school.getId(), teacher));
+        verify(this.policy).authorizeStaffRemoval(teacher);
+        verify(this.staffMemberRepository).delete(current);
     }
 
 }

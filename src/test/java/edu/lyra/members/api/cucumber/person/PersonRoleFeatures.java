@@ -10,20 +10,18 @@ import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.school.domain.SchoolRepository;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import tools.jackson.databind.node.ObjectNode;
 
 import static org.instancio.Select.field;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,16 +34,19 @@ public class PersonRoleFeatures
         extends AbstractResourceFeatures {
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Autowired
-    private TeacherRepository teacherRepository;
+    private StaffMemberRepository staffMemberRepository;
 
     @Autowired
     private KidRepository kidRepository;
 
     @Autowired
     private ClassroomRepository classroomRepository;
+
+    @Autowired
+    private SchoolRepository schoolRepository;
 
     @When("I make {string} {string} a parent")
     public void makeParent(final String name, final String surname)
@@ -57,23 +58,10 @@ public class PersonRoleFeatures
         return this.scenarioContext.getLocation("person:" + name + " " + surname);
     }
 
-    @When("I make {string} {string} a teacher at school {string}")
-    public void makeTeacher(final String name, final String surname, final String schoolName)
+    @When("I make {string} {string} a teacher")
+    public void makeTeacher(final String name, final String surname)
             throws Exception {
-        this.performWithBody(put(this.personLocation(name, surname) + "/teacher"), this.schoolBody(schoolName));
-    }
-
-    private ObjectNode schoolBody(final String schoolName) {
-        final String     location = this.scenarioContext.getLocation("school:" + schoolName);
-        final ObjectNode body     = OBJECT_MAPPER.createObjectNode();
-        body.put("school", location.substring(location.lastIndexOf('/') + 1));
-        return body;
-    }
-
-    @When("I try to make {string} {string} a teacher without a school")
-    public void makeTeacherWithoutSchool(final String name, final String surname)
-            throws Exception {
-        this.performWithBody(put(this.personLocation(name, surname) + "/teacher"), OBJECT_MAPPER.createObjectNode());
+        this.perform(put(this.personLocation(name, surname) + "/teacher"));
     }
 
     @When("I try to make a person that does not exist a parent")
@@ -103,6 +91,8 @@ public class PersonRoleFeatures
                                  .contextPath(this.apiBasePath.contextPath()))
                 .andExpect(status().isNoContent());
         //@formatter:on
+        this.scenarioContext.putLocation("parent:" + name + " " + surname,
+                                         "/v0/parents/" + this.personId(name, surname));
     }
 
     static RequestPostProcessor adminJwtProcessor(final String scope) {
@@ -114,17 +104,17 @@ public class PersonRoleFeatures
         //@formatter:on
     }
 
-    @Given("{string} {string} has been made a teacher at school {string}")
-    public void hasBeenMadeTeacher(final String name, final String surname, final String schoolName)
+    @Given("{string} {string} has been made a teacher")
+    public void hasBeenMadeTeacher(final String name, final String surname)
             throws Exception {
         //@formatter:off
         this.mvc.perform(put(this.personLocation(name, surname) + "/teacher")
                                  .with(adminJwtProcessor("teachers.create"))
-                                 .contextPath(this.apiBasePath.contextPath())
-                                 .contentType(MediaType.APPLICATION_JSON)
-                                 .content(OBJECT_MAPPER.writeValueAsString(this.schoolBody(schoolName))))
+                                 .contextPath(this.apiBasePath.contextPath()))
                 .andExpect(status().isNoContent());
         //@formatter:on
+        this.scenarioContext.putLocation("teacher:" + name + " " + surname,
+                                         "/v0/teachers/" + this.personId(name, surname));
     }
 
     @Given("{string} {string} has a kid named {string} {string} born on {string}")
@@ -135,7 +125,7 @@ public class PersonRoleFeatures
             final String kidSurname,
             final String birthdate
     ) {
-        final Parent parent = this.parentRepository.findById(this.personId(name, surname)).orElseThrow();
+        final UUID parentId = this.personId(name, surname);
         //@formatter:off
         final Kid kid = InstancioSupport.ignoringAuditableFields(
                         Instancio.of(Kid.class)
@@ -144,7 +134,7 @@ public class PersonRoleFeatures
                 .set(field(Kid.class, "name"), kidName)
                 .set(field(Kid.class, "surname"), kidSurname)
                 .set(field(Kid.class, "birthdate"), LocalDate.parse(birthdate))
-                .set(field(Kid.class, "parent"), parent)
+                .set(field(Kid.class, "parentId"), parentId)
                 .create();
         //@formatter:on
         TestSecurityContext.runAuthenticated(() -> this.kidRepository.save(kid));
@@ -157,16 +147,18 @@ public class PersonRoleFeatures
 
     @Given("{string} {string} tutors a classroom")
     public void tutorsAClassroom(final String name, final String surname) {
-        final Teacher teacher = this.teacherRepository.findById(this.personId(name, surname)).orElseThrow();
+        final UUID   teacherId = this.personId(name, surname);
+        final UUID   schoolId  = this.staffMemberRepository.findById(teacherId).orElseThrow().getSchool().getId();
+        final School school    = this.schoolRepository.findById(schoolId).orElseThrow();
         //@formatter:off
         final Classroom classroom = InstancioSupport.ignoringAuditableFields(
                         Instancio.of(Classroom.class)
                                  .ignore(field(Classroom.class, "id"))
-                                 .ignore(field(Classroom.class, "teachers")))
+                                 .ignore(field(Classroom.class, "teacherIds")))
                 .set(field(Classroom.class, "course"), 3)
                 .set(field(Classroom.class, "group"), "A")
-                .set(field(Classroom.class, "school"), teacher.getSchool())
-                .set(field(Classroom.class, "tutor"), teacher)
+                .set(field(Classroom.class, "school"), school)
+                .set(field(Classroom.class, "tutorId"), teacherId)
                 .create();
         //@formatter:on
         TestSecurityContext.runAuthenticated(() -> this.classroomRepository.save(classroom));
@@ -186,25 +178,25 @@ public class PersonRoleFeatures
 
     @Then("{string} {string} holds the parent role")
     public void holdsParentRole(final String name, final String surname) {
-        assertTrue(this.parentRepository.existsById(this.personId(name, surname)),
+        assertTrue(this.personRepository.existsByIdAndParentTrue(this.personId(name, surname)),
                    "Expected %s %s to hold the parent role".formatted(name, surname));
     }
 
     @Then("{string} {string} does not hold the parent role")
     public void doesNotHoldParentRole(final String name, final String surname) {
-        assertFalse(this.parentRepository.existsById(this.personId(name, surname)),
+        assertFalse(this.personRepository.existsByIdAndParentTrue(this.personId(name, surname)),
                     "Expected %s %s not to hold the parent role".formatted(name, surname));
     }
 
     @Then("{string} {string} holds the teacher role")
     public void holdsTeacherRole(final String name, final String surname) {
-        assertTrue(this.teacherRepository.existsById(this.personId(name, surname)),
+        assertTrue(this.personRepository.existsByIdAndTeacherTrue(this.personId(name, surname)),
                    "Expected %s %s to hold the teacher role".formatted(name, surname));
     }
 
     @Then("{string} {string} does not hold the teacher role")
     public void doesNotHoldTeacherRole(final String name, final String surname) {
-        assertFalse(this.teacherRepository.existsById(this.personId(name, surname)),
+        assertFalse(this.personRepository.existsByIdAndTeacherTrue(this.personId(name, surname)),
                     "Expected %s %s not to hold the teacher role".formatted(name, surname));
     }
 

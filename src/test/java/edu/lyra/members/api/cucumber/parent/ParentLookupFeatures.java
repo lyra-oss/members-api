@@ -6,9 +6,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -26,7 +25,7 @@ public class ParentLookupFeatures
         extends AbstractResourceFeatures {
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Given("the following parents exist:")
     public void theFollowingParentsExist(final DataTable table) {
@@ -37,10 +36,11 @@ public class ParentLookupFeatures
     }
 
     public void parentExistsWithMail(final String name, final String surname, final String mail) {
-        final Person person = Person.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail).build();
-        final Parent parent = Parent.builder().person(person).build();
-        final Parent saved  = TestSecurityContext.runAuthenticated(() -> this.parentRepository.save(parent));
-        this.scenarioContext.putLocation("parent:" + name + " " + surname, "/v0/parents/" + saved.getId());
+        final Person parent = Person.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail)
+                                    .parent(true).build();
+        TestSecurityContext.runAuthenticated(() -> this.personRepository.save(parent));
+        this.scenarioContext.putLocation("parent:" + name + " " + surname, "/v0/parents/" + parent.getId());
+        this.scenarioContext.putLocation("person:" + name + " " + surname, "/v0/persons/" + parent.getId());
     }
 
     @When("I request the list of parents")

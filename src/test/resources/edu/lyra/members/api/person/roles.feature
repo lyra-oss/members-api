@@ -17,16 +17,9 @@ Feature: Managing a person's roles
     Scenario: An admin makes a person a teacher
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
         And I am authenticated as an admin with "teachers.create" scope
-        When I make "Marta" "Ibáñez" a teacher at school "Gloria Fuertes"
+        When I make "Marta" "Ibáñez" a teacher
         Then I receive a confirmation that the role has been successfully granted
         And "Marta" "Ibáñez" holds the teacher role
-
-    Scenario: Cannot make a person a teacher without a school
-        Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
-        And I am authenticated as an admin with "teachers.create" scope
-        When I try to make "Marta" "Ibáñez" a teacher without a school
-        Then I receive a bad request error
-        And "Marta" "Ibáñez" does not hold the teacher role
 
     Scenario: A person can become both a parent and a teacher
         Given a person named "José" "García" exists with e-mail "jose.garcia@example.com"
@@ -34,7 +27,7 @@ Feature: Managing a person's roles
         When I make "José" "García" a parent
         Then "José" "García" holds the parent role
         And I am authenticated as an admin with "teachers.create" scope
-        When I make "José" "García" a teacher at school "Gloria Fuertes"
+        When I make "José" "García" a teacher
         Then "José" "García" holds the teacher role
         And "José" "García" holds the parent role
 
@@ -48,7 +41,7 @@ Feature: Managing a person's roles
     Scenario: A non-admin cannot make a person a teacher
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
         And I am authenticated with "teachers.create" scope
-        When I make "Marta" "Ibáñez" a teacher at school "Gloria Fuertes"
+        When I make "Marta" "Ibáñez" a teacher
         Then I receive a forbidden error
         And "Marta" "Ibáñez" does not hold the teacher role
 
@@ -79,7 +72,7 @@ Feature: Managing a person's roles
 
     Scenario: An admin revokes a person's teacher role
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
-        And "Marta" "Ibáñez" has been made a teacher at school "Gloria Fuertes"
+        And "Marta" "Ibáñez" has been made a teacher
         And I am authenticated as an admin with "teachers.create" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a confirmation that the role has been successfully revoked
@@ -87,7 +80,7 @@ Feature: Managing a person's roles
 
     Scenario: A non-admin cannot revoke a person's teacher role
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
-        And "Marta" "Ibáñez" has been made a teacher at school "Gloria Fuertes"
+        And "Marta" "Ibáñez" has been made a teacher
         And I am authenticated with "teachers.create" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a forbidden error
@@ -95,7 +88,8 @@ Feature: Managing a person's roles
 
     Scenario: Cannot revoke a teacher role while they still tutor a classroom
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
-        And "Marta" "Ibáñez" has been made a teacher at school "Gloria Fuertes"
+        And "Marta" "Ibáñez" has been made a teacher
+        And "Marta" "Ibáñez" has been assigned to school "Gloria Fuertes"
         And "Marta" "Ibáñez" tutors a classroom
         And I am authenticated as an admin with "teachers.create" scope
         When I revoke "Marta" "Ibáñez"'s teacher role

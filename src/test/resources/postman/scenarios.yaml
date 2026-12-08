@@ -46,8 +46,8 @@ scenarios:
 
   - name: Register a teacher and assign a classroom
     description: |
-      A teacher registers themself at a school, and an admin makes them one of a classroom's teachers and its tutor.
-      A teacher still assigned to a classroom cannot be deleted.
+      A teacher registers themself and joins a school, and an admin makes them one of a classroom's teachers and its
+      tutor. A teacher still assigned to a classroom or a school cannot be deleted.
     steps:
       - op: schoolCreate
       - op: classroomCreate
@@ -59,6 +59,9 @@ scenarios:
       - op: teacherFindAll
       - op: teacherUpdate
         body: { name: Lucia Maria }
+      - op: schoolAssignTeacher
+        params: { id: "{{schoolId}}" }
+        as: teacher
       - op: schoolAssociationsFindByTeacher
       - op: teacherAssociationsFindBySchool
       - op: classroomAddTeacher
@@ -69,6 +72,11 @@ scenarios:
         label: Delete a teacher that is still assigned to a classroom
         expect: 409
       - op: classroomDelete
+      - op: teacherDelete
+        label: Delete a teacher that is still assigned to a school
+        expect: 409
+      - op: schoolUnassignTeacher
+        params: { id: "{{schoolId}}" }
       - op: teacherDelete
       - op: schoolDelete
 
@@ -117,7 +125,6 @@ scenarios:
       A registered teacher and a registered parent are people first: an admin looks them up, gives the teacher the
       parent role and the parent the teacher role, and takes both back.
     steps:
-      - op: schoolCreate
       - op: teacherCreate
         as: teacher
         body: { name: Lucia, surname: Fernandez, mail: "{{teacherUsername}}" }
@@ -137,7 +144,6 @@ scenarios:
         params: { id: "{{parentId}}" }
       - op: teacherDelete
       - op: parentDelete
-      - op: schoolDelete
 
   - name: Handle errors
     description: |

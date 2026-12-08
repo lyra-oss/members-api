@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.jpa.Auditable;
-import edu.lyra.members.api.teacher.domain.Teacher;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -21,8 +20,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 /**
  * A school, the shared organizational anchor for its classrooms and teachers.
  *
- * <p>Those {@link Classroom}s and {@link Teacher}s are deliberately not mapped as collections here: they are reached
- * through {@code ClassroomRepository} and {@code TeacherRepository}, which page and order them, instead of being loaded
+ * <p>Those {@link Classroom}s and {@link StaffMember}s are deliberately not mapped as collections here: they are
+ * reached through {@code ClassroomRepository} and
+ * {@code StaffMemberRepository}, which page and order them, instead of being loaded
  * whole into this entity.
  *
  * @author Esteban Cristóbal Rodríguez

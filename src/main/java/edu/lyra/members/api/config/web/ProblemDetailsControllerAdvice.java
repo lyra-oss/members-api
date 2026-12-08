@@ -8,6 +8,7 @@ import edu.lyra.members.api.exceptions.ParentHasKidsException;
 import edu.lyra.members.api.exceptions.SchoolHasReferencesException;
 import edu.lyra.members.api.exceptions.SchoolMismatchException;
 import edu.lyra.members.api.exceptions.TeacherAssignedToClassroomException;
+import edu.lyra.members.api.exceptions.TeacherAssignedToSchoolException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.convert.ConversionFailedException;
@@ -92,6 +93,19 @@ class ProblemDetailsControllerAdvice
         return ProblemDetailBuilder.forStatus(CONFLICT)
                 .type("https://lyra.sagittec.com/problems/teacher-assigned-to-classroom")
                 .title("Teacher is still assigned to a classroom")
+                .detail(this.humanize(ex))
+                .build();
+        //@formatter:on
+    }
+
+    @ExceptionHandler(TeacherAssignedToSchoolException.class)
+    public ResponseEntity<ProblemDetail> handleTeacherAssignedToSchoolException(
+            final TeacherAssignedToSchoolException ex
+    ) {
+        //@formatter:off
+        return ProblemDetailBuilder.forStatus(CONFLICT)
+                .type("https://lyra.sagittec.com/problems/teacher-assigned-to-school")
+                .title("Teacher is still assigned to a school")
                 .detail(this.humanize(ex))
                 .build();
         //@formatter:on

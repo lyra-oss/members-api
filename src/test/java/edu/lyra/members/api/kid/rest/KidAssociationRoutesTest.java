@@ -10,8 +10,6 @@ import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.config.web.ApiBasePath;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
@@ -54,9 +52,6 @@ class KidAssociationRoutesTest {
     private PersonRepository personRepository;
 
     @Autowired
-    private ParentRepository parentRepository;
-
-    @Autowired
     private SchoolRepository schoolRepository;
 
     @Autowired
@@ -74,10 +69,8 @@ class KidAssociationRoutesTest {
 
         final UUID parentId = UUID.randomUUID();
         final Person person = Person.builder().id(parentId).name("Esteban").surname("Cristóbal")
-                                    .mail("esteban.cristobal+" + parentId + "@example.com").build();
+                                    .mail("esteban.cristobal+" + parentId + "@example.com").parent(true).build();
         this.personRepository.save(person);
-        final Parent parent = Parent.builder().id(parentId).person(person).build();
-        this.parentRepository.save(parent);
 
         final School school = new School();
         school.setName("Gloria Fuertes");
@@ -93,7 +86,7 @@ class KidAssociationRoutesTest {
         kid.setName("Alicia");
         kid.setSurname("Cristóbal");
         kid.setBirthdate(LocalDate.of(2019, 12, 12));
-        kid.setParent(parent);
+        kid.setParentId(parentId);
         kid.setClassroom(classroom);
         this.kidRepository.save(kid);
         this.kidId = kid.getId();

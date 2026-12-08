@@ -12,12 +12,14 @@ Feature: Teacher account deletion
             | José  | García  | jose.garcia@example.com |
 
     Scenario: An admin can delete an unreferenced teacher
-        Given I am authenticated as an admin with "teachers.delete" scope
+        Given "Pablo" "Ruiz" has been removed from school "Gloria Fuertes"
+        And I am authenticated as an admin with "teachers.delete" scope
         When I delete teacher "Pablo" "Ruiz"
         Then I receive a confirmation that the teacher account has been successfully deleted
 
     Scenario: A teacher can delete their own unreferenced account
-        Given I am authenticated as teacher "Pablo Ruiz" with "teachers.delete" scope
+        Given "Pablo" "Ruiz" has been removed from school "Gloria Fuertes"
+        And I am authenticated as teacher "Pablo Ruiz" with "teachers.delete" scope
         When I delete teacher "Pablo" "Ruiz"
         Then I receive a confirmation that the teacher account has been successfully deleted
 

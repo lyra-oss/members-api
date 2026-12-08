@@ -11,11 +11,6 @@ import { URL, URLSearchParams } from "https://jslib.k6.io/url/1.0.0/index.js";
 import http from "k6/http";
 import type { Params, Response } from "k6/http";
 
-export interface GrantTeacherRoleRequest {
-  /** Id of the school the new teacher belongs to */
-  school: string;
-}
-
 export interface TeacherRequest {
   /**
    * Given name
@@ -35,8 +30,6 @@ export interface TeacherRequest {
    * @maxLength 200
    */
   mail: string;
-  /** Id of the school the teacher belongs to */
-  school: string;
 }
 
 export interface TeacherModel {
@@ -542,12 +535,91 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the person a teacher at the given school. Admin only.
+   * Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.
+   * @summary Assign a teacher to a school
+   */
+  schoolAssignTeacher(
+    id: string,
+    teacherId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/schools/${id}/teachers/${teacherId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "schoolAssignTeacher",
+    };
+  }
+
+  /**
+   * Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.
+   * @summary Remove a teacher from a school
+   */
+  schoolUnassignTeacher(
+    id: string,
+    teacherId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/schools/${id}/teachers/${teacherId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "schoolUnassignTeacher",
+    };
+  }
+
+  /**
+   * Makes the person a teacher, eligible to be assigned to a school. Admin only.
    * @summary Grant the teacher role
    */
   personGrantTeacherRole(
     id: string,
-    grantTeacherRoleRequest: GrantTeacherRoleRequest,
     requestParameters?: Params,
   ): {
     response: Response;
@@ -562,14 +634,8 @@ export class LyraMembersAPIClient {
     const response = http.request(
       "PUT",
       k6url.toString(),
-      JSON.stringify(grantTeacherRoleRequest),
-      {
-        ...mergedRequestParameters,
-        headers: {
-          ...mergedRequestParameters?.headers,
-          "Content-Type": "application/json",
-        },
-      },
+      undefined,
+      mergedRequestParameters,
     );
     let data;
 
@@ -586,7 +652,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom.
+   * Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
    * @summary Revoke the teacher role
    */
   personRevokeTeacherRole(
@@ -893,7 +959,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a teacher at an existing school and returns it, with its URI in the Location header.
+   * Registers the caller as a teacher and returns it, with its URI in the Location header.
    * @summary Register a teacher
    */
   teacherCreate(
@@ -1297,7 +1363,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a teacher. Fails while they are still assigned to a classroom.
+   * Removes the teacher role; the person is kept. Fails while they are still assigned to a classroom or a school.
    * @summary Delete a teacher
    */
   teacherDelete(

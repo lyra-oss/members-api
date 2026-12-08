@@ -9,8 +9,8 @@ import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -18,8 +18,8 @@ import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.node.ObjectNode;
 
-import static java.time.Month.DECEMBER;
 
+import static java.time.Month.DECEMBER;
 import static org.instancio.Select.field;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -29,7 +29,7 @@ public class ParentUpdateFeatures
         extends AbstractResourceFeatures {
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Autowired
     private KidRepository kidRepository;
@@ -61,7 +61,7 @@ public class ParentUpdateFeatures
 
     @Given("kid {string} {string} was created by parent {string} and is not yet bound to any parent")
     public void kidCreatedByParentUnbound(final String name, final String surname, final String creatorParentName) {
-        final Parent creator = this.parent(creatorParentName);
+        final Person creator = this.parent(creatorParentName);
         //@formatter:off
         final Kid kid = InstancioSupport.ignoringAuditableFields(
                         Instancio.of(Kid.class)
@@ -69,7 +69,7 @@ public class ParentUpdateFeatures
                 .set(field(Kid.class, "name"), name)
                 .set(field(Kid.class, "surname"), surname)
                 .set(field(Kid.class, "birthdate"), LocalDate.of(2019, DECEMBER, 12))
-                .set(field(Kid.class, "parent"), (Parent) null)
+                .set(field(Kid.class, "parentId"), (UUID) null)
                 .set(field(Kid.class, "classroom"), (Classroom) null)
                 .create();
         final Kid saved = TestSecurityContext.runAuthenticated(creator.getId(), () -> this.kidRepository.save(kid));
@@ -77,10 +77,10 @@ public class ParentUpdateFeatures
         this.scenarioContext.putLocation("kid:" + name + " " + surname, "/v0/kids/" + saved.getId());
     }
 
-    private Parent parent(final String key) {
+    private Person parent(final String key) {
         final String location = this.scenarioContext.getLocation("parent:" + key);
         final UUID   id       = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-        return this.parentRepository.findById(id).orElseThrow();
+        return this.personRepository.findById(id).orElseThrow();
     }
 
     @When("I bind kid {string} {string} to parent {string}")

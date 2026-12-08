@@ -15,8 +15,7 @@ request:
       {
         "name": "Lucia",
         "surname": "Fernandez",
-        "mail": "lucia.fernandez@example.com",
-        "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+        "mail": "lucia.fernandez@example.com"
       }
 response:
   statusCode: 409

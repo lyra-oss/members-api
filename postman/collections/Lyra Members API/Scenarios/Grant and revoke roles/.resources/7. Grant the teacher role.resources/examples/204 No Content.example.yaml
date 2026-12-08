@@ -1,0 +1,19 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/persons/:id/teacher"
+  method: PUT
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{parentId}}"
+response:
+  statusCode: 204
+  statusText: No Content
+  body:
+    type: text
+    content: ""
+order: 1000

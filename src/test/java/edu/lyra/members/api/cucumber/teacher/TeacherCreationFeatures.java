@@ -3,13 +3,9 @@ package edu.lyra.members.api.cucumber.teacher;
 import java.util.UUID;
 
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
-import edu.lyra.members.api.cucumber.EntityFixtures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -27,15 +23,11 @@ public class TeacherCreationFeatures
     private final ObjectNode body = OBJECT_MAPPER.createObjectNode();
 
     @Autowired
-    private SchoolRepository schoolRepository;
-
-    @Autowired
-    private TeacherRepository teacherRepository;
+    private PersonRepository personRepository;
 
     @Before
-    public void cleanTeachers() {
+    public void resetBody() {
         this.body.removeAll();
-        this.teacherRepository.deleteAll();
     }
 
     @Given("the teacher's name is {string}")
@@ -128,41 +120,17 @@ public class TeacherCreationFeatures
         this.body.put("mail", "   ");
     }
 
-    @And("the teacher teaches at school {string}")
-    public void theTeacherTeachesAtSchool(final String schoolName) {
-        final String location = this.schoolLocation(schoolName);
-        this.body.put("school", location.substring(location.lastIndexOf('/') + 1));
-    }
-
-    private String schoolLocation(final String name) {
-        final String key = "school:" + name;
-        if(this.scenarioContext.getLocation(key) == null) {
-            final School saved = TestSecurityContext.runAuthenticated(
-                    () -> this.schoolRepository.save(EntityFixtures.newSchool(name)));
-            this.scenarioContext.putLocation(key, "/v0/schools/" + saved.getId());
-        }
-        return this.scenarioContext.getLocation(key);
-    }
-
     @And("the teacher is already registered")
     public void theTeacherIsAlreadyRegistered() {
         //@formatter:off
-        final Person person = Person.builder().id(UUID.randomUUID())
-                                    .name(this.body.get("name").asString())
-                                    .surname(this.body.get("surname").asString())
-                                    .mail(this.body.get("mail").asString())
-                                    .build();
-        final Teacher teacher = Teacher.builder()
-                                       .person(person)
-                                       .school(this.school(this.body.get("school").asString()))
-                                       .build();
+        final Person teacher = Person.builder().id(UUID.randomUUID())
+                                     .name(this.body.get("name").asString())
+                                     .surname(this.body.get("surname").asString())
+                                     .mail(this.body.get("mail").asString())
+                                     .teacher(true)
+                                     .build();
         //@formatter:on
-        TestSecurityContext.runAuthenticated(() -> this.teacherRepository.save(teacher));
-    }
-
-    private School school(final String location) {
-        final UUID id = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-        return this.schoolRepository.findById(id).orElseThrow();
+        TestSecurityContext.runAuthenticated(() -> this.personRepository.save(teacher));
     }
 
     @When("I click on \"Create teacher account\"")

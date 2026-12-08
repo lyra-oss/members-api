@@ -4,7 +4,7 @@ import java.util.List;
 
 import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,20 +12,20 @@ import org.springframework.context.annotation.Configuration;
 class KidRestConfiguration {
 
     @Bean
-    KidPolicy kidPolicy(final ParentRepository parentRepository) {
-        return new KidPolicy(parentRepository);
+    KidPolicy kidPolicy(final PersonRepository personRepository) {
+        return new KidPolicy(personRepository);
     }
 
     @Bean
     KidAdapter kidAdapter(
             final KidRepository kidRepository,
-            final ParentRepository parentRepository,
+            final PersonRepository personRepository,
             final ClassroomRepository classroomRepository,
             final KidVisibilityStrategyResolver visibilityResolver,
             final KidMapper mapper,
             final KidPolicy policy
     ) {
-        return new KidAdapter(kidRepository, parentRepository, classroomRepository, visibilityResolver, mapper, policy);
+        return new KidAdapter(kidRepository, personRepository, classroomRepository, visibilityResolver, mapper, policy);
     }
 
     @Bean

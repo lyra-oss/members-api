@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntFunction;
@@ -13,13 +14,11 @@ import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRole;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.school.domain.StaffMember;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import jakarta.persistence.EntityManager;
 import org.hibernate.Session;
 import org.hibernate.stat.Statistics;
@@ -72,8 +71,8 @@ class PaginationTest {
     private static final long QUERY_ONLY = 1L;
 
     /** The order every role listing promises: the rendered name, then surname, then the id that makes it total. */
-    private static final Comparator<PersonRole> BY_RENDERED_NAME =
-            comparing(PersonRole::getName).thenComparing(PersonRole::getSurname).thenComparing(PersonRole::getId);
+    private static final Comparator<Person> BY_RENDERED_NAME =
+            comparing(Person::getName).thenComparing(Person::getSurname).thenComparing(Person::getId);
 
     @Autowired
     private TestEntityManager entityManager;
@@ -85,17 +84,15 @@ class PaginationTest {
     private KidRepository kidRepository;
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Autowired
-    private TeacherRepository teacherRepository;
+    private StaffMemberRepository staffMemberRepository;
 
     @Autowired
     private ClassroomRepository classroomRepository;
 
     private UUID schoolId;
-
-    private UUID classroomId;
 
     private UUID tutorId;
 
@@ -118,35 +115,32 @@ class PaginationTest {
         this.entityManager.persist(school);
         this.schoolId = school.getId();
 
-        final Teacher tutor = Teacher.builder().person(aPerson("zz-tutor")).school(school).build();
-        this.entityManager.persist(tutor);
+        final Person tutor = this.aStaffTeacher("zz-tutor", school);
         this.tutorId = tutor.getId();
 
         final Classroom classroom = new Classroom();
         classroom.setCourse(1);
         classroom.setGroup("A");
         classroom.setSchool(school);
-        classroom.setTutor(tutor);
+        classroom.setTutorId(tutor.getId());
 
         // The tutor is deliberately not on the teaching staff: every kid then matches the tutor branch of
         // findByClassroomTaughtOrTutoredBy once per staff teacher, so the join multiplies rows STAFF_TEACHERS-fold
         // and only 'distinct' brings it back to one row per kid.
         // Named backwards so that seeding order is not name order: the listings are sorted by the person's name, so
         // a fixture that recorded insertion order would pass whether or not the query ordered anything.
-        final List<Teacher> staffTeachers = new ArrayList<>();
+        final List<Person> staffTeachers = new ArrayList<>();
         for(int i = 0; i < STAFF_TEACHERS; i++) {
-            final Teacher staff = Teacher.builder().person(aPerson("staff-" + (char) ('c' - i))).school(school).build();
-            this.entityManager.persist(staff);
-            classroom.getTeachers().add(staff);
+            final Person staff = this.aStaffTeacher("staff-" + (char) ('c' - i), school);
+            classroom.getTeacherIds().add(staff.getId());
             staffTeachers.add(staff);
             this.staffTeacherId = staff.getId();
         }
-        this.classroomStaffIds = staffTeachers.stream().sorted(BY_RENDERED_NAME).map(Teacher::getId).toList();
+        this.classroomStaffIds = staffTeachers.stream().sorted(BY_RENDERED_NAME).map(Person::getId).toList();
         this.schoolTeacherIds =
-                Stream.concat(Stream.of(tutor), staffTeachers.stream()).sorted(BY_RENDERED_NAME).map(Teacher::getId)
+                Stream.concat(Stream.of(tutor), staffTeachers.stream()).sorted(BY_RENDERED_NAME).map(Person::getId)
                       .toList();
         this.entityManager.persist(classroom);
-        this.classroomId = classroom.getId();
 
         // Two further classrooms at the same school, so the school's classrooms are worth paging.
         for(int i = 0; i < 2; i++) {
@@ -157,21 +151,19 @@ class PaginationTest {
             this.entityManager.persist(other);
         }
 
-        final Parent parent = Parent.builder().person(aPerson("parent")).build();
+        final Person parent = aParent("parent");
         this.entityManager.persist(parent);
         this.parentId = parent.getId();
 
         // Named so that seeding order is not name order: the listing is sorted by the person's name, so a fixture
         // that simply recorded insertion order would pass whether or not the query ordered anything.
-        final List<Parent> parents = new ArrayList<>(List.of(parent));
+        final List<Person> parents = new ArrayList<>(List.of(parent));
         for(int i = 0; i < 2; i++) {
-            final Parent other = Parent.builder().person(aPerson("aardvark-parent-" + i)).build();
+            final Person other = aParent("aardvark-parent-" + i);
             this.entityManager.persist(other);
             parents.add(other);
         }
-        this.parentIds = parents.stream().sorted(comparing(Parent::getName).thenComparing(Parent::getSurname)
-                                                                           .thenComparing(Parent::getId))
-                                .map(Parent::getId).toList();
+        this.parentIds = parents.stream().sorted(BY_RENDERED_NAME).map(Person::getId).toList();
 
         // Names are seeded in ascending order so the list doubles as the expected order for the sorted query.
         this.kidIdsByName = new ArrayList<>();
@@ -180,7 +172,7 @@ class PaginationTest {
             kid.setName("kid-" + (char) ('a' + i));
             kid.setSurname("Cristóbal");
             kid.setBirthdate(LocalDate.of(2015, 1, 1).plusDays(i));
-            kid.setParent(parent);
+            kid.setParentId(parent.getId());
             kid.setClassroom(classroom);
             this.entityManager.persist(kid);
             this.kidIdsByName.add(kid.getId());
@@ -190,8 +182,17 @@ class PaginationTest {
         this.entityManager.clear();
     }
 
-    private static Person aPerson(final String slug) {
-        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").build();
+    private Person aStaffTeacher(final String slug, final School school) {
+        final Person teacher = Person.builder().id(UUID.randomUUID()).name(slug).surname(slug)
+                                     .mail(slug + "@example.com").teacher(true).build();
+        this.entityManager.persist(teacher);
+        this.entityManager.persist(StaffMember.builder().id(teacher.getId()).school(school).build());
+        return teacher;
+    }
+
+    private static Person aParent(final String slug) {
+        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
+                     .build();
     }
 
     @Test
@@ -271,17 +272,25 @@ class PaginationTest {
     }
 
     @Test
-    void aClassroomsTeachingStaffIsPagedWithoutTheManyToManyLeakingIntoTheTotal() {
+    void aClassroomsTeachingStaffIsPagedByName() {
+        final Set<UUID> staff = Set.copyOf(this.classroomStaffIds);
         assertPaging("a classroom's teaching staff", this.classroomStaffIds,
-                     page -> this.teacherRepository.findByClassroomId(this.classroomId,
-                                                                      PageRequest.of(page, PAGE_SIZE)), Teacher::getId);
+                     page -> this.personRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
+                     Person::getId);
     }
 
     @Test
-    void aSchoolsTeachersArePagedAtAConstantCostDespiteTheFetchGraph() {
+    void aSchoolsTeachersArePagedByName() {
+        final Set<UUID> staff = this.staffMemberRepository.findTeacherIdsBySchoolId(this.schoolId);
         assertPaging("a school's teachers", this.schoolTeacherIds,
-                     page -> this.teacherRepository.findBySchoolId(this.schoolId, PageRequest.of(page, PAGE_SIZE)),
-                     Teacher::getId);
+                     page -> this.personRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
+                     Person::getId);
+    }
+
+    @Test
+    void allTeachersArePagedByName() {
+        assertPaging("teachers", this.schoolTeacherIds,
+                     page -> this.personRepository.findTeachers(PageRequest.of(page, PAGE_SIZE)), Person::getId);
     }
 
     @Test
@@ -298,9 +307,9 @@ class PaginationTest {
     }
 
     @Test
-    void parentsArePagedAtAConstantCostDespiteTheFetchGraph() {
-        assertPaging("parents", this.parentIds, page -> this.parentRepository.findAll(PageRequest.of(page, PAGE_SIZE)),
-                     Parent::getId);
+    void parentsArePagedAtAConstantCost() {
+        assertPaging("parents", this.parentIds,
+                     page -> this.personRepository.findParents(PageRequest.of(page, PAGE_SIZE)), Person::getId);
     }
 
     @Test

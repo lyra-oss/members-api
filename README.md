@@ -16,6 +16,9 @@ The application requires a PostgreSQL database. Configure the connection with:
 | `spring.datasource.username` | Database username                                                                  |
 | `spring.datasource.password` | Database password                                                                  |
 
+> **Schema changes:** the project has no migration scripts yet. A database created before parents and teachers became
+> role flags on `PERSONS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated.
+
 ### OAuth2
 
 The application acts as an OAuth2 resource server and validates JWT tokens issued by an authorization server (e.g.
@@ -43,23 +46,41 @@ Every mutating or read endpoint requires the caller's access token to carry the 
 | Teachers   | `teachers.create`   | `teachers.read`   | `teachers.update`   | `teachers.delete`   |
 | Classrooms | `classrooms.create` | `classrooms.read` | `classrooms.update` | `classrooms.delete` |
 
-`classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding/removing a teacher, setting
-the tutor, enrolling a kid), and `parents.update` gates binding an existing kid to a parent
-(`PUT /parents/{id}/kids/{kidId}`).
+`classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding a teacher, setting the tutor,
+enrolling a kid), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`), and
+`teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`).
 
 #### Roles
 
 Beyond scopes, the token's `realm_access.roles` claim (mapped to `ROLE_*` authorities) determines *which*
 records a caller may read or update, on top of holding the required scope:
 
-| Role      | Entitlement                                                                                                                                                                                                                       |
-|-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `admin`   | Full access — can read and update any parent, kid, teacher, school, or classroom.                                                                                                                                                 |
-| `parent`  | Can read and update only their own account, and only their own kids. Binding a kid to their own account is limited to a kid they themselves created.                                                                              |
-| `teacher` | Can read the kids in classrooms they teach or tutor, but can only *update* a kid, or manage a classroom's roster/teaching staff, for classrooms where they are the **tutor**. Can read and update only their own teacher account. |
+| Role      | Entitlement                                                                                                                                                                                                                                                                                |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `admin`   | Full access — can read and update any parent, kid, teacher, school, or classroom, and move teachers between schools.                                                                                                                                                                       |
+| `parent`  | Can read and update only their own account, and only their own kids. Binding a kid to their own account is limited to a kid they themselves created.                                                                                                                                       |
+| `teacher` | Can read the kids in classrooms they teach or tutor, but can only *update* a kid, or manage a classroom's roster/teaching staff, for classrooms where they are the **tutor**. Can read and update only their own teacher account, join a school while they have none, and leave their own. |
 
 A caller with neither role (only a scope) can create records and read/update their own account where applicable, but
 sees no kids and cannot update anyone else's records.
+
+## People and their roles
+
+Everyone is a *person*, identified by the subject of their token. Being a parent or a teacher is a flag on that person,
+and one person can be both. The flags decide what someone is eligible for: only a parent can have kids, and only a
+teacher can work at a school, tutor a classroom or teach in one. Which school a teacher works at (one at most) belongs
+to the school, not to the person.
+
+`/parents` and `/teachers` are views of the persons holding each flag. Deleting a parent or a teacher only removes that
+flag: the account and its other role stay. Removal is refused (`409`) while anything still depends on it:
+
+| To remove                    | First                                                          |
+|------------------------------|----------------------------------------------------------------|
+| The parent role              | Delete their kids, or hand them over to another parent         |
+| The teacher role             | Take them out of every classroom, then out of their school     |
+| A teacher from their school  | Take them out of every classroom                               |
+| A school                     | Delete its classrooms and remove its staff                     |
+| A classroom                  | Delete its kids, or move them to another classroom             |
 
 ## Exploring the API
 

@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.parent.domain.Parent;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -24,7 +23,7 @@ class KidMapperTest {
         assertEquals("Cristóbal", kid.getSurname());
         assertEquals(LocalDate.of(2019, 12, 12), kid.getBirthdate());
         assertNull(kid.getId());
-        assertNull(kid.getParent());
+        assertNull(kid.getParentId());
         assertNull(kid.getClassroom());
     }
 
@@ -45,30 +44,28 @@ class KidMapperTest {
     @Test
     void updateAppliesOnlyTheProvidedFields() {
         final Kid    kid    = new Kid();
-        final Parent parent = aParent();
+        final UUID parent = aParent();
         kid.setName("Alicia");
         kid.setSurname("Cristóbal");
         kid.setBirthdate(LocalDate.of(2019, 12, 12));
-        kid.setParent(parent);
+        kid.setParentId(parent);
         this.mapper.update(new KidPatchRequest(null, "Cristóbal Ruiz", null, null, null), kid, parent, null);
         assertEquals("Alicia", kid.getName());
         assertEquals("Cristóbal Ruiz", kid.getSurname());
         assertEquals(LocalDate.of(2019, 12, 12), kid.getBirthdate());
     }
 
-    private static Parent aParent() {
-        final Parent parent = new Parent();
-        ReflectionTestUtils.setField(parent, "id", UUID.randomUUID());
-        return parent;
+    private static UUID aParent() {
+        return UUID.randomUUID();
     }
 
     @Test
     void updateAppliesTheResolvedParentAndClassroomRegardlessOfNullValueStrategy() {
         final Kid       kid       = new Kid();
-        final Parent    newParent = aParent();
+        final UUID    newParent = aParent();
         final Classroom classroom = aClassroom();
         this.mapper.update(new KidPatchRequest(null, null, null, null, null), kid, newParent, classroom);
-        assertEquals(newParent, kid.getParent());
+        assertEquals(newParent, kid.getParentId());
         assertEquals(classroom, kid.getClassroom());
     }
 

@@ -1,15 +1,11 @@
 package edu.lyra.members.api.kid.rest;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
-import edu.lyra.members.api.person.domain.PersonRole;
-import edu.lyra.members.api.teacher.domain.Teacher;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +25,6 @@ import static java.util.UUID.randomUUID;
 import static org.instancio.Instancio.of;
 import static org.instancio.Select.field;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
@@ -37,13 +32,13 @@ import static org.mockito.Mockito.when;
 class KidPolicyTest {
 
     @Mock
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     private KidPolicy policy;
 
     @BeforeEach
     void setUp() {
-        this.policy = new KidPolicy(this.parentRepository);
+        this.policy = new KidPolicy(this.personRepository);
     }
 
     @AfterEach
@@ -52,28 +47,27 @@ class KidPolicyTest {
     }
 
     @Test
-    void authorizeCreateReturnsTheRequestingSubjectsParent() {
-        final UUID   subject = randomUUID();
-        final Parent parent  = aParentWithId(subject);
-        when(this.parentRepository.findById(subject)).thenReturn(Optional.of(parent));
-        assertEquals(parent, this.policy.authorizeCreate(subject));
+    void authorizeCreateAllowsASubjectThatIsAParent() {
+        final UUID subject = randomUUID();
+        when(this.personRepository.existsByIdAndParentTrue(subject)).thenReturn(true);
+        assertDoesNotThrow(() -> this.policy.authorizeCreate(subject));
     }
 
-    private static Parent aParentWithId(final UUID id) {
-        return of(Parent.class).set(field(PersonRole.class, "id"), id).create();
+    private static UUID aParentWithId(final UUID id) {
+        return id;
     }
 
     @Test
     void authorizeCreateRejectsASubjectThatIsNotARegisteredParent() {
         final UUID subject = randomUUID();
-        when(this.parentRepository.findById(subject)).thenReturn(Optional.empty());
+        when(this.personRepository.existsByIdAndParentTrue(subject)).thenReturn(false);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
     }
 
     @Test
     void allowsParentToUpdateOwnKidsFields() {
         final UUID   parentId = randomUUID();
-        final Parent parent   = aParentWithId(parentId);
+        final UUID parent   = aParentWithId(parentId);
         final Classroom classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         authenticateAs(parentId, "parent");
@@ -81,17 +75,16 @@ class KidPolicyTest {
     }
 
     private static Classroom aClassroomWithTutor(final UUID tutorId) {
-        final Teacher tutor = of(Teacher.class).set(field(PersonRole.class, "id"), tutorId).create();
         //@formatter:off
-        return of(Classroom.class).set(field(Classroom.class, "tutor"), tutor)
-                                  .ignore(field(Classroom.class, "teachers"))
+        return of(Classroom.class).set(field(Classroom.class, "tutorId"), tutorId)
+                                  .ignore(field(Classroom.class, "teacherIds"))
                                   .create();
         //@formatter:on
     }
 
-    private static Kid aKid(final Parent parent, final Classroom classroom) {
+    private static Kid aKid(final UUID parent, final Classroom classroom) {
         //@formatter:off
-        return of(Kid.class).set(field(Kid.class, "parent"), parent)
+        return of(Kid.class).set(field(Kid.class, "parentId"), parent)
                             .set(field(Kid.class, "classroom"), classroom)
                             .create();
         //@formatter:on
@@ -108,7 +101,7 @@ class KidPolicyTest {
     @Test
     void allowsAdminToUpdateAnyKid() {
         authenticateAs(randomUUID(), "admin");
-        final Parent    parent    = aParentWithId(randomUUID());
+        final UUID    parent    = aParentWithId(randomUUID());
         final Classroom classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, parent, classroom));
@@ -117,7 +110,7 @@ class KidPolicyTest {
     @Test
     void rejectsParentUpdatingAnotherParentsKid() {
         authenticateAs(randomUUID(), "parent");
-        final Parent    parent    = aParentWithId(randomUUID());
+        final UUID    parent    = aParentWithId(randomUUID());
         final Classroom classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, classroom));
@@ -127,7 +120,7 @@ class KidPolicyTest {
     void allowsTutorToUpdateFieldsOfAKidInTheirClassroom() {
         final UUID      tutorId   = randomUUID();
         final Classroom classroom = aClassroomWithTutor(tutorId);
-        final Parent    parent    = aParentWithId(randomUUID());
+        final UUID    parent    = aParentWithId(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         authenticateAs(tutorId, "teacher");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, parent, classroom));
@@ -136,7 +129,7 @@ class KidPolicyTest {
     @Test
     void rejectsNonTutorTeacherOfTheClassroomUpdatingAKidsFields() {
         authenticateAs(randomUUID(), "teacher");
-        final Parent    parent    = aParentWithId(randomUUID());
+        final UUID    parent    = aParentWithId(randomUUID());
         final Classroom classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, classroom));
@@ -145,7 +138,7 @@ class KidPolicyTest {
     @Test
     void rejectsUpdatingAKidWithNoClassroomAssignedByATeacher() {
         authenticateAs(randomUUID(), "teacher");
-        final Parent parent = aParentWithId(randomUUID());
+        final UUID parent = aParentWithId(randomUUID());
         final Kid    kid    = aKid(parent, null);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, null));
     }
@@ -162,7 +155,7 @@ class KidPolicyTest {
     @Test
     void rejectsUnauthenticatedUpdate() {
         SecurityContextHolder.clearContext();
-        final Parent    parent    = aParentWithId(randomUUID());
+        final UUID    parent    = aParentWithId(randomUUID());
         final Classroom classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, classroom));
@@ -171,7 +164,7 @@ class KidPolicyTest {
     @Test
     void rejectsParentRebindingTheirOwnKidToADifferentParent() {
         final UUID   parentId  = randomUUID();
-        final Parent newParent = aParentWithId(randomUUID());
+        final UUID newParent = aParentWithId(randomUUID());
         final Kid    kid       = aKid(aParentWithId(parentId), null);
         authenticateAs(parentId, "parent");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, newParent, null));
@@ -180,7 +173,7 @@ class KidPolicyTest {
     @Test
     void allowsAdminToRebindAKidToADifferentParent() {
         authenticateAs(randomUUID(), "admin");
-        final Parent newParent = aParentWithId(randomUUID());
+        final UUID newParent = aParentWithId(randomUUID());
         final Kid    kid       = aKid(aParentWithId(randomUUID()), null);
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, newParent, null));
     }
@@ -188,7 +181,7 @@ class KidPolicyTest {
     @Test
     void allowsTargetClassroomsTutorToEnrollAKid() {
         final UUID      tutorId      = randomUUID();
-        final Parent    parent       = aParentWithId(randomUUID());
+        final UUID    parent       = aParentWithId(randomUUID());
         final Classroom newClassroom = aClassroomWithTutor(tutorId);
         final Kid kid = aKid(parent, null);
         authenticateAs(tutorId, "teacher");
@@ -198,7 +191,7 @@ class KidPolicyTest {
     @Test
     void rejectsEnrollingAKidIntoAClassroomTheActingTeacherDoesNotTutor() {
         authenticateAs(randomUUID(), "teacher");
-        final Parent    parent       = aParentWithId(randomUUID());
+        final UUID    parent       = aParentWithId(randomUUID());
         final Classroom newClassroom = aClassroomWithTutor(randomUUID());
         final Kid       kid          = aKid(parent, null);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, newClassroom));
@@ -208,7 +201,7 @@ class KidPolicyTest {
     void rejectsParentEnrollingTheirOwnKidIntoAClassroom() {
         final UUID parentId = randomUUID();
         authenticateAs(parentId, "parent");
-        final Parent    parent       = aParentWithId(parentId);
+        final UUID    parent       = aParentWithId(parentId);
         final Classroom newClassroom = aClassroomWithTutor(randomUUID());
         final Kid       kid          = aKid(parent, null);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, newClassroom));
@@ -269,8 +262,8 @@ class KidPolicyTest {
     void rejectsDeletingAKidInAClassroomWithNoTutorAssigned() {
         authenticateAs(randomUUID(), "teacher");
         //@formatter:off
-        final Classroom classroom = of(Classroom.class).set(field(Classroom.class, "tutor"), (Teacher) null)
-                                                       .ignore(field(Classroom.class, "teachers"))
+        final Classroom classroom = of(Classroom.class).set(field(Classroom.class, "tutorId"), (UUID) null)
+                                                       .ignore(field(Classroom.class, "teacherIds"))
                                                        .create();
         //@formatter:on
         final Kid kid = aKid(aParentWithId(randomUUID()), classroom);

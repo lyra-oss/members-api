@@ -5,9 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -32,13 +31,12 @@ public class ParentCreationFeatures
     private KidRepository kidRepository;
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Before(order = - 10)
     public void cleanRepositories() {
         this.body.removeAll();
         this.kidRepository.deleteAll();
-        this.parentRepository.deleteAll();
     }
 
     @Given("my name is {string}")
@@ -133,17 +131,14 @@ public class ParentCreationFeatures
 
     @And("I already have an account")
     public void iAlreadyHaveAnAccount() {
-        //@formatter:on
         final UUID subject = UUID.randomUUID();
-        final Person person = Person.builder().id(subject).name(this.body.get("name").asString())
+        final Person parent = Person.builder().id(subject).name(this.body.get("name").asString())
                                     .surname(this.body.get("surname").asString()).mail(this.body.get("mail").asString())
-                                    .build();
-        final Parent parentEntity = Parent.builder().person(person).build();
-        //@formatter:on
-        this.saveAsSelf(subject, parentEntity);
+                                    .parent(true).build();
+        this.saveAsSelf(subject, parent);
     }
 
-    private void saveAsSelf(final UUID subject, final Parent parent) {
+    private void saveAsSelf(final UUID subject, final Person parent) {
         final Authentication previousAuthentication = SecurityContextHolder.getContext().getAuthentication();
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
@@ -153,7 +148,7 @@ public class ParentCreationFeatures
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
         try {
-            this.parentRepository.save(parent);
+            this.personRepository.save(parent);
         } finally {
             SecurityContextHolder.getContext().setAuthentication(previousAuthentication);
         }

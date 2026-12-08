@@ -1,8 +1,9 @@
 package edu.lyra.members.api.classroom.rest;
 
+import java.util.UUID;
+
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.teacher.domain.Teacher;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -14,17 +15,17 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 interface ClassroomMapper {
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "teachers", ignore = true)
+    @Mapping(target = "teacherIds", ignore = true)
     @Mapping(target = "school", source = "resolvedSchool")
-    @Mapping(target = "tutor", source = "resolvedTutor")
-    Classroom toEntity(ClassroomRequest request, School resolvedSchool, Teacher resolvedTutor);
+    @Mapping(target = "tutorId", source = "resolvedTutorId")
+    Classroom toEntity(ClassroomRequest request, School resolvedSchool, UUID resolvedTutorId);
 
     ClassroomModel toModel(Classroom classroom);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "school", ignore = true)
-    @Mapping(target = "tutor", ignore = true)
-    @Mapping(target = "teachers", ignore = true)
+    @Mapping(target = "tutorId", ignore = true)
+    @Mapping(target = "teacherIds", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void update(ClassroomPatchRequest request, @MappingTarget Classroom classroom);
 

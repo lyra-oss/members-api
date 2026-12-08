@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.jpa.Auditable;
-import edu.lyra.members.api.parent.domain.Parent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -24,7 +23,7 @@ import lombok.ToString;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * A child enrolled at Lyra, linked to a {@link Parent} and optionally a {@link Classroom}.
+ * A child enrolled at Lyra, linked to a parent and optionally a {@link Classroom}.
  *
  * @author Esteban Cristóbal Rodríguez
  * @see Auditable
@@ -60,9 +59,8 @@ public class Kid
     private LocalDate birthdate;
 
     @Setter
-    @ToString.Exclude
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Parent parent;
+    @Column(name = "PARENT_ID")
+    private UUID parentId;
 
     @Setter
     @ToString.Exclude

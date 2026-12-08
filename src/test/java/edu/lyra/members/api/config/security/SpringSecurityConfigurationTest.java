@@ -8,12 +8,10 @@ import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.web.ApiBasePath;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,7 +30,6 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import static java.util.UUID.randomUUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -60,13 +57,11 @@ class SpringSecurityConfigurationTest {
     private ApiBasePath apiBasePath;
 
     @MockitoSpyBean
-    private ParentRepository    parentRepository;
+    private PersonRepository    personRepository;
     @MockitoSpyBean
     private KidRepository       kidRepository;
     @MockitoSpyBean
     private SchoolRepository    schoolRepository;
-    @MockitoSpyBean
-    private TeacherRepository   teacherRepository;
     @MockitoSpyBean
     private ClassroomRepository classroomRepository;
 
@@ -74,11 +69,7 @@ class SpringSecurityConfigurationTest {
     void testCreateParentOk()
             throws Exception {
         final UUID parentId = randomUUID();
-        doAnswer(inv -> {
-            final Parent saved = inv.getArgument(0);
-            saved.setId(saved.getPerson().getId());
-            return saved;
-        }).when(parentRepository).save(any(Parent.class));
+        doAnswer(inv -> inv.getArgument(0)).when(personRepository).save(any(Person.class));
         //@formatter:off
         this.perform(post(this.base() + "/parents")
                 .with(jwt().jwt(b -> b.subject(parentId.toString()))
@@ -122,8 +113,7 @@ class SpringSecurityConfigurationTest {
     void testCreateKidOk()
             throws Exception {
         final UUID   parentId = randomUUID();
-        final Parent parent   = Parent.builder().id(parentId).build();
-        doReturn(Optional.of(parent)).when(parentRepository).findById(parentId);
+        doReturn(true).when(personRepository).existsByIdAndParentTrue(parentId);
         doReturn(Instancio.create(Kid.class)).when(kidRepository).save(any(Kid.class));
         //@formatter:off
         this.perform(post(this.base() + "/kids")
@@ -135,7 +125,7 @@ class SpringSecurityConfigurationTest {
         //@formatter:on
         final ArgumentCaptor<Kid> kidCaptor = ArgumentCaptor.forClass(Kid.class);
         verify(kidRepository).save(kidCaptor.capture());
-        assertEquals(parent, kidCaptor.getValue().getParent());
+        assertEquals(parentId, kidCaptor.getValue().getParentId());
     }
 
     private ObjectNode newKidJson() {
@@ -161,7 +151,7 @@ class SpringSecurityConfigurationTest {
     @Test
     void testCreateKidKo_parentNotFound()
             throws Exception {
-        doReturn(Optional.empty()).when(parentRepository).findById(any(UUID.class));
+        doReturn(false).when(personRepository).existsByIdAndParentTrue(any(UUID.class));
         //@formatter:off
         this.perform(post(this.base() + "/kids")
                 .with(jwt().jwt(b -> b.subject(randomUUID().toString()))
@@ -274,27 +264,15 @@ class SpringSecurityConfigurationTest {
     @Test
     void testCreateTeacherOk()
             throws Exception {
-        final School school = Instancio.create(School.class);
-        doReturn(Optional.of(school)).when(schoolRepository).findById(school.getId());
-        doAnswer(inv -> {
-            final Teacher saved = inv.getArgument(0);
-            saved.setId(saved.getPerson().getId());
-            return saved;
-        }).when(teacherRepository).save(any(Teacher.class));
+        doAnswer(inv -> inv.getArgument(0)).when(personRepository).save(any(Person.class));
         //@formatter:off
         this.perform(post(this.base() + "/teachers")
                 .with(jwt().jwt(b -> b.subject(randomUUID().toString()))
                            .authorities(new SimpleGrantedAuthority("SCOPE_teachers.create")))
                 .contentType(APPLICATION_JSON)
-                .content(this.teacherJsonWithSchool(school)))
+                .content(OBJECT_MAPPER.writeValueAsString(this.newTeacherJson())))
            .andExpect(status().isCreated());
         //@formatter:on
-    }
-
-    private String teacherJsonWithSchool(final School school) {
-        final ObjectNode teacherJson = this.newTeacherJson();
-        teacherJson.put("school", school.getId().toString());
-        return OBJECT_MAPPER.writeValueAsString(teacherJson);
     }
 
     private ObjectNode newTeacherJson() {

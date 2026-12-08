@@ -16,9 +16,11 @@ import lombok.ToString;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * The identity of a human known to Lyra, independent of the roles ({@code Parent}, {@code Teacher}) they perform. Its
- * {@link #id} is the identity provider's subject claim, shared as the primary key of every role a person holds (see
- * {@code Parent}/{@code Teacher}, which map their own {@code @Id} onto this one via {@code @MapsId}).
+ * A human known to Lyra, flagged with the roles they perform: parent, teacher, both or none. Its {@link #id} is the
+ * identity provider's subject claim.
+ *
+ * <p>The flags say what a person is <em>eligible</em> for: only a parent can have kids, and only a teacher can be
+ * staff at a school, tutor a classroom or teach in one.
  *
  * @author Esteban Cristóbal Rodríguez
  * @see Auditable
@@ -49,12 +51,29 @@ public class Person
     @Column(name = "EMAIL", length = 200, nullable = false, unique = true)
     private String mail;
 
+    @Setter
+    @Column(name = "PARENT", nullable = false)
+    private boolean parent;
+
+    @Setter
+    @Column(name = "TEACHER", nullable = false)
+    private boolean teacher;
+
     @Builder
-    private Person(final UUID id, final String name, final String surname, final String mail) {
+    private Person(
+            final UUID id,
+            final String name,
+            final String surname,
+            final String mail,
+            final boolean parent,
+            final boolean teacher
+    ) {
         this.id      = id;
         this.name    = name;
         this.surname = surname;
         this.mail    = mail;
+        this.parent  = parent;
+        this.teacher = teacher;
     }
 
 }

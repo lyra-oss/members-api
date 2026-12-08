@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.
+
+  **Required scope:** `teachers.update`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 409 | The teacher is still assigned to a classroom |
+url: "{{baseUrl}}/schools/:id/teachers/:teacherId"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  id: "{{schoolId}}"
+  teacherId: "{{teacherId}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    language: text/javascript
+examples: ./.resources/17. Remove a teacher from a school.resources/examples
+order: 17000

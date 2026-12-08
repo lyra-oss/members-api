@@ -10,8 +10,7 @@ import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +54,7 @@ class KidAdapterTest {
     @Mock
     private KidRepository kidRepository;
     @Mock
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
     @Mock
     private ClassroomRepository classroomRepository;
 
@@ -70,7 +69,7 @@ class KidAdapterTest {
         this.policy             = mock(KidPolicy.class);
         this.visibilityResolver = mock(KidVisibilityStrategyResolver.class);
         //@formatter:off
-        this.adapter = new KidAdapter(this.kidRepository, this.parentRepository, this.classroomRepository,
+        this.adapter = new KidAdapter(this.kidRepository, this.personRepository, this.classroomRepository,
                                       this.visibilityResolver, this.mapper, this.policy);
         //@formatter:on
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
@@ -109,22 +108,20 @@ class KidAdapterTest {
     @Test
     void createAssignsTheAuthenticatedParent() {
         final UUID   subject = UUID.randomUUID();
-        final Parent parent  = aParent(subject);
+        final UUID parent  = aParent(subject);
         authenticateAs(subject);
-        when(this.policy.authorizeCreate(subject)).thenReturn(parent);
         when(this.kidRepository.save(any(Kid.class))).thenAnswer(inv -> inv.getArgument(0));
         final KidRequest request = new KidRequest("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         final KidModel model = this.adapter.create(request);
         assertEquals("Alicia", model.getName());
         final ArgumentCaptor<Kid> saved = ArgumentCaptor.forClass(Kid.class);
         verify(this.kidRepository).save(saved.capture());
-        assertEquals(parent, saved.getValue().getParent());
+        verify(this.policy).authorizeCreate(subject);
+        assertEquals(parent, saved.getValue().getParentId());
     }
 
-    private static Parent aParent(final UUID id) {
-        final Parent parent = new Parent();
-        ReflectionTestUtils.setField(parent, "id", id);
-        return parent;
+    private static UUID aParent(final UUID id) {
+        return id;
     }
 
     private static void authenticateAs(final UUID id) {
@@ -145,8 +142,8 @@ class KidAdapterTest {
     void createRejectsWhenTheAuthenticatedSubjectIsNotARegisteredParent() {
         final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
-        when(this.policy.authorizeCreate(subject)).thenThrow(
-                new AccessDeniedException("Authenticated user cannot register this kid"));
+        doThrow(new AccessDeniedException("Authenticated user cannot register this kid")).when(this.policy)
+                .authorizeCreate(subject);
         final KidRequest request = new KidRequest("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         assertThrows(AccessDeniedException.class, () -> this.adapter.create(request));
         verify(this.kidRepository, never()).save(any());
@@ -169,8 +166,8 @@ class KidAdapterTest {
     void updateAuthorizesAgainstTheUnchangedParentAndClassroomForAPlainFieldUpdate() {
         final UUID   id     = UUID.randomUUID();
         final Kid    kid    = aKid("Alicia");
-        final Parent parent = aParent(UUID.randomUUID());
-        kid.setParent(parent);
+        final UUID parent = aParent(UUID.randomUUID());
+        kid.setParentId(parent);
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final KidPatchRequest request = new KidPatchRequest(null, "New surname", null, null, null);
@@ -222,14 +219,14 @@ class KidAdapterTest {
     void updateResolvesAndAppliesANewParent() {
         final UUID   id        = UUID.randomUUID();
         final Kid    kid       = aKid("Alicia");
-        final Parent newParent = aParent(UUID.randomUUID());
+        final UUID newParent = aParent(UUID.randomUUID());
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.parentRepository.findById(newParent.getId())).thenReturn(Optional.of(newParent));
+        when(this.personRepository.existsByIdAndParentTrue(newParent)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
-        final KidPatchRequest request = new KidPatchRequest(null, null, null, newParent.getId(), null);
+        final KidPatchRequest request = new KidPatchRequest(null, null, null, newParent, null);
         this.adapter.update(id, request);
         verify(this.policy).authorizeUpdate(kid, newParent, null);
-        assertEquals(newParent, kid.getParent());
+        assertEquals(newParent, kid.getParentId());
     }
 
     @Test
@@ -238,7 +235,7 @@ class KidAdapterTest {
         final Kid  kid           = aKid("Alicia");
         final UUID unknownParent = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.parentRepository.findById(unknownParent)).thenReturn(Optional.empty());
+        when(this.personRepository.existsByIdAndParentTrue(unknownParent)).thenReturn(false);
         final KidPatchRequest request = new KidPatchRequest(null, null, null, unknownParent, null);
         assertThrows(UnresolvableReferenceException.class, () -> this.adapter.update(id, request));
         verify(this.kidRepository, never()).save(any());
@@ -300,7 +297,7 @@ class KidAdapterTest {
     @Test
     void findByParentReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID parentId = UUID.randomUUID();
-        when(this.parentRepository.existsById(parentId)).thenReturn(false);
+        when(this.personRepository.existsByIdAndParentTrue(parentId)).thenReturn(false);
         final Pageable pageable = PageRequest.of(0, 20);
         @SuppressWarnings("unchecked")
         final PagedResourcesAssembler<Kid> pagedAssembler = mock(PagedResourcesAssembler.class);
@@ -310,7 +307,7 @@ class KidAdapterTest {
     @Test
     void findByParentReturnsThePagedKids() {
         final UUID parentId = UUID.randomUUID();
-        when(this.parentRepository.existsById(parentId)).thenReturn(true);
+        when(this.personRepository.existsByIdAndParentTrue(parentId)).thenReturn(true);
         final Pageable  pageable = PageRequest.of(0, 20);
         final Page<Kid> page     = new PageImpl<>(List.of(aKid("Alicia")));
         when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable)).thenReturn(page);

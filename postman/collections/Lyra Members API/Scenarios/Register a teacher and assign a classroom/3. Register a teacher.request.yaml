@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Registers a teacher at an existing school and returns it, with its URI in the Location header.
+  Registers the caller as a teacher and returns it, with its URI in the Location header.
 
   **Required scope:** `teachers.create`
 
@@ -22,8 +22,7 @@ body:
     {
       "name": "Lucia",
       "surname": "Fernandez",
-      "mail": "{{teacherUsername}}",
-      "school": "{{schoolId}}"
+      "mail": "{{teacherUsername}}"
     }
 auth:
   type: bearer

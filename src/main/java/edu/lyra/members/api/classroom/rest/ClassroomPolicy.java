@@ -1,10 +1,11 @@
 package edu.lyra.members.api.classroom.rest;
 
+import java.util.UUID;
+
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.ClassroomHasKidsException;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,8 +28,8 @@ class ClassroomPolicy {
     }
 
     private boolean isTutor(final Classroom classroom) {
-        final Teacher tutor = classroom.getTutor();
-        return tutor != null && AuthenticatedPrincipal.isSelf("teacher", tutor.getId());
+        final UUID tutorId = classroom.getTutorId();
+        return tutorId != null && AuthenticatedPrincipal.isSelf("teacher", tutorId);
     }
 
     void authorizeDelete(final Classroom classroom) {

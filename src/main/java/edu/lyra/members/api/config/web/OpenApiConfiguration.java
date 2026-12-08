@@ -2,6 +2,7 @@ package edu.lyra.members.api.config.web;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -223,14 +224,15 @@ class OpenApiConfiguration {
     }
 
     /**
-     * Groups every operation under the resource its controller serves, named after the vertical slice the controller
-     * lives in ({@code edu.lyra.members.api.<slice>.rest}) - so a controller serving a sub-resource, like
-     * {@code /schools/{schoolId}/classrooms}, is listed with the classrooms it returns rather than the schools it is
-     * nested under.
+     * Groups every operation under the resource its controller serves, named after the controller
+     * ({@code <Resource>Controller} or {@code <Resource>AssociationsController}) - so a controller serving a
+     * sub-resource, like {@code /schools/{schoolId}/classrooms}, is listed with the classrooms it returns rather than
+     * the schools it is nested under, wherever that controller's package is.
      */
     private Tag tagOf(final HandlerMethod handlerMethod) {
-        final String[] segments = handlerMethod.getBeanType().getPackageName().split("\\.");
-        return TAGS.get(segments[segments.length - 2]);
+        final String controller = handlerMethod.getBeanType().getSimpleName();
+        final String resource   = controller.replaceFirst("(Associations)?Controller$", "");
+        return TAGS.get(resource.toLowerCase(Locale.ROOT));
     }
 
     /**

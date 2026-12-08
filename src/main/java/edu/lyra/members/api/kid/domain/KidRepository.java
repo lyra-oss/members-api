@@ -64,10 +64,10 @@ public interface KidRepository
      * @return the matching page of kids
      */
     @Query(
-            value = "select distinct k from Kid k join k.classroom c left join c.teachers t " +
-                    "where c.tutor.id = :teacherId or t.id = :teacherId order by k.name",
-            countQuery = "select count(distinct k) from Kid k join k.classroom c left join c.teachers t " +
-                         "where c.tutor.id = :teacherId or t.id = :teacherId"
+            value = "select distinct k from Kid k join k.classroom c left join c.teacherIds t " +
+                    "where c.tutorId = :teacherId or t = :teacherId order by k.name",
+            countQuery = "select count(distinct k) from Kid k join k.classroom c left join c.teacherIds t " +
+                         "where c.tutorId = :teacherId or t = :teacherId"
     )
     Page<Kid> findByClassroomTaughtOrTutoredBy(final @Param("teacherId") UUID teacherId, final Pageable pageable);
 

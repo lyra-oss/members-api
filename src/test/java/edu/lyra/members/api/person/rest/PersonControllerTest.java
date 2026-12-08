@@ -66,9 +66,8 @@ class PersonControllerTest {
     @Test
     void grantTeacherRoleReturnsNotFoundWhenThePersonIsMissing() {
         final UUID id = UUID.randomUUID();
-        final GrantTeacherRoleRequest request = new GrantTeacherRoleRequest(UUID.randomUUID());
-        when(this.adapter.grantTeacherRole(id, request)).thenReturn(false);
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.grantTeacherRole(id, request).getStatusCode());
+        when(this.adapter.grantTeacherRole(id)).thenReturn(false);
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.grantTeacherRole(id).getStatusCode());
     }
 
     @Test

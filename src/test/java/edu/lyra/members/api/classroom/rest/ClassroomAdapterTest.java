@@ -11,10 +11,11 @@ import edu.lyra.members.api.exceptions.SchoolMismatchException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.school.domain.StaffMember;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -56,7 +58,9 @@ class ClassroomAdapterTest {
     @Mock
     private SchoolRepository schoolRepository;
     @Mock
-    private TeacherRepository teacherRepository;
+    private PersonRepository personRepository;
+    @Mock
+    private StaffMemberRepository staffMemberRepository;
     @Mock
     private KidRepository    kidRepository;
 
@@ -68,17 +72,18 @@ class ClassroomAdapterTest {
     void setUp() {
         this.policy = mock(ClassroomPolicy.class);
         //@formatter:off
-        this.adapter = new ClassroomAdapter(this.classroomRepository, this.schoolRepository, this.teacherRepository,
+        this.adapter = new ClassroomAdapter(this.classroomRepository, this.schoolRepository, this.personRepository, this.staffMemberRepository,
                                             this.kidRepository, this.mapper, this.policy);
         //@formatter:on
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
     }
 
-    private static Teacher aTeacherAt(final School school) {
-        final Teacher teacher = new Teacher();
-        teacher.setSchool(school);
-        ReflectionTestUtils.setField(teacher, "id", UUID.randomUUID());
-        return teacher;
+    private UUID aTeacherAt(final School school) {
+        final UUID teacherId = UUID.randomUUID();
+        lenient().when(this.personRepository.existsByIdAndTeacherTrue(teacherId)).thenReturn(true);
+        lenient().when(this.staffMemberRepository.findById(teacherId))
+                 .thenReturn(Optional.of(StaffMember.builder().id(teacherId).school(school).build()));
+        return teacherId;
     }
 
     private static Classroom aClassroom(final School school) {
@@ -126,7 +131,7 @@ class ClassroomAdapterTest {
         final School school       = aSchool();
         final UUID   unknownTutor = UUID.randomUUID();
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
-        when(this.teacherRepository.findById(unknownTutor)).thenReturn(Optional.empty());
+        when(this.personRepository.existsByIdAndTeacherTrue(unknownTutor)).thenReturn(false);
         final ClassroomRequest request = new ClassroomRequest(3, "A", school.getId(), unknownTutor);
         assertThrows(UnresolvableReferenceException.class, () -> this.adapter.create(request));
     }
@@ -144,10 +149,9 @@ class ClassroomAdapterTest {
     @Test
     void createFailsWhenTheTutorBelongsToADifferentSchool() {
         final School  school = aSchool();
-        final Teacher tutor  = aTeacherAt(aSchool());
+        final UUID    tutor  = aTeacherAt(aSchool());
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
-        when(this.teacherRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
-        final ClassroomRequest request = new ClassroomRequest(3, "A", school.getId(), tutor.getId());
+        final ClassroomRequest request = new ClassroomRequest(3, "A", school.getId(), tutor);
         assertThrows(SchoolMismatchException.class, () -> this.adapter.create(request));
         verify(this.classroomRepository, never()).save(any());
     }
@@ -174,11 +178,10 @@ class ClassroomAdapterTest {
     @Test
     void createSucceedsWhenTheTutorBelongsToTheSameSchool() {
         final School  school = aSchool();
-        final Teacher tutor  = aTeacherAt(school);
+        final UUID    tutor  = aTeacherAt(school);
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
-        when(this.teacherRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
-        final ClassroomModel model = this.adapter.create(new ClassroomRequest(3, "A", school.getId(), tutor.getId()));
+        final ClassroomModel model = this.adapter.create(new ClassroomRequest(3, "A", school.getId(), tutor));
         assertEquals(3, model.getCourse());
     }
 
@@ -242,10 +245,9 @@ class ClassroomAdapterTest {
     @Test
     void addTeacherReturnsFalseWhenTheClassroomDoesNotExist() {
         final UUID    classroomId = UUID.randomUUID();
-        final Teacher teacher     = aTeacherAt(aSchool());
+        final UUID    teacher     = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroomId)).thenReturn(Optional.empty());
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
-        assertFalse(this.adapter.addTeacher(classroomId, teacher.getId()));
+        assertFalse(this.adapter.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -254,7 +256,7 @@ class ClassroomAdapterTest {
         final Classroom classroom = aClassroom(aSchool());
         final UUID teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacherId)).thenReturn(Optional.empty());
+        when(this.personRepository.existsByIdAndTeacherTrue(teacherId)).thenReturn(false);
         assertFalse(this.adapter.addTeacher(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }
@@ -263,12 +265,10 @@ class ClassroomAdapterTest {
     void addTeacherFailsWhenTheTeacherBelongsToADifferentSchool() {
         final School    school    = aSchool();
         final Classroom classroom = aClassroom(school);
-        final Teacher   teacher   = aTeacherAt(aSchool());
+        final UUID      teacher   = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
         final UUID classroomId = classroom.getId();
-        final UUID teacherId   = teacher.getId();
-        assertThrows(SchoolMismatchException.class, () -> this.adapter.addTeacher(classroomId, teacherId));
+        assertThrows(SchoolMismatchException.class, () -> this.adapter.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -276,12 +276,11 @@ class ClassroomAdapterTest {
     void addTeacherAuthorizesAddsAndSavesWhenValid() {
         final School    school    = aSchool();
         final Classroom classroom = aClassroom(school);
-        final Teacher   teacher   = aTeacherAt(school);
+        final UUID      teacher   = aTeacherAt(school);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
-        assertTrue(this.adapter.addTeacher(classroom.getId(), teacher.getId()));
+        assertTrue(this.adapter.addTeacher(classroom.getId(), teacher));
         verify(this.policy).authorizeUpdate(classroom);
-        assertTrue(classroom.getTeachers().contains(teacher));
+        assertTrue(classroom.getTeacherIds().contains(teacher));
         verify(this.classroomRepository).save(classroom);
     }
 
@@ -289,23 +288,20 @@ class ClassroomAdapterTest {
     void addTeacherPropagatesAnUnauthorizedRejectionWithoutSaving() {
         final School    school    = aSchool();
         final Classroom classroom = aClassroom(school);
-        final Teacher   teacher   = aTeacherAt(school);
+        final UUID      teacher   = aTeacherAt(school);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(classroom);
         final UUID classroomId = classroom.getId();
-        final UUID teacherId   = teacher.getId();
-        assertThrows(AccessDeniedException.class, () -> this.adapter.addTeacher(classroomId, teacherId));
+        assertThrows(AccessDeniedException.class, () -> this.adapter.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
     @Test
     void setTutorReturnsFalseWhenTheClassroomDoesNotExist() {
         final UUID    classroomId = UUID.randomUUID();
-        final Teacher teacher     = aTeacherAt(aSchool());
+        final UUID    teacher     = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroomId)).thenReturn(Optional.empty());
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
-        assertFalse(this.adapter.setTutor(classroomId, teacher.getId()));
+        assertFalse(this.adapter.setTutor(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -314,7 +310,7 @@ class ClassroomAdapterTest {
         final Classroom classroom = aClassroom(aSchool());
         final UUID      teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacherId)).thenReturn(Optional.empty());
+        when(this.personRepository.existsByIdAndTeacherTrue(teacherId)).thenReturn(false);
         assertFalse(this.adapter.setTutor(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }
@@ -323,12 +319,10 @@ class ClassroomAdapterTest {
     void setTutorFailsWhenTheProposedTutorBelongsToADifferentSchool() {
         final School    school    = aSchool();
         final Classroom classroom = aClassroom(school);
-        final Teacher   teacher   = aTeacherAt(aSchool());
+        final UUID      teacher   = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
         final UUID classroomId = classroom.getId();
-        final UUID teacherId   = teacher.getId();
-        assertThrows(SchoolMismatchException.class, () -> this.adapter.setTutor(classroomId, teacherId));
+        assertThrows(SchoolMismatchException.class, () -> this.adapter.setTutor(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -336,12 +330,11 @@ class ClassroomAdapterTest {
     void setTutorAuthorizesSetsAndSavesWhenValid() {
         final School    school    = aSchool();
         final Classroom classroom = aClassroom(school);
-        final Teacher   teacher   = aTeacherAt(school);
+        final UUID      teacher   = aTeacherAt(school);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
-        assertTrue(this.adapter.setTutor(classroom.getId(), teacher.getId()));
+        assertTrue(this.adapter.setTutor(classroom.getId(), teacher));
         verify(this.policy).authorizeUpdate(classroom);
-        assertEquals(teacher, classroom.getTutor());
+        assertEquals(teacher, classroom.getTutorId());
         verify(this.classroomRepository).save(classroom);
     }
 
@@ -349,17 +342,16 @@ class ClassroomAdapterTest {
     void setTutorAuthorizesAgainstTheOutgoingTutorBeforeOverwritingIt() {
         final School    school        = aSchool();
         final Classroom classroom     = aClassroom(school);
-        final Teacher   outgoingTutor = aTeacherAt(school);
-        final Teacher   proposedTutor = aTeacherAt(school);
-        classroom.setTutor(outgoingTutor);
+        final UUID      outgoingTutor = aTeacherAt(school);
+        final UUID      proposedTutor = aTeacherAt(school);
+        classroom.setTutorId(outgoingTutor);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(proposedTutor.getId())).thenReturn(Optional.of(proposedTutor));
-        final AtomicReference<Teacher> tutorSeenDuringAuthorization = new AtomicReference<>();
+        final AtomicReference<UUID> tutorSeenDuringAuthorization = new AtomicReference<>();
         doAnswer(invocation -> {
-            tutorSeenDuringAuthorization.set(((Classroom) invocation.getArgument(0)).getTutor());
+            tutorSeenDuringAuthorization.set(((Classroom) invocation.getArgument(0)).getTutorId());
             return null;
         }).when(this.policy).authorizeUpdate(any());
-        this.adapter.setTutor(classroom.getId(), proposedTutor.getId());
+        this.adapter.setTutor(classroom.getId(), proposedTutor);
         assertEquals(outgoingTutor, tutorSeenDuringAuthorization.get());
     }
 
@@ -367,15 +359,13 @@ class ClassroomAdapterTest {
     void setTutorPropagatesAnUnauthorizedRejectionWithoutSaving() {
         final School    school    = aSchool();
         final Classroom classroom = aClassroom(school);
-        final Teacher   teacher   = aTeacherAt(school);
+        final UUID      teacher   = aTeacherAt(school);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.teacherRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(classroom);
         final UUID classroomId = classroom.getId();
-        final UUID teacherId   = teacher.getId();
-        assertThrows(AccessDeniedException.class, () -> this.adapter.setTutor(classroomId, teacherId));
+        assertThrows(AccessDeniedException.class, () -> this.adapter.setTutor(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
-        assertNull(classroom.getTutor());
+        assertNull(classroom.getTutorId());
     }
 
     @Test

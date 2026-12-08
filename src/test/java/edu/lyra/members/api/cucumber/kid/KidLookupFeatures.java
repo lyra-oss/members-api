@@ -13,8 +13,8 @@ import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
+import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -39,7 +39,7 @@ public class KidLookupFeatures
     private KidRepository kidRepository;
 
     @Autowired
-    private ParentRepository parentRepository;
+    private PersonRepository personRepository;
 
     @Autowired
     private ClassroomRepository classroomRepository;
@@ -61,17 +61,17 @@ public class KidLookupFeatures
                 .set(field(Kid.class, "name"), name)
                 .set(field(Kid.class, "surname"), surname)
                 .set(field(Kid.class, "birthdate"), LocalDate.parse(birthdate))
-                .set(field(Kid.class, "parent"), this.parent(parentName))
+                .set(field(Kid.class, "parentId"), this.parent(parentName).getId())
                 .create();
         //@formatter:on
         final Kid saved = TestSecurityContext.runAuthenticated(() -> this.kidRepository.save(kid));
         this.scenarioContext.putLocation("kid:" + name + " " + surname, "/v0/kids/" + saved.getId());
     }
 
-    private Parent parent(final String key) {
+    private Person parent(final String key) {
         final String location = this.scenarioContext.getLocation("parent:" + key);
         final UUID   id       = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-        return this.parentRepository.findById(id).orElseThrow();
+        return this.personRepository.findById(id).orElseThrow();
     }
 
     @Given("kid {string} {string} is enrolled in classroom for course {int} group {string}")

@@ -10,10 +10,10 @@ import edu.lyra.members.api.exceptions.SchoolMismatchException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -33,7 +33,8 @@ class ClassroomAdapter
 
     private final ClassroomRepository classroomRepository;
     private final SchoolRepository    schoolRepository;
-    private final TeacherRepository   teacherRepository;
+    private final PersonRepository    personRepository;
+    private final StaffMemberRepository staffMemberRepository;
     private final KidRepository       kidRepository;
     private final ClassroomMapper     mapper;
     private final ClassroomPolicy     policy;
@@ -70,26 +71,29 @@ class ClassroomAdapter
     ClassroomModel create(final ClassroomRequest request) {
         final School school = this.schoolRepository.findById(request.school()).orElseThrow(
                 () -> new UnresolvableReferenceException("No school found with id " + request.school()));
-        final Teacher tutor = this.resolveTutor(request.tutor());
-        this.verifySchoolMembership(school, tutor);
-        final Classroom classroom = this.mapper.toEntity(request, school, tutor);
+        final UUID tutorId = request.tutor();
+        if(tutorId != null) {
+            this.verifyTutor(school, tutorId);
+        }
+        final Classroom classroom = this.mapper.toEntity(request, school, tutorId);
         final Classroom saved     = this.classroomRepository.save(classroom);
         log.debug("Created classroom {} at school {}", saved.getId(), school.getId());
         return this.toModel(saved);
     }
 
-    private Teacher resolveTutor(final UUID tutorId) {
-        if(tutorId == null) {
-            return null;
+    private void verifyTutor(final School school, final UUID tutorId) {
+        if(! this.personRepository.existsByIdAndTeacherTrue(tutorId)) {
+            throw new UnresolvableReferenceException("No teacher found with id " + tutorId);
         }
-        return this.teacherRepository.findById(tutorId).orElseThrow(
-                () -> new UnresolvableReferenceException("No teacher found with id " + tutorId));
+        this.verifySchoolMembership(school, tutorId);
     }
 
-    private void verifySchoolMembership(final School school, final Teacher teacher) {
-        if(teacher != null && ! school.getId().equals(teacher.getSchool().getId())) {
+    private void verifySchoolMembership(final School school, final UUID teacherId) {
+        final boolean member = this.staffMemberRepository.findById(teacherId)
+                .map(staffMember -> school.getId().equals(staffMember.getSchool().getId())).orElse(false);
+        if(! member) {
             throw new SchoolMismatchException(
-                    "Teacher %s does not belong to the classroom's school".formatted(teacher.getId()));
+                    "Teacher %s does not belong to the classroom's school".formatted(teacherId));
         }
     }
 
@@ -120,28 +124,27 @@ class ClassroomAdapter
     }
 
     boolean addTeacher(final UUID classroomId, final UUID teacherId) {
-        return this.linkTeacher(classroomId, teacherId, (classroom, teacher) -> classroom.getTeachers().add(teacher));
+        return this.linkTeacher(classroomId, teacherId, (classroom, id) -> classroom.getTeacherIds().add(id));
     }
 
     private boolean linkTeacher(
             final UUID classroomId,
             final UUID teacherId,
-            final BiConsumer<Classroom, Teacher> link
+            final BiConsumer<Classroom, UUID> link
     ) {
         final Optional<Classroom> classroom = this.classroomRepository.findById(classroomId);
-        final Optional<Teacher>   teacher   = this.teacherRepository.findById(teacherId);
-        if(classroom.isEmpty() || teacher.isEmpty()) {
+        if(classroom.isEmpty() || ! this.personRepository.existsByIdAndTeacherTrue(teacherId)) {
             return false;
         }
         this.policy.authorizeUpdate(classroom.get());
-        this.verifySchoolMembership(classroom.get().getSchool(), teacher.get());
-        link.accept(classroom.get(), teacher.get());
+        this.verifySchoolMembership(classroom.get().getSchool(), teacherId);
+        link.accept(classroom.get(), teacherId);
         this.classroomRepository.save(classroom.get());
         return true;
     }
 
     boolean setTutor(final UUID classroomId, final UUID teacherId) {
-        return this.linkTeacher(classroomId, teacherId, Classroom::setTutor);
+        return this.linkTeacher(classroomId, teacherId, Classroom::setTutorId);
     }
 
     boolean enrollKid(final UUID classroomId, final UUID kidId) {

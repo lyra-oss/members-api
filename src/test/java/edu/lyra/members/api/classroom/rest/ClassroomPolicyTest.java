@@ -6,8 +6,6 @@ import java.util.UUID;
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.exceptions.ClassroomHasKidsException;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.PersonRole;
-import edu.lyra.members.api.teacher.domain.Teacher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,16 +52,16 @@ class ClassroomPolicyTest {
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(aClassroom(aTeacherWithId(randomUUID()))));
     }
 
-    private static Classroom aClassroom(final Teacher tutor) {
+    private static Classroom aClassroom(final UUID tutorId) {
         //@formatter:off
-        return of(Classroom.class).set(field(Classroom.class, "tutor"), tutor)
-                                  .ignore(field(Classroom.class, "teachers"))
+        return of(Classroom.class).set(field(Classroom.class, "tutorId"), tutorId)
+                                  .ignore(field(Classroom.class, "teacherIds"))
                                   .create();
         //@formatter:on
     }
 
-    private static Teacher aTeacherWithId(final UUID id) {
-        return of(Teacher.class).set(field(PersonRole.class, "id"), id).create();
+    private static UUID aTeacherWithId(final UUID id) {
+        return id;
     }
 
     @Test

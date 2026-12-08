@@ -7,22 +7,16 @@ import java.util.UUID;
 import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.exceptions.ParentHasKidsException;
 import edu.lyra.members.api.exceptions.TeacherAssignedToClassroomException;
-import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
+import edu.lyra.members.api.exceptions.TeacherAssignedToSchoolException;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.parent.domain.Parent;
-import edu.lyra.members.api.parent.domain.ParentRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
-import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.Teacher;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -32,7 +26,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -49,28 +42,23 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PersonAdapterTest {
 
-    private final PersonMapper        mapper = Mappers.getMapper(PersonMapper.class);
+    private final PersonMapper mapper = Mappers.getMapper(PersonMapper.class);
+
     @Mock
-    private       PersonRepository    personRepository;
+    private PersonRepository      personRepository;
     @Mock
-    private       ParentRepository    parentRepository;
+    private StaffMemberRepository staffMemberRepository;
     @Mock
-    private       TeacherRepository   teacherRepository;
+    private ClassroomRepository   classroomRepository;
     @Mock
-    private       SchoolRepository    schoolRepository;
-    @Mock
-    private       ClassroomRepository classroomRepository;
-    @Mock
-    private       KidRepository       kidRepository;
-    private       PersonAdapter       adapter;
+    private KidRepository         kidRepository;
+
+    private PersonAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        //@formatter:off
-        this.adapter = new PersonAdapter(this.personRepository, this.parentRepository, this.teacherRepository,
-                                         this.schoolRepository, this.classroomRepository, this.kidRepository,
-                                         this.mapper);
-        //@formatter:on
+        this.adapter = new PersonAdapter(this.personRepository, this.staffMemberRepository, this.classroomRepository,
+                                         this.kidRepository, this.mapper);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
     }
 
@@ -116,77 +104,37 @@ class PersonAdapterTest {
         final UUID id = UUID.randomUUID();
         when(this.personRepository.findById(id)).thenReturn(Optional.empty());
         assertFalse(this.adapter.grantParentRole(id));
+        verify(this.personRepository, never()).save(any());
     }
 
     @Test
-    void grantParentRoleIsIdempotentWhenAlreadyAParent() {
-        final UUID id = UUID.randomUUID();
-        when(this.personRepository.findById(id)).thenReturn(Optional.of(aPerson(id)));
-        when(this.parentRepository.existsById(id)).thenReturn(true);
-        assertTrue(this.adapter.grantParentRole(id));
-        verify(this.parentRepository, never()).save(any());
-    }
-
-    @Test
-    void grantParentRoleSavesANewParentForAnUnclaimedPerson() {
-        final UUID   id     = UUID.randomUUID();
-        final Person person = aPerson(id);
-        when(this.personRepository.findById(id)).thenReturn(Optional.of(person));
-        when(this.parentRepository.existsById(id)).thenReturn(false);
-        assertTrue(this.adapter.grantParentRole(id));
-        final ArgumentCaptor<Parent> captor = ArgumentCaptor.forClass(Parent.class);
-        verify(this.parentRepository).save(captor.capture());
-        assertEquals(person, captor.getValue().getPerson());
+    void grantParentRoleFlagsThePersonAndKeepsTheTeacherRole() {
+        final Person person = aPerson(UUID.randomUUID());
+        person.setTeacher(true);
+        when(this.personRepository.findById(person.getId())).thenReturn(Optional.of(person));
+        assertTrue(this.adapter.grantParentRole(person.getId()));
+        assertTrue(person.isParent());
+        assertTrue(person.isTeacher());
+        verify(this.personRepository).save(person);
     }
 
     @Test
     void grantTeacherRoleReturnsFalseWhenPersonMissing() {
         final UUID id = UUID.randomUUID();
         when(this.personRepository.findById(id)).thenReturn(Optional.empty());
-        assertFalse(this.adapter.grantTeacherRole(id, new GrantTeacherRoleRequest(UUID.randomUUID())));
+        assertFalse(this.adapter.grantTeacherRole(id));
+        verify(this.personRepository, never()).save(any());
     }
 
     @Test
-    void grantTeacherRoleIsIdempotentWhenAlreadyATeacher() {
-        final UUID id = UUID.randomUUID();
-        when(this.personRepository.findById(id)).thenReturn(Optional.of(aPerson(id)));
-        when(this.teacherRepository.existsById(id)).thenReturn(true);
-        assertTrue(this.adapter.grantTeacherRole(id, new GrantTeacherRoleRequest(UUID.randomUUID())));
-        verify(this.teacherRepository, never()).save(any());
-    }
-
-    @Test
-    void grantTeacherRoleFailsWithAnUnresolvableReferenceWhenTheSchoolDoesNotExist() {
-        final UUID id            = UUID.randomUUID();
-        final UUID unknownSchool = UUID.randomUUID();
-        when(this.personRepository.findById(id)).thenReturn(Optional.of(aPerson(id)));
-        when(this.teacherRepository.existsById(id)).thenReturn(false);
-        when(this.schoolRepository.findById(unknownSchool)).thenReturn(Optional.empty());
-        final GrantTeacherRoleRequest request = new GrantTeacherRoleRequest(unknownSchool);
-        assertThrows(UnresolvableReferenceException.class, () -> this.adapter.grantTeacherRole(id, request));
-        verify(this.teacherRepository, never()).save(any());
-    }
-
-    @Test
-    void grantTeacherRoleSavesANewTeacherWithTheResolvedSchool() {
-        final UUID   id     = UUID.randomUUID();
-        final Person person = aPerson(id);
-        final School school = aSchool();
-        when(this.personRepository.findById(id)).thenReturn(Optional.of(person));
-        when(this.teacherRepository.existsById(id)).thenReturn(false);
-        when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
-        assertTrue(this.adapter.grantTeacherRole(id, new GrantTeacherRoleRequest(school.getId())));
-        final ArgumentCaptor<Teacher> captor = ArgumentCaptor.forClass(Teacher.class);
-        verify(this.teacherRepository).save(captor.capture());
-        assertEquals(school, captor.getValue().getSchool());
-        assertEquals(person, captor.getValue().getPerson());
-    }
-
-    private static School aSchool() {
-        final School school = new School();
-        school.setName("Gloria Fuertes");
-        ReflectionTestUtils.setField(school, "id", UUID.randomUUID());
-        return school;
+    void grantTeacherRoleFlagsThePersonAndKeepsTheParentRole() {
+        final Person person = aPerson(UUID.randomUUID());
+        person.setParent(true);
+        when(this.personRepository.findById(person.getId())).thenReturn(Optional.of(person));
+        assertTrue(this.adapter.grantTeacherRole(person.getId()));
+        assertTrue(person.isTeacher());
+        assertTrue(person.isParent());
+        verify(this.personRepository).save(person);
     }
 
     @Test
@@ -204,55 +152,80 @@ class PersonAdapterTest {
     @Test
     void revokeParentRoleReturnsFalseWhenNotAParent() {
         final UUID id = UUID.randomUUID();
-        when(this.parentRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
         assertFalse(this.adapter.revokeParentRole(id));
     }
 
     @Test
     void revokeParentRoleRejectsWhenParentStillHasKids() {
-        final UUID   id     = UUID.randomUUID();
-        final Parent parent = mock(Parent.class);
+        final Person person = aPerson(UUID.randomUUID());
+        person.setParent(true);
+        final UUID id = person.getId();
+        when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(person));
         when(this.kidRepository.countByParentId(id)).thenReturn(1L);
-        when(this.parentRepository.findById(id)).thenReturn(Optional.of(parent));
         assertThrows(ParentHasKidsException.class, () -> this.adapter.revokeParentRole(id));
-        verify(this.parentRepository, never()).delete(any());
+        verify(this.personRepository, never()).save(any());
+        assertTrue(person.isParent());
     }
 
     @Test
-    void revokeParentRoleDeletesTheParentWhenChildless() {
-        final UUID   id     = UUID.randomUUID();
-        final Parent parent = mock(Parent.class);
-        when(this.kidRepository.countByParentId(id)).thenReturn(0L);
-        when(this.parentRepository.findById(id)).thenReturn(Optional.of(parent));
-        assertTrue(this.adapter.revokeParentRole(id));
-        verify(this.parentRepository).delete(parent);
+    void revokeParentRoleOnlyClearsTheParentFlagWhenChildless() {
+        final Person person = aPerson(UUID.randomUUID());
+        person.setParent(true);
+        person.setTeacher(true);
+        when(this.personRepository.findByIdAndParentTrue(person.getId())).thenReturn(Optional.of(person));
+        assertTrue(this.adapter.revokeParentRole(person.getId()));
+        assertFalse(person.isParent());
+        assertTrue(person.isTeacher());
+        verify(this.personRepository).save(person);
+        verify(this.personRepository, never()).delete(any());
     }
 
     @Test
     void revokeTeacherRoleReturnsFalseWhenNotATeacher() {
         final UUID id = UUID.randomUUID();
-        when(this.teacherRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());
         assertFalse(this.adapter.revokeTeacherRole(id));
     }
 
     @Test
     void revokeTeacherRoleRejectsWhenReferencedByAClassroom() {
-        final UUID    id      = UUID.randomUUID();
-        final Teacher teacher = mock(Teacher.class);
-        when(this.teacherRepository.findById(id)).thenReturn(Optional.of(teacher));
-        when(this.classroomRepository.existsByTutorIdOrTeachersId(id)).thenReturn(true);
+        final Person person = aTeacher();
+        final UUID   id     = person.getId();
+        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.of(person));
+        when(this.classroomRepository.existsByTutorIdOrTeacherIds(id)).thenReturn(true);
         assertThrows(TeacherAssignedToClassroomException.class, () -> this.adapter.revokeTeacherRole(id));
-        verify(this.teacherRepository, never()).delete(any());
+        verify(this.personRepository, never()).save(any());
+        assertTrue(person.isTeacher());
+    }
+
+    private static Person aTeacher() {
+        final Person person = aPerson(UUID.randomUUID());
+        person.setTeacher(true);
+        return person;
     }
 
     @Test
-    void revokeTeacherRoleDeletesTheTeacherWhenUnreferenced() {
-        final UUID    id      = UUID.randomUUID();
-        final Teacher teacher = mock(Teacher.class);
-        when(this.teacherRepository.findById(id)).thenReturn(Optional.of(teacher));
-        when(this.classroomRepository.existsByTutorIdOrTeachersId(id)).thenReturn(false);
-        assertTrue(this.adapter.revokeTeacherRole(id));
-        verify(this.teacherRepository).delete(teacher);
+    void revokeTeacherRoleRejectsWhenStillAssignedToASchool() {
+        final Person person = aTeacher();
+        final UUID   id     = person.getId();
+        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.of(person));
+        when(this.staffMemberRepository.existsById(id)).thenReturn(true);
+        assertThrows(TeacherAssignedToSchoolException.class, () -> this.adapter.revokeTeacherRole(id));
+        verify(this.personRepository, never()).save(any());
+        assertTrue(person.isTeacher());
+    }
+
+    @Test
+    void revokeTeacherRoleOnlyClearsTheTeacherFlagWhenUnreferenced() {
+        final Person person = aTeacher();
+        person.setParent(true);
+        when(this.personRepository.findByIdAndTeacherTrue(person.getId())).thenReturn(Optional.of(person));
+        assertTrue(this.adapter.revokeTeacherRole(person.getId()));
+        assertFalse(person.isTeacher());
+        assertTrue(person.isParent());
+        verify(this.personRepository).save(person);
+        verify(this.personRepository, never()).delete(any());
     }
 
 }

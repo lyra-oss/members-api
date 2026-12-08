@@ -2,8 +2,9 @@ package edu.lyra.members.api.classroom.rest;
 
 import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.teacher.domain.TeacherRepository;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,13 +20,16 @@ class ClassroomRestConfiguration {
     ClassroomAdapter classroomAdapter(
             final ClassroomRepository classroomRepository,
             final SchoolRepository schoolRepository,
-            final TeacherRepository teacherRepository,
+            final PersonRepository personRepository,
+            final StaffMemberRepository staffMemberRepository,
             final KidRepository kidRepository,
             final ClassroomMapper mapper,
             final ClassroomPolicy policy
     ) {
-        return new ClassroomAdapter(classroomRepository, schoolRepository, teacherRepository, kidRepository, mapper,
-                                    policy);
+        //@formatter:off
+        return new ClassroomAdapter(classroomRepository, schoolRepository, personRepository, staffMemberRepository,
+                                    kidRepository, mapper, policy);
+        //@formatter:on
     }
 
 }

@@ -15,8 +15,7 @@ request:
       {
         "name": "Lucia",
         "surname": "Fernandez",
-        "mail": "{{teacherUsername}}",
-        "school": "{{schoolId}}"
+        "mail": "{{teacherUsername}}"
       }
 response:
   statusCode: 201

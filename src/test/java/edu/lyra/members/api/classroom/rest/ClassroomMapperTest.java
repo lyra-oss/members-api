@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.teacher.domain.Teacher;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -19,13 +18,13 @@ class ClassroomMapperTest {
     @Test
     void toEntityMapsCourseGroupSchoolAndTutorAndLeavesTheIdUnset() {
         final School  school = aSchool();
-        final Teacher tutor  = aTeacher(school);
+        final UUID   tutor  = UUID.randomUUID();
         final Classroom classroom =
-                this.mapper.toEntity(new ClassroomRequest(3, "A", school.getId(), tutor.getId()), school, tutor);
+                this.mapper.toEntity(new ClassroomRequest(3, "A", school.getId(), tutor), school, tutor);
         assertEquals(3, classroom.getCourse());
         assertEquals("A", classroom.getGroup());
         assertEquals(school, classroom.getSchool());
-        assertEquals(tutor, classroom.getTutor());
+        assertEquals(tutor, classroom.getTutorId());
         assertNull(classroom.getId());
     }
 
@@ -36,19 +35,12 @@ class ClassroomMapperTest {
         return school;
     }
 
-    private static Teacher aTeacher(final School school) {
-        final Teacher teacher = new Teacher();
-        teacher.setSchool(school);
-        ReflectionTestUtils.setField(teacher, "id", UUID.randomUUID());
-        return teacher;
-    }
-
     @Test
     void toEntityAllowsANullTutor() {
         final School school = aSchool();
         final Classroom classroom =
                 this.mapper.toEntity(new ClassroomRequest(3, "A", school.getId(), null), school, null);
-        assertNull(classroom.getTutor());
+        assertNull(classroom.getTutorId());
     }
 
     @Test

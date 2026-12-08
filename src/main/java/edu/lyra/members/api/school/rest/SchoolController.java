@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -80,6 +81,28 @@ class SchoolController {
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting school {}", id);
         return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
+    }
+
+    @Operation(summary = "Assign a teacher to a school",
+               description = "Makes the school the teacher's workplace. A teacher can assign themself while without " +
+                             "a school; an admin can also move them from another one.")
+    @ApiResponse(responseCode = "409", description = "The teacher still has a classroom elsewhere")
+    @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
+    @PutMapping("/{id}/teachers/{teacherId}")
+    ResponseEntity<Void> assignTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
+        log.debug("Assigning teacher {} to school {}", teacherId, id);
+        return ResponseEntities.noContentOrNotFound(this.adapter.assignTeacher(id, teacherId));
+    }
+
+    @Operation(summary = "Remove a teacher from a school",
+               description = "Removes the teacher from the school's staff. Fails while they are still assigned to a " +
+                             "classroom.")
+    @ApiResponse(responseCode = "409", description = "The teacher is still assigned to a classroom")
+    @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
+    @DeleteMapping("/{id}/teachers/{teacherId}")
+    ResponseEntity<Void> unassignTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
+        log.debug("Removing teacher {} from school {}", teacherId, id);
+        return ResponseEntities.noContentOrNotFound(this.adapter.unassignTeacher(id, teacherId));
     }
 
 }
