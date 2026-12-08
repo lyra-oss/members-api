@@ -52,8 +52,9 @@ class ParentController {
     }
 
     @Operation(summary = "Register a parent",
-               description = "Registers a parent and returns it, with its URI in the Location header.")
-    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
+               description = "Registers the caller as a parent and returns it, with its URI in the Location " +
+                             "header.")
+    @ApiResponse(responseCode = "409", description = "Already registered, or the e-mail address is taken")
     @SecurityRequirement(name = "oauth2", scopes = "parents.create")
     @PostMapping
     ResponseEntity<ParentModel> create(final @Valid @RequestBody ParentRequest request) {
@@ -75,7 +76,8 @@ class ParentController {
     }
 
     @Operation(summary = "Delete a parent",
-               description = "Deletes a parent. Fails while they still have kids linked.")
+               description = "Removes the parent role; the person is kept. Fails while they still " +
+                             "have kids linked.")
     @ApiResponse(responseCode = "409", description = "The parent still has kids linked")
     @SecurityRequirement(name = "oauth2", scopes = "parents.delete")
     @DeleteMapping("/{id}")

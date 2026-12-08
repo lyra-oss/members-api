@@ -49,6 +49,15 @@ class SchoolPolicyTest {
     }
 
     @Test
+    void onlyAnAdminCreatesASchool() {
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate());
+        authenticateAs(randomUUID(), "teacher");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate());
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeCreate());
+    }
+
+    @Test
     void allowsAdminToUpdateASchool() {
         authenticateAs(randomUUID(), "admin");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(aSchool()));

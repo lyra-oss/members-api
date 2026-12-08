@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
 
-  **Required scopes:** `teachers.create`, `role:admin`
+  **Required scopes:** `teachers.delete`, `role:admin`
 
   | Status | Meaning |
   | --- | --- |

@@ -53,7 +53,8 @@ class KidController {
 
     @Operation(summary = "Register a kid",
                description = "Registers a kid and returns it, with its URI in the Location header. The caller must " +
-                             "already be a registered parent.")
+                             "already be a registered parent and hold the parent role.")
+    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "kids.create")
     @PostMapping
     ResponseEntity<KidModel> create(final @Valid @RequestBody KidRequest request) {
@@ -76,7 +77,7 @@ class KidController {
     }
 
     @Operation(summary = "Delete a kid",
-               description = "Deletes a kid.")
+               description = "Deletes a kid, for an admin or their parent.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {

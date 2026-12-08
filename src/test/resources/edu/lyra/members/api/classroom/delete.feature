@@ -1,7 +1,7 @@
 Feature: Classroom deletion
 
     In order to keep classroom records accurate
-    As a tutor or Lyra administrator
+    As a school director or Lyra administrator
     I want to delete a classroom
 
     Background:
@@ -14,13 +14,19 @@ Feature: Classroom deletion
         When I delete the classroom
         Then I receive a confirmation that the classroom has been successfully deleted
 
-    Scenario: The classroom's current tutor can delete it
-        Given teacher "Marta Ibáñez" has been set as the classroom's tutor
+    Scenario: The school's director can delete it
+        Given "Marta" "Ibáñez" has been appointed director of school "Gloria Fuertes"
         And I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
         When I delete the classroom
         Then I receive a confirmation that the classroom has been successfully deleted
 
-    Scenario: A teacher who is not the classroom's tutor cannot delete the classroom
+    Scenario: The classroom's tutor cannot delete it
+        Given teacher "Marta Ibáñez" has been set as the classroom's tutor
+        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
+        When I delete the classroom
+        Then I receive a forbidden error
+
+    Scenario: A teacher of the school cannot delete the classroom
         Given I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
         When I delete the classroom
         Then I receive a forbidden error
@@ -50,8 +56,8 @@ Feature: Classroom deletion
         When I delete the classroom
         Then I receive a conflict error
 
-    Scenario: The tutor cannot delete their classroom while it still has kids
-        Given teacher "Marta Ibáñez" has been set as the classroom's tutor
+    Scenario: The director cannot delete a classroom that still has kids
+        Given "Marta" "Ibáñez" has been appointed director of school "Gloria Fuertes"
         And the following parents exist:
             | name    | surname   | mail                          |
             | Esteban | Cristóbal | esteban.cristobal@example.com |

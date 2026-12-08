@@ -58,22 +58,25 @@ records a caller may read or update, on top of holding the required scope:
 
 | Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `admin`   | Full access — can read and update any parent, kid, teacher, school, or classroom, move teachers, and list parents.                                                                                                                                                                                                                            |
-| `parent`  | Can read and update only their own account and their own kids. Binding a kid to their own account is limited to a kid they themselves created.                                                                                                                                                                                                |
-| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`), but can only *update* a kid, or manage a classroom's roster and teaching staff, where they are the **tutor**. Can read and update only their own teacher account, join a school while they have none, and leave their own. |
+| `admin`   | Full access: anything below, plus creating, changing and deleting schools, appointing directors, administering people and listing parents.                                                                                                                                                                                                    |
+| `parent`  | Can read and change only their own account and their own kids, and register or delete those kids. Binding a kid to their own account is limited to one they created and that no other parent has.                                                                                                                                             |
+| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`). As a classroom's **tutor**, can also update those kids, enrol and remove them, and manage its teaching staff. Can read and change only their own teacher account, join a school while they have none, and leave their own. |
 
 `GET /kids` lists the caller's own children, so someone who is both a parent and a teacher finds their pupils through
 the classroom, not there. An admin gets every kid.
 
-A scope alone is not enough to read or change a parent or a kid, not even one registered under the caller's own id:
+A scope alone is not enough to read, register or change a parent or a kid, not even one under the caller's own id:
 that also takes the `parent` role, and changing a teacher account takes the `teacher` role. Whatever creates users in
-the identity provider must grant them. A caller with neither role can still register.
+the identity provider must grant them. A caller with neither role can still register as a parent or a teacher.
 
 A school may have a **director**: a member of its staff, appointed and removed by an admin
 (`PUT /schools/{id}/director/{teacherId}`, `DELETE /schools/{id}/director`). Signed in with the `teacher` role, the
-director also manages that school: they take in teachers who have no school, remove its staff, manage its classrooms
-(including their tutors and teachers), and enrol and read its pupils. They cannot edit or delete a kid, move a teacher
-from another school, or change the school itself.
+director runs that school: they take in teachers who have no school, remove its staff, create, manage and delete its
+classrooms, and read, enrol and remove its pupils. Only they and an admin create or delete classrooms. They cannot
+edit or delete a kid, move a teacher from another school, or change the school itself.
+
+Moving a kid who is already in a classroom takes those rights over both classrooms, so nobody but an admin can take a
+pupil from someone else's.
 
 ## People and their roles
 

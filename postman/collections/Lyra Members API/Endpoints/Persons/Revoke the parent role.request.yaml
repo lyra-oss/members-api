@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Removes the person's parent role. Admin only. Fails while they still have kids linked.
 
-  **Required scopes:** `parents.create`, `role:admin`
+  **Required scopes:** `parents.delete`, `role:admin`
 
   | Status | Meaning |
   | --- | --- |

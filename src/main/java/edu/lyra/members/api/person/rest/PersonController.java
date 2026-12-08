@@ -67,7 +67,7 @@ class PersonController {
     @Operation(summary = "Revoke the parent role",
                description = "Removes the person's parent role. Admin only. Fails while they still have kids linked.")
     @ApiResponse(responseCode = "409", description = "The person still has kids linked")
-    @SecurityRequirement(name = "oauth2", scopes = { "parents.create", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = { "parents.delete", "role:admin" })
     @DeleteMapping("/{id}/parent")
     ResponseEntity<Void> revokeParentRole(final @PathVariable UUID id) {
         log.debug("Revoking the parent role from person {}", id);
@@ -78,7 +78,7 @@ class PersonController {
                description = "Removes the person's teacher role. Admin only. Fails while they are still assigned to " +
                              "a classroom or a school.")
     @ApiResponse(responseCode = "409", description = "The person is still assigned to a classroom or a school")
-    @SecurityRequirement(name = "oauth2", scopes = { "teachers.create", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = { "teachers.delete", "role:admin" })
     @DeleteMapping("/{id}/teacher")
     ResponseEntity<Void> revokeTeacherRole(final @PathVariable UUID id) {
         log.debug("Revoking the teacher role from person {}", id);

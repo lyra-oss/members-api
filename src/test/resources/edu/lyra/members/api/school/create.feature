@@ -5,7 +5,7 @@ Feature: Schools' creation
     I want to provide creation services for schools
 
     Background:
-        Given I am authenticated with "schools.create" scope
+        Given I am authenticated as an admin with "schools.create" scope
 
     Scenario: Create school
         Given the school name is "Gloria Fuertes"
@@ -28,3 +28,9 @@ Feature: Schools' creation
             | is set to null           |
             | is left blank            |
             | contains only whitespace |
+
+    Scenario: Only an admin creates a school
+        Given I am authenticated with "schools.create" scope
+        And the school name is "Gloria Fuertes"
+        When I click on "Create school"
+        Then I receive a forbidden error

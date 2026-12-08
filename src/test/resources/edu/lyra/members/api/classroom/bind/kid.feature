@@ -35,3 +35,29 @@ Feature: Classroom kid enrollment
         Given I am authenticated as "esteban.cristobal@example.com" with "classrooms.update" scope
         When I enroll kid "Alicia" "Cristóbal" in the classroom
         Then I receive a forbidden error
+
+    Scenario: A tutor cannot take over a kid from a classroom they have no rights over
+        Given kid "Alicia" "Cristóbal" is enrolled in classroom for course 3 group "A"
+        And a classroom for course 4 group "B" exists at school "Gloria Fuertes"
+        And teacher "Marta Ibáñez" has been set as the classroom's tutor
+        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.update" scope
+        When I enroll kid "Alicia" "Cristóbal" in the classroom
+        Then I receive a forbidden error
+
+    Scenario: The director moves a kid between the school's classrooms
+        Given kid "Alicia" "Cristóbal" is enrolled in classroom for course 3 group "A"
+        And a classroom for course 4 group "B" exists at school "Gloria Fuertes"
+        And "Marta" "Ibáñez" has been appointed director of school "Gloria Fuertes"
+        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.update" scope
+        When I enroll kid "Alicia" "Cristóbal" in the classroom
+        Then I receive a confirmation that the kid has been successfully enrolled
+
+    Scenario: A director cannot take a kid from another school
+        Given a school named "Montessori Norte" exists
+        And a classroom for course 5 group "C" exists at school "Montessori Norte"
+        And kid "Alicia" "Cristóbal" is enrolled in classroom for course 5 group "C"
+        And a classroom for course 4 group "B" exists at school "Gloria Fuertes"
+        And "Marta" "Ibáñez" has been appointed director of school "Gloria Fuertes"
+        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.update" scope
+        When I enroll kid "Alicia" "Cristóbal" in the classroom
+        Then I receive a forbidden error

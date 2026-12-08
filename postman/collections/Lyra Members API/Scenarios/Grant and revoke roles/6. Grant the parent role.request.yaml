@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the person's parent role. Admin only. Fails while they still have kids linked.
+  Makes the person a parent. Admin only.
 
   **Required scopes:** `parents.create`, `role:admin`
 
@@ -10,9 +10,8 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-  | 409 | The person still has kids linked |
 url: "{{baseUrl}}/persons/:id/parent"
-method: DELETE
+method: PUT
 headers:
   Accept: application/json
 pathVariables:
@@ -25,5 +24,5 @@ scripts:
   - type: afterResponse
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
-examples: ./.resources/6. Revoke the parent role.resources/examples
+examples: ./.resources/6. Grant the parent role.resources/examples
 order: 6000

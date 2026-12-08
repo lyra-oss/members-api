@@ -20,4 +20,15 @@ public record UpdateKidCommand(
         LocalDate birthdate,
         UUID parent,
         UUID classroom
-) {}
+) {
+
+    /**
+     * Tells whether the kid's own data would change, as opposed to only who or what they are linked to.
+     *
+     * @return {@code true} if a name or the date of birth is given
+     */
+    boolean editsDetails() {
+        return this.name != null || this.surname != null || this.birthdate != null;
+    }
+
+}

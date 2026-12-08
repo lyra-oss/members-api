@@ -21,6 +21,13 @@ class SchoolPolicy {
     private final ClassroomRepository   classroomRepository;
     private final StaffMemberRepository staffMemberRepository;
 
+    void authorizeCreate() {
+        log.debug("Authorizing the creation of a school");
+        if(! AuthenticatedPrincipal.isAdmin()) {
+            throw new AccessDeniedException("Authenticated user cannot create schools");
+        }
+    }
+
     void authorizeUpdate(final School school) {
         log.debug("Authorizing update of school {}", school.getId());
         if(! AuthenticatedPrincipal.isAdmin()) {

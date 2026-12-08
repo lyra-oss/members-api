@@ -54,7 +54,8 @@ class ClassroomController {
 
     @Operation(summary = "Create a classroom",
                description = "Creates a classroom in a school, optionally with a tutor from that same school, and " +
-                             "returns it with its URI in the Location header.")
+                             "returns it with its URI in the Location header. For an admin or the school's " +
+                             "director.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @ApiResponse(responseCode = "422", description = "The tutor does not belong to the classroom's school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.create")
@@ -78,7 +79,8 @@ class ClassroomController {
     }
 
     @Operation(summary = "Delete a classroom",
-               description = "Deletes a classroom. Fails while kids are still enrolled.")
+               description = "Deletes a classroom, for an admin or the school's director. Fails while kids " +
+                             "are still enrolled.")
     @ApiResponse(responseCode = "409", description = "The classroom still has kids enrolled")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.delete")
     @DeleteMapping("/{id}")

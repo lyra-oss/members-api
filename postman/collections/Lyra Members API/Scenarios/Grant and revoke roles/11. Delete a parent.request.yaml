@@ -1,8 +1,8 @@
 $kind: http-request
 description: |-
-  Makes the person a teacher, eligible to be assigned to a school. Admin only.
+  Removes the parent role; the person is kept. Fails while they still have kids linked.
 
-  **Required scopes:** `teachers.create`, `role:admin`
+  **Required scope:** `parents.delete`
 
   | Status | Meaning |
   | --- | --- |
@@ -10,8 +10,9 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-url: "{{baseUrl}}/persons/:id/teacher"
-method: PUT
+  | 409 | The parent still has kids linked |
+url: "{{baseUrl}}/parents/:id"
+method: DELETE
 headers:
   Accept: application/json
 pathVariables:
@@ -24,5 +25,5 @@ scripts:
   - type: afterResponse
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
-examples: ./.resources/7. Grant the teacher role.resources/examples
-order: 7000
+examples: ./.resources/11. Delete a parent.resources/examples
+order: 11000

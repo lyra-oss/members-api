@@ -48,7 +48,7 @@ Feature: Managing a person's roles
     Scenario: An admin revokes a person's parent role
         Given a person named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
         And "Pablo" "Ruiz" has been made a parent
-        And I am authenticated as an admin with "parents.create" scope
+        And I am authenticated as an admin with "parents.delete" scope
         When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a confirmation that the role has been successfully revoked
         And "Pablo" "Ruiz" does not hold the parent role
@@ -56,7 +56,7 @@ Feature: Managing a person's roles
     Scenario: A non-admin cannot revoke a person's parent role
         Given a person named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
         And "Pablo" "Ruiz" has been made a parent
-        And I am authenticated with "parents.create" scope
+        And I am authenticated with "parents.delete" scope
         When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a forbidden error
         And "Pablo" "Ruiz" holds the parent role
@@ -65,7 +65,7 @@ Feature: Managing a person's roles
         Given a person named "Esteban" "Cristóbal" exists with e-mail "esteban.cristobal@example.com"
         And "Esteban" "Cristóbal" has been made a parent
         And "Esteban" "Cristóbal" has a kid named "Alicia" "Cristóbal" born on "2019-12-12"
-        And I am authenticated as an admin with "parents.create" scope
+        And I am authenticated as an admin with "parents.delete" scope
         When I revoke "Esteban" "Cristóbal"'s parent role
         Then I receive a conflict error
         And "Esteban" "Cristóbal" holds the parent role
@@ -73,7 +73,7 @@ Feature: Managing a person's roles
     Scenario: An admin revokes a person's teacher role
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
         And "Marta" "Ibáñez" has been made a teacher
-        And I am authenticated as an admin with "teachers.create" scope
+        And I am authenticated as an admin with "teachers.delete" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a confirmation that the role has been successfully revoked
         And "Marta" "Ibáñez" does not hold the teacher role
@@ -81,7 +81,7 @@ Feature: Managing a person's roles
     Scenario: A non-admin cannot revoke a person's teacher role
         Given a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
         And "Marta" "Ibáñez" has been made a teacher
-        And I am authenticated with "teachers.create" scope
+        And I am authenticated with "teachers.delete" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a forbidden error
         And "Marta" "Ibáñez" holds the teacher role
@@ -91,7 +91,7 @@ Feature: Managing a person's roles
         And "Marta" "Ibáñez" has been made a teacher
         And "Marta" "Ibáñez" has been assigned to school "Gloria Fuertes"
         And "Marta" "Ibáñez" tutors a classroom
-        And I am authenticated as an admin with "teachers.create" scope
+        And I am authenticated as an admin with "teachers.delete" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a conflict error
         And "Marta" "Ibáñez" holds the teacher role
@@ -103,6 +103,6 @@ Feature: Managing a person's roles
 
     Scenario: Cannot revoke a role a person does not hold
         Given a person named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
-        And I am authenticated as an admin with "parents.create" scope
+        And I am authenticated as an admin with "parents.delete" scope
         When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a not found error

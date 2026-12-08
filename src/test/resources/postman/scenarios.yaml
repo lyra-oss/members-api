@@ -146,6 +146,11 @@ scenarios:
       - op: parentCreate
         as: parent
         body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
+      - op: parentCreate
+        as: parent
+        label: Register as a parent a second time
+        body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
+        expect: 409
       - op: personFindAll
       - op: personGet
         params: { id: "{{teacherId}}" }

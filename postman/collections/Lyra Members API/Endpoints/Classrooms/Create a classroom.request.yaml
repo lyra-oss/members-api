@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header.
+  Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header. For an admin or the school's director.
 
   **Required scope:** `classrooms.create`
 

@@ -86,6 +86,7 @@ public class ClassroomService {
     public ClassroomView create(final CreateClassroomCommand command) {
         final School school = this.schoolRepository.findById(command.school()).orElseThrow(
                 () -> new UnresolvableReferenceException("No school found with id " + command.school()));
+        this.policy.authorizeCreate(school);
         final UUID tutorId = command.tutor();
         if(tutorId != null) {
             this.verifyTutor(school, tutorId);

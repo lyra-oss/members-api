@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Leaves the kid enrolled in no classroom.
+  Leaves the kid enrolled in no classroom, for an admin, its tutor or the school's director.
 
   **Required scope:** `classrooms.update`
 

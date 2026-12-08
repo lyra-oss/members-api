@@ -26,11 +26,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class KidService {
 
-    private final KidRepository                 kidRepository;
-    private final PersonDirectory               personDirectory;
-    private final ClassroomDirectory            classroomDirectory;
-    private final KidMapper                     mapper;
-    private final KidPolicy                     policy;
+    private final KidRepository      kidRepository;
+    private final PersonDirectory    personDirectory;
+    private final ClassroomDirectory classroomDirectory;
+    private final KidMapper          mapper;
+    private final KidPolicy          policy;
 
     /**
      * Finds a kid by id.
@@ -113,34 +113,28 @@ public class KidService {
     @Transactional
     public Optional<KidView> update(final UUID id, final UpdateKidCommand command) {
         return this.kidRepository.findById(id).map(kid -> {
-            final UUID newParentId    = this.resolveParent(command.parent(), kid.getParentId());
-            final UUID newClassroomId = this.resolveClassroom(command.classroom(), kid.getClassroomId());
-            this.policy.authorizeUpdate(kid, newParentId, newClassroomId);
+            this.policy.authorizeUpdate(kid, command);
+            this.relink(command, kid);
             this.mapper.update(command, kid);
-            kid.setParentId(newParentId);
-            kid.setClassroomId(newClassroomId);
             return this.mapper.toView(this.kidRepository.save(kid));
         });
     }
 
-    private UUID resolveParent(final UUID requested, final UUID current) {
-        if(requested == null) {
-            return current;
+    private void relink(final UpdateKidCommand command, final Kid kid) {
+        final UUID parentId = command.parent();
+        if(parentId != null) {
+            if(! this.personDirectory.lockIfParent(parentId)) {
+                throw new UnresolvableReferenceException("No parent found with id " + parentId);
+            }
+            kid.setParentId(parentId);
         }
-        if(! this.personDirectory.lockIfParent(requested)) {
-            throw new UnresolvableReferenceException("No parent found with id " + requested);
+        final UUID classroomId = command.classroom();
+        if(classroomId != null) {
+            if(! this.classroomDirectory.lockIfExists(classroomId)) {
+                throw new UnresolvableReferenceException("No classroom found with id " + classroomId);
+            }
+            kid.setClassroomId(classroomId);
         }
-        return requested;
-    }
-
-    private UUID resolveClassroom(final UUID requested, final UUID current) {
-        if(requested == null) {
-            return current;
-        }
-        if(! this.classroomDirectory.lockIfExists(requested)) {
-            throw new UnresolvableReferenceException("No classroom found with id " + requested);
-        }
-        return requested;
     }
 
     /**
@@ -196,7 +190,7 @@ public class KidService {
         if(kid.isEmpty() || ! this.classroomDirectory.lockIfExists(classroomId)) {
             return false;
         }
-        this.policy.authorizeRosterChange(classroomId);
+        this.policy.authorizeEnrolment(kid.get(), classroomId);
         kid.get().setClassroomId(classroomId);
         this.kidRepository.save(kid.get());
         return true;
@@ -217,7 +211,7 @@ public class KidService {
         if(found.isEmpty()) {
             return false;
         }
-        this.policy.authorizeRosterChange(classroomId);
+        this.policy.authorizeUnenrolment(classroomId);
         found.get().setClassroomId(null);
         this.kidRepository.save(found.get());
         return true;

@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Enrolls the kid in the classroom.
+  Enrolls the kid in the classroom, for an admin, its tutor or the school's director. Moving a kid also takes those rights over their current classroom.
 
   **Required scope:** `classrooms.update`
 

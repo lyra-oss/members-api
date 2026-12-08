@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Deletes a kid.
+  Deletes a kid, for an admin or their parent.
 
   **Required scope:** `kids.delete`
 

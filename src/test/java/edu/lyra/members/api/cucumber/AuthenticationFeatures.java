@@ -35,10 +35,17 @@ public class AuthenticationFeatures {
 
     @Given("I am authenticated as {string} with {string} scope")
     public void iAmAuthenticatedAsWithScope(final String email, final String scopes) {
-        final String subject = this.personRepository.findAll(Sort.unsorted()).stream()
-                                                    .filter(person -> person.getMail().equals(email))
-                                                    .findFirst().orElseThrow().getId().toString();
-        this.authenticate(subject, scopes, "parent");
+        this.authenticate(this.personIdByMail(email), scopes, "parent");
+    }
+
+    private String personIdByMail(final String email) {
+        return this.personRepository.findAll(Sort.unsorted()).stream().filter(person -> person.getMail().equals(email))
+                                    .findFirst().orElseThrow().getId().toString();
+    }
+
+    @Given("I am authenticated as {string} without any role, with {string} scope")
+    public void iAmAuthenticatedWithoutARole(final String email, final String scopes) {
+        this.authenticate(this.personIdByMail(email), scopes);
     }
 
     @Given("I am authenticated as teacher {string} with {string} scope")

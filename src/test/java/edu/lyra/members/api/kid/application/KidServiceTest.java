@@ -75,7 +75,7 @@ class KidServiceTest {
     }
 
     @Test
-    void findByIdReturnsTheModelWhenTheKidExists() {
+    void findByIdReturnsTheViewWhenTheKidExists() {
         final UUID id  = UUID.randomUUID();
         final Kid  kid = aKid();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
@@ -93,25 +93,20 @@ class KidServiceTest {
 
     @Test
     void createAssignsTheAuthenticatedParent() {
-        final UUID   subject = UUID.randomUUID();
-        final UUID parent  = aParent(subject);
+        final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
         when(this.kidRepository.save(any(Kid.class))).thenAnswer(inv -> inv.getArgument(0));
         final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        final KidView model = this.service.create(command);
-        assertEquals("Alicia", model.name());
+        final KidView view = this.service.create(command);
+        assertEquals("Alicia", view.name());
         final ArgumentCaptor<Kid> saved = ArgumentCaptor.forClass(Kid.class);
         verify(this.kidRepository).save(saved.capture());
         verify(this.policy).authorizeCreate(subject);
-        assertEquals(parent, saved.getValue().getParentId());
-    }
-
-    private static UUID aParent(final UUID id) {
-        return id;
+        assertEquals(subject, saved.getValue().getParentId());
     }
 
     @Test
-    void createRejectsWhenTheAuthenticatedSubjectIsNotARegisteredParent() {
+    void createSavesNothingWhenThePolicyRefuses() {
         final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
         doThrow(new AccessDeniedException("Authenticated user cannot register this kid")).when(this.policy)
@@ -172,35 +167,20 @@ class KidServiceTest {
     }
 
     @Test
-    void updateAuthorizesAgainstTheUnchangedParentAndClassroomForAPlainFieldUpdate() {
-        final UUID   id     = UUID.randomUUID();
-        final Kid    kid    = aKid();
-        final UUID parent = aParent(UUID.randomUUID());
-        kid.setParentId(parent);
+    void updateKeepsTheLinksTheRequestDoesNotChange() {
+        final UUID id          = UUID.randomUUID();
+        final UUID parentId    = UUID.randomUUID();
+        final UUID classroomId = UUID.randomUUID();
+        final Kid  kid         = aKid();
+        kid.setParentId(parentId);
+        kid.setClassroomId(classroomId);
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
-        final KidView model = this.service.update(id, command).orElseThrow();
-        verify(this.policy).authorizeUpdate(kid, parent, null);
-        assertEquals("New surname", model.surname());
-    }
-
-    @Test
-    void updateKeepsTheExistingClassroomWhenTheRequestDoesNotChangeIt() {
-        final UUID      id        = UUID.randomUUID();
-        final Kid       kid       = aKid();
-        final UUID classroom = aClassroom();
-        kid.setClassroomId(classroom);
-        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.kidRepository.save(kid)).thenReturn(kid);
-        final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
-        this.service.update(id, command);
-        verify(this.policy).authorizeUpdate(kid, null, classroom);
-        assertEquals(classroom, kid.getClassroomId());
-    }
-
-    private static UUID aClassroom() {
-        return UUID.randomUUID();
+        assertEquals("New surname", this.service.update(id, command).orElseThrow().surname());
+        verify(this.policy).authorizeUpdate(kid, command);
+        assertEquals(parentId, kid.getParentId());
+        assertEquals(classroomId, kid.getClassroomId());
     }
 
     @Test
@@ -216,9 +196,11 @@ class KidServiceTest {
         final UUID id  = UUID.randomUUID();
         final Kid  kid = aKid();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(kid, null, null);
-        final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
+        final UpdateKidCommand command = new UpdateKidCommand(null, null, null, UUID.randomUUID(), UUID.randomUUID());
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(kid, command);
         assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        // Authorized first: a caller who may not make the change neither probes nor locks what it names.
+        verifyNoInteractions(this.personDirectory, this.classroomDirectory);
         verify(this.kidRepository, never()).save(any());
     }
 
@@ -226,13 +208,13 @@ class KidServiceTest {
     void updateResolvesAndAppliesANewParent() {
         final UUID   id        = UUID.randomUUID();
         final Kid    kid       = aKid();
-        final UUID newParent = aParent(UUID.randomUUID());
+        final UUID newParent = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.personDirectory.lockIfParent(newParent)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, newParent, null);
         this.service.update(id, command);
-        verify(this.policy).authorizeUpdate(kid, newParent, null);
+        verify(this.policy).authorizeUpdate(kid, command);
         assertEquals(newParent, kid.getParentId());
     }
 
@@ -252,13 +234,13 @@ class KidServiceTest {
     void updateResolvesAndAppliesANewClassroom() {
         final UUID      id           = UUID.randomUUID();
         final Kid       kid          = aKid();
-        final UUID newClassroom = aClassroom();
+        final UUID newClassroom = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.lockIfExists(newClassroom)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, newClassroom);
         this.service.update(id, command);
-        verify(this.policy).authorizeUpdate(kid, null, newClassroom);
+        verify(this.policy).authorizeUpdate(kid, command);
         assertEquals(newClassroom, kid.getClassroomId());
     }
 
@@ -360,7 +342,7 @@ class KidServiceTest {
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.lockIfExists(classroomId)).thenReturn(true);
         assertTrue(this.service.enroll(classroomId, kid.getId()));
-        verify(this.policy).authorizeRosterChange(classroomId);
+        verify(this.policy).authorizeEnrolment(kid, classroomId);
         verify(this.kidRepository).save(kid);
         assertEquals(classroomId, kid.getClassroomId());
     }
@@ -381,7 +363,7 @@ class KidServiceTest {
         kid.setClassroomId(classroomId);
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         assertTrue(this.service.unenroll(classroomId, kid.getId()));
-        verify(this.policy).authorizeRosterChange(classroomId);
+        verify(this.policy).authorizeUnenrolment(classroomId);
         verify(this.kidRepository).save(kid);
         assertNull(kid.getClassroomId());
     }

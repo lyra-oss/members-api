@@ -90,6 +90,7 @@ public class SchoolService {
      */
     @Transactional
     public SchoolView create(final SchoolCommand command) {
+        this.policy.authorizeCreate();
         final School saved = this.repository.save(this.mapper.toEntity(command));
         log.debug("Created school {}", saved.getId());
         return this.mapper.toView(saved);

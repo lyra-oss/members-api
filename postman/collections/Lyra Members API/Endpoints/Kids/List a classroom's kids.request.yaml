@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns a page of the kids enrolled in one of a school's classrooms, for an admin, its tutor or its teaching staff.
+  Returns a page of the kids enrolled in one of a school's classrooms, for an admin, the school's director, or the classroom's tutor and teaching staff.
 
   **Required scopes:** `classrooms.read`, `kids.read`
 

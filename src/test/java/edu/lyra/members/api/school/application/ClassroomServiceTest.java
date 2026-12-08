@@ -40,6 +40,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -94,7 +95,7 @@ class ClassroomServiceTest {
     }
 
     @Test
-    void findByIdReturnsTheModelWhenTheClassroomExists() {
+    void findByIdReturnsTheViewWhenTheClassroomExists() {
         final UUID      id        = UUID.randomUUID();
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
@@ -120,13 +121,25 @@ class ClassroomServiceTest {
     }
 
     @Test
+    void createAuthorizesAgainstTheSchoolBeforeLookingAtTheTutor() {
+        final School school = aSchool();
+        when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeCreate(school);
+        final CreateClassroomCommand command =
+                new CreateClassroomCommand(3, "A", school.getId(), UUID.randomUUID());
+        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        verifyNoInteractions(this.personDirectory);
+        verify(this.classroomRepository, never()).save(any());
+    }
+
+    @Test
     void createSucceedsWithoutATutor() {
         final School school = aSchool();
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
-        final ClassroomView model = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), null));
-        assertEquals(3, model.course());
-        assertEquals("A", model.group());
+        final ClassroomView view = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), null));
+        assertEquals(3, view.course());
+        assertEquals("A", view.group());
     }
 
     @Test
@@ -159,8 +172,8 @@ class ClassroomServiceTest {
         final UUID    tutor  = aTeacherAt(school);
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
-        final ClassroomView model = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), tutor));
-        assertEquals(3, model.course());
+        final ClassroomView view = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), tutor));
+        assertEquals(3, view.course());
     }
 
     @Test
@@ -176,10 +189,10 @@ class ClassroomServiceTest {
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
         when(this.classroomRepository.save(classroom)).thenReturn(classroom);
-        final ClassroomView model = this.service.update(id, new UpdateClassroomCommand(4, "B")).orElseThrow();
+        final ClassroomView view = this.service.update(id, new UpdateClassroomCommand(4, "B")).orElseThrow();
         verify(this.policy).authorizeUpdate(classroom);
-        assertEquals(4, model.course());
-        assertEquals("B", model.group());
+        assertEquals(4, view.course());
+        assertEquals("B", view.group());
     }
 
     @Test

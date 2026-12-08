@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Deletes a classroom. Fails while kids are still enrolled.
+  Deletes a classroom, for an admin or the school's director. Fails while kids are still enrolled.
 
   **Required scope:** `classrooms.delete`
 

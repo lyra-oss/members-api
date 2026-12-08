@@ -120,7 +120,8 @@ class SpringSecurityConfigurationTest {
         //@formatter:off
         this.perform(post(this.base() + "/kids")
                 .with(jwt().jwt(b -> b.subject(parentId.toString()))
-                           .authorities(new SimpleGrantedAuthority("SCOPE_kids.create")))
+                           .authorities(new SimpleGrantedAuthority("SCOPE_kids.create"),
+                                        new SimpleGrantedAuthority("ROLE_parent")))
                 .contentType(APPLICATION_JSON)
                 .content(OBJECT_MAPPER.writeValueAsString(this.newKidJson())))
            .andExpect(status().isCreated());
@@ -170,7 +171,8 @@ class SpringSecurityConfigurationTest {
         doReturn(Instancio.create(School.class)).when(schoolRepository).save(any(School.class));
         //@formatter:off
         this.perform(post(this.base() + "/schools")
-                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_schools.create")))
+                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_schools.create"),
+                                        new SimpleGrantedAuthority("ROLE_admin")))
                 .contentType(APPLICATION_JSON)
                 .content(OBJECT_MAPPER.writeValueAsString(this.newSchoolJson())))
            .andExpect(status().isCreated());
@@ -235,7 +237,8 @@ class SpringSecurityConfigurationTest {
         doReturn(Instancio.create(Classroom.class)).when(classroomRepository).save(any(Classroom.class));
         //@formatter:off
         this.perform(post(this.base() + "/classrooms")
-                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_classrooms.create")))
+                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_classrooms.create"),
+                                        new SimpleGrantedAuthority("ROLE_admin")))
                 .contentType(APPLICATION_JSON)
                 .content(this.classroomJsonWithSchool(school)))
            .andExpect(status().isCreated());

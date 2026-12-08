@@ -72,7 +72,7 @@ Feature: Classrooms and what depends on them
         Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
         And I am authenticated as an admin with "teachers.delete" scope
         And I delete teacher "Marta" "Ibáñez"
-        And I am authenticated with "classrooms.create" scope
+        And I am authenticated as an admin with "classrooms.create" scope
         When I create a classroom for course 4 group "B" at school "Gloria Fuertes" with tutor "Marta Ibáñez"
         Then I receive a bad request error
 

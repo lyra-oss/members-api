@@ -1,8 +1,8 @@
 $kind: http-request
 description: |-
-  Deletes a school. Fails while it still has classrooms or teachers.
+  Deletes a school. Admin only. Fails while it still has classrooms or teachers.
 
-  **Required scope:** `schools.delete`
+  **Required scopes:** `schools.delete`, `role:admin`
 
   | Status | Meaning |
   | --- | --- |

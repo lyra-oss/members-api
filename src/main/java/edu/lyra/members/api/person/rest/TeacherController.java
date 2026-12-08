@@ -53,7 +53,7 @@ class TeacherController {
 
     @Operation(summary = "Register a teacher",
                description = "Registers the caller as a teacher and returns it, with its URI in the Location header.")
-    @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
+    @ApiResponse(responseCode = "409", description = "Already registered, or the e-mail address is taken")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.create")
     @PostMapping
     ResponseEntity<TeacherModel> create(final @Valid @RequestBody TeacherRequest request) {

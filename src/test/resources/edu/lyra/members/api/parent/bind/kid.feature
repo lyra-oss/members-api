@@ -41,3 +41,10 @@ Feature: Binding a kid to a parent
         And I am authenticated as teacher "Pablo Ruiz" with "parents.update" scope
         When I bind kid "Alicia" "Cristóbal" to parent "Esteban Cristóbal"
         Then I receive a forbidden error
+
+    Scenario: A parent cannot take back a kid who now has another parent
+        Given kid "Alicia" "Cristóbal" was created by parent "Esteban Cristóbal" and is not yet bound to any parent
+        And kid "Alicia" "Cristóbal" has been handed over to parent "Marta Ibáñez"
+        And I am authenticated as "esteban.cristobal@example.com" with "parents.update" scope
+        When I bind kid "Alicia" "Cristóbal" to parent "Esteban Cristóbal"
+        Then I receive a forbidden error

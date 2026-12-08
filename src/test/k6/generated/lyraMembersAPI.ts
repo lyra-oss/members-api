@@ -842,7 +842,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the parent the kid's parent.
+   * Makes the parent the kid's parent. A parent can only claim a kid they registered, and not from another parent.
    * @summary Link a kid to a parent
    */
   kidAssociationsBindParent(
@@ -1000,7 +1000,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Enrolls the kid in the classroom.
+   * Enrolls the kid in the classroom, for an admin, its tutor or the school's director. Moving a kid also takes those rights over their current classroom.
    * @summary Enroll a kid in a classroom
    */
   kidAssociationsEnroll(
@@ -1040,7 +1040,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Leaves the kid enrolled in no classroom.
+   * Leaves the kid enrolled in no classroom, for an admin, its tutor or the school's director.
    * @summary Take a kid out of a classroom
    */
   kidAssociationsUnenroll(
@@ -1199,7 +1199,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Creates a school and returns it, with its URI in the Location header.
+   * Creates a school and returns it, with its URI in the Location header. Admin only.
    * @summary Create a school
    */
   schoolCreate(
@@ -1280,7 +1280,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a parent and returns it, with its URI in the Location header.
+   * Registers the caller as a parent and returns it, with its URI in the Location header.
    * @summary Register a parent
    */
   parentCreate(
@@ -1361,7 +1361,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent.
+   * Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent and hold the parent role.
    * @summary Register a kid
    */
   kidCreate(
@@ -1369,7 +1369,7 @@ export class LyraMembersAPIClient {
     requestParameters?: Params,
   ): {
     response: Response;
-    data: KidModel;
+    data: void;
     operationId: string;
   } {
     const k6url = new URL(this.cleanBaseUrl + `/kids`);
@@ -1442,7 +1442,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header.
+   * Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header. For an admin or the school's director.
    * @summary Create a classroom
    */
   classroomCreate(
@@ -1640,7 +1640,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a school. Fails while it still has classrooms or teachers.
+   * Deletes a school. Admin only. Fails while it still has classrooms or teachers.
    * @summary Delete a school
    */
   schoolDelete(
@@ -1677,7 +1677,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Updates the school's name.
+   * Updates the school's name. Admin only.
    * @summary Update a school
    */
   schoolUpdate(
@@ -1758,7 +1758,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a parent. Fails while they still have kids linked.
+   * Removes the parent role; the person is kept. Fails while they still have kids linked.
    * @summary Delete a parent
    */
   parentDelete(
@@ -1876,7 +1876,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a kid.
+   * Deletes a kid, for an admin or their parent.
    * @summary Delete a kid
    */
   kidDelete(
@@ -1994,7 +1994,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a classroom. Fails while kids are still enrolled.
+   * Deletes a classroom, for an admin or the school's director. Fails while kids are still enrolled.
    * @summary Delete a classroom
    */
   classroomDelete(
@@ -2190,7 +2190,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of the kids enrolled in one of a school's classrooms, for an admin, its tutor or its teaching staff.
+   * Returns a page of the kids enrolled in one of a school's classrooms, for an admin, the school's director, or the classroom's tutor and teaching staff.
    * @summary List a classroom's kids
    */
   kidAssociationsFindByClassroom(

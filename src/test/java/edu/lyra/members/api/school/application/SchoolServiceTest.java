@@ -77,7 +77,7 @@ class SchoolServiceTest {
     }
 
     @Test
-    void findByIdReturnsTheModelWhenTheSchoolExists() {
+    void findByIdReturnsTheViewWhenTheSchoolExists() {
         final UUID   id     = UUID.randomUUID();
         final School school = aSchool("Gloria Fuertes");
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
@@ -95,8 +95,17 @@ class SchoolServiceTest {
     void createMapsAndSavesTheCommand() {
         final School saved = aSchool("Gloria Fuertes");
         when(this.repository.save(any(School.class))).thenReturn(saved);
-        final SchoolView model = this.service.create(new SchoolCommand("Gloria Fuertes"));
-        assertEquals("Gloria Fuertes", model.name());
+        final SchoolView view = this.service.create(new SchoolCommand("Gloria Fuertes"));
+        assertEquals("Gloria Fuertes", view.name());
+        verify(this.policy).authorizeCreate();
+    }
+
+    @Test
+    void createSavesNothingWhenThePolicyRefuses() {
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeCreate();
+        final SchoolCommand command = new SchoolCommand("Gloria Fuertes");
+        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        verify(this.repository, never()).save(any());
     }
 
     @Test
@@ -112,9 +121,9 @@ class SchoolServiceTest {
         final School school = aSchool("Old name");
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
         when(this.repository.save(school)).thenReturn(school);
-        final SchoolView model = this.service.update(id, new SchoolCommand("New name")).orElseThrow();
+        final SchoolView view = this.service.update(id, new SchoolCommand("New name")).orElseThrow();
         verify(this.policy).authorizeUpdate(school);
-        assertEquals("New name", model.name());
+        assertEquals("New name", view.name());
     }
 
     @Test

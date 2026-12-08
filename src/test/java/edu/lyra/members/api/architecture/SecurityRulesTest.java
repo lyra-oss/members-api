@@ -1,19 +1,38 @@
 package edu.lyra.members.api.architecture;
 
+import java.lang.annotation.Annotation;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -23,6 +42,13 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 class SecurityRulesTest {
 
     private static final String SECURITY_PACKAGE = "..config.security..";
+
+    private static final String ADMIN_SCOPE = "role:admin";
+
+    private static final Map<Class<? extends Annotation>, Set<String>> ACTIONS =
+            Map.of(GetMapping.class, Set.of("read"), PostMapping.class, Set.of("create"),
+                   PutMapping.class, Set.of("create", "update"), PatchMapping.class, Set.of("update"),
+                   DeleteMapping.class, Set.of("update", "delete"));
 
     private static final DescribedPredicate<CanBeAnnotated> IS_HTTP_MAPPED =
             annotatedWith(GetMapping.class).or(annotatedWith(PostMapping.class)).or(annotatedWith(PutMapping.class))
@@ -109,5 +135,126 @@ class SecurityRulesTest {
                      .as("every HTTP-mapped '..rest' method must declare @SecurityRequirement, "
                          + "so it is never reachable without an explicit access decision");
             //@formatter:on
+
+    /**
+     * Every use case that changes something decides who may run it: it asks a {@code *Policy}, or it binds the change
+     * to the caller's own identity. Without this a new write is open to anyone holding the scope.
+     *
+     * <p>Compliant: {@code SchoolService.create} calls {@code SchoolPolicy.authorizeCreate}
+     *
+     * <p>Violation: a read-write {@code @Transactional} method of a service that saves without asking anyone
+     */
+    @ArchTest
+    static final ArchRule everyWriteUseCaseAuthorizesTheCaller =
+            //@formatter:off
+            methods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Service")
+                     .and(describe("change something", SecurityRulesTest::isAWriteUseCase))
+                     .should(new ArchCondition<>("ask a policy, or bind the change to the caller") {
+                         @Override
+                         public void check(final JavaMethod method, final ConditionEvents events) {
+                             final boolean authorizes = callsReachableFrom(method).anyMatch(
+                                     call -> isAPolicy(call.getTargetOwner()) ||
+                                             isPrincipal(call) && "requireCurrentId".equals(call.getName()));
+                             events.add(new SimpleConditionEvent(method, authorizes,
+                                     "%s authorizes nothing".formatted(method.getFullName())));
+                         }
+                     });
+    //@formatter:on
+
+    /**
+     * An endpoint declares {@code role:admin} exactly when its use case is for admins only. The declaration documents
+     * the rule in the OpenAPI description; the policy enforces it for every protocol, not just this one.
+     *
+     * <p>Compliant: {@code POST /schools} declares {@code role:admin} and {@code SchoolPolicy.authorizeCreate} asks
+     * for an admin
+     *
+     * <p>Violation: either of the two without the other
+     */
+    @ArchTest
+    static final ArchRule adminOnlyEndpointsAndUseCasesAgree =
+            //@formatter:off
+            methods().that(IS_HTTP_MAPPED).and().areDeclaredInClassesThat().resideInAPackage("..rest")
+                     .and().areDeclaredInClassesThat().haveSimpleNameEndingWith("Controller")
+                     .should(new ArchCondition<>("declare role:admin if and only if only an admin passes the policy") {
+                         @Override
+                         public void check(final JavaMethod endpoint, final ConditionEvents events) {
+                             final boolean declared = scopesOf(endpoint).contains(ADMIN_SCOPE);
+                             final boolean enforced = isAdminOnly(endpoint);
+                             events.add(new SimpleConditionEvent(endpoint, declared == enforced,
+                                     "%s declares role:admin: %s, but its policy is for admins only: %s"
+                                             .formatted(endpoint.getFullName(), declared, enforced)));
+                         }
+                     });
+    //@formatter:on
+
+    /**
+     * A scope's action matches what the HTTP method does, so a token meant for creating cannot delete.
+     *
+     * <p>Compliant: {@code DELETE /persons/{id}/parent} requires {@code parents.delete}
+     *
+     * <p>Violation: a {@code DELETE} endpoint requiring {@code parents.create}
+     */
+    @ArchTest
+    static final ArchRule scopesMatchTheHttpMethod =
+            //@formatter:off
+            methods().that(IS_HTTP_MAPPED).and().areDeclaredInClassesThat().resideInAPackage("..rest")
+                     .should(new ArchCondition<>("require scopes whose action fits the HTTP method") {
+                         @Override
+                         public void check(final JavaMethod endpoint, final ConditionEvents events) {
+                             final Set<String> allowed = ACTIONS.entrySet().stream()
+                                     .filter(entry -> endpoint.isAnnotatedWith(entry.getKey()))
+                                     .flatMap(entry -> entry.getValue().stream()).collect(Collectors.toSet());
+                             scopesOf(endpoint).stream().filter(scope -> ! ADMIN_SCOPE.equals(scope)).forEach(
+                                     scope -> events.add(new SimpleConditionEvent(endpoint,
+                                             allowed.contains(scope.substring(scope.lastIndexOf('.') + 1)),
+                                             "%s requires %s".formatted(endpoint.getFullName(), scope))));
+                         }
+                     });
+    //@formatter:on
+
+    private static List<String> scopesOf(final JavaMethod endpoint) {
+        return List.of(endpoint.getAnnotationOfType(SecurityRequirement.class).scopes());
+    }
+
+    private static boolean isAWriteUseCase(final JavaMethod method) {
+        return method.isAnnotatedWith(Transactional.class) &&
+               ! method.getAnnotationOfType(Transactional.class).readOnly();
+    }
+
+    private static boolean isAdminOnly(final JavaMethod endpoint) {
+        final List<JavaMethod> checks = endpoint.getMethodCallsFromSelf().stream()
+                .filter(call -> call.getTargetOwner().getSimpleName().endsWith("Service"))
+                .flatMap(call -> call.getTarget().resolveMember().stream())
+                .flatMap(SecurityRulesTest::callsReachableFrom)
+                .filter(call -> isAPolicy(call.getTargetOwner()))
+                .flatMap(call -> call.getTarget().resolveMember().stream())
+                .toList();
+        return ! checks.isEmpty() && checks.stream().allMatch(
+                check -> callsReachableFrom(check).filter(SecurityRulesTest::isPrincipal).map(JavaMethodCall::getName)
+                                                  .collect(Collectors.toSet()).equals(Set.of("isAdmin")));
+    }
+
+    private static boolean isAPolicy(final JavaClass javaClass) {
+        return javaClass.getSimpleName().endsWith("Policy");
+    }
+
+    private static boolean isPrincipal(final JavaMethodCall call) {
+        return call.getTargetOwner().isEquivalentTo(AuthenticatedPrincipal.class);
+    }
+
+    // The calls a method makes, itself or through the other methods of its own class.
+    private static Stream<JavaMethodCall> callsReachableFrom(final JavaMethod start) {
+        final Set<JavaMethod>   reached = new LinkedHashSet<>();
+        final Deque<JavaMethod> pending = new ArrayDeque<>(List.of(start));
+        while(! pending.isEmpty()) {
+            final JavaMethod method = pending.pop();
+            if(reached.add(method)) {
+                method.getMethodCallsFromSelf().stream()
+                      .filter(call -> call.getTargetOwner().equals(start.getOwner()))
+                      .forEach(call -> call.getTarget().resolveMember().ifPresent(pending::push));
+            }
+        }
+        return reached.stream().flatMap(method -> method.getMethodCallsFromSelf().stream());
+    }
 
 }

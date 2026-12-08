@@ -21,6 +21,7 @@ import static org.instancio.Select.field;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class ClassroomPolicyTest {
@@ -41,9 +42,14 @@ class ClassroomPolicyTest {
     }
 
     @Test
-    void allowsAdminToUpdateAnyClassroom() {
+    void anAdminOrTheSchoolsDirectorDoesAnythingWithAClassroom() {
+        final UUID      directorId = randomUUID();
+        final Classroom classroom  = aClassroom(randomUUID());
+        classroom.getSchool().setDirectorId(directorId);
+        authenticateAs(directorId, "teacher");
+        assertAllowed(classroom);
         authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeUpdate(aClassroom(aTeacherWithId(randomUUID()))));
+        assertAllowed(classroom);
     }
 
     private static Classroom aClassroom(final UUID tutorId) {
@@ -54,111 +60,50 @@ class ClassroomPolicyTest {
         //@formatter:on
     }
 
-    private static UUID aTeacherWithId(final UUID id) {
-        return id;
-    }
-
-    @Test
-    void allowsCurrentTutorToUpdateTheClassroom() {
-        final UUID tutorId = randomUUID();
-        authenticateAs(tutorId, "teacher");
-        assertDoesNotThrow(() -> this.policy.authorizeUpdate(aClassroom(aTeacherWithId(tutorId))));
-    }
-
-    @Test
-    void rejectsNonTutorTeacherUpdatingTheClassroom() {
-        authenticateAs(randomUUID(), "teacher");
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(classroom));
-    }
-
-    @Test
-    void rejectsUpdatingAClassroomWithNoTutorByATeacher() {
-        authenticateAs(randomUUID(), "teacher");
-        final Classroom classroom = aClassroom(null);
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(classroom));
-    }
-
-    @Test
-    void rejectsParentUpdatingAClassroom() {
-        authenticateAs(randomUUID(), "parent");
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(classroom));
-    }
-
-    @Test
-    void rejectsUnauthenticatedUpdate() {
-        SecurityContextHolder.clearContext();
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(classroom));
-    }
-
-    @Test
-    void allowsAdminToDeleteAClassroomNothingDependsOn() {
-        authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeDelete(aClassroom(aTeacherWithId(randomUUID()))));
-    }
-
-    @Test
-    void allowsCurrentTutorToDeleteTheirClassroom() {
-        final UUID tutorId = randomUUID();
-        authenticateAs(tutorId, "teacher");
-        assertDoesNotThrow(() -> this.policy.authorizeDelete(aClassroom(aTeacherWithId(tutorId))));
-    }
-
-    @Test
-    void propagatesTheRefusalOfAGuardToAnAdmin() {
-        authenticateAs(randomUUID(), "admin");
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        doThrow(new IllegalStateException("still referenced")).when(this.deletionGuard).verifyDeletable(classroom.getId());
-        assertThrows(IllegalStateException.class, () -> this.policy.authorizeDelete(classroom));
-    }
-
-    @Test
-    void propagatesTheRefusalOfAGuardToTheTutor() {
-        final UUID tutorId = randomUUID();
-        authenticateAs(tutorId, "teacher");
-        final Classroom classroom = aClassroom(aTeacherWithId(tutorId));
-        doThrow(new IllegalStateException("still referenced")).when(this.deletionGuard).verifyDeletable(classroom.getId());
-        assertThrows(IllegalStateException.class, () -> this.policy.authorizeDelete(classroom));
-    }
-
-    @Test
-    void rejectsNonTutorTeacherDeletingTheClassroom() {
-        authenticateAs(randomUUID(), "teacher");
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
-    }
-
-    @Test
-    void rejectsDeletingAClassroomWithNoTutorByATeacher() {
-        authenticateAs(randomUUID(), "teacher");
-        final Classroom classroom = aClassroom(null);
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
-    }
-
-    @Test
-    void rejectsParentDeletingAClassroom() {
-        authenticateAs(randomUUID(), "parent");
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
-    }
-
-    @Test
-    void rejectsUnauthenticatedDelete() {
-        SecurityContextHolder.clearContext();
-        final Classroom classroom = aClassroom(aTeacherWithId(randomUUID()));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
-    }
-
-    @Test
-    void allowsTheDirectorOfTheSchoolToManageItsClassrooms() {
-        final UUID      directorId = randomUUID();
-        final Classroom classroom  = aClassroom(aTeacherWithId(randomUUID()));
-        classroom.getSchool().setDirectorId(directorId);
-        authenticateAs(directorId, "teacher");
+    private void assertAllowed(final Classroom classroom) {
+        assertDoesNotThrow(() -> this.policy.authorizeCreate(classroom.getSchool()));
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(classroom));
         assertDoesNotThrow(() -> this.policy.authorizeDelete(classroom));
+    }
+
+    @Test
+    void theTutorUpdatesTheirClassroomButNeitherCreatesNorDeletesIt() {
+        final UUID      tutorId   = randomUUID();
+        final Classroom classroom = aClassroom(tutorId);
+        authenticateAs(tutorId, "teacher");
+        assertDoesNotThrow(() -> this.policy.authorizeUpdate(classroom));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(classroom.getSchool()));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
+        verifyNoInteractions(this.deletionGuard);
+    }
+
+    @Test
+    void nobodyElseManagesAClassroom() {
+        final UUID      tutorId   = randomUUID();
+        final Classroom classroom = aClassroom(tutorId);
+        final Classroom untutored = aClassroom(null);
+        assertRefused(classroom);
+        authenticateAs(randomUUID(), "teacher");
+        assertRefused(classroom);
+        assertRefused(untutored);
+        // The right id without the teacher role is not the tutor.
+        authenticateAs(tutorId, "parent");
+        assertRefused(classroom);
+    }
+
+    private void assertRefused(final Classroom classroom) {
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(classroom.getSchool()));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(classroom));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
+    }
+
+    @Test
+    void propagatesTheRefusalOfAGuard() {
+        authenticateAs(randomUUID(), "admin");
+        final Classroom classroom = aClassroom(randomUUID());
+        doThrow(new IllegalStateException("still referenced")).when(this.deletionGuard)
+                                                              .verifyDeletable(classroom.getId());
+        assertThrows(IllegalStateException.class, () -> this.policy.authorizeDelete(classroom));
     }
 
 }

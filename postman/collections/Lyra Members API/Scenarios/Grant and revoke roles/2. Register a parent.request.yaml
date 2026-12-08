@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Registers a parent and returns it, with its URI in the Location header.
+  Registers the caller as a parent and returns it, with its URI in the Location header.
 
   **Required scope:** `parents.create`
 
@@ -10,7 +10,7 @@ description: |-
   | 400 | The request is invalid, or it refers to a resource that does not exist |
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
-  | 409 | A resource with the same unique values already exists |
+  | 409 | Already registered, or the e-mail address is taken |
 url: "{{baseUrl}}/parents"
 method: POST
 headers:
