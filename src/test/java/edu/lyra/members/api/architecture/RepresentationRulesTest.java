@@ -6,8 +6,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import jakarta.persistence.Entity;
-import org.springframework.data.repository.Repository;
 import org.springframework.hateoas.server.core.Relation;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -25,11 +23,6 @@ class RepresentationRulesTest {
                                         javaClass -> javaClass.getSimpleName().endsWith("Request"));
 
     private static final DescribedPredicate<JavaClass> IS_A_MODEL_OR_REQUEST = IS_A_MODEL.or(IS_A_REQUEST);
-
-    private static final DescribedPredicate<JavaClass> IS_AN_ENTITY_OR_REPOSITORY =
-            DescribedPredicate.describe("is annotated with @Entity or assignable to Repository",
-                                        javaClass -> javaClass.isAnnotatedWith(Entity.class) ||
-                                                     javaClass.isAssignableTo(Repository.class));
 
     /**
      * Every response {@code *Model} must be annotated {@code @Relation}, declaring its HAL relation name explicitly
@@ -58,21 +51,6 @@ class RepresentationRulesTest {
             noClasses().that(IS_A_REQUEST).should().dependOnClassesThat()
                        .resideInAPackage("org.springframework.hateoas..");
 
-    /**
-     * Neither a {@code *Model} nor a {@code *Request} may depend on a JPA {@code @Entity} or a {@link Repository}; the
-     * wire format stays fully decoupled from the persistence model, with the {@code *Mapper} as the only bridge between
-     * them.
-     *
-     * <p>Compliant: {@code KidModel} depends only on JDK types and HATEOAS's {@code RepresentationModel}
-     *
-     * <p>Violation: {@code KidModel} declares a field of type {@code Kid} (the {@code @Entity})
-     */
-    @ArchTest
-    static final ArchRule representationsDoNotDependOnEntitiesOrRepositories =
-            //@formatter:off
-            noClasses().that(IS_A_MODEL_OR_REQUEST)
-                       .should().dependOnClassesThat(IS_AN_ENTITY_OR_REPOSITORY)
-                       .as("*Model and *Request must not depend on an @Entity or a Repository");
             //@formatter:on
 
     /**

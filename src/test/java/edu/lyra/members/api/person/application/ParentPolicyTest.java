@@ -1,7 +1,6 @@
 package edu.lyra.members.api.person.application;
 
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import edu.lyra.members.api.person.Role;
 import edu.lyra.members.api.person.domain.Person;
@@ -12,11 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
@@ -45,12 +42,6 @@ class ParentPolicyTest {
     void allowsAnAdminToUpdateAnyParent() {
         authenticateAs(UUID.randomUUID(), "admin");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(aPerson(UUID.randomUUID())));
-    }
-
-    private static void authenticateAs(final UUID id, final String... roles) {
-        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject(id.toString()).build();
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(
-                jwt, Stream.of(roles).map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList()));
     }
 
     private static Person aPerson(final UUID id) {

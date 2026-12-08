@@ -10,14 +10,12 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,24 +36,12 @@ public class ClassroomCreationFeatures
     @Given("teacher {string} has been added to the classroom")
     public void teacherHasBeenAddedToClassroom(final String teacherName)
             throws Exception {
-        this.performAddTeacher(teacherName, adminJwtProcessor()).andExpect(status().isNoContent());
-    }
-
-    private static String idOf(final String location) {
-        return location.substring(location.lastIndexOf('/') + 1);
-    }
-
-    static RequestPostProcessor adminJwtProcessor() {
-        //@formatter:off
-        return jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString()))
-                    .authorities(new SimpleGrantedAuthority("SCOPE_classrooms.update"),
-                                 new SimpleGrantedAuthority("ROLE_admin"));
-        //@formatter:on
+        this.performAddTeacher(teacherName, adminJwt("classrooms.update")).andExpect(status().isNoContent());
     }
 
     private ResultActions performAddTeacher(final String teacherName, final RequestPostProcessor jwtProcessor)
             throws Exception {
-        final String teacherId = idOf(this.scenarioContext.getLocation("teacher:" + teacherName));
+        final String teacherId = this.idOf("teacher:" + teacherName).toString();
         final String path      = this.classroomLocation() + "/teachers/" + teacherId;
         return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.apiBasePath.contextPath()));
     }
@@ -78,7 +64,7 @@ public class ClassroomCreationFeatures
     @When("I add teacher {string} to a classroom that does not exist")
     public void addTeacherToNonExistentClassroom(final String teacherName)
             throws Exception {
-        final String teacherId = idOf(this.scenarioContext.getLocation("teacher:" + teacherName));
+        final String teacherId = this.idOf("teacher:" + teacherName).toString();
         this.perform(put(replaceLastSegment(this.classroomLocation()) + "/teachers/" + teacherId));
     }
 
@@ -98,8 +84,8 @@ public class ClassroomCreationFeatures
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("course", course);
         body.put("group", group);
-        body.put("school", idOf(this.scenarioContext.getLocation("school:" + schoolName)));
-        body.put("tutor", idOf(this.scenarioContext.getLocation("teacher:" + teacherName)));
+        body.put("school", this.idOf("school:" + schoolName).toString());
+        body.put("tutor", this.idOf("teacher:" + teacherName).toString());
         this.performWithBody(post("/v0/classrooms"), body);
         //@formatter:on
     }
@@ -117,7 +103,7 @@ public class ClassroomCreationFeatures
 
     private ResultActions performSetTutor(final String teacherName, final RequestPostProcessor jwtProcessor)
             throws Exception {
-        final String teacherId = idOf(this.scenarioContext.getLocation("teacher:" + teacherName));
+        final String teacherId = this.idOf("teacher:" + teacherName).toString();
         final String path      = this.classroomLocation() + "/tutor/" + teacherId;
         return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.apiBasePath.contextPath()));
     }
@@ -178,7 +164,7 @@ public class ClassroomCreationFeatures
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("course", course);
         body.put("group", group);
-        body.put("school", idOf(this.scenarioContext.getLocation("school:" + schoolName)));
+        body.put("school", this.idOf("school:" + schoolName).toString());
         this.performWithBody(post("/v0/classrooms"), body);
         //@formatter:on
     }
@@ -192,7 +178,7 @@ public class ClassroomCreationFeatures
     @Given("teacher {string} has been set as the classroom's tutor")
     public void teacherHasBeenSetAsTutor(final String teacherName)
             throws Exception {
-        this.performSetTutor(teacherName, adminJwtProcessor()).andExpect(status().isNoContent());
+        this.performSetTutor(teacherName, adminJwt("classrooms.update")).andExpect(status().isNoContent());
     }
 
     @Then("I receive an error because the classroom already exists")
@@ -228,7 +214,7 @@ public class ClassroomCreationFeatures
     @When("I enroll kid {string} {string} in the classroom")
     public void enrollKidInClassroom(final String name, final String surname)
             throws Exception {
-        final String kidId = idOf(this.scenarioContext.getLocation("kid:" + name + " " + surname));
+        final String kidId = this.idOf("kid:" + name + " " + surname).toString();
         this.perform(put(this.classroomLocation() + "/kids/" + kidId));
     }
 

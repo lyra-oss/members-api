@@ -6,6 +6,7 @@ import java.util.stream.Stream;
 import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.en.Given;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -34,7 +35,9 @@ public class AuthenticationFeatures {
 
     @Given("I am authenticated as {string} with {string} scope")
     public void iAmAuthenticatedAsWithScope(final String email, final String scopes) {
-        final String subject = this.personRepository.findByMail(email).orElseThrow().getId().toString();
+        final String subject = this.personRepository.findAll(Sort.unsorted()).stream()
+                                                    .filter(person -> person.getMail().equals(email))
+                                                    .findFirst().orElseThrow().getId().toString();
         this.authenticate(subject, scopes, "parent");
     }
 

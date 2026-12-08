@@ -116,6 +116,17 @@ class LayerRulesTest {
                        .should().dependOnClassesThat().resideInAnyPackage("edu.lyra.members.api..rest..", "edu.lyra.members.api..application..", "edu.lyra.members.api..domain..")
                        .allowEmptyShould(true);
 
+    /**
+     * Classes in a "..rest" package are internal wiring, so none of them may be public.
+     *
+     * <p>Compliant: {@code class PersonController} in {@code person.rest} (package-private)
+     *
+     * <p>Violation: {@code public class PersonController} in {@code person.rest}
+     */
+    @ArchTest
+    static final ArchRule restPackagesContainNoPublicClasses =
+            noClasses().that().resideInAnyPackage("..rest").should().bePublic();
+
     private static boolean exposesAnEntity(final JavaMethod method) {
         return Stream.concat(Stream.of(method.getReturnType()), method.getParameterTypes().stream())
                      .flatMap(type -> type.getAllInvolvedRawTypes().stream())

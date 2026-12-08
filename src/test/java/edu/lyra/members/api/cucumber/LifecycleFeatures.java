@@ -34,11 +34,6 @@ public class LifecycleFeatures
         this.kidRepository.deleteById(this.idOf("kid:" + name + " " + surname));
     }
 
-    private UUID idOf(final String key) {
-        final String location = this.scenarioContext.getLocation(key);
-        return UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-    }
-
     @Given("kid {string} {string} has been handed over to parent {string}")
     public void kidHasBeenHandedOver(final String name, final String surname, final String parentName) {
         final UUID parentId = this.idOf("parent:" + parentName);

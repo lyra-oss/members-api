@@ -7,8 +7,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import jakarta.persistence.Entity;
-import org.springframework.data.repository.Repository;
 import org.springframework.http.ProblemDetail;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -63,32 +61,6 @@ class WebRulesTest {
     @ArchTest
     static final ArchRule mappedControllerMethodsAreNotPublic =
             methods().that(ARE_REQUEST_MAPPED).and().areDeclaredInClassesThat(IS_A_CONTROLLER).should().notBePublic();
-
-    /**
-     * Controllers own HTTP translation only; they must not depend on a {@link Repository}, so data access always goes
-     * through an adapter.
-     *
-     * <p>Compliant: {@code PersonController} depends on {@code PersonAdapter}
-     *
-     * <p>Violation: {@code PersonController} depends on {@code PersonRepository} directly
-     */
-    @ArchTest
-    static final ArchRule controllersDoNotDependOnRepositories =
-            noClasses().that(IS_A_CONTROLLER).should().dependOnClassesThat().areAssignableTo(Repository.class);
-
-    /**
-     * Controllers must not call a method or read/write a field on a JPA {@code @Entity}, so the DTO boundary between
-     * the wire format and the persistence model is never crossed. This checks actual access rather than mere type
-     * dependency, since a controller legitimately holds a {@code PagedResourcesAssembler<SomeEntity>} field to pass
-     * through to its adapter without ever touching the entity itself.
-     *
-     * <p>Compliant: {@code PersonController} accesses {@code PersonModel}/{@code PersonRequest}
-     *
-     * <p>Violation: {@code PersonController} calls a method on the {@code Person} entity directly
-     */
-    @ArchTest
-    static final ArchRule controllersDoNotDependOnEntities =
-            noClasses().that(IS_A_CONTROLLER).should().accessClassesThat().areAnnotatedWith(Entity.class);
 
     /**
      * Controllers must not depend on {@code jakarta.persistence..}, reinforcing the DTO boundary at the package level

@@ -522,7 +522,7 @@ class JpaEntityRulesTest {
      *
      * <p>Lombok reads fields through their getters, so both a direct field access and a call to an association's
      * getter count as printing it. The check is deliberately a direct one: an accessor that reads an association on the
-     * caller's behalf, the way {@code PersonRole#getName()} reads {@code person}, is not traced through.
+     * caller's behalf, such as a {@code getSchoolName()} that reads {@code school}, is not traced through.
      *
      * <p>Compliant:
      * <pre>{@code

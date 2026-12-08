@@ -10,14 +10,10 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -49,11 +45,6 @@ public class SchoolStaffingFeatures
         return this.idOf("person:" + name + " " + surname);
     }
 
-    private UUID idOf(final String key) {
-        final String location = this.scenarioContext.getLocation(key);
-        return UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-    }
-
     @When("I remove {string} {string} from school {string}")
     public void remove(final String name, final String surname, final String schoolName)
             throws Exception {
@@ -64,15 +55,6 @@ public class SchoolStaffingFeatures
     public void hasBeenAssigned(final String name, final String surname, final String schoolName)
             throws Exception {
         this.performAsAdmin(put(this.staffPath(name, surname, schoolName)), "teachers.update");
-    }
-
-    private void performAsAdmin(final MockHttpServletRequestBuilder request, final String scope)
-            throws Exception {
-        final RequestPostProcessor admin = jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString()))
-                                                .authorities(new SimpleGrantedAuthority("SCOPE_" + scope),
-                                                             new SimpleGrantedAuthority("ROLE_admin"));
-        this.mvc.perform(request.with(admin).contextPath(this.apiBasePath.contextPath()))
-                .andExpect(status().isNoContent());
     }
 
     @Given("{string} {string} has been removed from school {string}")
