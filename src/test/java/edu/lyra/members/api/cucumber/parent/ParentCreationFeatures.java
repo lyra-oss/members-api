@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ParentCreationFeatures
@@ -169,7 +170,9 @@ public class ParentCreationFeatures
     @Then("I receive an error because the account already exists")
     public void iReceiveAnErrorBecauseTheAccountAlreadyExists()
             throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isConflict());
+        this.scenarioContext.getResultActions().andExpect(status().isConflict())
+                            .andExpect(jsonPath("$.type")
+                                               .value("https://lyra.sagittec.com/problems/constraint-violation"));
     }
 
 }

@@ -6,10 +6,10 @@ import java.util.UUID;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.exceptions.AlreadyRegisteredException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,7 +66,7 @@ public class TeacherService {
             return newPerson;
         });
         if(person.isTeacher()) {
-            throw new DuplicateKeyException("Person %s is already registered as a teacher".formatted(subject));
+            throw new AlreadyRegisteredException("Person %s is already registered as a teacher".formatted(subject));
         }
         person.setTeacher(true);
         final Person saved = this.personRepository.save(person);

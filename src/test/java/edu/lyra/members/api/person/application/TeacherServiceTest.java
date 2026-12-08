@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.exceptions.AlreadyRegisteredException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,6 @@ import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -69,7 +69,7 @@ class TeacherServiceTest {
     }
 
     @Test
-    void findByIdReturnsTheModelWhenTheTeacherExists() {
+    void findByIdReturnsTheViewWhenTheTeacherExists() {
         final Person teacher = aTeacher();
         when(this.personRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
         assertEquals("Marta", this.service.findById(teacher.getId()).orElseThrow().name());
@@ -83,30 +83,30 @@ class TeacherServiceTest {
     }
 
     @Test
-    void createFlagsTheExistingPersonOfTheSubjectAsATeacher() {
+    void registerFlagsTheExistingPersonOfTheSubjectAsATeacher() {
         final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
         final Person existing = Person.builder().id(subject).name("Already").surname("Registered")
                                       .mail("already.registered@example.com").parent(true).build();
         when(this.personRepository.findById(subject)).thenReturn(Optional.of(existing));
         when(this.personRepository.save(existing)).thenReturn(existing);
-        final PersonView model =
+        final PersonView view =
                 this.service.register(new RegisterPersonCommand("Marta", "Ibáñez", "marta.ibanez@example.com"));
-        assertEquals("Already", model.name());
-        assertEquals("Registered", model.surname());
+        assertEquals("Already", view.name());
+        assertEquals("Registered", view.surname());
         assertTrue(existing.isTeacher());
         assertTrue(existing.isParent());
     }
 
     @Test
-    void createBuildsANewPersonUnderTheSubjectWhenNonePreviouslyExisted() {
+    void registerBuildsANewPersonUnderTheSubjectWhenNonePreviouslyExisted() {
         final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
         when(this.personRepository.findById(subject)).thenReturn(Optional.empty());
         when(this.personRepository.save(any(Person.class))).thenAnswer(inv -> inv.getArgument(0));
-        final PersonView model =
+        final PersonView view =
                 this.service.register(new RegisterPersonCommand("Marta", "Ibáñez", "marta.ibanez@example.com"));
-        assertEquals("Marta", model.name());
+        assertEquals("Marta", view.name());
         final ArgumentCaptor<Person> saved = ArgumentCaptor.forClass(Person.class);
         verify(this.personRepository).save(saved.capture());
         assertEquals(subject, saved.getValue().getId());
@@ -115,12 +115,12 @@ class TeacherServiceTest {
     }
 
     @Test
-    void createFailsWhenTheSubjectIsAlreadyATeacher() {
+    void registerFailsWhenTheSubjectIsAlreadyATeacher() {
         final Person teacher = aTeacher();
         authenticateAs(teacher.getId());
         when(this.personRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
         final RegisterPersonCommand command = new RegisterPersonCommand("Marta", "Ibáñez", "marta.ibanez@example.com");
-        assertThrows(DuplicateKeyException.class, () -> this.service.register(command));
+        assertThrows(AlreadyRegisteredException.class, () -> this.service.register(command));
         verify(this.personRepository, never()).save(any());
     }
 
@@ -136,10 +136,10 @@ class TeacherServiceTest {
         final Person teacher = aTeacher();
         when(this.personRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
         when(this.personRepository.save(teacher)).thenReturn(teacher);
-        final PersonView model = this.service
+        final PersonView view = this.service
                 .update(teacher.getId(), new UpdatePersonCommand(null, "New surname", null)).orElseThrow();
         verify(this.policy).authorizeUpdate(teacher);
-        assertEquals("New surname", model.surname());
+        assertEquals("New surname", view.surname());
     }
 
     @Test

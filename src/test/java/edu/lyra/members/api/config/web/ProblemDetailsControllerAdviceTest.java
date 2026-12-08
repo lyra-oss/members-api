@@ -1,10 +1,10 @@
 package edu.lyra.members.api.config.web;
 
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.exceptions.ClassroomHasKidsException;
@@ -12,14 +12,14 @@ import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
 import edu.lyra.members.api.school.exceptions.SchoolHasReferencesException;
 import edu.lyra.members.api.school.exceptions.SchoolMismatchException;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -36,9 +36,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.WebRequest;
 
 import static java.net.URI.create;
+import static java.util.Objects.requireNonNull;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
 import static org.springframework.core.convert.TypeDescriptor.valueOf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,15 +49,13 @@ class ProblemDetailsControllerAdviceTest {
 
     private final ProblemDetailsControllerAdvice advice = new ProblemDetailsControllerAdvice();
 
-    static Stream<Arguments> messageTruncationScenarios() {
-        return Stream.of(arguments("short message", "short message"), arguments("a".repeat(100), "a".repeat(100)),
-                         arguments("a".repeat(101), "a".repeat(100) + "…"), arguments(null, null));
-    }
+    private static final String DATABASE_MESSAGE =
+            "could not execute statement [duplicate key value violates unique constraint] [insert into PERSONS]";
 
     @Test
     void testErrorResponse() {
         final ResponseEntity<ProblemDetail> response =
-                advice.handleDuplicateKeyException(new DuplicateKeyException("duplicate key error"));
+                advice.handleDataIntegrityViolationException(new DuplicateKeyException("duplicate key error"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
         final ProblemDetail problemDetail = response.getBody();
@@ -69,12 +67,44 @@ class ProblemDetailsControllerAdviceTest {
         assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
-    @ParameterizedTest
-    @MethodSource("messageTruncationScenarios")
-    void humanize_handlesMessageLength(final String message, final String expectedDetail) {
+    @Test
+    void theDatabasesOwnMessagesAreNeverReturned() {
+        // They name tables, columns and constraints, and can quote the data that collided.
+        assertThat(bodyOf(advice.handleDataIntegrityViolationException(new DuplicateKeyException(DATABASE_MESSAGE)))
+                           .getDetail()).isEqualTo("A resource with the same unique values already exists");
+        assertThat(bodyOf(advice.handleDataIntegrityViolationException(
+                new DataIntegrityViolationException(DATABASE_MESSAGE))).getDetail())
+                .isEqualTo("The change conflicts with other data that refers to this resource");
+    }
+
+    @Test
+    void aUniqueViolationReportedByHibernateIsADuplicate() {
+        final DataIntegrityViolationException violation = new DataIntegrityViolationException(
+                DATABASE_MESSAGE,
+                new ConstraintViolationException(DATABASE_MESSAGE, new SQLException(), ConstraintKind.UNIQUE, "UK"));
+        assertThat(bodyOf(advice.handleDataIntegrityViolationException(violation)).getType())
+                .isEqualTo(create("https://lyra.sagittec.com/problems/constraint-violation"));
+    }
+
+    private static ProblemDetail bodyOf(final ResponseEntity<ProblemDetail> response) {
+        return requireNonNull(response.getBody());
+    }
+
+    @Test
+    void aConcurrentChangeIsAConflictWorthRetrying() {
         final ResponseEntity<ProblemDetail> response =
-                advice.handleDuplicateKeyException(new DuplicateKeyException(message));
-        assertThat(response.getBody().getDetail()).isEqualTo(expectedDetail);
+                advice.handleConcurrencyFailureException(new OptimisticLockingFailureException(DATABASE_MESSAGE));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(bodyOf(response).getType()).isEqualTo(
+                create("https://lyra.sagittec.com/problems/concurrent-modification"));
+    }
+
+    @Test
+    void theApplicationsOwnExplanationsAreReturnedWhole() {
+        final String explanation = "Teacher %s still tutors or teaches at least one classroom; unassign them first"
+                .formatted(UUID.randomUUID());
+        assertThat(bodyOf(advice.handleUnresolvableReferenceException(
+                new UnresolvableReferenceException(explanation))).getDetail()).isEqualTo(explanation);
     }
 
     @Test
@@ -160,7 +190,6 @@ class ProblemDetailsControllerAdviceTest {
         assertThat(problemDetail.getType()).isEqualTo(
                 create("https://lyra.sagittec.com/problems/referential-integrity-violation"));
         assertThat(problemDetail.getTitle()).isEqualTo("Referential integrity constraint violation");
-        assertThat(problemDetail.getDetail()).isEqualTo("foreign key constraint violated");
         assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
@@ -218,9 +247,9 @@ class ProblemDetailsControllerAdviceTest {
                 new MethodParameter(DummyController.class.getDeclaredMethod("dummy", DummyRequest.class), 0);
         final MethodArgumentNotValidException ex = new MethodArgumentNotValidException(parameter, errors);
         //@formatter:off
-        final ResponseEntity<Object> response =
+        final ResponseEntity<Object> response = requireNonNull(
                 advice.handleMethodArgumentNotValid(ex, new HttpHeaders(), HttpStatus.BAD_REQUEST,
-                                                     mock(WebRequest.class));
+                                                    mock(WebRequest.class)));
         //@formatter:on
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);

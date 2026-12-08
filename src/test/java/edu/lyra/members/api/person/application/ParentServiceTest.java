@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.exceptions.AlreadyRegisteredException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,6 @@ import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -64,7 +64,7 @@ class ParentServiceTest {
     }
 
     @Test
-    void findByIdReturnsTheModelWhenTheParentExists() {
+    void findByIdReturnsTheViewWhenTheParentExists() {
         final UUID   id     = UUID.randomUUID();
         final Person parent = aParent();
         when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
@@ -84,7 +84,7 @@ class ParentServiceTest {
     }
 
     @Test
-    void createUsesTheExistingPersonWhenTheAuthenticatedSubjectIsAlreadyRegistered() {
+    void registerUsesTheExistingPersonWhenTheAuthenticatedSubjectIsAlreadyRegistered() {
         final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
         final Person existingPerson = Person.builder().id(subject).name("Already").surname("Registered")
@@ -92,20 +92,20 @@ class ParentServiceTest {
         when(this.personRepository.findById(subject)).thenReturn(Optional.of(existingPerson));
         when(this.personRepository.save(any(Person.class))).thenAnswer(inv -> inv.getArgument(0));
         final RegisterPersonCommand command = new RegisterPersonCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
-        final PersonView model = this.service.register(command);
-        assertEquals("Already", model.name());
-        assertEquals("Registered", model.surname());
+        final PersonView view = this.service.register(command);
+        assertEquals("Already", view.name());
+        assertEquals("Registered", view.surname());
     }
 
     @Test
-    void createBuildsANewPersonUnderTheSubjectWhenNonePreviouslyExisted() {
+    void registerBuildsANewPersonUnderTheSubjectWhenNonePreviouslyExisted() {
         final UUID subject = UUID.randomUUID();
         authenticateAs(subject);
         when(this.personRepository.findById(subject)).thenReturn(Optional.empty());
         when(this.personRepository.save(any(Person.class))).thenAnswer(inv -> inv.getArgument(0));
         final RegisterPersonCommand command = new RegisterPersonCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
-        final PersonView model = this.service.register(command);
-        assertEquals("Esteban", model.name());
+        final PersonView view = this.service.register(command);
+        assertEquals("Esteban", view.name());
         final ArgumentCaptor<Person> saved = ArgumentCaptor.forClass(Person.class);
         verify(this.personRepository).save(saved.capture());
         assertEquals(subject, saved.getValue().getId());
@@ -118,10 +118,10 @@ class ParentServiceTest {
         final Person parent = aParent();
         when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
         when(this.personRepository.save(parent)).thenReturn(parent);
-        final PersonView model =
+        final PersonView view =
                 this.service.update(id, new UpdatePersonCommand(null, "New surname", null)).orElseThrow();
         verify(this.policy).authorizeUpdate(parent);
-        assertEquals("New surname", model.surname());
+        assertEquals("New surname", view.surname());
     }
 
     @Test
@@ -156,12 +156,12 @@ class ParentServiceTest {
     }
 
     @Test
-    void createFailsWhenTheSubjectIsAlreadyAParent() {
+    void registerFailsWhenTheSubjectIsAlreadyAParent() {
         final Person parent = aParent();
         authenticateAs(parent.getId());
         when(this.personRepository.findById(parent.getId())).thenReturn(Optional.of(parent));
         final RegisterPersonCommand command = new RegisterPersonCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
-        assertThrows(DuplicateKeyException.class, () -> this.service.register(command));
+        assertThrows(AlreadyRegisteredException.class, () -> this.service.register(command));
         verify(this.personRepository, never()).save(any());
     }
 

@@ -64,6 +64,19 @@ class LayerRulesTest {
                                            "io.swagger..", "jakarta.servlet..");
 
     /**
+     * The service layer reports its own failures, never the persistence ones: a database error's message describes
+     * the schema, so the web layer replaces it with a generic one, and a rule's explanation would be lost with it.
+     *
+     * <p>Compliant: {@code ParentService.register} throws {@code AlreadyRegisteredException}
+     *
+     * <p>Violation: a service throws {@code DuplicateKeyException}
+     */
+    @ArchTest
+    static final ArchRule applicationReportsItsOwnFailures =
+            noClasses().that().resideInAPackage("edu.lyra.members.api..application..").should().dependOnClassesThat()
+                       .resideInAPackage("org.springframework.dao..");
+
+    /**
      * No public method of a service may take or return a JPA entity, not even inside a {@code Page} or an
      * {@code Optional}: callers get views and give commands, so the persistence model never crosses the boundary.
      *

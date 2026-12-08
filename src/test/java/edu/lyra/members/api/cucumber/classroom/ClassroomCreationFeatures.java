@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ClassroomCreationFeatures
@@ -184,7 +185,9 @@ public class ClassroomCreationFeatures
     @Then("I receive an error because the classroom already exists")
     public void receiveClassroomAlreadyExistsError()
             throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isConflict());
+        this.scenarioContext.getResultActions().andExpect(status().isConflict())
+                            .andExpect(jsonPath("$.type")
+                                               .value("https://lyra.sagittec.com/problems/constraint-violation"));
     }
 
     @When("I update the classroom's course to {int} and group to {string}")

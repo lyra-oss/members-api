@@ -7,8 +7,12 @@ import edu.lyra.members.api.exceptions.BusinessRuleException;
 import edu.lyra.members.api.exceptions.ConflictException;
 import edu.lyra.members.api.exceptions.ProblemException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
+import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.convert.ConversionFailedException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
@@ -35,29 +39,10 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT;
 import static org.springframework.http.ResponseEntity.status;
 
+@Slf4j
 @ControllerAdvice
 class ProblemDetailsControllerAdvice
         extends ResponseEntityExceptionHandler {
-
-    private static final int MAX_DETAIL_LENGTH = 100;
-
-    @ExceptionHandler(DuplicateKeyException.class)
-    public ResponseEntity<ProblemDetail> handleDuplicateKeyException(final DuplicateKeyException ex) {
-        //@formatter:off
-        return ProblemDetailBuilder.forStatus(CONFLICT)
-                .type("https://lyra.sagittec.com/problems/constraint-violation")
-                .title("Database constraint violation")
-                .detail(this.humanize(ex))
-                .property("errors", of("code", "UNIQUE_CONSTRAINT",
-                                       "message", "There already exists a resource with the same constraints"))
-                .build();
-        //@formatter:on
-    }
-
-    private String humanize(final Throwable ex) {
-        final String msg = ex.getMessage();
-        return (msg != null && msg.length() > MAX_DETAIL_LENGTH) ? msg.substring(0, MAX_DETAIL_LENGTH) + "…" : msg;
-    }
 
     @ExceptionHandler(UnresolvableReferenceException.class)
     public ResponseEntity<ProblemDetail> handleUnresolvableReferenceException(
@@ -68,7 +53,7 @@ class ProblemDetailsControllerAdvice
 
     private ResponseEntity<ProblemDetail> problem(final HttpStatus status, final ProblemException ex) {
         return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + ex.getProblem())
-                                   .title(ex.getTitle()).detail(this.humanize(ex)).build();
+                                   .title(ex.getTitle()).detail(ex.getMessage()).build();
     }
 
     @ExceptionHandler(ConflictException.class)
@@ -85,13 +70,50 @@ class ProblemDetailsControllerAdvice
     public ResponseEntity<ProblemDetail> handleDataIntegrityViolationException(
             final DataIntegrityViolationException ex
     ) {
+        if(isDuplicate(ex)) {
+            log.debug("Rejected a duplicate", ex);
+            //@formatter:off
+            return ProblemDetailBuilder.forStatus(CONFLICT)
+                    .type("https://lyra.sagittec.com/problems/constraint-violation")
+                    .title("Database constraint violation")
+                    .detail("A resource with the same unique values already exists")
+                    .errors(of("code", "UNIQUE_CONSTRAINT",
+                               "message", "There already exists a resource with the same constraints"))
+                    .build();
+            //@formatter:on
+        }
+        log.warn("The database rejected a change", ex);
         //@formatter:off
         return ProblemDetailBuilder.forStatus(CONFLICT)
                 .type("https://lyra.sagittec.com/problems/referential-integrity-violation")
                 .title("Referential integrity constraint violation")
-                .detail(this.humanize(ex))
+                .detail("The change conflicts with other data that refers to this resource")
                 .build();
         //@formatter:on
+    }
+
+    // JPA reports a unique violation with the general exception: only Hibernate's cause tells it apart.
+    private static boolean isDuplicate(final DataIntegrityViolationException ex) {
+        return ex instanceof DuplicateKeyException ||
+               ex.getCause() instanceof ConstraintViolationException violation &&
+               violation.getKind() == ConstraintKind.UNIQUE;
+    }
+
+    /**
+     * Reports that another request changed the same data first, so this one may simply be tried again.
+     *
+     * @param ex the optimistic or pessimistic locking failure
+     *
+     * @return a 409 problem
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ProblemDetail> handleConcurrencyFailureException(final ConcurrencyFailureException ex) {
+        log.debug("Rejected a concurrent change", ex);
+        return ProblemDetailBuilder.forStatus(CONFLICT)
+                                   .type("https://lyra.sagittec.com/problems/concurrent-modification")
+                                   .title("Concurrent modification")
+                                   .detail("Another request changed the same data at the same time; try again")
+                                   .build();
     }
 
     @ExceptionHandler(ConversionFailedException.class)
@@ -118,7 +140,7 @@ class ProblemDetailsControllerAdvice
         final ProblemDetail problemDetail = ProblemDetailBuilder.forStatus(BAD_REQUEST)
                 .type("https://lyra.sagittec.com/problems/validation-error")
                 .title("Validation failed")
-                .property("errors", errors)
+                .errors(errors)
                 .buildDetail();
         return ResponseEntity.status(BAD_REQUEST).contentType(MediaType.APPLICATION_PROBLEM_JSON)
                              .body(problemDetail);
@@ -163,8 +185,8 @@ class ProblemDetailsControllerAdvice
             return this;
         }
 
-        private ProblemDetailBuilder property(final String name, final Object value) {
-            this.problemDetail.setProperty(name, value);
+        private ProblemDetailBuilder errors(final Object errors) {
+            this.problemDetail.setProperty("errors", errors);
             return this;
         }
 

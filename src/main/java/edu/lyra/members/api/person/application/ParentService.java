@@ -6,10 +6,10 @@ import java.util.UUID;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.exceptions.AlreadyRegisteredException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,7 +70,7 @@ public class ParentService {
             return newPerson;
         });
         if(person.isParent()) {
-            throw new DuplicateKeyException("Person %s is already registered as a parent".formatted(subject));
+            throw new AlreadyRegisteredException("Person %s is already registered as a parent".formatted(subject));
         }
         person.setParent(true);
         final Person saved = this.personRepository.save(person);

@@ -32,6 +32,7 @@
             <disallow pkg="org.springframework.data.web"/>
             <disallow pkg="io.swagger"/>
             <disallow pkg="jakarta.servlet"/>
+            <disallow pkg="org.springframework.dao"/>
         </subpackage>
         <subpackage name="rest">
             <disallow pkg="edu\.lyra\.members\.api\.[a-z]+\.domain" regex="true"/>
