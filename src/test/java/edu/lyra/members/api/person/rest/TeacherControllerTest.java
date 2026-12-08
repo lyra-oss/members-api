@@ -41,8 +41,8 @@ class TeacherControllerTest {
 
     @Test
     void findAllReturnsThePagedModels() {
-        final Pageable             pageable = Pageable.unpaged();
-        final Page<PersonView>          page     = Page.empty();
+        final Pageable                 pageable = Pageable.unpaged();
+        final Page<PersonView>         page     = Page.empty();
         final PagedModel<TeacherModel> expected = PagedModel.empty();
         when(this.service.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
@@ -51,7 +51,7 @@ class TeacherControllerTest {
 
     @Test
     void getReturnsTheModelWhenFound() {
-        final PersonView  view  = new PersonView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
+        final PersonView   view  = new PersonView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
         final TeacherModel model = new TeacherModel(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
         when(this.service.findById(view.id())).thenReturn(Optional.of(view));
         when(this.adapter.toModel(view)).thenReturn(model);
@@ -83,8 +83,8 @@ class TeacherControllerTest {
 
     @Test
     void updateReturnsNoContentWhenFoundAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        final UUID missing = UUID.randomUUID();
+        final UUID                id      = UUID.randomUUID();
+        final UUID                missing = UUID.randomUUID();
         final TeacherPatchRequest request = new TeacherPatchRequest(null, "Ruiz", null);
         final UpdatePersonCommand command = new UpdatePersonCommand(null, "Ruiz", null);
         when(this.adapter.toCommand(request)).thenReturn(command);

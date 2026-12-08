@@ -36,10 +36,10 @@ class ClassroomAssociationsControllerTest {
 
     @Test
     void findBySchoolReturnsThePageWhenFoundAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        final UUID missing = UUID.randomUUID();
-        final Pageable pageable = Pageable.unpaged();
-        final Page<ClassroomView> page = Page.empty();
+        final UUID                       id       = UUID.randomUUID();
+        final UUID                       missing  = UUID.randomUUID();
+        final Pageable                   pageable = Pageable.unpaged();
+        final Page<ClassroomView>        page     = Page.empty();
         final PagedModel<ClassroomModel> expected = PagedModel.empty();
         when(this.service.findBySchool(id, pageable)).thenReturn(Optional.of(page));
         when(this.service.findBySchool(missing, pageable)).thenReturn(Optional.empty());

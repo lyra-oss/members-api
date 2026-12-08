@@ -19,7 +19,7 @@ class ModulithActuatorIT
     @Test
     void testTheModulesAreDescribed()
             throws IOException {
-        final String token = this.getToken("school.admin@example.com", "schools.read");
+        final String  token   = this.getToken("school.admin@example.com", "schools.read");
         final Request request = new Request.Builder().url(BASE_URL + "/actuator/modulith")
                                                      .addHeader("Authorization", "Bearer " + token).build();
         try(Response response = this.http.newCall(request).execute()) {

@@ -119,7 +119,7 @@ class ConcurrencyIT {
             throws Exception {
         final CountDownLatch linked  = new CountDownLatch(1);
         final CountDownLatch release = new CountDownLatch(1);
-        final Future<?> linking = this.executor.submit(() -> {
+        final Future<?>      linking = this.executor.submit(() -> {
             authenticateAs(linker, linkerRole);
             new TransactionTemplate(this.transactionManager).executeWithoutResult(_ -> {
                 link.run();
@@ -173,8 +173,8 @@ class ConcurrencyIT {
     @Test
     void aParentRoleIsNotRemovedFromUnderAKidBeingRegistered()
             throws Exception {
-        final UUID parent = this.aPersonWhoIs(true, false);
-        final CreateKidCommand kid = new CreateKidCommand("Alicia", "Ibáñez", LocalDate.of(2019, 12, 12));
+        final UUID             parent = this.aPersonWhoIs(true, false);
+        final CreateKidCommand kid    = new CreateKidCommand("Alicia", "Ibáñez", LocalDate.of(2019, 12, 12));
         this.assertWaitsAndThenFails(() -> this.kidService.create(kid), parent, "parent",
                                      () -> this.personService.revokeParentRole(parent), ParentHasKidsException.class);
     }

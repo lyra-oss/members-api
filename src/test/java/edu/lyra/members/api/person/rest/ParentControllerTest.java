@@ -41,8 +41,8 @@ class ParentControllerTest {
 
     @Test
     void findAllReturnsThePagedModels() {
-        final Pageable             pageable = Pageable.unpaged();
-        final Page<PersonView>          page     = Page.empty();
+        final Pageable                pageable = Pageable.unpaged();
+        final Page<PersonView>        page     = Page.empty();
         final PagedModel<ParentModel> expected = PagedModel.empty();
         when(this.service.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
@@ -83,9 +83,9 @@ class ParentControllerTest {
 
     @Test
     void updateReturnsNoContentWhenFoundAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        final UUID missing = UUID.randomUUID();
-        final ParentPatchRequest request = new ParentPatchRequest(null, "Ruiz", null);
+        final UUID                id      = UUID.randomUUID();
+        final UUID                missing = UUID.randomUUID();
+        final ParentPatchRequest  request = new ParentPatchRequest(null, "Ruiz", null);
         final UpdatePersonCommand command = new UpdatePersonCommand(null, "Ruiz", null);
         when(this.adapter.toCommand(request)).thenReturn(command);
         when(this.service.update(id, command)).thenReturn(Optional.of(new PersonView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com")));

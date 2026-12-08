@@ -129,8 +129,8 @@ public class ParentCreationFeatures
 
     @And("I already have an account")
     public void iAlreadyHaveAnAccount() {
-        final UUID subject = UUID.randomUUID();
-        final Person parent = Person.builder().id(subject).name(this.body.get("name").asString())
+        final UUID   subject = UUID.randomUUID();
+        final Person parent  = Person.builder().id(subject).name(this.body.get("name").asString())
                                     .surname(this.body.get("surname").asString()).mail(this.body.get("mail").asString())
                                     .parent(true).build();
         this.saveAsSelf(subject, parent);

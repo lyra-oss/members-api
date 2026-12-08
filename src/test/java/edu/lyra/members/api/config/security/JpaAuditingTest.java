@@ -48,7 +48,7 @@ class JpaAuditingTest {
     @Test
     void populatesCreatedByAndCreatedDateOnInsert() {
         final String subject = this.authenticate();
-        final Person saved = this.personRepository.save(aPerson());
+        final Person saved   = this.personRepository.save(aPerson());
         this.entityManager.flush();
         assertEquals(subject, saved.getCreatedBy());
         assertEquals(subject, saved.getUpdatedBy());

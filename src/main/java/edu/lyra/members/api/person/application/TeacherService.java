@@ -59,8 +59,8 @@ public class TeacherService {
      */
     @Transactional
     public PersonView register(final RegisterPersonCommand command) {
-        final UUID subject = AuthenticatedPrincipal.requireCurrentId();
-        final Person person = this.personRepository.findById(subject).orElseGet(() -> {
+        final UUID   subject = AuthenticatedPrincipal.requireCurrentId();
+        final Person person  = this.personRepository.findById(subject).orElseGet(() -> {
             final Person newPerson = this.mapper.toEntity(command);
             newPerson.setId(subject);
             return newPerson;

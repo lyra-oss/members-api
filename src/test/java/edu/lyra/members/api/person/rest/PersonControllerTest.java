@@ -36,8 +36,8 @@ class PersonControllerTest {
 
     @Test
     void findAllReturnsThePagedModels() {
-        final Pageable             pageable = Pageable.unpaged();
-        final Page<PersonView>          page     = Page.empty();
+        final Pageable                pageable = Pageable.unpaged();
+        final Page<PersonView>        page     = Page.empty();
         final PagedModel<PersonModel> expected = PagedModel.empty();
         when(this.service.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);

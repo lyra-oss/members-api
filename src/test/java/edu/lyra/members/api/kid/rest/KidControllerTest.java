@@ -43,7 +43,7 @@ class KidControllerTest {
     @Test
     void findAllReturnsThePagedModels() {
         final Pageable             pageable = Pageable.unpaged();
-        final Page<KidView>          page     = Page.empty();
+        final Page<KidView>        page     = Page.empty();
         final PagedModel<KidModel> expected = PagedModel.empty();
         when(this.service.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
@@ -84,9 +84,9 @@ class KidControllerTest {
 
     @Test
     void updateReturnsNoContentWhenFoundAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        final UUID missing = UUID.randomUUID();
-        final KidPatchRequest request = new KidPatchRequest(null, "Ruiz", null, null, null);
+        final UUID             id      = UUID.randomUUID();
+        final UUID             missing = UUID.randomUUID();
+        final KidPatchRequest  request = new KidPatchRequest(null, "Ruiz", null, null, null);
         final UpdateKidCommand command = new UpdateKidCommand(null, "Ruiz", null, null, null);
         when(this.adapter.toCommand(request)).thenReturn(command);
         when(this.service.update(id, command)).thenReturn(Optional.of(new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null)));

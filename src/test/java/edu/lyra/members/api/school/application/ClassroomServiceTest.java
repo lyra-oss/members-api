@@ -144,8 +144,8 @@ class ClassroomServiceTest {
 
     @Test
     void createFailsWhenTheTutorBelongsToADifferentSchool() {
-        final School  school = aSchool();
-        final UUID    tutor  = aTeacherAt(aSchool());
+        final School school = aSchool();
+        final UUID   tutor  = aTeacherAt(aSchool());
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", school.getId(), tutor);
         assertThrows(SchoolMismatchException.class, () -> this.service.create(command));
@@ -168,8 +168,8 @@ class ClassroomServiceTest {
 
     @Test
     void createSucceedsWhenTheTutorBelongsToTheSameSchool() {
-        final School  school = aSchool();
-        final UUID    tutor  = aTeacherAt(school);
+        final School school = aSchool();
+        final UUID   tutor  = aTeacherAt(school);
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
         final ClassroomView view = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), tutor));
@@ -235,8 +235,8 @@ class ClassroomServiceTest {
 
     @Test
     void addTeacherReturnsFalseWhenTheClassroomDoesNotExist() {
-        final UUID    classroomId = UUID.randomUUID();
-        final UUID    teacher     = aTeacherAt(aSchool());
+        final UUID classroomId = UUID.randomUUID();
+        final UUID teacher     = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroomId)).thenReturn(Optional.empty());
         assertFalse(this.service.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
@@ -289,8 +289,8 @@ class ClassroomServiceTest {
 
     @Test
     void setTutorReturnsFalseWhenTheClassroomDoesNotExist() {
-        final UUID    classroomId = UUID.randomUUID();
-        final UUID    teacher     = aTeacherAt(aSchool());
+        final UUID classroomId = UUID.randomUUID();
+        final UUID teacher     = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroomId)).thenReturn(Optional.empty());
         assertFalse(this.service.setTutor(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
@@ -386,9 +386,9 @@ class ClassroomServiceTest {
 
     @Test
     void findTeachersAsksForTheClassroomsTeachingStaff() {
-        final Classroom                classroom = aClassroom(aSchool());
-        final UUID                     teacherId = UUID.randomUUID();
-        final Pageable                 pageable  = PageRequest.of(0, 20);
+        final Classroom               classroom = aClassroom(aSchool());
+        final UUID                    teacherId = UUID.randomUUID();
+        final Pageable                pageable  = PageRequest.of(0, 20);
         final PageImpl<PersonSummary> page      = new PageImpl<>(List.of());
         classroom.getTeacherIds().add(teacherId);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));

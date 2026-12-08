@@ -48,7 +48,7 @@ class PersonAdapterTest {
 
     @Test
     void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<PersonView> page     = new PageImpl<>(List.of());
+        final PageImpl<PersonView>    page     = new PageImpl<>(List.of());
         final PagedModel<PersonModel> expected = PagedModel.empty();
         when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
         assertEquals(expected, this.adapter.toPagedModel(page));

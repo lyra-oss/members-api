@@ -97,7 +97,7 @@ class KidServiceTest {
         authenticateAs(subject);
         when(this.kidRepository.save(any(Kid.class))).thenAnswer(inv -> inv.getArgument(0));
         final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        final KidView view = this.service.create(command);
+        final KidView          view    = this.service.create(command);
         assertEquals("Alicia", view.name());
         final ArgumentCaptor<Kid> saved = ArgumentCaptor.forClass(Kid.class);
         verify(this.kidRepository).save(saved.capture());
@@ -206,8 +206,8 @@ class KidServiceTest {
 
     @Test
     void updateResolvesAndAppliesANewParent() {
-        final UUID   id        = UUID.randomUUID();
-        final Kid    kid       = aKid();
+        final UUID id        = UUID.randomUUID();
+        final Kid  kid       = aKid();
         final UUID newParent = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.personDirectory.lockIfParent(newParent)).thenReturn(true);
@@ -232,8 +232,8 @@ class KidServiceTest {
 
     @Test
     void updateResolvesAndAppliesANewClassroom() {
-        final UUID      id           = UUID.randomUUID();
-        final Kid       kid          = aKid();
+        final UUID id           = UUID.randomUUID();
+        final Kid  kid          = aKid();
         final UUID newClassroom = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.lockIfExists(newClassroom)).thenReturn(true);

@@ -41,8 +41,8 @@ class ClassroomControllerTest {
 
     @Test
     void findAllReturnsThePagedModels() {
-        final Pageable             pageable = Pageable.unpaged();
-        final Page<ClassroomView>          page     = Page.empty();
+        final Pageable                   pageable = Pageable.unpaged();
+        final Page<ClassroomView>        page     = Page.empty();
         final PagedModel<ClassroomModel> expected = PagedModel.empty();
         when(this.service.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
@@ -67,10 +67,10 @@ class ClassroomControllerTest {
 
     @Test
     void createReturnsCreatedWithTheSelfLinkAsLocation() {
-        final ClassroomRequest request = new ClassroomRequest(3, "A", UUID.randomUUID(), null);
+        final ClassroomRequest       request = new ClassroomRequest(3, "A", UUID.randomUUID(), null);
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", UUID.randomUUID(), null);
-        final ClassroomView view = new ClassroomView(UUID.randomUUID(), 3, "A", null);
-        final ClassroomModel model = new ClassroomModel(UUID.randomUUID(), 3, "A");
+        final ClassroomView          view    = new ClassroomView(UUID.randomUUID(), 3, "A", null);
+        final ClassroomModel         model   = new ClassroomModel(UUID.randomUUID(), 3, "A");
         model.add(Link.of("http://localhost/v0/classrooms/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
         when(this.service.create(command)).thenReturn(view);
@@ -83,9 +83,9 @@ class ClassroomControllerTest {
 
     @Test
     void updateReturnsNoContentWhenFoundAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        final UUID missing = UUID.randomUUID();
-        final ClassroomPatchRequest request = new ClassroomPatchRequest(4, "B");
+        final UUID                   id      = UUID.randomUUID();
+        final UUID                   missing = UUID.randomUUID();
+        final ClassroomPatchRequest  request = new ClassroomPatchRequest(4, "B");
         final UpdateClassroomCommand command = new UpdateClassroomCommand(4, "B");
         when(this.adapter.toCommand(request)).thenReturn(command);
         when(this.service.update(id, command)).thenReturn(Optional.of(new ClassroomView(UUID.randomUUID(), 3, "A", null)));
@@ -104,7 +104,7 @@ class ClassroomControllerTest {
 
     @Test
     void addTeacherReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
+        final UUID id        = UUID.randomUUID();
         final UUID teacherId = UUID.randomUUID();
         when(this.service.addTeacher(id, teacherId)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.addTeacher(id, teacherId).getStatusCode());
@@ -113,7 +113,7 @@ class ClassroomControllerTest {
 
     @Test
     void setTutorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
+        final UUID id        = UUID.randomUUID();
         final UUID teacherId = UUID.randomUUID();
         when(this.service.setTutor(id, teacherId)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.setTutor(id, teacherId).getStatusCode());
@@ -122,7 +122,7 @@ class ClassroomControllerTest {
 
     @Test
     void removeTeacherReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
+        final UUID id        = UUID.randomUUID();
         final UUID teacherId = UUID.randomUUID();
         when(this.service.removeTeacher(id, teacherId)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.removeTeacher(id, teacherId).getStatusCode());

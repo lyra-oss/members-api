@@ -51,7 +51,7 @@ class KidAdapterTest {
 
     @Test
     void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<KidView> page     = new PageImpl<>(List.of());
+        final PageImpl<KidView>    page     = new PageImpl<>(List.of());
         final PagedModel<KidModel> expected = PagedModel.empty();
         when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
         assertEquals(expected, this.adapter.toPagedModel(page));

@@ -42,7 +42,7 @@ class SchoolAdapterTest {
 
     @Test
     void toModelCopiesTheViewAndAddsASelfLink() {
-        final UUID     id    = UUID.randomUUID();
+        final UUID        id    = UUID.randomUUID();
         final SchoolModel model = this.adapter.toModel(new SchoolView(id, "Gloria Fuertes", null));
         assertEquals("Gloria Fuertes", model.getName());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/schools/" + id));
@@ -50,7 +50,7 @@ class SchoolAdapterTest {
 
     @Test
     void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<SchoolView> page     = new PageImpl<>(List.of());
+        final PageImpl<SchoolView>    page     = new PageImpl<>(List.of());
         final PagedModel<SchoolModel> expected = PagedModel.empty();
         when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
         assertEquals(expected, this.adapter.toPagedModel(page));

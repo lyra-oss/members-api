@@ -42,7 +42,7 @@ class ClassroomAdapterTest {
 
     @Test
     void toModelCopiesTheViewAndAddsASelfLink() {
-        final UUID     id    = UUID.randomUUID();
+        final UUID           id    = UUID.randomUUID();
         final ClassroomModel model = this.adapter.toModel(new ClassroomView(id, 3, "A", null));
         assertEquals("A", model.getGroup());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/classrooms/" + id));
@@ -50,7 +50,7 @@ class ClassroomAdapterTest {
 
     @Test
     void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<ClassroomView> page     = new PageImpl<>(List.of());
+        final PageImpl<ClassroomView>    page     = new PageImpl<>(List.of());
         final PagedModel<ClassroomModel> expected = PagedModel.empty();
         when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
         assertEquals(expected, this.adapter.toPagedModel(page));
@@ -68,8 +68,8 @@ class ClassroomAdapterTest {
 
     @Test
     void toModelLinksToTheTutorWhenThereIsOne() {
-        final UUID tutorId = UUID.randomUUID();
-        final ClassroomModel model =
+        final UUID           tutorId = UUID.randomUUID();
+        final ClassroomModel model   =
                 this.adapter.toModel(new ClassroomView(UUID.randomUUID(), 3, "A", tutorId));
         assertTrue(model.getRequiredLink("tutor").getHref().endsWith("/teachers/" + tutorId));
         assertRelationsAreDocumented(model);
