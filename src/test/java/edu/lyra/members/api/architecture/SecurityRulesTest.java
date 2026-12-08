@@ -2,6 +2,7 @@ package edu.lyra.members.api.architecture;
 
 import java.lang.annotation.Annotation;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,9 +24,12 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import io.swagger.v3.oas.annotations.security.OAuthScope;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.function.ThrowingSupplier;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -211,6 +215,36 @@ class SecurityRulesTest {
                          }
                      });
     //@formatter:on
+
+    /**
+     * Every scope an endpoint requires is one the security scheme declares: a misspelt one could never be granted,
+     * locking everybody out of the endpoint.
+     *
+     * <p>Compliant: {@code kids.read}
+     *
+     * <p>Violation: {@code kid.read}
+     */
+    @ArchTest
+    static final ArchRule endpointsRequireOnlyDeclaredScopes =
+            //@formatter:off
+            methods().that(IS_HTTP_MAPPED).and().areDeclaredInClassesThat().resideInAPackage("..rest")
+                     .should(new ArchCondition<>("require only scopes the security scheme declares") {
+                         @Override
+                         public void check(final JavaMethod endpoint, final ConditionEvents events) {
+                             final Set<String> declared = declaredScopes();
+                             scopesOf(endpoint).forEach(scope -> events.add(new SimpleConditionEvent(endpoint,
+                                     declared.contains(scope),
+                                     "%s requires the undeclared %s".formatted(endpoint.getFullName(), scope))));
+                         }
+                     });
+    //@formatter:on
+
+    private static Set<String> declaredScopes() {
+        final SecurityScheme scheme = ThrowingSupplier.of(
+                () -> Class.forName("edu.lyra.members.api.config.web.OpenApiConfiguration")).get()
+                .getAnnotation(SecurityScheme.class);
+        return Arrays.stream(scheme.flows().password().scopes()).map(OAuthScope::name).collect(Collectors.toSet());
+    }
 
     private static List<String> scopesOf(final JavaMethod endpoint) {
         return List.of(endpoint.getAnnotationOfType(SecurityRequirement.class).scopes());

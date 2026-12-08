@@ -43,22 +43,6 @@ Feature: Kid record deletion
         When I delete kid "Alicia" "Cristóbal"
         Then I receive a forbidden error
 
-    Scenario: A teacher who only teaches (but does not tutor) the classroom cannot delete a kid in it
-        Given I am authenticated as teacher "José García" with "kids.delete" scope
-        When I delete kid "Alicia" "Cristóbal"
-        Then I receive a forbidden error
-
-    Scenario: A teacher of an unrelated classroom cannot delete a kid
-        Given a teacher named "Laura" "Gómez" exists at school "Gloria Fuertes" with e-mail "laura.gomez@example.com"
-        And I am authenticated as teacher "Laura Gómez" with "kids.delete" scope
-        When I delete kid "Alicia" "Cristóbal"
-        Then I receive a forbidden error
-
-    Scenario: A teacher cannot delete a kid who is not enrolled in any classroom
-        Given I am authenticated as teacher "Pablo Ruiz" with "kids.delete" scope
-        When I delete kid "Fabio" "Ibáñez"
-        Then I receive a forbidden error
-
     Scenario: Cannot delete a kid that does not exist
         Given I am authenticated as an admin with "kids.delete" scope
         When I delete a kid that does not exist

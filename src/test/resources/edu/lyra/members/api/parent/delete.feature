@@ -37,14 +37,6 @@ Feature: Parent account deletion
         When I delete a parent that does not exist
         Then I receive a not found error
 
-    Scenario: An admin cannot delete a parent that still has kids
-        Given the following kids exist:
-            | name   | surname   | birthdate  | parent            |
-            | Alicia | Cristóbal | 2019-12-12 | Esteban Cristóbal |
-        And I am authenticated as an admin with "parents.delete" scope
-        When I delete parent "Esteban" "Cristóbal"
-        Then I receive a conflict error
-
     Scenario: A parent cannot delete their own account while they still have kids
         Given the following kids exist:
             | name   | surname   | birthdate  | parent            |

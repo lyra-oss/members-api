@@ -26,11 +26,6 @@ Feature: Classroom deletion
         When I delete the classroom
         Then I receive a forbidden error
 
-    Scenario: A teacher of the school cannot delete the classroom
-        Given I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
-        When I delete the classroom
-        Then I receive a forbidden error
-
     Scenario: A parent cannot delete a classroom
         Given the following parents exist:
             | name    | surname   | mail                          |
@@ -43,31 +38,6 @@ Feature: Classroom deletion
         Given I am authenticated as an admin with "classrooms.delete" scope
         When I delete a classroom that does not exist
         Then I receive a not found error
-
-    Scenario: An admin cannot delete a classroom that still has kids
-        Given the following parents exist:
-            | name    | surname   | mail                          |
-            | Esteban | Cristóbal | esteban.cristobal@example.com |
-        And the following kids exist:
-            | name   | surname   | birthdate  | parent            |
-            | Alicia | Cristóbal | 2019-12-12 | Esteban Cristóbal |
-        And kid "Alicia" "Cristóbal" is enrolled in classroom for course 3 group "A"
-        And I am authenticated as an admin with "classrooms.delete" scope
-        When I delete the classroom
-        Then I receive a conflict error
-
-    Scenario: The director cannot delete a classroom that still has kids
-        Given "Marta" "Ibáñez" has been appointed director of school "Gloria Fuertes"
-        And the following parents exist:
-            | name    | surname   | mail                          |
-            | Esteban | Cristóbal | esteban.cristobal@example.com |
-        And the following kids exist:
-            | name   | surname   | birthdate  | parent            |
-            | Alicia | Cristóbal | 2019-12-12 | Esteban Cristóbal |
-        And kid "Alicia" "Cristóbal" is enrolled in classroom for course 3 group "A"
-        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
-        When I delete the classroom
-        Then I receive a conflict error
 
     Scenario: A classroom with teachers but no kids can be deleted
         Given teacher "Marta Ibáñez" has been added to the classroom

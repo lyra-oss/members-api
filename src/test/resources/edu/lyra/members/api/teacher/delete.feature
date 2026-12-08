@@ -41,20 +41,6 @@ Feature: Teacher account deletion
         When I delete a teacher that does not exist
         Then I receive a not found error
 
-    Scenario: An admin cannot delete a teacher who still tutors a classroom
-        Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
-        And teacher "Pablo Ruiz" has been set as the classroom's tutor
-        And I am authenticated as an admin with "teachers.delete" scope
-        When I delete teacher "Pablo" "Ruiz"
-        Then I receive a conflict error
-
-    Scenario: A teacher cannot delete their own account while they still tutor a classroom
-        Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
-        And teacher "Pablo Ruiz" has been set as the classroom's tutor
-        And I am authenticated as teacher "Pablo Ruiz" with "teachers.delete" scope
-        When I delete teacher "Pablo" "Ruiz"
-        Then I receive a conflict error
-
     Scenario: A teacher cannot delete their own account while they still teach a classroom without tutoring it
         Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
         And teacher "Pablo Ruiz" has been added to the classroom

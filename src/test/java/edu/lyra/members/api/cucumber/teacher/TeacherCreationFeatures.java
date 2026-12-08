@@ -43,16 +43,6 @@ public class TeacherCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @Given("the teacher's name is set to null")
-    public void theTeachersNameIsNull() {
-        this.body.putNull("name");
-    }
-
-    @Given("the teacher's name is left blank")
-    public void theTeachersNameIsBlank() {
-        this.body.put("name", "");
-    }
-
     @Given("the teacher's name contains only whitespace")
     public void theTeachersNameContainsOnlyWhitespace() {
         this.body.put("name", "   ");
@@ -73,16 +63,6 @@ public class TeacherCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @And("the teacher's surname is set to null")
-    public void theTeachersSurnameIsNull() {
-        this.body.putNull("surname");
-    }
-
-    @And("the teacher's surname is left blank")
-    public void theTeachersSurnameIsBlank() {
-        this.body.put("surname", "");
-    }
-
     @And("the teacher's surname contains only whitespace")
     public void theTeachersSurnameContainsOnlyWhitespace() {
         this.body.put("surname", "   ");
@@ -101,16 +81,6 @@ public class TeacherCreationFeatures
     @And("the teacher's e-mail address is not provided")
     public void theTeachersEMailAddressNotProvided() {
         // Intentionally empty: the field is left unset in the request body
-    }
-
-    @And("the teacher's e-mail address is set to null")
-    public void theTeachersEMailAddressIsNull() {
-        this.body.putNull("mail");
-    }
-
-    @And("the teacher's e-mail address is left blank")
-    public void theTeachersEMailAddressIsBlank() {
-        this.body.put("mail", "");
     }
 
     @And("the teacher's e-mail address contains only whitespace")

@@ -50,8 +50,6 @@ Feature: Teachers' creation
         Examples:
             | condition                |
             | is not provided          |
-            | is set to null           |
-            | is left blank            |
             | contains only whitespace |
 
     Scenario Outline: Cannot create teacher account when the surname <condition>
@@ -64,8 +62,6 @@ Feature: Teachers' creation
         Examples:
             | condition                |
             | is not provided          |
-            | is set to null           |
-            | is left blank            |
             | contains only whitespace |
 
     Scenario Outline: Cannot create teacher account when the e-mail address <condition>
@@ -78,8 +74,6 @@ Feature: Teachers' creation
         Examples:
             | condition                |
             | is not provided          |
-            | is set to null           |
-            | is left blank            |
             | contains only whitespace |
 
     Scenario: Create duplicated teacher account

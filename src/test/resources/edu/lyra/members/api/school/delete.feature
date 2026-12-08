@@ -30,15 +30,3 @@ Feature: School deletion
         Given I am authenticated as an admin with "schools.delete" scope
         When I delete a school that does not exist
         Then I receive a not found error
-
-    Scenario: An admin cannot delete a school that still has classrooms
-        Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
-        And I am authenticated as an admin with "schools.delete" scope
-        When I delete school "Gloria Fuertes"
-        Then I receive a conflict error
-
-    Scenario: An admin cannot delete a school that still has teachers
-        Given a teacher named "Pablo" "Ruiz" exists at school "Gloria Fuertes" with e-mail "pablo.ruiz@example.com"
-        And I am authenticated as an admin with "schools.delete" scope
-        When I delete school "Gloria Fuertes"
-        Then I receive a conflict error

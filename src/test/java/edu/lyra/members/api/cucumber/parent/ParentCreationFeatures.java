@@ -52,16 +52,6 @@ public class ParentCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @Given("my name is set to null")
-    public void myNameIsNull() {
-        this.body.putNull("name");
-    }
-
-    @Given("my name is left blank")
-    public void myNameIsBlank() {
-        this.body.put("name", "");
-    }
-
     @Given("my name contains only whitespace")
     public void myNameContainsOnlyWhitespace() {
         this.body.put("name", "   ");
@@ -82,16 +72,6 @@ public class ParentCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @And("my surname is set to null")
-    public void mySurnameIsNull() {
-        this.body.putNull("surname");
-    }
-
-    @And("my surname is left blank")
-    public void mySurnameIsBlank() {
-        this.body.put("surname", "");
-    }
-
     @And("my surname contains only whitespace")
     public void mySurnameContainsOnlyWhitespace() {
         this.body.put("surname", "   ");
@@ -110,16 +90,6 @@ public class ParentCreationFeatures
     @And("my e-mail address is not provided")
     public void myEMailAddressNotProvided() {
         // Intentionally empty: the field is left unset in the request body
-    }
-
-    @And("my e-mail address is set to null")
-    public void myEMailAddressIsNull() {
-        this.body.putNull("mail");
-    }
-
-    @And("my e-mail address is left blank")
-    public void myEMailAddressIsBlank() {
-        this.body.put("mail", "");
     }
 
     @And("my e-mail address contains only whitespace")

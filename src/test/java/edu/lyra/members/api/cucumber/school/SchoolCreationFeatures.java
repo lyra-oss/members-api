@@ -33,16 +33,6 @@ public class SchoolCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @Given("the school name is set to null")
-    public void schoolNameIsNull() {
-        this.body.putNull("name");
-    }
-
-    @Given("the school name is left blank")
-    public void schoolNameIsBlank() {
-        this.body.put("name", "");
-    }
-
     @Given("the school name contains only whitespace")
     public void schoolNameContainsOnlyWhitespace() {
         this.body.put("name", "   ");

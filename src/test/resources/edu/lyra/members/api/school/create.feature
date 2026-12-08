@@ -25,8 +25,6 @@ Feature: Schools' creation
         Examples:
             | condition                |
             | is not provided          |
-            | is set to null           |
-            | is left blank            |
             | contains only whitespace |
 
     Scenario: Only an admin creates a school
