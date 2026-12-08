@@ -151,4 +151,14 @@ class ClassroomPolicyTest {
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
     }
 
+    @Test
+    void allowsTheDirectorOfTheSchoolToManageItsClassrooms() {
+        final UUID      directorId = randomUUID();
+        final Classroom classroom  = aClassroom(aTeacherWithId(randomUUID()));
+        classroom.getSchool().setDirectorId(directorId);
+        authenticateAs(directorId, "teacher");
+        assertDoesNotThrow(() -> this.policy.authorizeUpdate(classroom));
+        assertDoesNotThrow(() -> this.policy.authorizeDelete(classroom));
+    }
+
 }

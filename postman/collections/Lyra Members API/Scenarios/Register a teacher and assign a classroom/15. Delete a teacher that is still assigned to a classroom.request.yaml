@@ -27,5 +27,5 @@ scripts:
       pm.test('Responds 409 Conflict', () => pm.response.to.have.status(409));
       pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
     language: text/javascript
-examples: ./.resources/14. Delete a teacher that is still assigned to a classroom.resources/examples
-order: 14000
+examples: ./.resources/15. Delete a teacher that is still assigned to a classroom.resources/examples
+order: 15000

@@ -50,7 +50,7 @@ class SchoolControllerTest {
 
     @Test
     void getReturnsTheModelWhenFound() {
-        final SchoolView  view  = new SchoolView(UUID.randomUUID(), "Gloria Fuertes");
+        final SchoolView  view  = new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null);
         final SchoolModel model = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
         when(this.service.findById(view.id())).thenReturn(Optional.of(view));
         when(this.adapter.toModel(view)).thenReturn(model);
@@ -68,7 +68,7 @@ class SchoolControllerTest {
     void createReturnsCreatedWithTheSelfLinkAsLocation() {
         final SchoolRequest request = new SchoolRequest("Gloria Fuertes");
         final SchoolCommand command = new SchoolCommand("Gloria Fuertes");
-        final SchoolView view = new SchoolView(UUID.randomUUID(), "Gloria Fuertes");
+        final SchoolView view = new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null);
         final SchoolModel model = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
         model.add(Link.of("http://localhost/v0/schools/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
@@ -87,7 +87,7 @@ class SchoolControllerTest {
         final SchoolRequest request = new SchoolRequest("Gloria Fuertes");
         final SchoolCommand command = new SchoolCommand("Gloria Fuertes");
         when(this.adapter.toCommand(request)).thenReturn(command);
-        when(this.service.update(id, command)).thenReturn(Optional.of(new SchoolView(UUID.randomUUID(), "Gloria Fuertes")));
+        when(this.service.update(id, command)).thenReturn(Optional.of(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null)));
         when(this.service.update(missing, command)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NO_CONTENT, this.controller.update(id, request).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.update(missing, request).getStatusCode());
@@ -117,6 +117,23 @@ class SchoolControllerTest {
         when(this.service.unassignTeacher(id, teacherId)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.unassignTeacher(id, teacherId).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.unassignTeacher(id, teacherId).getStatusCode());
+    }
+
+    @Test
+    void appointDirectorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        final UUID teacherId = UUID.randomUUID();
+        when(this.service.appointDirector(id, teacherId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.appointDirector(id, teacherId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.appointDirector(id, teacherId).getStatusCode());
+    }
+
+    @Test
+    void removeDirectorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        when(this.service.removeDirector(id)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.removeDirector(id).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.removeDirector(id).getStatusCode());
     }
 
 }

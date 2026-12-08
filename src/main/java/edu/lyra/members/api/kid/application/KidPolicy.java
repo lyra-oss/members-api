@@ -80,16 +80,26 @@ class KidPolicy {
 
     void authorizeRosterChange(final UUID classroomId) {
         log.debug("Authorizing a change to the roster of classroom {}", classroomId);
-        if(! (AuthenticatedPrincipal.isAdmin() || this.isTutorOf(classroomId))) {
+        if(! (AuthenticatedPrincipal.isAdmin() || this.isTutorOf(classroomId) || this.isDirectorOf(classroomId))) {
             throw new AccessDeniedException("Authenticated user cannot update this classroom");
         }
     }
 
     void authorizeClassroomListing(final UUID classroomId) {
         log.debug("Authorizing the listing of the kids of classroom {}", classroomId);
-        if(! (AuthenticatedPrincipal.isAdmin() || this.isTeacherOf(classroomId))) {
+        if(! (AuthenticatedPrincipal.isAdmin() || this.worksWith(classroomId))) {
             throw new AccessDeniedException("Authenticated user cannot list the kids of this classroom");
         }
+    }
+
+    private boolean worksWith(final UUID classroomId) {
+        return this.isTeacherOf(classroomId) || this.isDirectorOf(classroomId);
+    }
+
+    private boolean isDirectorOf(final UUID classroomId) {
+        return AuthenticatedPrincipal.hasRole("teacher") && AuthenticatedPrincipal.currentId()
+                .map(personId -> this.classroomDirectory.isDirectedBy(classroomId, personId))
+                .orElse(false);
     }
 
     private boolean isTeacherOf(final UUID classroomId) {
@@ -104,7 +114,7 @@ class KidPolicy {
             return;
         }
         final UUID classroomId = kid.getClassroomId();
-        if(classroomId == null || ! this.isTeacherOf(classroomId)) {
+        if(classroomId == null || ! this.worksWith(classroomId)) {
             throw new AccessDeniedException("Authenticated user cannot read this kid");
         }
     }

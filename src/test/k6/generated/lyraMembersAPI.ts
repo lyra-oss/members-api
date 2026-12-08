@@ -654,6 +654,46 @@ export class LyraMembersAPIClient {
   }
 
   /**
+   * Makes a member of the school's staff its director, replacing the previous one. Admin only.
+   * @summary Appoint a school's director
+   */
+  schoolAppointDirector(
+    id: string,
+    teacherId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/schools/${id}/director/${teacherId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "schoolAppointDirector",
+    };
+  }
+
+  /**
    * Makes the person a teacher, eligible to be assigned to a school. Admin only.
    * @summary Grant the teacher role
    */
@@ -2412,6 +2452,43 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "rootIndex",
+    };
+  }
+
+  /**
+   * Leaves the school without a director. Admin only.
+   * @summary Remove a school's director
+   */
+  schoolRemoveDirector(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/schools/${id}/director`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "schoolRemoveDirector",
     };
   }
 

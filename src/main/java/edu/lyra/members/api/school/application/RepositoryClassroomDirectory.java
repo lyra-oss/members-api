@@ -34,4 +34,9 @@ class RepositoryClassroomDirectory
         return this.classroomRepository.isTaughtOrTutoredBy(classroomId, teacherId);
     }
 
+    @Override
+    public boolean isDirectedBy(final UUID classroomId, final UUID personId) {
+        return this.classroomRepository.isDirectedBy(classroomId, personId);
+    }
+
 }

@@ -1,5 +1,6 @@
 package edu.lyra.members.api.school.rest;
 
+import edu.lyra.members.api.config.web.ResourceLinks;
 import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolView;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,9 @@ class SchoolAdapter
     public @NonNull SchoolModel toModel(final @NonNull SchoolView school) {
         final SchoolModel model = this.mapper.toModel(school);
         model.add(linkTo(methodOn(SchoolController.class).get(school.id())).withSelfRel());
+        if(school.directorId() != null) {
+            model.add(ResourceLinks.to("teachers", school.directorId()).withRel("director"));
+        }
         return model;
     }
 

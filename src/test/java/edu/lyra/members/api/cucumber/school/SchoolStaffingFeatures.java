@@ -107,4 +107,32 @@ public class SchoolStaffingFeatures
         assertEquals(kids, this.kidRepository.countByParentId(this.personId(name, surname)));
     }
 
+    @Given("{string} {string} has been appointed director of school {string}")
+    public void hasBeenAppointedDirector(final String name, final String surname, final String schoolName)
+            throws Exception {
+        this.performAsAdmin(put(this.directorPath(name, surname, schoolName)), "schools.update");
+    }
+
+    private String directorPath(final String name, final String surname, final String schoolName) {
+        return this.scenarioContext.getLocation("school:" + schoolName) + "/director/" + this.personId(name, surname);
+    }
+
+    @When("I appoint {string} {string} director of school {string}")
+    public void appoint(final String name, final String surname, final String schoolName)
+            throws Exception {
+        this.perform(put(this.directorPath(name, surname, schoolName)));
+    }
+
+    @When("I remove the director of school {string}")
+    public void removeDirector(final String schoolName)
+            throws Exception {
+        this.perform(delete(this.scenarioContext.getLocation("school:" + schoolName) + "/director"));
+    }
+
+    @Then("I receive an unprocessable content error")
+    public void unprocessableContent()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isUnprocessableContent());
+    }
+
 }

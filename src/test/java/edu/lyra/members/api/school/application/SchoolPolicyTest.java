@@ -8,6 +8,7 @@ import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import edu.lyra.members.api.school.exceptions.SchoolHasReferencesException;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
+import edu.lyra.members.api.school.exceptions.TeacherIsDirectorException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -118,7 +119,7 @@ class SchoolPolicyTest {
     void allowsATeacherWithoutASchoolToAssignThemself() {
         final UUID teacherId = randomUUID();
         authenticateAs(teacherId, "teacher");
-        assertDoesNotThrow(() -> this.policy.authorizeStaffAssignment(randomUUID(), teacherId, null));
+        assertDoesNotThrow(() -> this.policy.authorizeStaffAssignment(aSchoolWithId(randomUUID()), teacherId, null));
     }
 
     @Test
@@ -127,14 +128,13 @@ class SchoolPolicyTest {
         final UUID schoolId  = randomUUID();
         authenticateAs(teacherId, "teacher");
         assertDoesNotThrow(
-                () -> this.policy.authorizeStaffAssignment(schoolId, teacherId, aStaffMemberAt(schoolId, teacherId)));
+                () -> this.policy.authorizeStaffAssignment(aSchoolWithId(schoolId), teacherId,
+                                                                  aStaffMemberAt(schoolId, teacherId)));
         verify(this.classroomRepository, never()).existsByTutorIdOrTeacherIds(teacherId);
     }
 
     private static StaffMember aStaffMemberAt(final UUID schoolId, final UUID teacherId) {
-        final School school = new School();
-        ReflectionTestUtils.setField(school, "id", schoolId);
-        return StaffMember.builder().id(teacherId).school(school).build();
+        return StaffMember.builder().id(teacherId).school(aSchoolWithId(schoolId)).build();
     }
 
     @Test
@@ -144,7 +144,7 @@ class SchoolPolicyTest {
         final UUID        schoolId = randomUUID();
         final StaffMember current  = aStaffMemberAt(randomUUID(), teacherId);
         assertThrows(AccessDeniedException.class,
-                     () -> this.policy.authorizeStaffAssignment(schoolId, teacherId, current));
+                     () -> this.policy.authorizeStaffAssignment(aSchoolWithId(schoolId), teacherId, current));
     }
 
     @Test
@@ -153,14 +153,14 @@ class SchoolPolicyTest {
         final UUID schoolId  = randomUUID();
         final UUID teacherId = randomUUID();
         assertThrows(AccessDeniedException.class,
-                     () -> this.policy.authorizeStaffAssignment(schoolId, teacherId, null));
+                     () -> this.policy.authorizeStaffAssignment(aSchoolWithId(schoolId), teacherId, null));
     }
 
     @Test
     void allowsAdminToMoveATeacherWithoutClassrooms() {
         authenticateAs(randomUUID(), "admin");
         final UUID teacherId = randomUUID();
-        assertDoesNotThrow(() -> this.policy.authorizeStaffAssignment(randomUUID(), teacherId,
+        assertDoesNotThrow(() -> this.policy.authorizeStaffAssignment(aSchoolWithId(randomUUID()), teacherId,
                                                                       aStaffMemberAt(randomUUID(), teacherId)));
     }
 
@@ -172,27 +172,27 @@ class SchoolPolicyTest {
         final UUID        schoolId = randomUUID();
         final StaffMember current  = aStaffMemberAt(randomUUID(), teacherId);
         assertThrows(TeacherAssignedToClassroomException.class,
-                     () -> this.policy.authorizeStaffAssignment(schoolId, teacherId, current));
+                     () -> this.policy.authorizeStaffAssignment(aSchoolWithId(schoolId), teacherId, current));
     }
 
     @Test
     void allowsATeacherToLeaveTheirSchool() {
         final UUID teacherId = randomUUID();
         authenticateAs(teacherId, "teacher");
-        assertDoesNotThrow(() -> this.policy.authorizeStaffRemoval(teacherId));
+        assertDoesNotThrow(() -> this.policy.authorizeStaffRemoval(aStaffMemberAt(randomUUID(), teacherId)));
     }
 
     @Test
     void allowsAdminToRemoveATeacherFromTheirSchool() {
         authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeStaffRemoval(randomUUID()));
+        assertDoesNotThrow(() -> this.policy.authorizeStaffRemoval(aStaffMemberAt(randomUUID(), randomUUID())));
     }
 
     @Test
     void rejectsATeacherRemovingAnotherTeacher() {
         authenticateAs(randomUUID(), "teacher");
         final UUID teacherId = randomUUID();
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeStaffRemoval(teacherId));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeStaffRemoval(aStaffMemberAt(randomUUID(), teacherId)));
     }
 
     @Test
@@ -200,7 +200,63 @@ class SchoolPolicyTest {
         authenticateAs(randomUUID(), "admin");
         final UUID teacherId = randomUUID();
         when(this.classroomRepository.existsByTutorIdOrTeacherIds(teacherId)).thenReturn(true);
-        assertThrows(TeacherAssignedToClassroomException.class, () -> this.policy.authorizeStaffRemoval(teacherId));
+        assertThrows(TeacherAssignedToClassroomException.class, () -> this.policy.authorizeStaffRemoval(aStaffMemberAt(randomUUID(), teacherId)));
+    }
+
+    private static School aSchoolWithId(final UUID schoolId) {
+        final School school = new School();
+        ReflectionTestUtils.setField(school, "id", schoolId);
+        return school;
+    }
+
+    private static School aSchoolDirectedBy(final UUID directorId) {
+        final School school = aSchoolWithId(randomUUID());
+        school.setDirectorId(directorId);
+        return school;
+    }
+
+    @Test
+    void aDirectorTakesInATeacherWithoutASchoolButNotOneFromElsewhere() {
+        final UUID   directorId = randomUUID();
+        final School school     = aSchoolDirectedBy(directorId);
+        final UUID   teacherId  = randomUUID();
+        authenticateAs(directorId, "teacher");
+        assertDoesNotThrow(() -> this.policy.authorizeStaffAssignment(school, teacherId, null));
+        final StaffMember elsewhere = aStaffMemberAt(randomUUID(), teacherId);
+        assertThrows(AccessDeniedException.class,
+                     () -> this.policy.authorizeStaffAssignment(school, teacherId, elsewhere));
+    }
+
+    @Test
+    void aDirectorRemovesTeachersFromTheirOwnSchoolOnly() {
+        final UUID directorId = randomUUID();
+        authenticateAs(directorId, "teacher");
+        final StaffMember own = StaffMember.builder().id(randomUUID()).school(aSchoolDirectedBy(directorId)).build();
+        assertDoesNotThrow(() -> this.policy.authorizeStaffRemoval(own));
+        final StaffMember other = aStaffMemberAt(randomUUID(), randomUUID());
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeStaffRemoval(other));
+    }
+
+    @Test
+    void theDirectorDoesNotLeaveTheStaffWhileAppointed() {
+        final UUID        directorId = randomUUID();
+        final StaffMember director   =
+                StaffMember.builder().id(directorId).school(aSchoolDirectedBy(directorId)).build();
+        final School      elsewhere  = aSchoolWithId(randomUUID());
+        authenticateAs(randomUUID(), "admin");
+        assertThrows(TeacherIsDirectorException.class, () -> this.policy.authorizeStaffRemoval(director));
+        assertThrows(TeacherIsDirectorException.class,
+                     () -> this.policy.authorizeStaffAssignment(elsewhere, directorId, director));
+    }
+
+    @Test
+    void onlyAnAdminChangesTheDirector() {
+        final UUID   directorId = randomUUID();
+        final School school     = aSchoolDirectedBy(directorId);
+        authenticateAs(directorId, "teacher");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDirectorChange(school));
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeDirectorChange(school));
     }
 
 }

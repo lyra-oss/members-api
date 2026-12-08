@@ -10,7 +10,7 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-  | 409 | The teacher is still assigned to a classroom |
+  | 409 | The teacher directs the school or is in a classroom |
 url: "{{baseUrl}}/schools/:id/teachers/:teacherId"
 method: DELETE
 headers:
@@ -27,4 +27,4 @@ scripts:
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
 examples: ./.resources/Remove a teacher from a school.resources/examples
-order: 8000
+order: 10000

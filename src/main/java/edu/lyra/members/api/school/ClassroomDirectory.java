@@ -50,4 +50,14 @@ public interface ClassroomDirectory {
      */
     boolean isTaughtOrTutoredBy(UUID classroomId, UUID teacherId);
 
+    /**
+     * Checks whether a person directs the school a classroom belongs to.
+     *
+     * @param classroomId the classroom's id
+     * @param personId    the person's id
+     *
+     * @return {@code true} if they are that school's director
+     */
+    boolean isDirectedBy(UUID classroomId, UUID personId);
+
 }

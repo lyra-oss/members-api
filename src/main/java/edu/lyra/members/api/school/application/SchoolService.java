@@ -12,6 +12,7 @@ import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import edu.lyra.members.api.school.exceptions.DirectorNotOnStaffException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -145,7 +146,7 @@ public class SchoolService {
             return false;
         }
         final Optional<StaffMember> current = this.staffMemberRepository.findForUpdate(teacherId);
-        this.policy.authorizeStaffAssignment(schoolId, teacherId, current.orElse(null));
+        this.policy.authorizeStaffAssignment(school.get(), teacherId, current.orElse(null));
         final StaffMember staffMember = current.orElseGet(() -> StaffMember.builder().id(teacherId).build());
         staffMember.setSchool(school.get());
         this.staffMemberRepository.save(staffMember);
@@ -168,7 +169,7 @@ public class SchoolService {
         if(found.isEmpty()) {
             return false;
         }
-        this.policy.authorizeStaffRemoval(teacherId);
+        this.policy.authorizeStaffRemoval(found.get());
         this.staffMemberRepository.delete(found.get());
         log.debug("Removed teacher {} from school {}", teacherId, schoolId);
         return true;
@@ -188,6 +189,53 @@ public class SchoolService {
         }
         final Set<UUID> teacherIds = this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId);
         return Optional.of(this.personDirectory.findTeachers(teacherIds, pageable));
+    }
+
+    /**
+     * Appoints a member of a school's staff as its director, replacing any previous one.
+     *
+     * @param schoolId  the school's id
+     * @param teacherId the teacher's id
+     *
+     * @return {@code false} if there is no such school or teacher
+     */
+    @Transactional
+    public boolean appointDirector(final UUID schoolId, final UUID teacherId) {
+        final Optional<School> school = this.repository.findById(schoolId);
+        if(school.isEmpty() || ! this.personDirectory.lockIfTeacher(teacherId)) {
+            return false;
+        }
+        this.policy.authorizeDirectorChange(school.get());
+        final boolean onStaff = this.staffMemberRepository.findForShare(teacherId)
+                .map(staffMember -> schoolId.equals(staffMember.getSchool().getId())).orElse(false);
+        if(! onStaff) {
+            throw new DirectorNotOnStaffException("Teacher %s does not work at this school".formatted(teacherId));
+        }
+        school.get().setDirectorId(teacherId);
+        this.repository.save(school.get());
+        log.debug("Appointed teacher {} director of school {}", teacherId, schoolId);
+        return true;
+    }
+
+    /**
+     * Leaves a school without a director.
+     *
+     * @param schoolId the school's id
+     *
+     * @return {@code false} if there is no such school or it has no director
+     */
+    @Transactional
+    public boolean removeDirector(final UUID schoolId) {
+        final Optional<School> found = this.repository.findById(schoolId)
+                .filter(school -> school.getDirectorId() != null);
+        if(found.isEmpty()) {
+            return false;
+        }
+        this.policy.authorizeDirectorChange(found.get());
+        found.get().setDirectorId(null);
+        this.repository.save(found.get());
+        log.debug("Removed the director of school {}", schoolId);
+        return true;
     }
 
 }

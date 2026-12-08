@@ -35,7 +35,7 @@ class SchoolAssociationsControllerTest {
     void findByTeacherReturnsOkWhenFoundAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
         final UUID missing = UUID.randomUUID();
-        final SchoolView view = new SchoolView(UUID.randomUUID(), "Gloria Fuertes");
+        final SchoolView view = new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null);
         final SchoolModel model = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
         when(this.service.findByTeacher(id)).thenReturn(Optional.of(view));
         when(this.service.findByTeacher(missing)).thenReturn(Optional.empty());
@@ -48,7 +48,7 @@ class SchoolAssociationsControllerTest {
     void findByClassroomReturnsOkWhenFoundAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
         final UUID missing = UUID.randomUUID();
-        final SchoolView view = new SchoolView(UUID.randomUUID(), "Gloria Fuertes");
+        final SchoolView view = new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null);
         final SchoolModel model = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
         when(this.service.findByClassroom(id)).thenReturn(Optional.of(view));
         when(this.service.findByClassroom(missing)).thenReturn(Optional.empty());

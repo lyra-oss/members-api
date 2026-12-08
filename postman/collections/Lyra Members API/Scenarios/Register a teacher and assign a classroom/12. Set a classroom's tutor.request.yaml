@@ -1,20 +1,22 @@
 $kind: http-request
 description: |-
-  Returns the school the teacher belongs to.
+  Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
 
-  **Required scopes:** `teachers.read`, `schools.read`
+  **Required scope:** `classrooms.update`
 
   | Status | Meaning |
   | --- | --- |
-  | 200 | OK |
+  | 204 | No Content |
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-url: "{{baseUrl}}/teachers/:teacherId/school"
-method: GET
+  | 422 | The teacher does not belong to the classroom's school |
+url: "{{baseUrl}}/classrooms/:id/tutor/:teacherId"
+method: PUT
 headers:
   Accept: application/json
 pathVariables:
+  id: "{{classroomId}}"
   teacherId: "{{teacherId}}"
 auth:
   type: bearer
@@ -22,9 +24,7 @@ auth:
     token: "{{token_admin}}"
 scripts:
   - type: afterResponse
-    code: |-
-      pm.test('Responds 200 OK', () => pm.response.to.have.status(200));
-      pm.test('Returns JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('json'));
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
-examples: ./.resources/8. Get a teacher's school.resources/examples
-order: 8000
+examples: ./.resources/12. Set a classroom's tutor.resources/examples
+order: 12000

@@ -65,8 +65,15 @@ records a caller may read or update, on top of holding the required scope:
 `GET /kids` lists the caller's own children, so someone who is both a parent and a teacher finds their pupils through
 the classroom, not there. An admin gets every kid.
 
-A caller with neither role (only a scope) can create records and read/update their own account where applicable, but
-sees no kids and cannot update anyone else's records.
+A scope alone is not enough to read or change a parent or a kid, not even one registered under the caller's own id:
+that also takes the `parent` role, and changing a teacher account takes the `teacher` role. Whatever creates users in
+the identity provider must grant them. A caller with neither role can still register.
+
+A school may have a **director**: a member of its staff, appointed and removed by an admin
+(`PUT /schools/{id}/director/{teacherId}`, `DELETE /schools/{id}/director`). Signed in with the `teacher` role, the
+director also manages that school: they take in teachers who have no school, remove its staff, manage its classrooms
+(including their tutors and teachers), and enrol and read its pupils. They cannot edit or delete a kid, move a teacher
+from another school, or change the school itself.
 
 ## People and their roles
 
@@ -82,7 +89,7 @@ flag: the account and its other role stay. Removal is refused (`409`) while anyt
 |------------------------------|----------------------------------------------------------------|
 | The parent role              | Delete their kids, or hand them over to another parent         |
 | The teacher role             | Take them out of every classroom, then out of their school     |
-| A teacher from their school  | Take them out of every classroom                               |
+| A teacher from their school  | Take them out of every classroom, and end their directorship   |
 | A school                     | Delete its classrooms and remove its staff                     |
 | A classroom                  | Delete its kids, or move them to another classroom             |
 

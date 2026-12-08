@@ -16,6 +16,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -41,7 +42,7 @@ class SchoolAdapterTest {
     @Test
     void toModelCopiesTheViewAndAddsASelfLink() {
         final UUID     id    = UUID.randomUUID();
-        final SchoolModel model = this.adapter.toModel(new SchoolView(id, "Gloria Fuertes"));
+        final SchoolModel model = this.adapter.toModel(new SchoolView(id, "Gloria Fuertes", null));
         assertEquals("Gloria Fuertes", model.getName());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/schools/" + id));
     }
@@ -57,6 +58,17 @@ class SchoolAdapterTest {
     @Test
     void toCommandCarriesTheSchoolRequest() {
         assertEquals("Gloria Fuertes", this.adapter.toCommand(new SchoolRequest("Gloria Fuertes")).name());
+    }
+
+    @Test
+    void toModelLinksToTheDirectorOnlyWhenThereIsOne() {
+        final UUID        directorId = UUID.randomUUID();
+        final SchoolModel directed   =
+                this.adapter.toModel(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", directorId));
+        assertTrue(directed.getRequiredLink("director").getHref().endsWith("/teachers/" + directorId));
+        final SchoolModel undirected =
+                this.adapter.toModel(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null));
+        assertFalse(undirected.hasLink("director"));
     }
 
 }

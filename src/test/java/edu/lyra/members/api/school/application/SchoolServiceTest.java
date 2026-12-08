@@ -13,6 +13,7 @@ import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import edu.lyra.members.api.school.exceptions.DirectorNotOnStaffException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -212,7 +214,7 @@ class SchoolServiceTest {
         when(this.personDirectory.lockIfTeacher(teacher)).thenReturn(true);
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(Optional.empty());
         assertTrue(this.service.assignTeacher(school.getId(), teacher));
-        verify(this.policy).authorizeStaffAssignment(school.getId(), teacher, null);
+        verify(this.policy).authorizeStaffAssignment(school, teacher, null);
         final ArgumentCaptor<StaffMember> saved = ArgumentCaptor.forClass(StaffMember.class);
         verify(this.staffMemberRepository).save(saved.capture());
         assertEquals(teacher, saved.getValue().getId());
@@ -228,7 +230,7 @@ class SchoolServiceTest {
         when(this.personDirectory.lockIfTeacher(teacher)).thenReturn(true);
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(Optional.of(current));
         assertTrue(this.service.assignTeacher(school.getId(), teacher));
-        verify(this.policy).authorizeStaffAssignment(school.getId(), teacher, current);
+        verify(this.policy).authorizeStaffAssignment(school, teacher, current);
         verify(this.staffMemberRepository).save(current);
         assertEquals(school, current.getSchool());
     }
@@ -249,7 +251,7 @@ class SchoolServiceTest {
         final StaffMember current = StaffMember.builder().id(teacher).school(school).build();
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(Optional.of(current));
         assertTrue(this.service.unassignTeacher(school.getId(), teacher));
-        verify(this.policy).authorizeStaffRemoval(teacher);
+        verify(this.policy).authorizeStaffRemoval(current);
         verify(this.staffMemberRepository).delete(current);
     }
 
@@ -270,6 +272,62 @@ class SchoolServiceTest {
         when(this.staffMemberRepository.findTeacherIdsBySchoolId(id)).thenReturn(Set.of(teacher));
         when(this.personDirectory.findTeachers(Set.of(teacher), pageable)).thenReturn(page);
         assertEquals(Optional.of(page), this.service.findTeachers(id, pageable));
+    }
+
+    @Test
+    void appointDirectorReturnsFalseWhenTheSchoolOrTheTeacherIsMissing() {
+        final School school = aSchool("Gloria Fuertes");
+        final UUID   person = UUID.randomUUID();
+        when(this.repository.findById(school.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(school));
+        assertFalse(this.service.appointDirector(school.getId(), person));
+        assertFalse(this.service.appointDirector(school.getId(), person));
+        verify(this.repository, never()).save(any());
+    }
+
+    @Test
+    void appointDirectorRefusesSomeoneWhoDoesNotWorkThere() {
+        final School school  = aSchool("Gloria Fuertes");
+        final UUID   teacher = UUID.randomUUID();
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        when(this.personDirectory.lockIfTeacher(teacher)).thenReturn(true);
+        when(this.staffMemberRepository.findForShare(teacher)).thenReturn(
+                Optional.of(StaffMember.builder().id(teacher).school(aSchool("Montessori Norte")).build()));
+        final UUID schoolId = school.getId();
+        assertThrows(DirectorNotOnStaffException.class, () -> this.service.appointDirector(schoolId, teacher));
+        verify(this.repository, never()).save(any());
+    }
+
+    @Test
+    void appointDirectorAuthorizesAndRecordsTheDirector() {
+        final School school  = aSchool("Gloria Fuertes");
+        final UUID   teacher = UUID.randomUUID();
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        when(this.personDirectory.lockIfTeacher(teacher)).thenReturn(true);
+        when(this.staffMemberRepository.findForShare(teacher))
+                .thenReturn(Optional.of(StaffMember.builder().id(teacher).school(school).build()));
+        assertTrue(this.service.appointDirector(school.getId(), teacher));
+        verify(this.policy).authorizeDirectorChange(school);
+        verify(this.repository).save(school);
+        assertEquals(teacher, school.getDirectorId());
+    }
+
+    @Test
+    void removeDirectorReturnsFalseWhenThereIsNone() {
+        final School school = aSchool("Gloria Fuertes");
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        assertFalse(this.service.removeDirector(school.getId()));
+        verify(this.repository, never()).save(any());
+    }
+
+    @Test
+    void removeDirectorAuthorizesAndClearsTheDirector() {
+        final School school = aSchool("Gloria Fuertes");
+        school.setDirectorId(UUID.randomUUID());
+        when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
+        assertTrue(this.service.removeDirector(school.getId()));
+        verify(this.policy).authorizeDirectorChange(school);
+        verify(this.repository).save(school);
+        assertNull(school.getDirectorId());
     }
 
 }

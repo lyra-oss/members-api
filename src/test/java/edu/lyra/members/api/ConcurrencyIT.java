@@ -24,6 +24,7 @@ import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolService;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToSchoolException;
+import edu.lyra.members.api.school.exceptions.TeacherIsDirectorException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -189,6 +190,17 @@ class ConcurrencyIT {
         final UUID classroom = this.aClassroomAt(this.aSchool());
         this.assertWaitsAndThenFails(() -> this.kidService.enroll(classroom, kid), ADMIN, "admin",
                                      () -> this.classroomService.delete(classroom), ClassroomHasKidsException.class);
+    }
+
+    @Test
+    void aTeacherDoesNotLeaveASchoolFromUnderTheirAppointmentAsDirector()
+            throws Exception {
+        final UUID teacher = this.aPersonWhoIs(false, true);
+        final UUID school  = this.aSchool();
+        this.schoolService.assignTeacher(school, teacher);
+        this.assertWaitsAndThenFails(() -> this.schoolService.appointDirector(school, teacher), ADMIN, "admin",
+                                     () -> this.schoolService.unassignTeacher(school, teacher),
+                                     TeacherIsDirectorException.class);
     }
 
 }

@@ -12,10 +12,13 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 interface SchoolMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "directorId", ignore = true)
     School toEntity(SchoolCommand command);
 
     SchoolView toView(School school);
 
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "directorId", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void update(SchoolCommand command, @MappingTarget School school);
 

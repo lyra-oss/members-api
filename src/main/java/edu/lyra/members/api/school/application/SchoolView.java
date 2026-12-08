@@ -7,10 +7,12 @@ import java.util.UUID;
  *
  * @param id the school's id
  * @param name the school's name
+ * @param directorId the director's id, or {@code null}
  *
  * @author Esteban Cristóbal Rodríguez
  */
 public record SchoolView(
         UUID id,
-        String name
+        String name,
+        UUID directorId
 ) {}

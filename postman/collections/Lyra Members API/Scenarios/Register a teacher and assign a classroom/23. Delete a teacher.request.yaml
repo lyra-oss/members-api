@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Removes the teacher role; the person is kept. Fails while they are still assigned to a classroom or a school.
+
+  **Required scope:** `teachers.delete`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 409 | The teacher is still assigned to a classroom or a school |
+url: "{{baseUrl}}/teachers/:id"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  id: "{{teacherId}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    language: text/javascript
+examples: ./.resources/23. Delete a teacher.resources/examples
+order: 23000

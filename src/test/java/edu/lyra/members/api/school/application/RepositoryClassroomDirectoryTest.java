@@ -69,4 +69,13 @@ class RepositoryClassroomDirectoryTest {
         assertFalse(this.directory.isTaughtOrTutoredBy(classroomId, UUID.randomUUID()));
     }
 
+    @Test
+    void tellsWhetherAPersonDirectsTheClassroomsSchool() {
+        final UUID classroomId = UUID.randomUUID();
+        final UUID personId    = UUID.randomUUID();
+        when(this.classroomRepository.isDirectedBy(classroomId, personId)).thenReturn(true);
+        assertTrue(this.directory.isDirectedBy(classroomId, personId));
+        assertFalse(this.directory.isDirectedBy(classroomId, UUID.randomUUID()));
+    }
+
 }

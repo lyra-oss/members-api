@@ -114,4 +114,18 @@ public interface ClassroomRepository
     @Query("select c from Classroom c where c.id = :id")
     Optional<Classroom> findForUpdate(final @Param("id") UUID id);
 
+    /**
+     * Checks whether the given person directs the school the given classroom belongs to.
+     *
+     * @param classroomId the classroom's id
+     * @param personId    the person's id
+     *
+     * @return {@code true} if they are that school's director
+     */
+    @Query(
+            "select case when count(c) > 0 then true else false end from Classroom c " +
+            "where c.id = :classroomId and c.school.directorId = :personId"
+    )
+    boolean isDirectedBy(final @Param("classroomId") UUID classroomId, final @Param("personId") UUID personId);
+
 }

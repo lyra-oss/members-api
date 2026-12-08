@@ -23,7 +23,9 @@ auth:
     token: "{{token_admin}}"
 scripts:
   - type: afterResponse
-    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    code: |-
+      pm.test('Responds 409 Conflict', () => pm.response.to.have.status(409));
+      pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
     language: text/javascript
-examples: ./.resources/20. Delete a teacher.resources/examples
-order: 20000
+examples: ./.resources/19. Delete a teacher that is still assigned to a school.resources/examples
+order: 19000

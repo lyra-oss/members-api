@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
+  Assigns a teacher to the classroom. The teacher must belong to the classroom's school.
 
   **Required scope:** `classrooms.update`
 
@@ -11,7 +11,7 @@ description: |-
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
   | 422 | The teacher does not belong to the classroom's school |
-url: "{{baseUrl}}/classrooms/:id/tutor/:teacherId"
+url: "{{baseUrl}}/classrooms/:id/teachers/:teacherId"
 method: PUT
 headers:
   Accept: application/json
@@ -26,5 +26,5 @@ scripts:
   - type: afterResponse
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
-examples: ./.resources/11. Set a classroom's tutor.resources/examples
+examples: ./.resources/11. Add a teacher to a classroom.resources/examples
 order: 11000

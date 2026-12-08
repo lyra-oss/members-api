@@ -97,12 +97,32 @@ class SchoolController {
     @Operation(summary = "Remove a teacher from a school",
                description = "Removes the teacher from the school's staff. Fails while they are still assigned to a " +
                              "classroom.")
-    @ApiResponse(responseCode = "409", description = "The teacher is still assigned to a classroom")
+    @ApiResponse(responseCode = "409", description = "The teacher directs the school or is in a classroom")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
     @DeleteMapping("/{id}/teachers/{teacherId}")
     ResponseEntity<Void> unassignTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
         log.debug("Removing teacher {} from school {}", teacherId, id);
         return ResponseEntities.noContentOrNotFound(this.service.unassignTeacher(id, teacherId));
+    }
+
+    @Operation(summary = "Appoint a school's director",
+               description = "Makes a member of the school's staff its director, replacing the previous " +
+                             "one. Admin only.")
+    @ApiResponse(responseCode = "422", description = "The teacher does not work at the school")
+    @SecurityRequirement(name = "oauth2", scopes = { "schools.update", "role:admin" })
+    @PutMapping("/{id}/director/{teacherId}")
+    ResponseEntity<Void> appointDirector(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
+        log.debug("Appointing teacher {} director of school {}", teacherId, id);
+        return ResponseEntities.noContentOrNotFound(this.service.appointDirector(id, teacherId));
+    }
+
+    @Operation(summary = "Remove a school's director",
+               description = "Leaves the school without a director. Admin only.")
+    @SecurityRequirement(name = "oauth2", scopes = { "schools.update", "role:admin" })
+    @DeleteMapping("/{id}/director")
+    ResponseEntity<Void> removeDirector(final @PathVariable UUID id) {
+        log.debug("Removing the director of school {}", id);
+        return ResponseEntities.noContentOrNotFound(this.service.removeDirector(id));
     }
 
 }

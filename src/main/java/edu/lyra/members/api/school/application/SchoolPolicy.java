@@ -9,6 +9,7 @@ import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import edu.lyra.members.api.school.exceptions.SchoolHasReferencesException;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
+import edu.lyra.members.api.school.exceptions.TeacherIsDirectorException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
@@ -43,18 +44,28 @@ class SchoolPolicy {
         }
     }
 
-    void authorizeStaffAssignment(final UUID schoolId, final UUID teacherId, final StaffMember current) {
-        log.debug("Authorizing assignment of teacher {} to school {}", teacherId, schoolId);
-        final boolean moves = current != null && ! schoolId.equals(current.getSchool().getId());
-        if(! (AuthenticatedPrincipal.isAdmin() || ! moves && AuthenticatedPrincipal.isSelf("teacher", teacherId))) {
+    void authorizeStaffAssignment(final School school, final UUID teacherId, final StaffMember current) {
+        log.debug("Authorizing assignment of teacher {} to school {}", teacherId, school.getId());
+        final boolean moves = current != null && ! school.getId().equals(current.getSchool().getId());
+        if(! (AuthenticatedPrincipal.isAdmin() || ! moves && this.isSelfOrDirector(teacherId, school))) {
             throw new AccessDeniedException("Authenticated user cannot assign this teacher to this school");
         }
         if(moves) {
-            this.verifyNotInAnyClassroom(teacherId);
+            this.verifyFreeToLeave(current.getSchool(), teacherId);
         }
     }
 
-    private void verifyNotInAnyClassroom(final UUID teacherId) {
+    private boolean isSelfOrDirector(final UUID teacherId, final School school) {
+        return AuthenticatedPrincipal.isSelf("teacher", teacherId) ||
+               AuthenticatedPrincipal.isSelf("teacher", school.getDirectorId());
+    }
+
+    private void verifyFreeToLeave(final School school, final UUID teacherId) {
+        if(teacherId.equals(school.getDirectorId())) {
+            throw new TeacherIsDirectorException(
+                    "Teacher %s directs this school; remove that appointment before taking them off its staff"
+                            .formatted(teacherId));
+        }
         if(this.classroomRepository.existsByTutorIdOrTeacherIds(teacherId)) {
             throw new TeacherAssignedToClassroomException(
                     ("Teacher %s still tutors or teaches at least one classroom; unassign them before removing them " +
@@ -62,12 +73,20 @@ class SchoolPolicy {
         }
     }
 
-    void authorizeStaffRemoval(final UUID teacherId) {
+    void authorizeStaffRemoval(final StaffMember staffMember) {
+        final UUID teacherId = staffMember.getId();
         log.debug("Authorizing removal of teacher {} from their school", teacherId);
-        if(! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf("teacher", teacherId))) {
+        if(! (AuthenticatedPrincipal.isAdmin() || this.isSelfOrDirector(teacherId, staffMember.getSchool()))) {
             throw new AccessDeniedException("Authenticated user cannot remove this teacher from their school");
         }
-        this.verifyNotInAnyClassroom(teacherId);
+        this.verifyFreeToLeave(staffMember.getSchool(), teacherId);
+    }
+
+    void authorizeDirectorChange(final School school) {
+        log.debug("Authorizing a change of director of school {}", school.getId());
+        if(! AuthenticatedPrincipal.isAdmin()) {
+            throw new AccessDeniedException("Authenticated user cannot change the director of this school");
+        }
     }
 
 }
