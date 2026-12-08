@@ -1,0 +1,294 @@
+package edu.lyra.members.api.kid.application;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import edu.lyra.members.api.classroom.domain.Classroom;
+import edu.lyra.members.api.classroom.domain.ClassroomRepository;
+import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.person.domain.PersonRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class KidServiceTest {
+
+    private final KidMapper mapper = Mappers.getMapper(KidMapper.class);
+
+    @Mock
+    private KidRepository kidRepository;
+    @Mock
+    private PersonRepository personRepository;
+    @Mock
+    private ClassroomRepository classroomRepository;
+
+    private KidPolicy policy;
+
+    private KidVisibilityStrategyResolver visibilityResolver;
+
+    private KidService service;
+
+    @BeforeEach
+    void setUp() {
+        this.policy             = mock(KidPolicy.class);
+        this.visibilityResolver = mock(KidVisibilityStrategyResolver.class);
+        //@formatter:off
+        this.service = new KidService(this.kidRepository, this.personRepository, this.classroomRepository,
+                                      this.visibilityResolver, this.mapper, this.policy);
+        //@formatter:on
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void findByIdReturnsEmptyWhenTheKidDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.service.findById(id));
+    }
+
+    @Test
+    void findByIdReturnsTheModelWhenTheKidExists() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        assertEquals("Alicia", this.service.findById(id).orElseThrow().name());
+    }
+
+    private static Kid aKid() {
+        final Kid kid = new Kid();
+        kid.setName("Alicia");
+        kid.setSurname("Cristóbal");
+        kid.setBirthdate(LocalDate.of(2019, 12, 12));
+        ReflectionTestUtils.setField(kid, "id", UUID.randomUUID());
+        return kid;
+    }
+
+    @Test
+    void createAssignsTheAuthenticatedParent() {
+        final UUID   subject = UUID.randomUUID();
+        final UUID parent  = aParent(subject);
+        authenticateAs(subject);
+        when(this.kidRepository.save(any(Kid.class))).thenAnswer(inv -> inv.getArgument(0));
+        final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
+        final KidView model = this.service.create(command);
+        assertEquals("Alicia", model.name());
+        final ArgumentCaptor<Kid> saved = ArgumentCaptor.forClass(Kid.class);
+        verify(this.kidRepository).save(saved.capture());
+        verify(this.policy).authorizeCreate(subject);
+        assertEquals(parent, saved.getValue().getParentId());
+    }
+
+    private static UUID aParent(final UUID id) {
+        return id;
+    }
+
+    private static void authenticateAs(final UUID id) {
+        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject(id.toString()).build();
+        final Authentication authentication = new JwtAuthenticationToken(jwt, List.of());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    @Test
+    void createRejectsWhenTheAuthenticatedSubjectIsNotARegisteredParent() {
+        final UUID subject = UUID.randomUUID();
+        authenticateAs(subject);
+        doThrow(new AccessDeniedException("Authenticated user cannot register this kid")).when(this.policy)
+                .authorizeCreate(subject);
+        final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
+        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        verify(this.kidRepository, never()).save(any());
+    }
+
+    @Test
+    void findAllReturnsWhatTheVisibilityResolverAllows() {
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.visibilityResolver.resolve(pageable)).thenReturn(new PageImpl<>(List.of(aKid())));
+        assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
+        verify(this.kidRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void updateAuthorizesAgainstTheUnchangedParentAndClassroomForAPlainFieldUpdate() {
+        final UUID   id     = UUID.randomUUID();
+        final Kid    kid    = aKid();
+        final UUID parent = aParent(UUID.randomUUID());
+        kid.setParentId(parent);
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.kidRepository.save(kid)).thenReturn(kid);
+        final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
+        final KidView model = this.service.update(id, command).orElseThrow();
+        verify(this.policy).authorizeUpdate(kid, parent, null);
+        assertEquals("New surname", model.surname());
+    }
+
+    @Test
+    void updateKeepsTheExistingClassroomWhenTheRequestDoesNotChangeIt() {
+        final UUID      id        = UUID.randomUUID();
+        final Kid       kid       = aKid();
+        final Classroom classroom = aClassroom();
+        kid.setClassroom(classroom);
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.kidRepository.save(kid)).thenReturn(kid);
+        final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
+        this.service.update(id, command);
+        verify(this.policy).authorizeUpdate(kid, null, classroom);
+        assertEquals(classroom, kid.getClassroom());
+    }
+
+    private static Classroom aClassroom() {
+        final Classroom classroom = new Classroom();
+        ReflectionTestUtils.setField(classroom, "id", UUID.randomUUID());
+        return classroom;
+    }
+
+    @Test
+    void updateReturnsEmptyWhenTheKidDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(),
+                     this.service.update(id, new UpdateKidCommand(null, "New surname", null, null, null)));
+    }
+
+    @Test
+    void updatePropagatesAnUnauthorizedRejectionWithoutSaving() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(kid, null, null);
+        final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
+        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        verify(this.kidRepository, never()).save(any());
+    }
+
+    @Test
+    void updateResolvesAndAppliesANewParent() {
+        final UUID   id        = UUID.randomUUID();
+        final Kid    kid       = aKid();
+        final UUID newParent = aParent(UUID.randomUUID());
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.personRepository.existsByIdAndParentTrue(newParent)).thenReturn(true);
+        when(this.kidRepository.save(kid)).thenReturn(kid);
+        final UpdateKidCommand command = new UpdateKidCommand(null, null, null, newParent, null);
+        this.service.update(id, command);
+        verify(this.policy).authorizeUpdate(kid, newParent, null);
+        assertEquals(newParent, kid.getParentId());
+    }
+
+    @Test
+    void updateFailsWithAnUnresolvableReferenceWhenTheNewParentDoesNotExist() {
+        final UUID id            = UUID.randomUUID();
+        final Kid  kid           = aKid();
+        final UUID unknownParent = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.personRepository.existsByIdAndParentTrue(unknownParent)).thenReturn(false);
+        final UpdateKidCommand command = new UpdateKidCommand(null, null, null, unknownParent, null);
+        assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
+        verify(this.kidRepository, never()).save(any());
+    }
+
+    @Test
+    void updateResolvesAndAppliesANewClassroom() {
+        final UUID      id           = UUID.randomUUID();
+        final Kid       kid          = aKid();
+        final Classroom newClassroom = aClassroom();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.classroomRepository.findById(newClassroom.getId())).thenReturn(Optional.of(newClassroom));
+        when(this.kidRepository.save(kid)).thenReturn(kid);
+        final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, newClassroom.getId());
+        this.service.update(id, command);
+        verify(this.policy).authorizeUpdate(kid, null, newClassroom);
+        assertEquals(newClassroom, kid.getClassroom());
+    }
+
+    @Test
+    void updateFailsWithAnUnresolvableReferenceWhenTheNewClassroomDoesNotExist() {
+        final UUID id               = UUID.randomUUID();
+        final Kid  kid              = aKid();
+        final UUID unknownClassroom = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.classroomRepository.findById(unknownClassroom)).thenReturn(Optional.empty());
+        final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, unknownClassroom);
+        assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
+        verify(this.kidRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteReturnsFalseWhenTheKidDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
+        assertFalse(this.service.delete(id));
+    }
+
+    @Test
+    void deleteAuthorizesBeforeDeleting() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        assertTrue(this.service.delete(id));
+        verify(this.policy).authorizeDelete(kid);
+        verify(this.kidRepository).delete(kid);
+    }
+
+    @Test
+    void deletePropagatesAnUnauthorizedRejectionWithoutDeleting() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(kid);
+        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        verify(this.kidRepository, never()).delete(any());
+    }
+
+    @Test
+    void findByParentReturnsEmptyWhenTheParentDoesNotExist() {
+        final UUID parentId = UUID.randomUUID();
+        when(this.personRepository.existsByIdAndParentTrue(parentId)).thenReturn(false);
+        assertEquals(Optional.empty(), this.service.findByParent(parentId, PageRequest.of(0, 20)));
+    }
+
+    @Test
+    void findByParentReturnsThePagedKids() {
+        final UUID     parentId = UUID.randomUUID();
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.personRepository.existsByIdAndParentTrue(parentId)).thenReturn(true);
+        when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+                .thenReturn(new PageImpl<>(List.of(aKid())));
+        assertEquals("Alicia",
+                     this.service.findByParent(parentId, pageable).orElseThrow().getContent().getFirst().name());
+    }
+
+}

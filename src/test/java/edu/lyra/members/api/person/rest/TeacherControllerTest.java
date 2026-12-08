@@ -1,15 +1,19 @@
 package edu.lyra.members.api.person.rest;
 
+import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.application.PersonView;
+import edu.lyra.members.api.person.application.RegisterPersonCommand;
+import edu.lyra.members.api.person.application.TeacherService;
+import edu.lyra.members.api.person.application.UpdatePersonCommand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.HttpStatus;
@@ -23,40 +27,79 @@ import static org.mockito.Mockito.when;
 class TeacherControllerTest {
 
     @Mock
-    private TeacherAdapter adapter;
+    private TeacherService service;
 
     @Mock
-    private PagedResourcesAssembler<Person> pagedAssembler;
+    private TeacherAdapter adapter;
 
     private TeacherController controller;
 
     @BeforeEach
     void setUp() {
-        this.controller = new TeacherController(this.adapter, this.pagedAssembler);
+        this.controller = new TeacherController(this.service, this.adapter);
     }
 
     @Test
-    void findAllDelegatesToTheAdapter() {
-        final Pageable pageable = Pageable.unpaged();
+    void findAllReturnsThePagedModels() {
+        final Pageable             pageable = Pageable.unpaged();
+        final Page<PersonView>          page     = Page.empty();
         final PagedModel<TeacherModel> expected = PagedModel.empty();
-        when(this.adapter.findAll(pageable, this.pagedAssembler)).thenReturn(expected);
+        when(this.service.findAll(pageable)).thenReturn(page);
+        when(this.adapter.toPagedModel(page)).thenReturn(expected);
         assertEquals(expected, this.controller.findAll(pageable));
     }
 
     @Test
+    void getReturnsTheModelWhenFound() {
+        final PersonView  view  = new PersonView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
+        final TeacherModel model = new TeacherModel(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
+        when(this.service.findById(view.id())).thenReturn(Optional.of(view));
+        when(this.adapter.toModel(view)).thenReturn(model);
+        assertEquals(model, this.controller.get(view.id()).getBody());
+    }
+
+    @Test
+    void getReturnsNotFoundWhenMissing() {
+        final UUID id = UUID.randomUUID();
+        when(this.service.findById(id)).thenReturn(Optional.empty());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.get(id).getStatusCode());
+    }
+
+    @Test
     void createReturnsCreatedWithTheSelfLinkAsLocation() {
-        final TeacherModel model = aModel(UUID.randomUUID());
-        model.add(Link.of("http://localhost/v0/teachers/" + model.getId()).withSelfRel());
         final TeacherRequest request = new TeacherRequest("Marta", "Ibáñez", "marta.ibanez@example.com");
-        when(this.adapter.create(request)).thenReturn(model);
+        final RegisterPersonCommand command = new RegisterPersonCommand("Marta", "Ibáñez", "marta.ibanez@example.com");
+        final PersonView view = new PersonView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
+        final TeacherModel model = new TeacherModel(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
+        model.add(Link.of("http://localhost/v0/teachers/" + view.id()).withSelfRel());
+        when(this.adapter.toCommand(request)).thenReturn(command);
+        when(this.service.register(command)).thenReturn(view);
+        when(this.adapter.toModel(view)).thenReturn(model);
         final ResponseEntity<TeacherModel> response = this.controller.create(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertTrue(response.getHeaders().getLocation().toString().endsWith("/v0/teachers/" + model.getId()));
+        assertTrue(String.valueOf(response.getHeaders().getLocation()).endsWith("/v0/teachers/" + view.id()));
         assertEquals(model, response.getBody());
     }
 
-    private static TeacherModel aModel(final UUID id) {
-        return new TeacherModel(id, "Marta", "Ibáñez", "marta.ibanez@example.com");
+    @Test
+    void updateReturnsNoContentWhenFoundAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        final UUID missing = UUID.randomUUID();
+        final TeacherPatchRequest request = new TeacherPatchRequest(null, "Ruiz", null);
+        final UpdatePersonCommand command = new UpdatePersonCommand(null, "Ruiz", null);
+        when(this.adapter.toCommand(request)).thenReturn(command);
+        when(this.service.update(id, command)).thenReturn(Optional.of(new PersonView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com")));
+        when(this.service.update(missing, command)).thenReturn(Optional.empty());
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.update(id, request).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.update(missing, request).getStatusCode());
+    }
+
+    @Test
+    void deleteReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        when(this.service.delete(id)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.delete(id).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.delete(id).getStatusCode());
     }
 
 }

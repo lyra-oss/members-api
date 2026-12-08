@@ -126,4 +126,17 @@ class WebRulesTest {
     static final ArchRule controllersDoNotBuildProblemDetails =
             noClasses().that(IS_A_CONTROLLER).should().dependOnClassesThat().areAssignableTo(ProblemDetail.class);
 
+    /**
+     * Controllers translate requests and responses through their {@code *Adapter} only: no mapper, policy or other
+     * collaborator of their own, so that a controller is routing and HTTP semantics and nothing else.
+     *
+     * <p>Compliant: {@code SchoolController} uses {@code SchoolService} and {@code SchoolAdapter}
+     *
+     * <p>Violation: {@code SchoolController} calls {@code SchoolRestMapper} or {@code SchoolPolicy} itself
+     */
+    @ArchTest
+    static final ArchRule controllersOnlyUseServicesAndAdapters =
+            noClasses().that(IS_A_CONTROLLER).should().dependOnClassesThat().haveSimpleNameEndingWith("Mapper")
+                       .orShould().dependOnClassesThat().haveSimpleNameEndingWith("Policy");
+
 }

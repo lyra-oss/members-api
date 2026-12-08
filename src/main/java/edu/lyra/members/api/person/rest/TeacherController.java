@@ -4,7 +4,7 @@ import java.net.URI;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.application.TeacherService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -12,7 +12,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
@@ -31,8 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/teachers")
 class TeacherController {
 
-    private final TeacherAdapter                   adapter;
-    private final PagedResourcesAssembler<Person> pagedAssembler;
+    private final TeacherService service;
+    private final TeacherAdapter adapter;
 
     @Operation(summary = "List teachers",
                description = "Returns a page of teachers.")
@@ -40,7 +39,7 @@ class TeacherController {
     @GetMapping
     PagedModel<TeacherModel> findAll(final Pageable pageable) {
         log.debug("Listing teachers, page {}", pageable);
-        return this.adapter.findAll(pageable, this.pagedAssembler);
+        return this.adapter.toPagedModel(this.service.findAll(pageable));
     }
 
     @Operation(summary = "Get a teacher",
@@ -49,7 +48,7 @@ class TeacherController {
     @GetMapping("/{id}")
     ResponseEntity<TeacherModel> get(final @PathVariable UUID id) {
         log.debug("Fetching teacher {}", id);
-        return ResponseEntities.okOrNotFound(this.adapter.findById(id));
+        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Register a teacher",
@@ -59,7 +58,7 @@ class TeacherController {
     @PostMapping
     ResponseEntity<TeacherModel> create(final @Valid @RequestBody TeacherRequest request) {
         log.debug("Registering a teacher");
-        final TeacherModel model    = this.adapter.create(request);
+        final TeacherModel model    = this.adapter.toModel(this.service.register(this.adapter.toCommand(request)));
         final URI          location = model.getRequiredLink(IanaLinkRelations.SELF).toUri();
         return ResponseEntity.created(location).body(model);
     }
@@ -71,7 +70,8 @@ class TeacherController {
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody TeacherPatchRequest request) {
         log.debug("Updating teacher {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
+        final boolean updated = this.service.update(id, this.adapter.toCommand(request)).isPresent();
+        return ResponseEntities.noContentOrNotFound(updated);
     }
 
     @Operation(summary = "Delete a teacher",
@@ -82,7 +82,7 @@ class TeacherController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting teacher {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
+        return ResponseEntities.noContentOrNotFound(this.service.delete(id));
     }
 
 }

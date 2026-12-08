@@ -4,7 +4,7 @@ import java.net.URI;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.school.application.SchoolService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -12,7 +12,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/schools")
 class SchoolController {
 
-    private final SchoolAdapter                   adapter;
-    private final PagedResourcesAssembler<School> pagedAssembler;
+    private final SchoolService service;
+    private final SchoolAdapter adapter;
 
     @Operation(summary = "List schools",
                description = "Returns a page of schools.")
@@ -41,7 +40,7 @@ class SchoolController {
     @GetMapping
     PagedModel<SchoolModel> findAll(final Pageable pageable) {
         log.debug("Listing schools, page {}", pageable);
-        return this.adapter.findAll(pageable, this.pagedAssembler);
+        return this.adapter.toPagedModel(this.service.findAll(pageable));
     }
 
     @Operation(summary = "Get a school",
@@ -50,7 +49,7 @@ class SchoolController {
     @GetMapping("/{id}")
     ResponseEntity<SchoolModel> get(final @PathVariable UUID id) {
         log.debug("Fetching school {}", id);
-        return ResponseEntities.okOrNotFound(this.adapter.findById(id));
+        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Create a school",
@@ -59,7 +58,7 @@ class SchoolController {
     @PostMapping
     ResponseEntity<SchoolModel> create(final @Valid @RequestBody SchoolRequest request) {
         log.debug("Creating a school");
-        final SchoolModel model    = this.adapter.create(request);
+        final SchoolModel model    = this.adapter.toModel(this.service.create(this.adapter.toCommand(request)));
         final URI         location = model.getRequiredLink(IanaLinkRelations.SELF).toUri();
         return ResponseEntity.created(location).body(model);
     }
@@ -70,7 +69,8 @@ class SchoolController {
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody SchoolRequest request) {
         log.debug("Updating school {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
+        final boolean updated = this.service.update(id, this.adapter.toCommand(request)).isPresent();
+        return ResponseEntities.noContentOrNotFound(updated);
     }
 
     @Operation(summary = "Delete a school",
@@ -80,7 +80,7 @@ class SchoolController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting school {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
+        return ResponseEntities.noContentOrNotFound(this.service.delete(id));
     }
 
     @Operation(summary = "Assign a teacher to a school",
@@ -91,7 +91,7 @@ class SchoolController {
     @PutMapping("/{id}/teachers/{teacherId}")
     ResponseEntity<Void> assignTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
         log.debug("Assigning teacher {} to school {}", teacherId, id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.assignTeacher(id, teacherId));
+        return ResponseEntities.noContentOrNotFound(this.service.assignTeacher(id, teacherId));
     }
 
     @Operation(summary = "Remove a teacher from a school",
@@ -102,7 +102,7 @@ class SchoolController {
     @DeleteMapping("/{id}/teachers/{teacherId}")
     ResponseEntity<Void> unassignTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
         log.debug("Removing teacher {} from school {}", teacherId, id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.unassignTeacher(id, teacherId));
+        return ResponseEntities.noContentOrNotFound(this.service.unassignTeacher(id, teacherId));
     }
 
 }

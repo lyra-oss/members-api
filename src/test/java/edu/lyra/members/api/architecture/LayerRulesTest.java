@@ -1,0 +1,110 @@
+package edu.lyra.members.api.architecture;
+
+import java.util.stream.Stream;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.Entity;
+import org.springframework.transaction.annotation.Transactional;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+
+@AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
+class LayerRulesTest {
+
+    private static final String REST = "REST";
+
+    private static final String APPLICATION = "Application";
+
+    private static final String DOMAIN = "Domain";
+
+    /**
+     * The three layers depend in one direction only: "..rest" on "..application", and "..application" on "..domain".
+     * The web layer never reaches persistence on its own, and nothing depends on the web layer.
+     *
+     * <p>Compliant: {@code KidController} calls {@code KidService}, which calls {@code KidRepository}
+     *
+     * <p>Violation: {@code KidController} reads a {@code Kid}, or {@code KidService} returns a {@code KidModel}
+     */
+    @ArchTest
+    static final ArchRule layersDependDownwardsOnly =
+            //@formatter:off
+            layeredArchitecture().consideringOnlyDependenciesInLayers()
+                    .layer(REST).definedBy("..rest..")
+                    .layer(APPLICATION).definedBy("..application..")
+                    .layer(DOMAIN).definedBy("..domain..")
+                    .whereLayer(REST).mayNotBeAccessedByAnyLayer()
+                    .whereLayer(APPLICATION).mayOnlyBeAccessedByLayers(REST)
+                    .whereLayer(DOMAIN).mayOnlyBeAccessedByLayers(APPLICATION);
+    //@formatter:on
+
+    /**
+     * The service layer knows no protocol: no web, HTTP, HATEOAS, servlet or OpenAPI type. This is what lets another
+     * protocol, such as gRPC, be added as one more adapter over the same services.
+     *
+     * <p>Compliant: {@code SchoolService.findAll(Pageable)} returns {@code Page<SchoolView>}
+     *
+     * <p>Violation: a service returns {@code ResponseEntity} or builds a HATEOAS link
+     */
+    @ArchTest
+    static final ArchRule applicationIsProtocolAgnostic =
+            noClasses().that().resideInAPackage("..application..").should().dependOnClassesThat()
+                       .resideInAnyPackage("org.springframework.web..", "org.springframework.http..",
+                                           "org.springframework.hateoas..", "org.springframework.data.web..",
+                                           "io.swagger..", "jakarta.servlet..");
+
+    /**
+     * No public method of a service may take or return a JPA entity, not even inside a {@code Page} or an
+     * {@code Optional}: callers get views and give commands, so the persistence model never crosses the boundary.
+     *
+     * <p>Compliant: {@code Optional<KidView> findById(UUID id)}
+     *
+     * <p>Violation: {@code Optional<Kid> findById(UUID id)}
+     */
+    @ArchTest
+    static final ArchRule servicesDoNotExposeEntities =
+            //@formatter:off
+            classes().that().haveSimpleNameEndingWith("Service")
+                     .should(new ArchCondition<>("not take or return entities in their public methods") {
+
+                         @Override
+                         public void check(final JavaClass javaClass, final ConditionEvents events) {
+                             javaClass.getMethods().stream()
+                                      .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
+                                      .filter(LayerRulesTest::exposesAnEntity)
+                                      .forEach(method -> events.add(new SimpleConditionEvent(method, false,
+                                              "%s exposes an entity".formatted(method.getFullName()))));
+                         }
+                     });
+    //@formatter:on
+
+    /**
+     * Every service is {@code @Transactional}: a use case is one unit of work, and the views it returns are built while
+     * it is still open, so no caller depends on a persistence context outliving the service.
+     *
+     * <p>Compliant: {@code @Transactional(readOnly = true) public class SchoolService}
+     *
+     * <p>Violation: a service without {@code @Transactional}
+     */
+    @ArchTest
+    static final ArchRule servicesAreTransactional =
+            classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("..application..").should()
+                     .beAnnotatedWith(Transactional.class);
+
+    private static boolean exposesAnEntity(final JavaMethod method) {
+        return Stream.concat(Stream.of(method.getReturnType()), method.getParameterTypes().stream())
+                     .flatMap(type -> type.getAllInvolvedRawTypes().stream())
+                     .anyMatch(type -> type.isAnnotatedWith(Entity.class));
+    }
+
+}

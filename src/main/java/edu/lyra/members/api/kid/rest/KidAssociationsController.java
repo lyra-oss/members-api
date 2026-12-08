@@ -3,13 +3,12 @@ package edu.lyra.members.api.kid.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.application.KidService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class KidAssociationsController {
 
-    private final KidAdapter                   adapter;
-    private final PagedResourcesAssembler<Kid> pagedAssembler;
+    private final KidService service;
+    private final KidAdapter adapter;
 
     @Operation(summary = "List a parent's kids",
                description = "Returns a page of the kids linked to one parent.")
@@ -33,7 +32,8 @@ class KidAssociationsController {
             final Pageable pageable
     ) {
         log.debug("Listing kids for parent {}, page {}", parentId, pageable);
-        return ResponseEntities.okOrNotFound(this.adapter.findByParent(parentId, pageable, this.pagedAssembler));
+        return ResponseEntities.okOrNotFound(
+                this.service.findByParent(parentId, pageable).map(this.adapter::toPagedModel));
     }
 
 }

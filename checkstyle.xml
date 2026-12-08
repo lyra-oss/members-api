@@ -86,6 +86,10 @@
         <module name="IllegalImport">
             <property name="illegalPkgs" value="org.springframework.data.rest"/>
         </module>
+        <!-- Layering: rest -> application -> domain, see import-control.xml -->
+        <module name="ImportControl">
+            <property name="file" value="${config_loc}/import-control.xml"/>
+        </module>
         <module name="ImportOrder">
             <property name="option" value="bottom"/>
             <property name="groups" value="java,*"/>

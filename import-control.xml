@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+    The Checkstyle ImportControl grammar is declared inline, for the same reason as in checkstyle.xml.
+-->
+<!DOCTYPE import-control [
+        <!ELEMENT import-control (allow|disallow|subpackage)*>
+        <!ATTLIST import-control pkg CDATA #REQUIRED strategyOnMismatch CDATA #IMPLIED regex CDATA #IMPLIED>
+        <!ELEMENT subpackage (allow|disallow|subpackage)*>
+        <!ATTLIST subpackage name CDATA #REQUIRED strategyOnMismatch CDATA #IMPLIED regex CDATA #IMPLIED>
+        <!ELEMENT allow EMPTY>
+        <!ATTLIST allow pkg CDATA #REQUIRED regex CDATA #IMPLIED>
+        <!ELEMENT disallow EMPTY>
+        <!ATTLIST disallow pkg CDATA #REQUIRED regex CDATA #IMPLIED>
+        ]>
+
+<!--
+    The direction of dependencies between the layers of each slice: rest -> application -> domain. LayerRulesTest owns
+    the same rules; this gate fails at validate time, before any test runs.
+-->
+<import-control pkg="edu.lyra.members.api" strategyOnMismatch="allowed">
+    <subpackage name="[a-z]+" regex="true">
+        <subpackage name="domain">
+            <disallow pkg="edu\.lyra\.members\.api\.[a-z]+\.(application|rest)" regex="true"/>
+            <disallow pkg="org.springframework.web"/>
+            <disallow pkg="org.springframework.hateoas"/>
+        </subpackage>
+        <subpackage name="application">
+            <disallow pkg="edu\.lyra\.members\.api\.[a-z]+\.rest" regex="true"/>
+            <disallow pkg="org.springframework.web"/>
+            <disallow pkg="org.springframework.http"/>
+            <disallow pkg="org.springframework.hateoas"/>
+            <disallow pkg="org.springframework.data.web"/>
+            <disallow pkg="io.swagger"/>
+            <disallow pkg="jakarta.servlet"/>
+        </subpackage>
+        <subpackage name="rest">
+            <disallow pkg="edu\.lyra\.members\.api\.[a-z]+\.domain" regex="true"/>
+            <disallow pkg="jakarta.persistence"/>
+        </subpackage>
+    </subpackage>
+</import-control>

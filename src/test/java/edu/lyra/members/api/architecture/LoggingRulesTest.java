@@ -47,9 +47,9 @@ class LoggingRulesTest {
                                                   method.isAnnotatedWith(PatchMapping.class) ||
                                                   method.isAnnotatedWith(DeleteMapping.class));
 
-    private static final DescribedPredicate<JavaClass> IS_AN_ADAPTER_OR_POLICY =
-            DescribedPredicate.describe("has a simple name ending with Adapter or Policy",
-                                        javaClass -> javaClass.getSimpleName().endsWith("Adapter") ||
+    private static final DescribedPredicate<JavaClass> IS_A_SERVICE_OR_POLICY =
+            DescribedPredicate.describe("has a simple name ending with Service or Policy",
+                                        javaClass -> javaClass.getSimpleName().endsWith("Service") ||
                                                      javaClass.getSimpleName().endsWith("Policy"));
 
     /**
@@ -106,8 +106,8 @@ class LoggingRulesTest {
     //@formatter:on
 
     /**
-     * Every {@code *Adapter} and {@code *Policy} class must have an SLF4J logger and log at least one line somewhere in
-     * the class, so every data-access orchestration and every authorization decision is traceable.
+     * Every {@code *Service} and {@code *Policy} class must have an SLF4J logger and log at least one line somewhere in
+     * the class, so every use case and every authorization decision is traceable whatever protocol reached it.
      *
      * <p>Compliant:
      * <pre>{@code
@@ -129,9 +129,9 @@ class LoggingRulesTest {
      * }</pre>
      */
     @ArchTest
-    static final ArchRule adaptersAndPoliciesLogTheirDecisions =
+    static final ArchRule servicesAndPoliciesLogTheirDecisions =
             //@formatter:off
-            classes().that(IS_AN_ADAPTER_OR_POLICY)
+            classes().that(IS_A_SERVICE_OR_POLICY)
                      .should(new ArchCondition<>("be annotated with @Slf4j and log at least one line") {
 
                          @Override

@@ -27,7 +27,8 @@ edits made in the Postman app are overwritten the next time the collection is re
      `OpenApiConfiguration` - don't repeat them.
    - `@Schema(description, example)` on every request-record component and model field. Examples use the shared ids in
      `ApiExamples`, so references between examples line up.
-   - A new vertical slice also needs its tag in `OpenApiConfiguration`'s `TAGS` (keyed by the slice's package name).
+   - A new resource also needs its tag in `OpenApiConfiguration`'s `TAGS`, keyed by its controller's name without
+     `Controller` or `AssociationsController`, in lower case.
 2. **Cover it in `src/test/resources/postman/scenarios.yaml`.** The generator fails unless every operation appears in at least one
    step that expects its success status. Add the step to the scenario that tells its story (or a new scenario), make
    the scenario clean up what it creates so it can be re-run, and mind that `POST /parents`, `/teachers` and `/kids`

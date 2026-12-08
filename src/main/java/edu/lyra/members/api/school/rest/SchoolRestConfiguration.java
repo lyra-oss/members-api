@@ -1,36 +1,19 @@
 package edu.lyra.members.api.school.rest;
 
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
-import edu.lyra.members.api.person.domain.PersonRepository;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import edu.lyra.members.api.school.application.SchoolView;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.web.PagedResourcesAssembler;
 
 @Configuration
 class SchoolRestConfiguration {
 
     @Bean
-    SchoolPolicy schoolPolicy(
-            final ClassroomRepository classroomRepository,
-            final StaffMemberRepository staffMemberRepository
-    ) {
-        return new SchoolPolicy(classroomRepository, staffMemberRepository);
-    }
-
-    @Bean
     SchoolAdapter schoolAdapter(
-            final SchoolRepository repository,
-            final StaffMemberRepository staffMemberRepository,
-            final PersonRepository personRepository,
-            final ClassroomRepository classroomRepository,
-            final SchoolMapper mapper,
-            final SchoolPolicy policy
+            final SchoolRestMapper mapper,
+            final PagedResourcesAssembler<SchoolView> pagedAssembler
     ) {
-        //@formatter:off
-        return new SchoolAdapter(repository, staffMemberRepository, personRepository, classroomRepository, mapper,
-                                 policy);
-        //@formatter:on
+        return new SchoolAdapter(mapper, pagedAssembler);
     }
 
 }

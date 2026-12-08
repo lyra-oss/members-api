@@ -4,7 +4,7 @@ import java.net.URI;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.application.ParentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -12,7 +12,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/parents")
 class ParentController {
 
-    private final ParentAdapter                   adapter;
-    private final PagedResourcesAssembler<Person> pagedAssembler;
+    private final ParentService service;
+    private final ParentAdapter adapter;
 
     @Operation(summary = "List parents",
                description = "Returns a page of parents.")
@@ -41,7 +40,7 @@ class ParentController {
     @GetMapping
     PagedModel<ParentModel> findAll(final Pageable pageable) {
         log.debug("Listing parents, page {}", pageable);
-        return this.adapter.findAll(pageable, this.pagedAssembler);
+        return this.adapter.toPagedModel(this.service.findAll(pageable));
     }
 
     @Operation(summary = "Get a parent",
@@ -50,7 +49,7 @@ class ParentController {
     @GetMapping("/{id}")
     ResponseEntity<ParentModel> get(final @PathVariable UUID id) {
         log.debug("Fetching parent {}", id);
-        return ResponseEntities.okOrNotFound(this.adapter.findById(id));
+        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Register a parent",
@@ -60,7 +59,7 @@ class ParentController {
     @PostMapping
     ResponseEntity<ParentModel> create(final @Valid @RequestBody ParentRequest request) {
         log.debug("Registering a parent");
-        final ParentModel model    = this.adapter.create(request);
+        final ParentModel model    = this.adapter.toModel(this.service.register(this.adapter.toCommand(request)));
         final URI         location = model.getRequiredLink(IanaLinkRelations.SELF).toUri();
         return ResponseEntity.created(location).body(model);
     }
@@ -72,7 +71,8 @@ class ParentController {
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody ParentPatchRequest request) {
         log.debug("Updating parent {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
+        final boolean updated = this.service.update(id, this.adapter.toCommand(request)).isPresent();
+        return ResponseEntities.noContentOrNotFound(updated);
     }
 
     @Operation(summary = "Delete a parent",
@@ -82,7 +82,7 @@ class ParentController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting parent {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
+        return ResponseEntities.noContentOrNotFound(this.service.delete(id));
     }
 
     @Operation(summary = "Link a kid to a parent",
@@ -91,7 +91,7 @@ class ParentController {
     @PutMapping("/{id}/kids/{kidId}")
     ResponseEntity<Void> bindKid(final @PathVariable UUID id, final @PathVariable UUID kidId) {
         log.debug("Binding kid {} to parent {}", kidId, id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.bindKid(id, kidId));
+        return ResponseEntities.noContentOrNotFound(this.service.bindKid(id, kidId));
     }
 
 }

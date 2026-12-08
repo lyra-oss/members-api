@@ -82,6 +82,21 @@ flag: the account and its other role stay. Removal is refused (`409`) while anyt
 | A school                     | Delete its classrooms and remove its staff                     |
 | A classroom                  | Delete its kids, or move them to another classroom             |
 
+## Architecture
+
+Each resource is built in three layers, and dependencies only point downwards:
+
+| Package           | Holds                                                                                           |
+|-------------------|-------------------------------------------------------------------------------------------------|
+| `<x>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
+| `<x>.application` | `*Service` use cases and their `*Policy` authorization, speaking `*Command` and `*View` records |
+| `<x>.domain`      | JPA entities and their Spring Data repositories                                                 |
+
+The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
+call is one transaction. Another protocol, such as gRPC, is one more adapter package calling the same services.
+`LayerRulesTest` enforces these boundaries, and Checkstyle's `import-control.xml` rejects a wrong import already at
+`./mvnw validate`.
+
 ## Exploring the API
 
 A [Postman](https://www.postman.com/) collection is the API's live, testable documentation. It lives in Postman's

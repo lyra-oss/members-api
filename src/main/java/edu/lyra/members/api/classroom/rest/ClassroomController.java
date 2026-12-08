@@ -3,7 +3,7 @@ package edu.lyra.members.api.classroom.rest;
 import java.net.URI;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
+import edu.lyra.members.api.classroom.application.ClassroomService;
 import edu.lyra.members.api.config.web.ResponseEntities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,7 +12,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/classrooms")
 class ClassroomController {
 
-    private final ClassroomAdapter                   adapter;
-    private final PagedResourcesAssembler<Classroom> pagedAssembler;
+    private final ClassroomService service;
+    private final ClassroomAdapter adapter;
 
     @Operation(summary = "List classrooms",
                description = "Returns a page of classrooms.")
@@ -41,7 +40,7 @@ class ClassroomController {
     @GetMapping
     PagedModel<ClassroomModel> findAll(final Pageable pageable) {
         log.debug("Listing classrooms, page {}", pageable);
-        return this.adapter.findAll(pageable, this.pagedAssembler);
+        return this.adapter.toPagedModel(this.service.findAll(pageable));
     }
 
     @Operation(summary = "Get a classroom",
@@ -50,7 +49,7 @@ class ClassroomController {
     @GetMapping("/{id}")
     ResponseEntity<ClassroomModel> get(final @PathVariable UUID id) {
         log.debug("Fetching classroom {}", id);
-        return ResponseEntities.okOrNotFound(this.adapter.findById(id));
+        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Create a classroom",
@@ -62,7 +61,7 @@ class ClassroomController {
     @PostMapping
     ResponseEntity<ClassroomModel> create(final @Valid @RequestBody ClassroomRequest request) {
         log.debug("Creating a classroom");
-        final ClassroomModel model    = this.adapter.create(request);
+        final ClassroomModel model    = this.adapter.toModel(this.service.create(this.adapter.toCommand(request)));
         final URI            location = model.getRequiredLink(IanaLinkRelations.SELF).toUri();
         return ResponseEntity.created(location).body(model);
     }
@@ -74,7 +73,8 @@ class ClassroomController {
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody ClassroomPatchRequest request) {
         log.debug("Updating classroom {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.update(id, request).isPresent());
+        final boolean updated = this.service.update(id, this.adapter.toCommand(request)).isPresent();
+        return ResponseEntities.noContentOrNotFound(updated);
     }
 
     @Operation(summary = "Delete a classroom",
@@ -84,7 +84,7 @@ class ClassroomController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting classroom {}", id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.delete(id));
+        return ResponseEntities.noContentOrNotFound(this.service.delete(id));
     }
 
     @Operation(summary = "Add a teacher to a classroom",
@@ -94,7 +94,7 @@ class ClassroomController {
     @PutMapping("/{id}/teachers/{teacherId}")
     ResponseEntity<Void> addTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
         log.debug("Adding teacher {} to classroom {}", teacherId, id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.addTeacher(id, teacherId));
+        return ResponseEntities.noContentOrNotFound(this.service.addTeacher(id, teacherId));
     }
 
     @Operation(summary = "Set a classroom's tutor",
@@ -105,7 +105,7 @@ class ClassroomController {
     @PutMapping("/{id}/tutor/{teacherId}")
     ResponseEntity<Void> setTutor(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
         log.debug("Setting teacher {} as tutor of classroom {}", teacherId, id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.setTutor(id, teacherId));
+        return ResponseEntities.noContentOrNotFound(this.service.setTutor(id, teacherId));
     }
 
     @Operation(summary = "Enroll a kid in a classroom",
@@ -114,7 +114,7 @@ class ClassroomController {
     @PutMapping("/{id}/kids/{kidId}")
     ResponseEntity<Void> enrollKid(final @PathVariable UUID id, final @PathVariable UUID kidId) {
         log.debug("Enrolling kid {} in classroom {}", kidId, id);
-        return ResponseEntities.noContentOrNotFound(this.adapter.enrollKid(id, kidId));
+        return ResponseEntities.noContentOrNotFound(this.service.enrollKid(id, kidId));
     }
 
 }

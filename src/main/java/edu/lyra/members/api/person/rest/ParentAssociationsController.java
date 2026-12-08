@@ -3,6 +3,7 @@ package edu.lyra.members.api.person.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
+import edu.lyra.members.api.person.application.ParentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class ParentAssociationsController {
 
+    private final ParentService service;
     private final ParentAdapter adapter;
 
     @Operation(summary = "Get a kid's parent",
@@ -25,7 +27,7 @@ class ParentAssociationsController {
     @GetMapping("/kids/{kidId}/parent")
     ResponseEntity<ParentModel> findByKid(final @PathVariable UUID kidId) {
         log.debug("Fetching the parent of kid {}", kidId);
-        return ResponseEntities.okOrNotFound(this.adapter.findByKid(kidId));
+        return ResponseEntities.okOrNotFound(this.service.findByKid(kidId).map(this.adapter::toModel));
     }
 
 }

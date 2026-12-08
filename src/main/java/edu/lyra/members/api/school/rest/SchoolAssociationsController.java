@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
+import edu.lyra.members.api.school.application.SchoolService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class SchoolAssociationsController {
 
+    private final SchoolService service;
     private final SchoolAdapter adapter;
 
     @Operation(summary = "Get a teacher's school",
@@ -25,7 +27,7 @@ class SchoolAssociationsController {
     @GetMapping("/teachers/{teacherId}/school")
     ResponseEntity<SchoolModel> findByTeacher(final @PathVariable UUID teacherId) {
         log.debug("Fetching the school of teacher {}", teacherId);
-        return ResponseEntities.okOrNotFound(this.adapter.findByTeacher(teacherId));
+        return ResponseEntities.okOrNotFound(this.service.findByTeacher(teacherId).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Get a classroom's school",
@@ -34,7 +36,7 @@ class SchoolAssociationsController {
     @GetMapping("/classrooms/{classroomId}/school")
     ResponseEntity<SchoolModel> findByClassroom(final @PathVariable UUID classroomId) {
         log.debug("Fetching the school of classroom {}", classroomId);
-        return ResponseEntities.okOrNotFound(this.adapter.findByClassroom(classroomId));
+        return ResponseEntities.okOrNotFound(this.service.findByClassroom(classroomId).map(this.adapter::toModel));
     }
 
 }

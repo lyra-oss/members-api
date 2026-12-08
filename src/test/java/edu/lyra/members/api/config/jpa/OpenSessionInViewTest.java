@@ -10,13 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * Pins {@code spring.jpa.open-in-view}, which the fetch plan depends on.
+ * Pins {@code spring.jpa.open-in-view}, so that it is a deliberate setting rather than a Spring Boot default that could
+ * change.
  *
- * <p>Every singular association is lazy and each {@code *Adapter} maps entities to models after the repository's
- * transaction has closed, so the persistence context has to survive until the response is rendered. That currently
- * holds because open-session-in-view is on. Turning it off does not fail at startup: it fails at runtime, on the read
- * paths, with {@code LazyInitializationException}. This test makes the dependency explicit and the setting deliberate,
- * rather than inherited from a Spring Boot default that could change.
+ * <p>The services build their views inside their own transaction, so no layer relies on the persistence context
+ * outliving them. The setting stays on until turning it off has been verified on its own.
  *
  * @author Esteban Cristóbal Rodríguez
  */
@@ -25,16 +23,12 @@ class OpenSessionInViewTest {
     private static final String PROPERTY = "spring.jpa.open-in-view";
 
     @Test
-    void openSessionInViewIsSetExplicitlyBecauseTheLazyFetchPlanRequiresIt()
+    void openSessionInViewIsSetExplicitly()
             throws IOException {
         final Properties properties = applicationProperties();
         final String     openInView = properties.getProperty(PROPERTY);
         assertNotNull(openInView, PROPERTY + " must be set explicitly, not left to the Spring Boot default");
-        //@formatter:off
-        assertEquals("true", openInView,
-                     "lazy associations are mapped to models outside the repository transaction; "
-                     + "turning this off breaks every read path with LazyInitializationException");
-        //@formatter:on
+        assertEquals("true", openInView, "changing this is a deliberate decision, to be verified on its own");
     }
 
     private static Properties applicationProperties()
