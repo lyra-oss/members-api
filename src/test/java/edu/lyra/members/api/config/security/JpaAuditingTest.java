@@ -12,6 +12,7 @@ import edu.lyra.members.api.school.domain.SchoolRepository;
 import net.datafaker.Faker;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @DataJpaTest
 @Import(SecurityAuditingConfiguration.class)
+@Tag("spring")
 class JpaAuditingTest {
 
     private static final Faker FAKER = new Faker();

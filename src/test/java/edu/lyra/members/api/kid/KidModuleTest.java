@@ -11,6 +11,7 @@ import edu.lyra.members.api.person.PersonDirectory;
 import edu.lyra.members.api.person.RoleRevocationGuard;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.when;
 
 @ApplicationModuleTest(extraIncludes = { "config", "exceptions" })
 @Import(TestJwtDecoderConfiguration.class)
+@Tag("spring")
 class KidModuleTest {
 
     @MockitoBean

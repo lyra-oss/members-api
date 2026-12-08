@@ -235,6 +235,21 @@ Both lock files stay protected. For a legitimate exception, where the owning too
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
 that change alone and give the reason in the message.
 
+## Testing
+
+`./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
+needs Docker.
+
+CI also requires a mutation score of 90:
+
+```shell
+./mvnw test-compile org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
+```
+
+Mutants are judged only by the tests that don't boot Spring, which keeps the run to a few minutes. Tag a test that does
+boot it with `@Tag("spring")`; `TestSuiteRulesTest` insists. Rules belong in unit tests; Cucumber is for how they
+behave through the API.
+
 ## Performance testing
 
 [k6](https://k6.io/) scripts live under `src/test/k6`. `smoke.ts` runs automatically against every native image

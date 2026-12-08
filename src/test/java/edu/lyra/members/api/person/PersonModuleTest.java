@@ -7,6 +7,7 @@ import edu.lyra.members.api.person.application.PersonService;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ApplicationModuleTest(extraIncludes = { "config", "exceptions" })
 @Import(TestJwtDecoderConfiguration.class)
+@Tag("spring")
 class PersonModuleTest {
 
     @Autowired

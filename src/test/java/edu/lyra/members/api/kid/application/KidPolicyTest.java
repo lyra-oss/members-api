@@ -136,6 +136,16 @@ class KidPolicyTest {
     }
 
     @Test
+    void repeatingTheKidsCurrentLinksIsNotAChange() {
+        final UUID parentId  = randomUUID();
+        final UUID classroom = this.aClassroomWithTutor(randomUUID());
+        final Kid  kid       = aKid(parentId, classroom);
+        authenticateAs(parentId, "parent");
+        assertDoesNotThrow(() -> this.policy.authorizeUpdate(
+                kid, new UpdateKidCommand("New", null, null, parentId, classroom)));
+    }
+
+    @Test
     void aParentCannotHandTheirKidToAnotherParent() {
         final UUID parentId = randomUUID();
         final Kid  kid      = aKid(parentId, null);
@@ -356,6 +366,17 @@ class KidPolicyTest {
         authenticateAs(randomUUID(), "teacher");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(unenrolled));
+    }
+
+    @Test
+    void aPlaceOnTheStaffCountsForNothingWithoutTheTeacherRole() {
+        final UUID staffId   = randomUUID();
+        final UUID classroom = this.aClassroomDirectedBy(staffId);
+        lenient().when(this.classroomDirectory.isTaughtOrTutoredBy(classroom, staffId)).thenReturn(true);
+        authenticateAs(staffId, "parent");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeClassroomListing(classroom));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUnenrolment(classroom));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(aKid(randomUUID(), classroom)));
     }
 
     @Test

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
@@ -167,13 +168,17 @@ class ClassroomServiceTest {
     }
 
     @Test
-    void createSucceedsWhenTheTutorBelongsToTheSameSchool() {
+    void createSavesTheClassroomAtItsSchoolWithItsTutor() {
         final School school = aSchool();
         final UUID   tutor  = aTeacherAt(school);
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
         final ClassroomView view = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), tutor));
         assertEquals(3, view.course());
+        assertEquals(tutor, view.tutorId());
+        final ArgumentCaptor<Classroom> saved = ArgumentCaptor.forClass(Classroom.class);
+        verify(this.classroomRepository).save(saved.capture());
+        assertEquals(school, saved.getValue().getSchool());
     }
 
     @Test
