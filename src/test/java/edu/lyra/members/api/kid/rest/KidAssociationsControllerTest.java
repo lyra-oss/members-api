@@ -48,4 +48,22 @@ class KidAssociationsControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, this.controller.findByParent(missing, pageable).getStatusCode());
     }
 
+    @Test
+    void bindParentReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        final UUID kidId = UUID.randomUUID();
+        when(this.service.bindParent(id, kidId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.bindParent(id, kidId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.bindParent(id, kidId).getStatusCode());
+    }
+
+    @Test
+    void enrollReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        final UUID kidId = UUID.randomUUID();
+        when(this.service.enroll(id, kidId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.enroll(id, kidId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.enroll(id, kidId).getStatusCode());
+    }
+
 }

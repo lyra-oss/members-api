@@ -31,10 +31,9 @@ class TeacherIT
     void testAddAndRetrieveTeacher()
             throws IOException {
         final String schoolLocation = this.createSchool();
-        final String schoolId       = schoolLocation.substring(schoolLocation.lastIndexOf('/') + 1);
-        final String createToken = this.getToken(TEACHER_USERNAME, "teachers.create");
+        final String createToken    = this.getToken(TEACHER_USERNAME, "teachers.create");
         final String body = this.json.writeValueAsString(
-                Map.of(NAME_KEY, NAME_VALUE, SURNAME_KEY, SURNAME_VALUE, MAIL_KEY, MAIL_VALUE, "school", schoolId));
+                Map.of(NAME_KEY, NAME_VALUE, SURNAME_KEY, SURNAME_VALUE, MAIL_KEY, MAIL_VALUE));
         final Request postRequest =
                 new Request.Builder().url(BASE_URL + "/teachers").addHeader("Authorization", "Bearer " + createToken)
                                      .post(create(body, get("application/json"))).build();
@@ -53,6 +52,28 @@ class TeacherIT
             assertEquals(NAME_VALUE, node.get(NAME_KEY).asString());
             assertEquals(SURNAME_VALUE, node.get(SURNAME_KEY).asString());
             assertEquals(MAIL_VALUE, node.get(MAIL_KEY).asString());
+        }
+        this.joinSchoolAndCheckTheStaff(schoolLocation, location.substring(location.lastIndexOf('/') + 1));
+    }
+
+    private void joinSchoolAndCheckTheStaff(final String schoolLocation, final String teacherId)
+            throws IOException {
+        final String staffUrl    = schoolLocation + "/teachers";
+        final String updateToken = this.getToken(TEACHER_USERNAME, "teachers.update");
+        final Request assignRequest =
+                new Request.Builder().url(staffUrl + "/" + teacherId)
+                                     .addHeader("Authorization", "Bearer " + updateToken)
+                                     .put(create("", null)).build();
+        try(Response response = this.http.newCall(assignRequest).execute()) {
+            assertEquals(204, response.code());
+        }
+        final String listToken = this.getToken(TEACHER_USERNAME, "schools.read", "teachers.read");
+        final Request listRequest =
+                new Request.Builder().url(staffUrl).addHeader("Authorization", "Bearer " + listToken).build();
+        try(Response response = this.http.newCall(listRequest).execute()) {
+            assertEquals(200, response.code());
+            final JsonNode staff = this.json.readTree(response.body().string()).path("_embedded").path("teachers");
+            assertEquals(MAIL_VALUE, staff.get(0).get(MAIL_KEY).asString());
         }
     }
 

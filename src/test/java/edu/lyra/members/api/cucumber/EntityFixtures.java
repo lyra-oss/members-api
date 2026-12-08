@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.InstancioSupport;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;

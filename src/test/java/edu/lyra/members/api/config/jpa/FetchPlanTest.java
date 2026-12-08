@@ -4,11 +4,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.School;
 import jakarta.persistence.EntityManager;
 import org.hibernate.Session;
@@ -116,7 +116,7 @@ class FetchPlanTest {
         kid.setSurname(name);
         kid.setBirthdate(LocalDate.of(2015, 1, 1).plusDays(offset));
         kid.setParentId(parent.getId());
-        kid.setClassroom(classroom);
+        kid.setClassroomId(classroom.getId());
         return kid;
     }
 

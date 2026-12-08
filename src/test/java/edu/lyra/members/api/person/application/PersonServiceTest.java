@@ -4,14 +4,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
-import edu.lyra.members.api.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.exceptions.TeacherAssignedToClassroomException;
-import edu.lyra.members.api.exceptions.TeacherAssignedToSchoolException;
-import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.person.Role;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,20 +33,15 @@ class PersonServiceTest {
     private final PersonMapper mapper = Mappers.getMapper(PersonMapper.class);
 
     @Mock
-    private PersonRepository      personRepository;
+    private PersonRepository personRepository;
     @Mock
-    private StaffMemberRepository staffMemberRepository;
-    @Mock
-    private ClassroomRepository   classroomRepository;
-    @Mock
-    private KidRepository         kidRepository;
+    private RoleRevocation   roleRevocation;
 
     private PersonService service;
 
     @BeforeEach
     void setUp() {
-        this.service = new PersonService(this.personRepository, this.staffMemberRepository, this.classroomRepository,
-                                         this.kidRepository, this.mapper);
+        this.service = new PersonService(this.personRepository, this.mapper, this.roleRevocation);
     }
 
     @Test
@@ -131,24 +122,13 @@ class PersonServiceTest {
     }
 
     @Test
-    void revokeParentRoleRejectsWhenParentStillHasKids() {
-        final Person person = aPerson(UUID.randomUUID());
-        person.setParent(true);
-        final UUID id = person.getId();
-        when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(person));
-        when(this.kidRepository.countByParentId(id)).thenReturn(1L);
-        assertThrows(ParentHasKidsException.class, () -> this.service.revokeParentRole(id));
-        verify(this.personRepository, never()).save(any());
-        assertTrue(person.isParent());
-    }
-
-    @Test
-    void revokeParentRoleOnlyClearsTheParentFlagWhenChildless() {
+    void revokeParentRoleAsksTheGuardsAndOnlyClearsTheParentFlag() {
         final Person person = aPerson(UUID.randomUUID());
         person.setParent(true);
         person.setTeacher(true);
         when(this.personRepository.findByIdAndParentTrue(person.getId())).thenReturn(Optional.of(person));
         assertTrue(this.service.revokeParentRole(person.getId()));
+        verify(this.roleRevocation).verify(person.getId(), Role.PARENT);
         assertFalse(person.isParent());
         assertTrue(person.isTeacher());
         verify(this.personRepository).save(person);
@@ -162,17 +142,6 @@ class PersonServiceTest {
         assertFalse(this.service.revokeTeacherRole(id));
     }
 
-    @Test
-    void revokeTeacherRoleRejectsWhenReferencedByAClassroom() {
-        final Person person = aTeacher();
-        final UUID   id     = person.getId();
-        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.of(person));
-        when(this.classroomRepository.existsByTutorIdOrTeacherIds(id)).thenReturn(true);
-        assertThrows(TeacherAssignedToClassroomException.class, () -> this.service.revokeTeacherRole(id));
-        verify(this.personRepository, never()).save(any());
-        assertTrue(person.isTeacher());
-    }
-
     private static Person aTeacher() {
         final Person person = aPerson(UUID.randomUUID());
         person.setTeacher(true);
@@ -180,26 +149,27 @@ class PersonServiceTest {
     }
 
     @Test
-    void revokeTeacherRoleRejectsWhenStillAssignedToASchool() {
-        final Person person = aTeacher();
-        final UUID   id     = person.getId();
-        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.of(person));
-        when(this.staffMemberRepository.existsById(id)).thenReturn(true);
-        assertThrows(TeacherAssignedToSchoolException.class, () -> this.service.revokeTeacherRole(id));
-        verify(this.personRepository, never()).save(any());
-        assertTrue(person.isTeacher());
-    }
-
-    @Test
-    void revokeTeacherRoleOnlyClearsTheTeacherFlagWhenUnreferenced() {
+    void revokeTeacherRoleAsksTheGuardsAndOnlyClearsTheTeacherFlag() {
         final Person person = aTeacher();
         person.setParent(true);
         when(this.personRepository.findByIdAndTeacherTrue(person.getId())).thenReturn(Optional.of(person));
         assertTrue(this.service.revokeTeacherRole(person.getId()));
+        verify(this.roleRevocation).verify(person.getId(), Role.TEACHER);
         assertFalse(person.isTeacher());
         assertTrue(person.isParent());
         verify(this.personRepository).save(person);
         verify(this.personRepository, never()).delete(any());
+    }
+
+    @Test
+    void revokingARoleAGuardRefusesChangesNothing() {
+        final Person person = aTeacher();
+        final UUID   id     = person.getId();
+        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.of(person));
+        doThrow(new IllegalStateException("still referenced")).when(this.roleRevocation).verify(id, Role.TEACHER);
+        assertThrows(IllegalStateException.class, () -> this.service.revokeTeacherRole(id));
+        verify(this.personRepository, never()).save(any());
+        assertTrue(person.isTeacher());
     }
 
 }

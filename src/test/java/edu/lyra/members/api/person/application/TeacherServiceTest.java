@@ -2,15 +2,10 @@ package edu.lyra.members.api.person.application;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,12 +42,6 @@ class TeacherServiceTest {
 
     @Mock
     private PersonRepository personRepository;
-    @Mock
-    private SchoolRepository schoolRepository;
-    @Mock
-    private StaffMemberRepository staffMemberRepository;
-    @Mock
-    private ClassroomRepository classroomRepository;
 
     private TeacherPolicy policy;
 
@@ -61,10 +50,7 @@ class TeacherServiceTest {
     @BeforeEach
     void setUp() {
         this.policy = mock(TeacherPolicy.class);
-        //@formatter:off
-        this.service = new TeacherService(this.personRepository, this.schoolRepository, this.staffMemberRepository,
-                                          this.classroomRepository, this.mapper, this.policy);
-        //@formatter:on
+        this.service = new TeacherService(this.personRepository, this.mapper, this.policy);
     }
 
     @AfterEach
@@ -204,70 +190,6 @@ class TeacherServiceTest {
         assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
         verify(this.personRepository, never()).save(any());
         assertTrue(teacher.isTeacher());
-    }
-
-    @Test
-    void findBySchoolReturnsEmptyWhenTheSchoolDoesNotExist() {
-        final UUID id = UUID.randomUUID();
-        when(this.schoolRepository.existsById(id)).thenReturn(false);
-        assertEquals(Optional.empty(), this.service.findBySchool(id, PageRequest.of(0, 20)));
-    }
-
-    @Test
-    void findBySchoolReturnsThePagedStaff() {
-        final UUID     id       = UUID.randomUUID();
-        final Person   teacher  = aTeacher();
-        final Pageable pageable = PageRequest.of(0, 20);
-        when(this.schoolRepository.existsById(id)).thenReturn(true);
-        when(this.staffMemberRepository.findTeacherIdsBySchoolId(id)).thenReturn(Set.of(teacher.getId()));
-        when(this.personRepository.findTeachersByIdIn(Set.of(teacher.getId()), pageable))
-                .thenReturn(new PageImpl<>(List.of(teacher)));
-        assertEquals("Marta", this.service.findBySchool(id, pageable).orElseThrow().getContent().getFirst().name());
-    }
-
-    @Test
-    void findByClassroomReturnsEmptyWhenTheClassroomDoesNotExist() {
-        final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findByClassroom(id, PageRequest.of(0, 20)));
-    }
-
-    @Test
-    void findByClassroomReturnsThePagedTeachingStaff() {
-        final UUID      id        = UUID.randomUUID();
-        final Person    teacher   = aTeacher();
-        final Pageable  pageable  = PageRequest.of(0, 20);
-        final Classroom classroom = new Classroom();
-        classroom.getTeacherIds().add(teacher.getId());
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
-        when(this.personRepository.findTeachersByIdIn(Set.of(teacher.getId()), pageable))
-                .thenReturn(new PageImpl<>(List.of(teacher)));
-        assertEquals("Marta", this.service.findByClassroom(id, pageable).orElseThrow().getContent().getFirst().name());
-    }
-
-    @Test
-    void findTutorOfReturnsEmptyWhenTheClassroomDoesNotExist() {
-        final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findTutorOf(id));
-    }
-
-    @Test
-    void findTutorOfReturnsEmptyWhenNoTutorIsSet() {
-        final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(new Classroom()));
-        assertEquals(Optional.empty(), this.service.findTutorOf(id));
-    }
-
-    @Test
-    void findTutorOfReturnsTheTutor() {
-        final UUID      id        = UUID.randomUUID();
-        final Person    tutor     = aTeacher();
-        final Classroom classroom = new Classroom();
-        classroom.setTutorId(tutor.getId());
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
-        when(this.personRepository.findByIdAndTeacherTrue(tutor.getId())).thenReturn(Optional.of(tutor));
-        assertEquals("Marta", this.service.findTutorOf(id).orElseThrow().name());
     }
 
 }

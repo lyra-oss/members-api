@@ -1,13 +1,21 @@
 package edu.lyra.members.api.exceptions;
 
-import lombok.experimental.StandardException;
-
 /**
- * Thrown when a request references another resource by id (e.g. a teacher's school) and that id does not match any
+ * A request references another resource by id (e.g. a teacher's school) and that id does not match any
  * existing record.
  *
  * @author Esteban Cristóbal Rodríguez
  */
-@StandardException
 public class UnresolvableReferenceException
-        extends RuntimeException {}
+        extends ProblemException {
+
+    /**
+     * Creates the exception.
+     *
+     * @param detail which reference could not be resolved
+     */
+    public UnresolvableReferenceException(final String detail) {
+        super("unresolvable-reference", "Referenced resource does not exist", detail);
+    }
+
+}

@@ -33,7 +33,7 @@ response:
     content: |-
       {
         "_embedded": {
-          "teachers": [
+          "teachersummarys": [
             {
               "id": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31",
               "name": "Lucia",
@@ -41,7 +41,7 @@ response:
               "mail": "lucia.fernandez@example.com",
               "_links": {
                 "self": {
-                  "href": "http://localhost/v0/teachers/9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+                  "href": "http://localhost/v0/teachersummarys/9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
                 }
               }
             }
@@ -49,7 +49,7 @@ response:
         },
         "_links": {
           "self": {
-            "href": "http://localhost/v0/teachers?page=0&size=20"
+            "href": "http://localhost/v0/teachersummarys?page=0&size=20"
           }
         },
         "page": {

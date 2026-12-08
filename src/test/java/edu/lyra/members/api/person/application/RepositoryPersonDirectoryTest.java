@@ -1,0 +1,62 @@
+package edu.lyra.members.api.person.application;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import edu.lyra.members.api.person.PersonSummary;
+import edu.lyra.members.api.person.domain.Person;
+import edu.lyra.members.api.person.domain.PersonRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class RepositoryPersonDirectoryTest {
+
+    @Mock
+    private PersonRepository personRepository;
+
+    private RepositoryPersonDirectory directory;
+
+    @BeforeEach
+    void setUp() {
+        this.directory = new RepositoryPersonDirectory(this.personRepository, Mappers.getMapper(PersonMapper.class));
+    }
+
+    @Test
+    void answersFromTheRoleFlags() {
+        final UUID id = UUID.randomUUID();
+        when(this.personRepository.existsByIdAndParentTrue(id)).thenReturn(true);
+        when(this.personRepository.existsByIdAndTeacherTrue(id)).thenReturn(false);
+        assertTrue(this.directory.isParent(id));
+        assertFalse(this.directory.isTeacher(id));
+        when(this.personRepository.existsByIdAndParentTrue(id)).thenReturn(false);
+        when(this.personRepository.existsByIdAndTeacherTrue(id)).thenReturn(true);
+        assertFalse(this.directory.isParent(id));
+        assertTrue(this.directory.isTeacher(id));
+    }
+
+    @Test
+    void summarizesTheTeachersAmongTheGivenPersons() {
+        final Person   teacher  = Person.builder().id(UUID.randomUUID()).name("Marta").surname("Ibáñez")
+                                        .mail("marta.ibanez@example.com").teacher(true).build();
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.personRepository.findTeachersByIdIn(Set.of(teacher.getId()), pageable))
+                .thenReturn(new PageImpl<>(List.of(teacher)));
+        assertEquals(new PersonSummary(teacher.getId(), "Marta", "Ibáñez", "marta.ibanez@example.com"),
+                     this.directory.findTeachers(Set.of(teacher.getId()), pageable).getContent().getFirst());
+    }
+
+}

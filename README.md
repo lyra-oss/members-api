@@ -17,7 +17,8 @@ The application requires a PostgreSQL database. Configure the connection with:
 | `spring.datasource.password` | Database password                                                                  |
 
 > **Schema changes:** the project has no migration scripts yet. A database created before parents and teachers became
-> role flags on `PERSONS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated.
+> role flags on `PERSONS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated. So must one where `KIDS`
+> still has a foreign key to `CLASSROOMS`, or deletes keep being constrained by it.
 
 ### OAuth2
 
@@ -84,18 +85,46 @@ flag: the account and its other role stay. Removal is refused (`409`) while anyt
 
 ## Architecture
 
-Each resource is built in three layers, and dependencies only point downwards:
+A modular monolith, built with [Spring Modulith](https://spring.io/projects/spring-modulith). Each feature module is
+a top-level package that could become a service of its own:
 
-| Package           | Holds                                                                                           |
-|-------------------|-------------------------------------------------------------------------------------------------|
-| `<x>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
-| `<x>.application` | `*Service` use cases and their `*Policy` authorization, speaking `*Command` and `*View` records |
-| `<x>.domain`      | JPA entities and their Spring Data repositories                                                 |
+| Module   | Owns                                                                           | May use            |
+|----------|--------------------------------------------------------------------------------|--------------------|
+| `person` | People and their parent and teacher roles; `/persons`, `/parents`, `/teachers` | nothing else       |
+| `school` | Schools, their staff and classrooms; `/schools`, `/classrooms`                 | `person`           |
+| `kid`    | Kids, whose they are and where they attend; `/kids` and kid links              | `person`, `school` |
+
+`config` is the shared kernel and `exceptions` the failures every module may report. `ModularityTest` fails on a cycle,
+an undeclared dependency or any use of another module's internals, and writes the module diagrams to
+`target/spring-modulith-docs`.
+
+### Layers
+
+Inside a module, dependencies only point downwards:
+
+| Package                | Holds                                                                                           |
+|------------------------|-------------------------------------------------------------------------------------------------|
+| `<module>`             | The public API: the only types other modules may use                                            |
+| `<module>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
+| `<module>.application` | `*Service` use cases and their `*Policy` authorization, speaking `*Command` and `*View` records |
+| `<module>.domain`      | JPA entities and their Spring Data repositories                                                 |
 
 The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
 call is one transaction. Another protocol, such as gRPC, is one more adapter package calling the same services.
 `LayerRulesTest` enforces these boundaries, and Checkstyle's `import-control.xml` rejects a wrong import already at
 `./mvnw validate`.
+
+### Between modules
+
+Modules talk through plain Java interfaces, in the same transaction:
+
+- **Questions**: `PersonDirectory` and `ClassroomDirectory`.
+- **Vetoes**: before a role or a classroom is removed, every `RoleRevocationGuard` or `ClassroomDeletionGuard` is asked
+  whether something still depends on it. A module that comes to depend on one of them adds its own guard.
+
+References across modules are ids, with no JPA association or foreign key. Splitting a module out means implementing
+its interfaces with a client. A module renders only its own resources: where a response points at another module's
+resource it carries a link (`parent` and `classroom` on a kid, `tutor` on a classroom).
 
 ## Exploring the API
 

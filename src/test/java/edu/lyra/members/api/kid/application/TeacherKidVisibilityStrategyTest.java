@@ -2,10 +2,12 @@ package edu.lyra.members.api.kid.application;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.school.ClassroomDirectory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,11 +35,14 @@ class TeacherKidVisibilityStrategyTest {
     @Mock
     private KidRepository kidRepository;
 
+    @Mock
+    private ClassroomDirectory classroomDirectory;
+
     private TeacherKidVisibilityStrategy strategy;
 
     @BeforeEach
     void setUp() {
-        this.strategy = new TeacherKidVisibilityStrategy(this.kidRepository);
+        this.strategy = new TeacherKidVisibilityStrategy(this.kidRepository, this.classroomDirectory);
     }
 
     @AfterEach
@@ -70,9 +75,11 @@ class TeacherKidVisibilityStrategyTest {
         final Pageable  pageable  = Pageable.unpaged();
         final Page<Kid> page      = new PageImpl<>(List.of());
         authenticateAsJwt(teacherId);
-        when(this.kidRepository.findByClassroomTaughtOrTutoredBy(teacherId, pageable)).thenReturn(page);
+        final Set<UUID> classrooms = Set.of(UUID.randomUUID());
+        when(this.classroomDirectory.classroomsTaughtOrTutoredBy(teacherId)).thenReturn(classrooms);
+        when(this.kidRepository.findByClassroomIdInOrderByNameAsc(classrooms, pageable)).thenReturn(page);
         assertEquals(page, this.strategy.findVisible(pageable));
-        verify(this.kidRepository).findByClassroomTaughtOrTutoredBy(teacherId, pageable);
+        verify(this.kidRepository).findByClassroomIdInOrderByNameAsc(classrooms, pageable);
     }
 
     private static void authenticateAsJwt(final UUID subject, final String... authorities) {

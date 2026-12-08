@@ -1,11 +1,12 @@
 package edu.lyra.members.api.kid.application;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.PersonDirectory;
+import edu.lyra.members.api.school.ClassroomDirectory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,27 +19,31 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static java.util.Arrays.stream;
 import static java.util.UUID.randomUUID;
-
 import static org.instancio.Instancio.of;
 import static org.instancio.Select.field;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class KidPolicyTest {
 
     @Mock
-    private PersonRepository personRepository;
+    private PersonDirectory personDirectory;
+
+    @Mock
+    private ClassroomDirectory classroomDirectory;
 
     private KidPolicy policy;
 
     @BeforeEach
     void setUp() {
-        this.policy = new KidPolicy(this.personRepository);
+        this.policy = new KidPolicy(this.personDirectory, this.classroomDirectory);
     }
 
     @AfterEach
@@ -49,7 +54,7 @@ class KidPolicyTest {
     @Test
     void authorizeCreateAllowsASubjectThatIsAParent() {
         final UUID subject = randomUUID();
-        when(this.personRepository.existsByIdAndParentTrue(subject)).thenReturn(true);
+        when(this.personDirectory.isParent(subject)).thenReturn(true);
         assertDoesNotThrow(() -> this.policy.authorizeCreate(subject));
     }
 
@@ -60,7 +65,7 @@ class KidPolicyTest {
     @Test
     void authorizeCreateRejectsASubjectThatIsNotARegisteredParent() {
         final UUID subject = randomUUID();
-        when(this.personRepository.existsByIdAndParentTrue(subject)).thenReturn(false);
+        when(this.personDirectory.isParent(subject)).thenReturn(false);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
     }
 
@@ -68,24 +73,22 @@ class KidPolicyTest {
     void allowsParentToUpdateOwnKidsFields() {
         final UUID   parentId = randomUUID();
         final UUID parent   = aParentWithId(parentId);
-        final Classroom classroom = aClassroomWithTutor(randomUUID());
+        final UUID classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         authenticateAs(parentId, "parent");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, parent, classroom));
     }
 
-    private static Classroom aClassroomWithTutor(final UUID tutorId) {
-        //@formatter:off
-        return of(Classroom.class).set(field(Classroom.class, "tutorId"), tutorId)
-                                  .ignore(field(Classroom.class, "teacherIds"))
-                                  .create();
-        //@formatter:on
+    private UUID aClassroomWithTutor(final UUID tutorId) {
+        final UUID classroomId = randomUUID();
+        lenient().when(this.classroomDirectory.tutorOf(classroomId)).thenReturn(Optional.ofNullable(tutorId));
+        return classroomId;
     }
 
-    private static Kid aKid(final UUID parent, final Classroom classroom) {
+    private static Kid aKid(final UUID parent, final UUID classroomId) {
         //@formatter:off
         return of(Kid.class).set(field(Kid.class, "parentId"), parent)
-                            .set(field(Kid.class, "classroom"), classroom)
+                            .set(field(Kid.class, "classroomId"), classroomId)
                             .create();
         //@formatter:on
     }
@@ -102,7 +105,7 @@ class KidPolicyTest {
     void allowsAdminToUpdateAnyKid() {
         authenticateAs(randomUUID(), "admin");
         final UUID    parent    = aParentWithId(randomUUID());
-        final Classroom classroom = aClassroomWithTutor(randomUUID());
+        final UUID classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, parent, classroom));
     }
@@ -111,7 +114,7 @@ class KidPolicyTest {
     void rejectsParentUpdatingAnotherParentsKid() {
         authenticateAs(randomUUID(), "parent");
         final UUID    parent    = aParentWithId(randomUUID());
-        final Classroom classroom = aClassroomWithTutor(randomUUID());
+        final UUID classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, classroom));
     }
@@ -119,7 +122,7 @@ class KidPolicyTest {
     @Test
     void allowsTutorToUpdateFieldsOfAKidInTheirClassroom() {
         final UUID      tutorId   = randomUUID();
-        final Classroom classroom = aClassroomWithTutor(tutorId);
+        final UUID classroom = aClassroomWithTutor(tutorId);
         final UUID    parent    = aParentWithId(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         authenticateAs(tutorId, "teacher");
@@ -130,7 +133,7 @@ class KidPolicyTest {
     void rejectsNonTutorTeacherOfTheClassroomUpdatingAKidsFields() {
         authenticateAs(randomUUID(), "teacher");
         final UUID    parent    = aParentWithId(randomUUID());
-        final Classroom classroom = aClassroomWithTutor(randomUUID());
+        final UUID classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, classroom));
     }
@@ -146,7 +149,7 @@ class KidPolicyTest {
     @Test
     void allowsTutorToUpdateFieldsOfAKidWithNoParentAssigned() {
         final UUID      tutorId   = randomUUID();
-        final Classroom classroom = aClassroomWithTutor(tutorId);
+        final UUID classroom = aClassroomWithTutor(tutorId);
         final Kid       kid       = aKid(null, classroom);
         authenticateAs(tutorId, "teacher");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, null, classroom));
@@ -156,7 +159,7 @@ class KidPolicyTest {
     void rejectsUnauthenticatedUpdate() {
         SecurityContextHolder.clearContext();
         final UUID    parent    = aParentWithId(randomUUID());
-        final Classroom classroom = aClassroomWithTutor(randomUUID());
+        final UUID classroom = aClassroomWithTutor(randomUUID());
         final Kid       kid       = aKid(parent, classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, classroom));
     }
@@ -182,7 +185,7 @@ class KidPolicyTest {
     void allowsTargetClassroomsTutorToEnrollAKid() {
         final UUID      tutorId      = randomUUID();
         final UUID    parent       = aParentWithId(randomUUID());
-        final Classroom newClassroom = aClassroomWithTutor(tutorId);
+        final UUID newClassroom = aClassroomWithTutor(tutorId);
         final Kid kid = aKid(parent, null);
         authenticateAs(tutorId, "teacher");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, parent, newClassroom));
@@ -192,7 +195,7 @@ class KidPolicyTest {
     void rejectsEnrollingAKidIntoAClassroomTheActingTeacherDoesNotTutor() {
         authenticateAs(randomUUID(), "teacher");
         final UUID    parent       = aParentWithId(randomUUID());
-        final Classroom newClassroom = aClassroomWithTutor(randomUUID());
+        final UUID newClassroom = aClassroomWithTutor(randomUUID());
         final Kid       kid          = aKid(parent, null);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, newClassroom));
     }
@@ -202,7 +205,7 @@ class KidPolicyTest {
         final UUID parentId = randomUUID();
         authenticateAs(parentId, "parent");
         final UUID    parent       = aParentWithId(parentId);
-        final Classroom newClassroom = aClassroomWithTutor(randomUUID());
+        final UUID newClassroom = aClassroomWithTutor(randomUUID());
         final Kid       kid          = aKid(parent, null);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(kid, parent, newClassroom));
     }
@@ -262,9 +265,7 @@ class KidPolicyTest {
     void rejectsDeletingAKidInAClassroomWithNoTutorAssigned() {
         authenticateAs(randomUUID(), "teacher");
         //@formatter:off
-        final Classroom classroom = of(Classroom.class).set(field(Classroom.class, "tutorId"), (UUID) null)
-                                                       .ignore(field(Classroom.class, "teacherIds"))
-                                                       .create();
+        final UUID      classroom = aClassroomWithTutor(null);
         //@formatter:on
         final Kid kid = aKid(aParentWithId(randomUUID()), classroom);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(kid));
@@ -275,6 +276,68 @@ class KidPolicyTest {
         SecurityContextHolder.clearContext();
         final Kid kid = aKid(aParentWithId(randomUUID()), aClassroomWithTutor(randomUUID()));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(kid));
+    }
+
+    @Test
+    void allowsAdminToBindAnyKidToAnyParent() {
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeBinding(aKidCreatedBy(randomUUID()), randomUUID()));
+    }
+
+    private static Kid aKidCreatedBy(final UUID creatorId) {
+        final Kid kid = new Kid();
+        ReflectionTestUtils.setField(kid, "id", randomUUID());
+        ReflectionTestUtils.setField(kid, "createdBy", creatorId.toString());
+        return kid;
+    }
+
+    @Test
+    void allowsAParentToBindToThemselvesAKidTheyCreated() {
+        final UUID id = randomUUID();
+        authenticateAs(id, "parent");
+        assertDoesNotThrow(() -> this.policy.authorizeBinding(aKidCreatedBy(id), id));
+    }
+
+    @Test
+    void rejectsAParentBindingToThemselvesAKidCreatedBySomeoneElse() {
+        final UUID id = randomUUID();
+        authenticateAs(id, "parent");
+        final Kid kid = aKidCreatedBy(randomUUID());
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeBinding(kid, id));
+    }
+
+    @Test
+    void rejectsAParentBindingAKidTheyCreatedToAnotherParent() {
+        final UUID id = randomUUID();
+        authenticateAs(id, "parent");
+        final Kid  kid   = aKidCreatedBy(id);
+        final UUID other = randomUUID();
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeBinding(kid, other));
+    }
+
+    @Test
+    void rejectsATeacherBindingAKidToAParent() {
+        final UUID id = randomUUID();
+        authenticateAs(id, "teacher");
+        final Kid kid = aKidCreatedBy(id);
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeBinding(kid, id));
+    }
+
+    @Test
+    void allowsAnAdminOrTheTutorToEnrollIntoAClassroom() {
+        final UUID tutorId   = randomUUID();
+        final UUID classroom = aClassroomWithTutor(tutorId);
+        authenticateAs(tutorId, "teacher");
+        assertDoesNotThrow(() -> this.policy.authorizeEnrollment(classroom));
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeEnrollment(classroom));
+    }
+
+    @Test
+    void rejectsAnyoneElseEnrollingIntoAClassroom() {
+        authenticateAs(randomUUID(), "teacher");
+        final UUID classroom = aClassroomWithTutor(randomUUID());
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeEnrollment(classroom));
     }
 
 }

@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -83,15 +82,6 @@ class ParentController {
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting parent {}", id);
         return ResponseEntities.noContentOrNotFound(this.service.delete(id));
-    }
-
-    @Operation(summary = "Link a kid to a parent",
-               description = "Makes the parent responsible for the kid.")
-    @SecurityRequirement(name = "oauth2", scopes = "parents.update")
-    @PutMapping("/{id}/kids/{kidId}")
-    ResponseEntity<Void> bindKid(final @PathVariable UUID id, final @PathVariable UUID kidId) {
-        log.debug("Binding kid {} to parent {}", kidId, id);
-        return ResponseEntities.noContentOrNotFound(this.service.bindKid(id, kidId));
     }
 
 }

@@ -102,13 +102,4 @@ class ParentControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, this.controller.delete(id).getStatusCode());
     }
 
-    @Test
-    void bindKidReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        final UUID kidId = UUID.randomUUID();
-        when(this.service.bindKid(id, kidId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.bindKid(id, kidId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.bindKid(id, kidId).getStatusCode());
-    }
-
 }

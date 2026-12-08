@@ -4,8 +4,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
 import lombok.AccessLevel;
@@ -27,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class ParentService {
 
     private final PersonRepository personRepository;
-    private final KidRepository    kidRepository;
     private final PersonMapper     mapper;
     private final ParentPolicy     policy;
 
@@ -111,39 +108,6 @@ public class ParentService {
         this.policy.authorizeDelete(parent);
         parent.setParent(false);
         this.personRepository.save(parent);
-        return true;
-    }
-
-    /**
-     * Finds a kid's parent.
-     *
-     * @param kidId the kid's id
-     *
-     * @return the parent, if the kid exists and has one
-     */
-    public Optional<PersonView> findByKid(final UUID kidId) {
-        return this.kidRepository.findById(kidId).map(Kid::getParentId)
-                                 .flatMap(this.personRepository::findByIdAndParentTrue).map(this.mapper::toView);
-    }
-
-    /**
-     * Links an existing kid to a parent.
-     *
-     * @param parentId the parent's id
-     * @param kidId    the kid's id
-     *
-     * @return {@code false} if there is no such parent or kid
-     */
-    @Transactional
-    public boolean bindKid(final UUID parentId, final UUID kidId) {
-        final Optional<Person> parent = this.personRepository.findByIdAndParentTrue(parentId);
-        final Optional<Kid>    kid    = this.kidRepository.findById(kidId);
-        if(parent.isEmpty() || kid.isEmpty()) {
-            return false;
-        }
-        this.policy.authorizeKidBinding(parent.get(), kid.get());
-        kid.get().setParentId(parentId);
-        this.kidRepository.save(kid.get());
         return true;
     }
 

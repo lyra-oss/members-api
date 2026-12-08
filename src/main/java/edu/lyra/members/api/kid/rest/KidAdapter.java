@@ -1,5 +1,6 @@
 package edu.lyra.members.api.kid.rest;
 
+import edu.lyra.members.api.config.web.ResourceLinks;
 import edu.lyra.members.api.kid.application.CreateKidCommand;
 import edu.lyra.members.api.kid.application.KidView;
 import edu.lyra.members.api.kid.application.UpdateKidCommand;
@@ -24,6 +25,12 @@ class KidAdapter
     public @NonNull KidModel toModel(final @NonNull KidView kid) {
         final KidModel model = this.mapper.toModel(kid);
         model.add(linkTo(methodOn(KidController.class).get(kid.id())).withSelfRel());
+        if(kid.parentId() != null) {
+            model.add(ResourceLinks.to("parents", kid.parentId()).withRel("parent"));
+        }
+        if(kid.classroomId() != null) {
+            model.add(ResourceLinks.to("classrooms", kid.classroomId()).withRel("classroom"));
+        }
         return model;
     }
 

@@ -261,6 +261,28 @@ export interface PagedModelSchoolModel {
   page?: PageMetadata;
 }
 
+export type _PagedModelTeacherSummaryModelEmbedded = {
+  teachers?: TeacherSummaryModel[];
+};
+
+export interface PagedModelTeacherSummaryModel {
+  _embedded?: _PagedModelTeacherSummaryModelEmbedded;
+  _links?: Links;
+  page?: PageMetadata;
+}
+
+export interface TeacherSummaryModel {
+  /** Id of the teacher */
+  id?: string;
+  /** Given name */
+  name?: string;
+  /** Family name */
+  surname?: string;
+  /** Email address */
+  mail?: string;
+  _links?: Links;
+}
+
 export type _PagedModelClassroomModelEmbedded = {
   classrooms?: ClassroomModel[];
 };
@@ -763,10 +785,10 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the parent responsible for the kid.
+   * Makes the parent the kid's parent.
    * @summary Link a kid to a parent
    */
-  parentBindKid(
+  kidAssociationsBindParent(
     id: string,
     kidId: string,
     requestParameters?: Params,
@@ -796,7 +818,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "parentBindKid",
+      operationId: "kidAssociationsBindParent",
     };
   }
 
@@ -884,7 +906,7 @@ export class LyraMembersAPIClient {
    * Enrolls the kid in the classroom.
    * @summary Enroll a kid in a classroom
    */
-  classroomEnrollKid(
+  kidAssociationsEnroll(
     id: string,
     kidId: string,
     requestParameters?: Params,
@@ -916,7 +938,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomEnrollKid",
+      operationId: "kidAssociationsEnroll",
     };
   }
 
@@ -1962,7 +1984,7 @@ export class LyraMembersAPIClient {
     requestParameters?: Params,
   ): {
     response: Response;
-    data: PagedModelTeacherModel;
+    data: PagedModelTeacherSummaryModel;
     operationId: string;
   } {
     const k6url = new URL(
@@ -2145,119 +2167,6 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns the parent the kid is linked to.
-   * @summary Get a kid's parent
-   */
-  parentAssociationsFindByKid(
-    kidId: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: ParentModel;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/kids/${kidId}/parent`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "parentAssociationsFindByKid",
-    };
-  }
-
-  /**
-   * Returns the classroom the kid is enrolled in.
-   * @summary Get a kid's classroom
-   */
-  classroomAssociationsFindByKid(
-    kidId: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: ClassroomModel;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/kids/${kidId}/classroom`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "classroomAssociationsFindByKid",
-    };
-  }
-
-  /**
-   * Returns the teacher who is the tutor of the classroom.
-   * @summary Get a classroom's tutor
-   */
-  teacherAssociationsFindTutorOf(
-    classroomId: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: TeacherModel;
-    operationId: string;
-  } {
-    const k6url = new URL(
-      this.cleanBaseUrl + `/classrooms/${classroomId}/tutor`,
-    );
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "teacherAssociationsFindTutorOf",
-    };
-  }
-
-  /**
    * Returns a page of the teachers assigned to one classroom.
    * @summary List a classroom's teachers
    */
@@ -2267,7 +2176,7 @@ export class LyraMembersAPIClient {
     requestParameters?: Params,
   ): {
     response: Response;
-    data: PagedModelTeacherModel;
+    data: PagedModelTeacherSummaryModel;
     operationId: string;
   } {
     const k6url = new URL(

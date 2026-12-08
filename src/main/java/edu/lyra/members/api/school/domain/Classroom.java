@@ -1,0 +1,85 @@
+package edu.lyra.members.api.school.domain;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+import edu.lyra.members.api.config.jpa.Auditable;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+import lombok.ToString.Exclude;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+/**
+ * A single course/group at a {@link School}, with an optional tutor and a teaching staff.
+ *
+ * <p>The tutor and the teaching staff are {@code Person}s with the teacher role, referenced by id only.
+ *
+ * <p>The enrolled {@code Kid}s are deliberately not mapped as a collection here: they are reached through
+ * {@code KidRepository}, which pages and orders them, instead of being loaded whole into this entity.
+ *
+ * @author Esteban Cristóbal Rodríguez
+ * @see Auditable
+ */
+@Getter
+@ToString
+@NoArgsConstructor
+@Entity
+@EntityListeners(AuditingEntityListener.class)
+@Table(
+        name = "CLASSROOMS",
+        uniqueConstraints = @UniqueConstraint(columnNames = { "SCHOOL_ID", "COURSE", "GROUP_NAME" }),
+        indexes = @Index(name = "IDX_CLASSROOMS_TUTOR_ID", columnList = "TUTOR_ID")
+)
+public class Classroom
+        extends Auditable {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "ID", nullable = false, updatable = false)
+    private UUID id;
+
+    @Setter
+    @Column(name = "COURSE", length = 1, nullable = false)
+    private int course;
+
+    @Setter
+    @Column(name = "GROUP_NAME", length = 1, nullable = false)
+    private String group;
+
+    @Setter
+    @Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    private School school;
+
+    @Setter
+    @Column(name = "TUTOR_ID")
+    private UUID tutorId;
+
+    @Exclude
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "CLASSROOM_TEACHERS",
+            joinColumns = @JoinColumn(name = "CLASSROOM_ID"),
+            indexes = @Index(name = "IDX_CLASSROOM_TEACHERS_TEACHER_ID", columnList = "TEACHER_ID")
+    )
+    @Column(name = "TEACHER_ID", nullable = false)
+    private Set<UUID> teacherIds = new HashSet<>();
+
+}

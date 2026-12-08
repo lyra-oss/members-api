@@ -2,13 +2,13 @@ package edu.lyra.members.api.school.application;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.exceptions.SchoolHasReferencesException;
-import edu.lyra.members.api.exceptions.TeacherAssignedToClassroomException;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import edu.lyra.members.api.school.exceptions.SchoolHasReferencesException;
+import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;

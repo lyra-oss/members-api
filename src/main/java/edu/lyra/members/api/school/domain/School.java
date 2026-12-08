@@ -2,7 +2,6 @@ package edu.lyra.members.api.school.domain;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.jpa.Auditable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

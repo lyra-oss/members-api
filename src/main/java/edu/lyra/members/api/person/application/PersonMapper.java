@@ -1,5 +1,6 @@
 package edu.lyra.members.api.person.application;
 
+import edu.lyra.members.api.person.PersonSummary;
 import edu.lyra.members.api.person.domain.Person;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Builder;
@@ -19,6 +20,8 @@ interface PersonMapper {
     Person toEntity(RegisterPersonCommand command);
 
     PersonView toView(Person person);
+
+    PersonSummary toSummary(Person person);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "parent", ignore = true)

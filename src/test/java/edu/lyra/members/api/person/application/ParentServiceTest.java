@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -25,7 +23,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,8 +42,6 @@ class ParentServiceTest {
 
     @Mock
     private PersonRepository personRepository;
-    @Mock
-    private KidRepository kidRepository;
 
     private ParentPolicy policy;
 
@@ -60,7 +55,7 @@ class ParentServiceTest {
     @BeforeEach
     void setUp() {
         this.policy  = mock(ParentPolicy.class);
-        this.service = new ParentService(this.personRepository, this.kidRepository, this.mapper, this.policy);
+        this.service = new ParentService(this.personRepository, this.mapper, this.policy);
     }
 
     @Test
@@ -190,85 +185,10 @@ class ParentServiceTest {
     }
 
     @Test
-    void bindKidReturnsFalseWhenTheParentDoesNotExist() {
-        final UUID parentId = UUID.randomUUID();
-        final UUID kidId    = UUID.randomUUID();
-        when(this.personRepository.findByIdAndParentTrue(parentId)).thenReturn(Optional.empty());
-        when(this.kidRepository.findById(kidId)).thenReturn(Optional.of(aKid()));
-        assertFalse(this.service.bindKid(parentId, kidId));
-        verify(this.kidRepository, never()).save(any());
-    }
-
-    private static Kid aKid() {
-        final Kid kid = new Kid();
-        ReflectionTestUtils.setField(kid, "id", UUID.randomUUID());
-        return kid;
-    }
-
-    @Test
     void updateReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.service.update(id, new UpdatePersonCommand(null, "New surname", null)));
-    }
-
-    @Test
-    void bindKidReturnsFalseWhenTheKidDoesNotExist() {
-        final UUID parentId = UUID.randomUUID();
-        final UUID kidId    = UUID.randomUUID();
-        when(this.personRepository.findByIdAndParentTrue(parentId)).thenReturn(Optional.of(aParent()));
-        when(this.kidRepository.findById(kidId)).thenReturn(Optional.empty());
-        assertFalse(this.service.bindKid(parentId, kidId));
-        verify(this.kidRepository, never()).save(any());
-    }
-
-    @Test
-    void bindKidAuthorizesBeforeSaving() {
-        final Person parent = aParent();
-        final Kid    kid    = aKid();
-        when(this.personRepository.findByIdAndParentTrue(parent.getId())).thenReturn(Optional.of(parent));
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        assertTrue(this.service.bindKid(parent.getId(), kid.getId()));
-        verify(this.policy).authorizeKidBinding(parent, kid);
-        assertEquals(parent.getId(), kid.getParentId());
-        verify(this.kidRepository).save(kid);
-    }
-
-    @Test
-    void bindKidPropagatesAnUnauthorizedRejectionWithoutSaving() {
-        final Person parent = aParent();
-        final Kid    kid    = aKid();
-        when(this.personRepository.findByIdAndParentTrue(parent.getId())).thenReturn(Optional.of(parent));
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeKidBinding(parent, kid);
-        final UUID parentId = parent.getId();
-        final UUID kidId    = kid.getId();
-        assertThrows(AccessDeniedException.class, () -> this.service.bindKid(parentId, kidId));
-        verify(this.kidRepository, never()).save(any());
-    }
-
-    @Test
-    void findByKidReturnsEmptyWhenTheKidDoesNotExist() {
-        final UUID kidId = UUID.randomUUID();
-        when(this.kidRepository.findById(kidId)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findByKid(kidId));
-    }
-
-    @Test
-    void findByKidReturnsEmptyWhenTheKidHasNoParent() {
-        final Kid kid = aKid();
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        assertEquals(Optional.empty(), this.service.findByKid(kid.getId()));
-    }
-
-    @Test
-    void findByKidReturnsTheParent() {
-        final Person parent = aParent();
-        final Kid    kid    = aKid();
-        kid.setParentId(parent.getId());
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        when(this.personRepository.findByIdAndParentTrue(parent.getId())).thenReturn(Optional.of(parent));
-        assertEquals("Esteban", this.service.findByKid(kid.getId()).orElseThrow().name());
     }
 
 }

@@ -3,7 +3,6 @@ package edu.lyra.members.api.kid.application;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.kid.domain.Kid;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -24,7 +23,7 @@ class KidMapperTest {
         assertEquals(LocalDate.of(2019, 12, 12), kid.getBirthdate());
         assertNull(kid.getId());
         assertNull(kid.getParentId());
-        assertNull(kid.getClassroom());
+        assertNull(kid.getClassroomId());
     }
 
     @Test
@@ -34,7 +33,13 @@ class KidMapperTest {
         kid.setSurname("Cristóbal");
         kid.setBirthdate(LocalDate.of(2019, 12, 12));
         ReflectionTestUtils.setField(kid, "id", UUID.randomUUID());
+        final UUID parentId    = aParent();
+        final UUID classroomId = aClassroom();
+        kid.setParentId(parentId);
+        kid.setClassroomId(classroomId);
         final KidView view = this.mapper.toView(kid);
+        assertEquals(parentId, view.parentId());
+        assertEquals(classroomId, view.classroomId());
         assertEquals(kid.getId(), view.id());
         assertEquals("Alicia", view.name());
         assertEquals("Cristóbal", view.surname());
@@ -63,18 +68,16 @@ class KidMapperTest {
     void updateNeverTouchesTheParentOrTheClassroom() {
         final Kid       kid       = new Kid();
         final UUID      parent    = aParent();
-        final Classroom classroom = aClassroom();
+        final UUID classroom = aClassroom();
         kid.setParentId(parent);
-        kid.setClassroom(classroom);
+        kid.setClassroomId(classroom);
         this.mapper.update(new UpdateKidCommand(null, null, null, aParent(), UUID.randomUUID()), kid);
         assertEquals(parent, kid.getParentId());
-        assertEquals(classroom, kid.getClassroom());
+        assertEquals(classroom, kid.getClassroomId());
     }
 
-    private static Classroom aClassroom() {
-        final Classroom classroom = new Classroom();
-        ReflectionTestUtils.setField(classroom, "id", UUID.randomUUID());
-        return classroom;
+    private static UUID aClassroom() {
+        return UUID.randomUUID();
     }
 
 }

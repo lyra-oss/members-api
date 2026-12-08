@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.InstancioSupport;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
@@ -15,6 +13,8 @@ import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -57,7 +57,7 @@ public class KidLookupFeatures
         final Kid kid = InstancioSupport.ignoringAuditableFields(
                         Instancio.of(Kid.class)
                                  .ignore(field(Kid.class, "id"))
-                                 .ignore(field(Kid.class, "classroom")))
+                                 .ignore(field(Kid.class, "classroomId")))
                 .set(field(Kid.class, "name"), name)
                 .set(field(Kid.class, "surname"), surname)
                 .set(field(Kid.class, "birthdate"), LocalDate.parse(birthdate))
@@ -82,7 +82,7 @@ public class KidLookupFeatures
             final String group
     ) {
         final Kid kid = this.kid(name, surname);
-        kid.setClassroom(this.classroom(course, group));
+        kid.setClassroomId(this.classroom(course, group).getId());
         TestSecurityContext.runAuthenticated(() -> this.kidRepository.save(kid));
     }
 

@@ -36,4 +36,4 @@ scripts:
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
 examples: ./.resources/Update a teacher.resources/examples
-order: 7000
+order: 6000

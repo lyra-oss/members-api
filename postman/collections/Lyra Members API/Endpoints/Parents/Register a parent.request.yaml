@@ -35,4 +35,4 @@ scripts:
       pm.test('Returns the new resource\'s URI in Location', () => pm.response.to.have.header('Location'));
     language: text/javascript
 examples: ./.resources/Register a parent.resources/examples
-order: 3000
+order: 2000

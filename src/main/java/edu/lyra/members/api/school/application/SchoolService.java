@@ -1,11 +1,13 @@
 package edu.lyra.members.api.school.application;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
-import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.PersonDirectory;
+import edu.lyra.members.api.person.PersonSummary;
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
@@ -29,7 +31,7 @@ public class SchoolService {
 
     private final SchoolRepository      repository;
     private final StaffMemberRepository staffMemberRepository;
-    private final PersonRepository      personRepository;
+    private final PersonDirectory       personDirectory;
     private final ClassroomRepository   classroomRepository;
     private final SchoolMapper          mapper;
     private final SchoolPolicy          policy;
@@ -139,7 +141,7 @@ public class SchoolService {
     @Transactional
     public boolean assignTeacher(final UUID schoolId, final UUID teacherId) {
         final Optional<School> school = this.repository.findById(schoolId);
-        if(school.isEmpty() || ! this.personRepository.existsByIdAndTeacherTrue(teacherId)) {
+        if(school.isEmpty() || ! this.personDirectory.isTeacher(teacherId)) {
             return false;
         }
         final Optional<StaffMember> current = this.staffMemberRepository.findById(teacherId);
@@ -170,6 +172,22 @@ public class SchoolService {
         this.staffMemberRepository.delete(found.get());
         log.debug("Removed teacher {} from school {}", teacherId, schoolId);
         return true;
+    }
+
+    /**
+     * Lists the teachers working at a school.
+     *
+     * @param schoolId the school's id
+     * @param pageable the requested page
+     *
+     * @return the page of teachers, or empty if there is no such school
+     */
+    public Optional<Page<PersonSummary>> findTeachers(final UUID schoolId, final Pageable pageable) {
+        if(! this.repository.existsById(schoolId)) {
+            return Optional.empty();
+        }
+        final Set<UUID> teacherIds = this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId);
+        return Optional.of(this.personDirectory.findTeachers(teacherIds, pageable));
     }
 
 }

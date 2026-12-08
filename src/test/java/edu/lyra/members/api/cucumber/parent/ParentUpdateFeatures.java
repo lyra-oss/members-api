@@ -3,7 +3,6 @@ package edu.lyra.members.api.cucumber.parent;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.InstancioSupport;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
@@ -17,7 +16,6 @@ import io.cucumber.java.en.When;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.node.ObjectNode;
-
 
 import static java.time.Month.DECEMBER;
 import static org.instancio.Select.field;
@@ -70,7 +68,7 @@ public class ParentUpdateFeatures
                 .set(field(Kid.class, "surname"), surname)
                 .set(field(Kid.class, "birthdate"), LocalDate.of(2019, DECEMBER, 12))
                 .set(field(Kid.class, "parentId"), (UUID) null)
-                .set(field(Kid.class, "classroom"), (Classroom) null)
+                .set(field(Kid.class, "classroomId"), (UUID) null)
                 .create();
         final Kid saved = TestSecurityContext.runAuthenticated(creator.getId(), () -> this.kidRepository.save(kid));
         //@formatter:on

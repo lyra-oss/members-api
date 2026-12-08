@@ -40,9 +40,9 @@ class LayerRulesTest {
     static final ArchRule layersDependDownwardsOnly =
             //@formatter:off
             layeredArchitecture().consideringOnlyDependenciesInLayers()
-                    .layer(REST).definedBy("..rest..")
-                    .layer(APPLICATION).definedBy("..application..")
-                    .layer(DOMAIN).definedBy("..domain..")
+                    .layer(REST).definedBy("edu.lyra.members.api..rest..")
+                    .layer(APPLICATION).definedBy("edu.lyra.members.api..application..")
+                    .layer(DOMAIN).definedBy("edu.lyra.members.api..domain..")
                     .whereLayer(REST).mayNotBeAccessedByAnyLayer()
                     .whereLayer(APPLICATION).mayOnlyBeAccessedByLayers(REST)
                     .whereLayer(DOMAIN).mayOnlyBeAccessedByLayers(APPLICATION);
@@ -58,7 +58,7 @@ class LayerRulesTest {
      */
     @ArchTest
     static final ArchRule applicationIsProtocolAgnostic =
-            noClasses().that().resideInAPackage("..application..").should().dependOnClassesThat()
+            noClasses().that().resideInAPackage("edu.lyra.members.api..application..").should().dependOnClassesThat()
                        .resideInAnyPackage("org.springframework.web..", "org.springframework.http..",
                                            "org.springframework.hateoas..", "org.springframework.data.web..",
                                            "io.swagger..", "jakarta.servlet..");
@@ -98,8 +98,23 @@ class LayerRulesTest {
      */
     @ArchTest
     static final ArchRule servicesAreTransactional =
-            classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("..application..").should()
+            classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("edu.lyra.members.api..application..").should()
                      .beAnnotatedWith(Transactional.class);
+
+    /**
+     * A module's top-level package is its public API, the only part other modules may use. It must stand on its own:
+     * no dependency on any layer, so that it can be implemented by a client once the module is a separate service.
+     *
+     * <p>Compliant: {@code person.PersonDirectory} uses only {@code person.PersonSummary} and Spring Data paging
+     *
+     * <p>Violation: {@code person.PersonDirectory} returns {@code person.domain.Person}
+     */
+    @ArchTest
+    static final ArchRule moduleApisDependOnNoLayer =
+            noClasses().that().resideInAnyPackage("edu.lyra.members.api.person", "edu.lyra.members.api.school",
+                                                  "edu.lyra.members.api.kid")
+                       .should().dependOnClassesThat().resideInAnyPackage("edu.lyra.members.api..rest..", "edu.lyra.members.api..application..", "edu.lyra.members.api..domain..")
+                       .allowEmptyShould(true);
 
     private static boolean exposesAnEntity(final JavaMethod method) {
         return Stream.concat(Stream.of(method.getReturnType()), method.getParameterTypes().stream())

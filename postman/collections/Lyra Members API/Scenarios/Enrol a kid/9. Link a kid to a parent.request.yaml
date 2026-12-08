@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes the parent responsible for the kid.
+  Makes the parent the kid's parent.
 
   **Required scope:** `parents.update`
 

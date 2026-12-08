@@ -2,8 +2,8 @@ package edu.lyra.members.api.cucumber.classroom;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -128,12 +128,6 @@ public class ClassroomCreationFeatures
         this.perform(get(this.classroomLocation() + "/teachers"));
     }
 
-    @When("I request the classroom's tutor")
-    public void requestClassroomTutor()
-            throws Exception {
-        this.perform(get(this.classroomLocation() + "/tutor"));
-    }
-
     @Then("I receive a confirmation that the teacher has been successfully added to the classroom")
     public void teacherAddedToClassroomOk()
             throws Exception {
@@ -169,24 +163,6 @@ public class ClassroomCreationFeatures
         }
         //@formatter:on
         assertTrue(found, "Expected classroom's teachers to include %s".formatted(teacherName));
-    }
-
-    @Then("the classroom's tutor is {string}")
-    public void classroomTutorIs(final String teacherName)
-            throws Exception {
-        //@formatter:off
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                                                                     .andExpect(status().isOk())
-                                                                     .andReturn().getResponse();
-        final String selfLink = OBJECT_MAPPER.readTree(response.getContentAsString())
-                                             .path("_links")
-                                             .path("self")
-                                             .path("href")
-                                             .asString();
-        //@formatter:on
-        final String expectedLocation = this.scenarioContext.getLocation("teacher:" + teacherName);
-        assertTrue(selfLink.endsWith(expectedLocation),
-                   "Expected tutor link %s to match %s".formatted(selfLink, expectedLocation));
     }
 
     @Then("I receive an error because the teacher does not belong to the classroom's school")

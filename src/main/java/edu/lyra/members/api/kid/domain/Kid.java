@@ -3,17 +3,14 @@ package edu.lyra.members.api.kid.domain;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
 import edu.lyra.members.api.config.jpa.Auditable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
@@ -23,7 +20,7 @@ import lombok.ToString;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * A child enrolled at Lyra, linked to a parent and optionally a {@link Classroom}.
+ * A child enrolled at Lyra, linked to a parent and optionally a classroom, both referenced by id.
  *
  * @author Esteban Cristóbal Rodríguez
  * @see Auditable
@@ -63,8 +60,7 @@ public class Kid
     private UUID parentId;
 
     @Setter
-    @ToString.Exclude
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Classroom classroom;
+    @Column(name = "CLASSROOM_ID")
+    private UUID classroomId;
 
 }

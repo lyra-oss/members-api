@@ -1,13 +1,12 @@
 package edu.lyra.members.api.kid.domain;
 
+import java.util.Collection;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.ListPagingAndSortingRepository;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,19 +55,13 @@ public interface KidRepository
     long countByClassroomId(final UUID classroomId);
 
     /**
-     * Finds a page of the kids in classrooms the given teacher tutors or teaches, ordered by name.
+     * Finds a page of the kids enrolled in any of the given classrooms, ordered by name.
      *
-     * @param teacherId the teacher's id
-     * @param pageable  the requested page
+     * @param classroomIds the classrooms' ids
+     * @param pageable     the requested page
      *
      * @return the matching page of kids
      */
-    @Query(
-            value = "select distinct k from Kid k join k.classroom c left join c.teacherIds t " +
-                    "where c.tutorId = :teacherId or t = :teacherId order by k.name",
-            countQuery = "select count(distinct k) from Kid k join k.classroom c left join c.teacherIds t " +
-                         "where c.tutorId = :teacherId or t = :teacherId"
-    )
-    Page<Kid> findByClassroomTaughtOrTutoredBy(final @Param("teacherId") UUID teacherId, final Pageable pageable);
+    Page<Kid> findByClassroomIdInOrderByNameAsc(final Collection<UUID> classroomIds, final Pageable pageable);
 
 }

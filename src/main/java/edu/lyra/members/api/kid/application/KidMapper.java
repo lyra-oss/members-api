@@ -13,14 +13,14 @@ interface KidMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "parentId", ignore = true)
-    @Mapping(target = "classroom", ignore = true)
+    @Mapping(target = "classroomId", ignore = true)
     Kid toEntity(CreateKidCommand command);
 
     KidView toView(Kid kid);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "parentId", ignore = true)
-    @Mapping(target = "classroom", ignore = true)
+    @Mapping(target = "classroomId", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void update(UpdateKidCommand command, @MappingTarget Kid kid);
 

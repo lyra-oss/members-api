@@ -10,12 +10,12 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
@@ -43,9 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * behind the association endpoints, and those are the ones that can go wrong quietly:
  *
  * <ul>
- *     <li>{@code findByClassroomTaughtOrTutoredBy} and {@code findByClassroomId} join a to-many and de-duplicate with
- *     {@code distinct}, each against a hand-written count query. A page must hold distinct entities, and the total
- *     must count entities rather than joined rows;</li>
+ *     <li>{@code findIdsByTutorIdOrTeacherIds} joins a to-many to find the classrooms whose kids a teacher sees. The page
+ *     of kids built from it must hold distinct entities, and its total must count entities rather than joined rows;</li>
  *     <li>three of these reads carry an {@code @EntityGraph}, and a fetch plan that multiplied rows would break
  *     {@code LIMIT} and the count with it.</li>
  * </ul>
@@ -94,6 +93,8 @@ class PaginationTest {
 
     private UUID schoolId;
 
+    private UUID classroomId;
+
     private UUID tutorId;
 
     private UUID staffTeacherId;
@@ -125,8 +126,8 @@ class PaginationTest {
         classroom.setTutorId(tutor.getId());
 
         // The tutor is deliberately not on the teaching staff: every kid then matches the tutor branch of
-        // findByClassroomTaughtOrTutoredBy once per staff teacher, so the join multiplies rows STAFF_TEACHERS-fold
-        // and only 'distinct' brings it back to one row per kid.
+        // findIdsByTutorIdOrTeacherIds once per staff teacher, so the join multiplies rows STAFF_TEACHERS-fold
+        // and only the set of ids brings it back to one row per classroom.
         // Named backwards so that seeding order is not name order: the listings are sorted by the person's name, so
         // a fixture that recorded insertion order would pass whether or not the query ordered anything.
         final List<Person> staffTeachers = new ArrayList<>();
@@ -141,6 +142,7 @@ class PaginationTest {
                 Stream.concat(Stream.of(tutor), staffTeachers.stream()).sorted(BY_RENDERED_NAME).map(Person::getId)
                       .toList();
         this.entityManager.persist(classroom);
+        this.classroomId = classroom.getId();
 
         // Two further classrooms at the same school, so the school's classrooms are worth paging.
         for(int i = 0; i < 2; i++) {
@@ -173,7 +175,7 @@ class PaginationTest {
             kid.setSurname("Cristóbal");
             kid.setBirthdate(LocalDate.of(2015, 1, 1).plusDays(i));
             kid.setParentId(parent.getId());
-            kid.setClassroom(classroom);
+            kid.setClassroomId(classroom.getId());
             this.entityManager.persist(kid);
             this.kidIdsByName.add(kid.getId());
         }
@@ -256,19 +258,31 @@ class PaginationTest {
     }
 
     @Test
-    void aTutorsKidsArePagedWithoutTheJoinLeakingIntoThePagesOrTheTotal() {
-        assertPaging("the kids a tutor may see", this.kidIdsByName,
-                     page -> this.kidRepository.findByClassroomTaughtOrTutoredBy(this.tutorId,
-                                                                                 PageRequest.of(page, PAGE_SIZE)),
+    void aTutorsKidsArePagedAtAConstantCost() {
+        this.assertTeacherSeesTheKidsInPages("the kids a tutor may see", this.tutorId);
+    }
+
+    /**
+     * The school module answers which classrooms the teacher has, in one query however many staff share them, and the
+     * kid module then pages their kids.
+     *
+     * @param what      what is being paged, for assertion messages
+     * @param teacherId the teacher whose kids are paged
+     */
+    private void assertTeacherSeesTheKidsInPages(final String what, final UUID teacherId) {
+        final Statistics statistics = this.clearedStatistics();
+        final Set<UUID>  classrooms = this.classroomRepository.findIdsByTutorIdOrTeacherIds(teacherId);
+        assertEquals(QUERY_ONLY, statistics.getPrepareStatementCount(), "finding the classrooms must be one query");
+        assertEquals(Set.of(this.classroomId), classrooms);
+        assertPaging(what, this.kidIdsByName,
+                     page -> this.kidRepository.findByClassroomIdInOrderByNameAsc(classrooms,
+                                                                                  PageRequest.of(page, PAGE_SIZE)),
                      Kid::getId);
     }
 
     @Test
     void aStaffTeachersKidsArePagedAtAConstantCost() {
-        assertPaging("the kids a staff teacher may see", this.kidIdsByName,
-                     page -> this.kidRepository.findByClassroomTaughtOrTutoredBy(this.staffTeacherId,
-                                                                                 PageRequest.of(page, PAGE_SIZE)),
-                     Kid::getId);
+        this.assertTeacherSeesTheKidsInPages("the kids a staff teacher may see", this.staffTeacherId);
     }
 
     @Test

@@ -13,6 +13,7 @@ import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
@@ -34,6 +35,24 @@ class KidAssociationsController {
         log.debug("Listing kids for parent {}, page {}", parentId, pageable);
         return ResponseEntities.okOrNotFound(
                 this.service.findByParent(parentId, pageable).map(this.adapter::toPagedModel));
+    }
+
+    @Operation(summary = "Link a kid to a parent",
+               description = "Makes the parent the kid's parent.")
+    @SecurityRequirement(name = "oauth2", scopes = "parents.update")
+    @PutMapping("/parents/{id}/kids/{kidId}")
+    ResponseEntity<Void> bindParent(final @PathVariable UUID id, final @PathVariable UUID kidId) {
+        log.debug("Linking kid {} to parent {}", kidId, id);
+        return ResponseEntities.noContentOrNotFound(this.service.bindParent(id, kidId));
+    }
+
+    @Operation(summary = "Enroll a kid in a classroom",
+               description = "Enrolls the kid in the classroom.")
+    @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
+    @PutMapping("/classrooms/{id}/kids/{kidId}")
+    ResponseEntity<Void> enroll(final @PathVariable UUID id, final @PathVariable UUID kidId) {
+        log.debug("Enrolling kid {} in classroom {}", kidId, id);
+        return ResponseEntities.noContentOrNotFound(this.service.enroll(id, kidId));
     }
 
 }

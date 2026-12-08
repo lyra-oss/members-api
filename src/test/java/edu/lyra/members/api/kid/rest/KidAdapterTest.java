@@ -17,6 +17,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -42,7 +43,7 @@ class KidAdapterTest {
     @Test
     void toModelCopiesTheViewAndAddsASelfLink() {
         final UUID     id    = UUID.randomUUID();
-        final KidModel model = this.adapter.toModel(new KidView(id, "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12)));
+        final KidModel model = this.adapter.toModel(new KidView(id, "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null));
         assertEquals("Alicia", model.getName());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/kids/" + id));
     }
@@ -63,6 +64,27 @@ class KidAdapterTest {
     @Test
     void toCommandCarriesTheKidPatchRequest() {
         assertEquals("Ruiz", this.adapter.toCommand(new KidPatchRequest(null, "Ruiz", null, null, null)).surname());
+    }
+
+    @Test
+    void toModelLinksToTheParentAndTheClassroom() {
+        final UUID     parentId    = UUID.randomUUID();
+        final UUID     classroomId = UUID.randomUUID();
+        final KidModel model       = this.adapter.toModel(aKid(parentId, classroomId));
+        assertTrue(model.getRequiredLink("parent").getHref().endsWith("/parents/" + parentId));
+        assertTrue(model.getRequiredLink("classroom").getHref().endsWith("/classrooms/" + classroomId));
+    }
+
+    private static KidView aKid(final UUID parentId, final UUID classroomId) {
+        return new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), parentId,
+                           classroomId);
+    }
+
+    @Test
+    void toModelOmitsTheLinksOfWhatTheKidDoesNotHave() {
+        final KidModel model = this.adapter.toModel(aKid(null, null));
+        assertFalse(model.hasLink("parent"));
+        assertFalse(model.hasLink("classroom"));
     }
 
 }

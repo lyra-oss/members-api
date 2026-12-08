@@ -108,3 +108,14 @@ Feature: Kids directory
         Given I am authenticated with "kids.read" scope
         When I request a kid that does not exist
         Then I receive a not found error
+
+    Scenario: A kid links to their parent and classroom
+        Given I am authenticated as an admin with "kids.read" scope
+        When I request kid "Alicia" "Cristóbal"
+        Then the response links "parent" to "parent:Esteban Cristóbal"
+        And the response links "classroom" to "classroom:1 A"
+
+    Scenario: A kid who is not enrolled has no classroom link
+        Given I am authenticated as an admin with "kids.read" scope
+        When I request kid "Carla" "Cristóbal"
+        Then the response has no "classroom" link

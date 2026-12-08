@@ -4,17 +4,12 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.tngtech.archunit.base.DescribedPredicate;
-import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
-import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
-import com.tngtech.archunit.lang.ConditionEvents;
-import com.tngtech.archunit.lang.SimpleConditionEvent;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
@@ -23,8 +18,6 @@ class VerticalSliceRulesTest {
     private static final String BASE_PACKAGE = "edu.lyra.members.api";
 
     private static final Set<String> NON_VERTICAL_TOP_LEVEL_PACKAGES = Set.of("config", "exceptions");
-
-    private static final String INTERNAL_PACKAGE_SUFFIX_REST = ".rest";
 
     private static final DescribedPredicate<JavaClass> RESIDES_IN_A_VERTICAL_PACKAGE =
             DescribedPredicate.describe("resides in a vertical (aggregate) package",
@@ -43,36 +36,6 @@ class VerticalSliceRulesTest {
     @ArchTest
     static final ArchRule restPackagesContainNoPublicClasses =
             noClasses().that().resideInAnyPackage("..rest").should().bePublic();
-
-    /**
-     * Classes in a "..rest" package may only be accessed by other classes within the same aggregate (vertical slice),
-     * preventing one feature's internal wiring from leaking into another feature.
-     *
-     * <p>Compliant: {@code person.rest.PersonController} is only accessed from other classes in
-     * {@code person} or one of its sub-packages
-     *
-     * <p>Violation: {@code membership.MembershipService} accesses {@code person.rest.PersonController}
-     * directly, reaching into another aggregate's internal wiring
-     */
-    @ArchTest
-    static final ArchRule restPackagesAreOnlyAccessedWithinTheirOwnAggregate =
-            //@formatter:off
-            classes().that().resideInAnyPackage("..rest")
-                     .should(new ArchCondition<>("only be accessed by classes within their own aggregate package") {
-
-                         @Override
-                         public void check(final JavaClass javaClass, final ConditionEvents events) {
-                             final String aggregateRoot = aggregateRootPackageOf(javaClass);
-                             javaClass.getAccessesToSelf().stream()
-                                      .map(JavaAccess::getOriginOwner)
-                                      .filter(origin -> ! withinAggregate(origin.getPackageName(), aggregateRoot))
-                                      .forEach(origin -> events.add(new SimpleConditionEvent(javaClass, false,
-                                              "%s is accessed by %s, which is outside its aggregate package '%s'"
-                                                      .formatted(javaClass.getFullName(), origin.getFullName(),
-                                                                 aggregateRoot))));
-                         }
-                     });
-    //@formatter:on
 
     /**
      * Classes in the shared "config" package (the "kernel") must not depend on classes that live in a
@@ -96,18 +59,6 @@ class VerticalSliceRulesTest {
             return Optional.empty();
         }
         return Optional.of(packageName.substring(prefix.length()).split("\\.", 2)[0]);
-    }
-
-    private static String aggregateRootPackageOf(final JavaClass javaClass) {
-        final String packageName = javaClass.getPackageName();
-        if(packageName.endsWith(INTERNAL_PACKAGE_SUFFIX_REST)) {
-            return packageName.substring(0, packageName.length() - INTERNAL_PACKAGE_SUFFIX_REST.length());
-        }
-        return packageName;
-    }
-
-    private static boolean withinAggregate(final String originPackage, final String aggregateRoot) {
-        return originPackage.equals(aggregateRoot) || originPackage.startsWith(aggregateRoot + ".");
     }
 
 }

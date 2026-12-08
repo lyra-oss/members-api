@@ -1,8 +1,12 @@
 package edu.lyra.members.api.kid.application;
 
+import java.util.Set;
+import java.util.UUID;
+
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,7 +15,8 @@ import org.springframework.data.domain.Pageable;
 class TeacherKidVisibilityStrategy
         implements KidVisibilityStrategy {
 
-    private final KidRepository kidRepository;
+    private final KidRepository      kidRepository;
+    private final ClassroomDirectory classroomDirectory;
 
     @Override
     public boolean supports() {
@@ -20,7 +25,9 @@ class TeacherKidVisibilityStrategy
 
     @Override
     public Page<Kid> findVisible(final Pageable pageable) {
-        return this.kidRepository.findByClassroomTaughtOrTutoredBy(AuthenticatedPrincipal.requireCurrentId(), pageable);
+        final Set<UUID> classroomIds =
+                this.classroomDirectory.classroomsTaughtOrTutoredBy(AuthenticatedPrincipal.requireCurrentId());
+        return this.kidRepository.findByClassroomIdInOrderByNameAsc(classroomIds, pageable);
     }
 
 }

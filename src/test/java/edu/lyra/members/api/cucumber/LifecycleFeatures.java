@@ -96,4 +96,22 @@ public class LifecycleFeatures
         assertEquals(surname, person.getSurname());
     }
 
+    @Then("the response links {string} to {string}")
+    public void theResponseLinks(final String relation, final String key)
+            throws Exception {
+        final String expected = this.scenarioContext.getLocation(key);
+        final String body     = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
+                                                    .getResponse().getContentAsString();
+        final String href     = OBJECT_MAPPER.readTree(body).path("_links").path(relation).path("href").asString();
+        assertTrue(href.endsWith(expected), "Expected %s to end with %s".formatted(href, expected));
+    }
+
+    @Then("the response has no {string} link")
+    public void theResponseHasNoLink(final String relation)
+            throws Exception {
+        final String body = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
+                                                .getResponse().getContentAsString();
+        assertFalse(OBJECT_MAPPER.readTree(body).path("_links").has(relation), "Unexpected %s link".formatted(relation));
+    }
+
 }

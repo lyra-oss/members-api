@@ -3,12 +3,9 @@ package edu.lyra.members.api.config.web;
 import java.util.List;
 import java.util.Map;
 
-import edu.lyra.members.api.exceptions.ClassroomHasKidsException;
-import edu.lyra.members.api.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.exceptions.SchoolHasReferencesException;
-import edu.lyra.members.api.exceptions.SchoolMismatchException;
-import edu.lyra.members.api.exceptions.TeacherAssignedToClassroomException;
-import edu.lyra.members.api.exceptions.TeacherAssignedToSchoolException;
+import edu.lyra.members.api.exceptions.BusinessRuleException;
+import edu.lyra.members.api.exceptions.ConflictException;
+import edu.lyra.members.api.exceptions.ProblemException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.convert.ConversionFailedException;
@@ -66,66 +63,22 @@ class ProblemDetailsControllerAdvice
     public ResponseEntity<ProblemDetail> handleUnresolvableReferenceException(
             final UnresolvableReferenceException ex
     ) {
-        return ProblemDetailBuilder.forStatus(BAD_REQUEST)
-                                   .type("https://lyra.sagittec.com/problems/unresolvable-reference")
-                                   .title("Referenced resource does not exist").detail(this.humanize(ex)).build();
+        return this.problem(BAD_REQUEST, ex);
     }
 
-    @ExceptionHandler(SchoolMismatchException.class)
-    public ResponseEntity<ProblemDetail> handleSchoolMismatchException(final SchoolMismatchException ex) {
-        return ProblemDetailBuilder.forStatus(UNPROCESSABLE_CONTENT)
-                                   .type("https://lyra.sagittec.com/problems/school-mismatch")
-                                   .title("Teacher does not belong to classroom's school").detail(this.humanize(ex))
-                                   .build();
+    private ResponseEntity<ProblemDetail> problem(final HttpStatus status, final ProblemException ex) {
+        return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + ex.getProblem())
+                                   .title(ex.getTitle()).detail(this.humanize(ex)).build();
     }
 
-    @ExceptionHandler(ParentHasKidsException.class)
-    public ResponseEntity<ProblemDetail> handleParentHasKidsException(final ParentHasKidsException ex) {
-        return ProblemDetailBuilder.forStatus(CONFLICT).type("https://lyra.sagittec.com/problems/parent-has-kids")
-                                   .title("Parent still has kids linked").detail(this.humanize(ex)).build();
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
+        return this.problem(CONFLICT, ex);
     }
 
-    @ExceptionHandler(TeacherAssignedToClassroomException.class)
-    public ResponseEntity<ProblemDetail> handleTeacherAssignedToClassroomException(
-            final TeacherAssignedToClassroomException ex
-    ) {
-        //@formatter:off
-        return ProblemDetailBuilder.forStatus(CONFLICT)
-                .type("https://lyra.sagittec.com/problems/teacher-assigned-to-classroom")
-                .title("Teacher is still assigned to a classroom")
-                .detail(this.humanize(ex))
-                .build();
-        //@formatter:on
-    }
-
-    @ExceptionHandler(TeacherAssignedToSchoolException.class)
-    public ResponseEntity<ProblemDetail> handleTeacherAssignedToSchoolException(
-            final TeacherAssignedToSchoolException ex
-    ) {
-        //@formatter:off
-        return ProblemDetailBuilder.forStatus(CONFLICT)
-                .type("https://lyra.sagittec.com/problems/teacher-assigned-to-school")
-                .title("Teacher is still assigned to a school")
-                .detail(this.humanize(ex))
-                .build();
-        //@formatter:on
-    }
-
-    @ExceptionHandler(ClassroomHasKidsException.class)
-    public ResponseEntity<ProblemDetail> handleClassroomHasKidsException(final ClassroomHasKidsException ex) {
-        return ProblemDetailBuilder.forStatus(CONFLICT).type("https://lyra.sagittec.com/problems/classroom-has-kids")
-                                   .title("Classroom still has kids enrolled").detail(this.humanize(ex)).build();
-    }
-
-    @ExceptionHandler(SchoolHasReferencesException.class)
-    public ResponseEntity<ProblemDetail> handleSchoolHasReferencesException(final SchoolHasReferencesException ex) {
-        //@formatter:off
-        return ProblemDetailBuilder.forStatus(CONFLICT)
-                .type("https://lyra.sagittec.com/problems/school-has-references")
-                .title("School still has classrooms or teachers linked")
-                .detail(this.humanize(ex))
-                .build();
-        //@formatter:on
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
+        return this.problem(UNPROCESSABLE_CONTENT, ex);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

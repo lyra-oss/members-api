@@ -67,7 +67,6 @@ scenarios:
       - op: classroomAddTeacher
       - op: classroomSetTutor
       - op: teacherAssociationsFindByClassroom
-      - op: teacherAssociationsFindTutorOf
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a classroom
         expect: 409
@@ -98,8 +97,10 @@ scenarios:
       - op: kidCreate
         as: parent
         body: { name: Pablo, surname: Garcia, birthdate: "2019-04-12" }
-      - op: classroomEnrollKid
-      - op: parentBindKid
+      - op: kidAssociationsEnroll
+        params: { id: "{{classroomId}}" }
+      - op: kidAssociationsBindParent
+        params: { id: "{{parentId}}" }
       - op: kidFindAll
         as: parent
       - op: kidGet
@@ -107,8 +108,6 @@ scenarios:
       - op: kidUpdate
         body: { name: Pablo Jose }
       - op: kidAssociationsFindByParent
-      - op: parentAssociationsFindByKid
-      - op: classroomAssociationsFindByKid
       - op: classroomDelete
         label: Delete a classroom that still has kids enrolled
         expect: 409

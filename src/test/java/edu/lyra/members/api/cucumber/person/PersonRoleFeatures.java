@@ -3,14 +3,14 @@ package edu.lyra.members.api.cucumber.person;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.InstancioSupport;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
@@ -130,7 +130,7 @@ public class PersonRoleFeatures
         final Kid kid = InstancioSupport.ignoringAuditableFields(
                         Instancio.of(Kid.class)
                                  .ignore(field(Kid.class, "id"))
-                                 .ignore(field(Kid.class, "classroom")))
+                                 .ignore(field(Kid.class, "classroomId")))
                 .set(field(Kid.class, "name"), kidName)
                 .set(field(Kid.class, "surname"), kidSurname)
                 .set(field(Kid.class, "birthdate"), LocalDate.parse(birthdate))

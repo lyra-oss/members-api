@@ -2,9 +2,9 @@ package edu.lyra.members.api.kid.application;
 
 import java.util.List;
 
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.PersonRepository;
+import edu.lyra.members.api.person.PersonDirectory;
+import edu.lyra.members.api.school.ClassroomDirectory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,20 +12,32 @@ import org.springframework.context.annotation.Configuration;
 class KidApplicationConfiguration {
 
     @Bean
-    KidPolicy kidPolicy(final PersonRepository personRepository) {
-        return new KidPolicy(personRepository);
+    ParentRoleGuard parentRoleGuard(final KidRepository kidRepository) {
+        return new ParentRoleGuard(kidRepository);
+    }
+
+    @Bean
+    EnrolledKidsGuard enrolledKidsGuard(final KidRepository kidRepository) {
+        return new EnrolledKidsGuard(kidRepository);
+    }
+
+    @Bean
+    KidPolicy kidPolicy(final PersonDirectory personDirectory, final ClassroomDirectory classroomDirectory) {
+        return new KidPolicy(personDirectory, classroomDirectory);
     }
 
     @Bean
     KidService kidService(
             final KidRepository kidRepository,
-            final PersonRepository personRepository,
-            final ClassroomRepository classroomRepository,
+            final PersonDirectory personDirectory,
+            final ClassroomDirectory classroomDirectory,
             final KidVisibilityStrategyResolver visibilityResolver,
             final KidMapper mapper,
             final KidPolicy policy
     ) {
-        return new KidService(kidRepository, personRepository, classroomRepository, visibilityResolver, mapper, policy);
+        //@formatter:off
+        return new KidService(kidRepository, personDirectory, classroomDirectory, visibilityResolver, mapper, policy);
+        //@formatter:on
     }
 
     @Bean
@@ -48,8 +60,11 @@ class KidApplicationConfiguration {
     }
 
     @Bean
-    TeacherKidVisibilityStrategy teacherKidVisibilityStrategy(final KidRepository kidRepository) {
-        return new TeacherKidVisibilityStrategy(kidRepository);
+    TeacherKidVisibilityStrategy teacherKidVisibilityStrategy(
+            final KidRepository kidRepository,
+            final ClassroomDirectory classroomDirectory
+    ) {
+        return new TeacherKidVisibilityStrategy(kidRepository, classroomDirectory);
     }
 
 }

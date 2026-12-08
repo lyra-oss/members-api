@@ -1,16 +1,11 @@
 package edu.lyra.members.api.person.application;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.domain.Classroom;
-import edu.lyra.members.api.classroom.domain.ClassroomRepository;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,12 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TeacherService {
 
-    private final PersonRepository      personRepository;
-    private final SchoolRepository      schoolRepository;
-    private final StaffMemberRepository staffMemberRepository;
-    private final ClassroomRepository   classroomRepository;
-    private final PersonMapper          mapper;
-    private final TeacherPolicy         policy;
+    private final PersonRepository personRepository;
+    private final PersonMapper     mapper;
+    private final TeacherPolicy    policy;
 
     /**
      * Finds a teacher by id.
@@ -117,48 +109,6 @@ public class TeacherService {
         teacher.setTeacher(false);
         this.personRepository.save(teacher);
         return true;
-    }
-
-    /**
-     * Lists the teachers working at a school.
-     *
-     * @param schoolId the school's id
-     * @param pageable the requested page
-     *
-     * @return the page of teachers, or empty if there is no such school
-     */
-    public Optional<Page<PersonView>> findBySchool(final UUID schoolId, final Pageable pageable) {
-        if(! this.schoolRepository.existsById(schoolId)) {
-            return Optional.empty();
-        }
-        final Set<UUID> teacherIds = this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId);
-        return Optional.of(this.personRepository.findTeachersByIdIn(teacherIds, pageable).map(this.mapper::toView));
-    }
-
-    /**
-     * Lists a classroom's teaching staff.
-     *
-     * @param classroomId the classroom's id
-     * @param pageable    the requested page
-     *
-     * @return the page of teachers, or empty if there is no such classroom
-     */
-    public Optional<Page<PersonView>> findByClassroom(final UUID classroomId, final Pageable pageable) {
-        return this.classroomRepository.findById(classroomId).map(
-                classroom -> this.personRepository.findTeachersByIdIn(classroom.getTeacherIds(), pageable)
-                                                  .map(this.mapper::toView));
-    }
-
-    /**
-     * Finds a classroom's tutor.
-     *
-     * @param classroomId the classroom's id
-     *
-     * @return the tutor, if the classroom exists and has one
-     */
-    public Optional<PersonView> findTutorOf(final UUID classroomId) {
-        return this.classroomRepository.findById(classroomId).map(Classroom::getTutorId)
-                                       .flatMap(this.personRepository::findByIdAndTeacherTrue).map(this.mapper::toView);
     }
 
 }

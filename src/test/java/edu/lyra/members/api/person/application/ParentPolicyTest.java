@@ -1,11 +1,9 @@
 package edu.lyra.members.api.person.application;
 
-import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-import edu.lyra.members.api.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.person.Role;
 import edu.lyra.members.api.person.domain.Person;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,33 +12,28 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import static java.util.Arrays.stream;
-import static java.util.UUID.randomUUID;
-
-import static org.instancio.Instancio.of;
-import static org.instancio.Select.field;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class ParentPolicyTest {
 
     @Mock
-    private KidRepository kidRepository;
+    private RoleRevocation roleRevocation;
 
     private ParentPolicy policy;
 
     @BeforeEach
     void setUp() {
-        this.policy = new ParentPolicy(this.kidRepository);
+        this.policy = new ParentPolicy(this.roleRevocation);
     }
 
     @AfterEach
@@ -49,150 +42,68 @@ class ParentPolicyTest {
     }
 
     @Test
-    void allowsAdminToUpdateAnyParent() {
-        authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeUpdate(aParentWithId(randomUUID())));
-    }
-
-    private static Person aParentWithId(final UUID id) {
-        return of(Person.class).set(field(Person.class, "id"), id).create();
-    }
-
-    @Test
-    void allowsAParentToBindToThemselvesAKidTheyCreated() {
-        final UUID   id     = randomUUID();
-        final Person parent = aParentWithId(id);
-        final Kid    kid    = aKidCreatedBy(id);
-        authenticateAs(id, "parent");
-        assertDoesNotThrow(() -> this.policy.authorizeKidBinding(parent, kid));
-    }
-
-    private static Kid aKidCreatedBy(final UUID creatorId) {
-        final Kid kid = new Kid();
-        ReflectionTestUtils.setField(kid, "id", randomUUID());
-        ReflectionTestUtils.setField(kid, "createdBy", creatorId.toString());
-        return kid;
+    void allowsAnAdminToUpdateAnyParent() {
+        authenticateAs(UUID.randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeUpdate(aPerson(UUID.randomUUID())));
     }
 
     private static void authenticateAs(final UUID id, final String... roles) {
         final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject(id.toString()).build();
-        final List<SimpleGrantedAuthority> authorities =
-                stream(roles).map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
-        final Authentication authentication = new JwtAuthenticationToken(jwt, authorities);
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(
+                jwt, Stream.of(roles).map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList()));
+    }
+
+    private static Person aPerson(final UUID id) {
+        return Person.builder().id(id).build();
     }
 
     @Test
     void allowsAParentToUpdateTheirOwnAccount() {
-        final UUID id = randomUUID();
+        final UUID id = UUID.randomUUID();
         authenticateAs(id, "parent");
-        assertDoesNotThrow(() -> this.policy.authorizeUpdate(aParentWithId(id)));
+        assertDoesNotThrow(() -> this.policy.authorizeUpdate(aPerson(id)));
     }
 
     @Test
-    void rejectsAParentUpdatingAnotherParentsAccount() {
-        authenticateAs(randomUUID(), "parent");
-        final Person parent = aParentWithId(randomUUID());
+    void rejectsAParentActingOnAnotherParent() {
+        authenticateAs(UUID.randomUUID(), "parent");
+        final Person parent = aPerson(UUID.randomUUID());
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(parent));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(parent));
+        verifyNoInteractions(this.roleRevocation);
     }
 
     @Test
-    void rejectsATeacherUpdatingAParent() {
-        authenticateAs(randomUUID(), "teacher");
-        final Person parent = aParentWithId(randomUUID());
+    void rejectsSomeoneWithTheSameIdButAnotherRole() {
+        final UUID id = UUID.randomUUID();
+        authenticateAs(id, "teacher");
+        final Person parent = aPerson(id);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(parent));
-    }
-
-    @Test
-    void rejectsUnauthenticatedUpdate() {
-        SecurityContextHolder.clearContext();
-        final Person parent = aParentWithId(randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(parent));
-    }
-
-    @Test
-    void allowsAdminToDeleteAParentWithNoKids() {
-        authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeDelete(aParentWithId(randomUUID())));
-    }
-
-    @Test
-    void allowsAParentToDeleteTheirOwnAccountWhenTheyHaveNoKids() {
-        final UUID id = randomUUID();
-        authenticateAs(id, "parent");
-        assertDoesNotThrow(() -> this.policy.authorizeDelete(aParentWithId(id)));
-    }
-
-    @Test
-    void rejectsDeletingAParentThatStillHasKids() {
-        authenticateAs(randomUUID(), "admin");
-        final UUID   id     = randomUUID();
-        final Person parent = aParentWithId(id);
-        when(this.kidRepository.countByParentId(id)).thenReturn(1L);
-        assertThrows(ParentHasKidsException.class, () -> this.policy.authorizeDelete(parent));
-    }
-
-    @Test
-    void rejectsAParentDeletingAnotherParentsAccount() {
-        authenticateAs(randomUUID(), "parent");
-        final Person parent = aParentWithId(randomUUID());
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(parent));
     }
 
     @Test
-    void rejectsATeacherDeletingAParent() {
-        authenticateAs(randomUUID(), "teacher");
-        final Person parent = aParentWithId(randomUUID());
+    void rejectsAnUnauthenticatedCaller() {
+        final Person parent = aPerson(UUID.randomUUID());
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(parent));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(parent));
     }
 
     @Test
-    void rejectsUnauthenticatedDelete() {
-        SecurityContextHolder.clearContext();
-        final Person parent = aParentWithId(randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(parent));
-    }
-
-    @Test
-    void allowsAdminToBindAnyKidToAnyParent() {
-        authenticateAs(randomUUID(), "admin");
-        final Person parent = aParentWithId(randomUUID());
-        final Kid    kid    = aKidCreatedBy(randomUUID());
-        assertDoesNotThrow(() -> this.policy.authorizeKidBinding(parent, kid));
-    }
-
-    @Test
-    void rejectsAParentBindingToThemselvesAKidCreatedBySomeoneElse() {
-        final UUID id = randomUUID();
+    void asksTheGuardsBeforeAllowingADeletion() {
+        final UUID id = UUID.randomUUID();
         authenticateAs(id, "parent");
-        final Person parent = aParentWithId(id);
-        final Kid    kid    = aKidCreatedBy(randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeKidBinding(parent, kid));
+        this.policy.authorizeDelete(aPerson(id));
+        verify(this.roleRevocation).verify(id, Role.PARENT);
     }
 
     @Test
-    void rejectsAParentBindingAKidTheyCreatedToADifferentParentsAccount() {
-        final UUID id = randomUUID();
-        authenticateAs(id, "parent");
-        final Person parent = aParentWithId(randomUUID());
-        final Kid    kid    = aKidCreatedBy(id);
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeKidBinding(parent, kid));
-    }
-
-    @Test
-    void rejectsATeacherBindingAKidToAParent() {
-        authenticateAs(randomUUID(), "teacher");
-        final Person parent = aParentWithId(randomUUID());
-        final Kid    kid    = aKidCreatedBy(randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeKidBinding(parent, kid));
-    }
-
-    @Test
-    void rejectsUnauthenticatedKidBinding() {
-        SecurityContextHolder.clearContext();
-        final Person parent = aParentWithId(randomUUID());
-        final Kid    kid    = aKidCreatedBy(randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeKidBinding(parent, kid));
+    void propagatesTheRefusalOfAGuard() {
+        authenticateAs(UUID.randomUUID(), "admin");
+        final UUID id = UUID.randomUUID();
+        doThrow(new IllegalStateException("still referenced")).when(this.roleRevocation).verify(id, Role.PARENT);
+        final Person parent = aPerson(id);
+        assertThrows(IllegalStateException.class, () -> this.policy.authorizeDelete(parent));
     }
 
 }

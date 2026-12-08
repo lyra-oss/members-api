@@ -14,6 +14,17 @@ or reading files when you need to understand or locate code:
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
 
+## Architecture
+
+A Spring Modulith modular monolith: `person`, `school` and `kid`, each with `rest` -> `application` -> `domain` layers
+(the README has the details).
+
+- Other modules may only use a module's top-level package. Ask through a `*Directory` interface, veto through a
+  `*Guard`; never reach for another module's repository or entity, and reference its data by id.
+- Business logic and authorization go in `application` services and policies; they take `*Command`s, return `*View`s
+  and know no web type. Controllers only route; `*Adapter`s only translate.
+- A new rule about structure goes in the ArchUnit tests, and in `import-control.xml` if it is about imports.
+
 ## Build and verify
 
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
