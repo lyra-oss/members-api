@@ -100,3 +100,61 @@ Feature: Classrooms and what depends on them
         Given the classroom has been deleted
         When I delete school "Gloria Fuertes"
         Then I receive a confirmation that the school has been successfully deleted
+
+    Scenario: A teacher is released from a classroom step by step before leaving the school
+        Given teacher "Marta Ibáñez" has been added to the classroom
+        And teacher "Marta Ibáñez" has been set as the classroom's tutor
+        And I am authenticated as an admin with "classrooms.update" scope
+        When I remove the tutor of the classroom
+        Then I receive a confirmation that the roster has been successfully updated
+        Given I am authenticated as an admin with "teachers.update" scope
+        When I remove "Marta" "Ibáñez" from school "Gloria Fuertes"
+        Then I receive a conflict error
+        Given I am authenticated as an admin with "classrooms.update" scope
+        When I remove teacher "Marta Ibáñez" from the classroom
+        Then I receive a confirmation that the roster has been successfully updated
+        Given I am authenticated as an admin with "teachers.update" scope
+        When I remove "Marta" "Ibáñez" from school "Gloria Fuertes"
+        Then I receive a confirmation that the staff has been successfully updated
+
+    Scenario: A classroom can be deleted once its kids are taken out of it
+        Given kid "Alicia" "Cristóbal" is enrolled in classroom for course 1 group "A"
+        And I am authenticated as an admin with "classrooms.update" scope
+        When I take kid "Alicia" "Cristóbal" out of the classroom
+        Then I receive a confirmation that the roster has been successfully updated
+        Given I am authenticated as an admin with "classrooms.delete" scope
+        When I delete the classroom
+        Then I receive a confirmation that the classroom has been successfully deleted
+
+    Scenario: A teacher who is not the tutor cannot change the roster
+        Given kid "Alicia" "Cristóbal" is enrolled in classroom for course 1 group "A"
+        And teacher "Marta Ibáñez" has been set as the classroom's tutor
+        And teacher "Pablo Ruiz" has been added to the classroom
+        And I am authenticated as teacher "Pablo Ruiz" with "classrooms.update" scope
+        When I take kid "Alicia" "Cristóbal" out of the classroom
+        Then I receive a forbidden error
+        When I remove the tutor of the classroom
+        Then I receive a forbidden error
+        When I remove teacher "Pablo Ruiz" from the classroom
+        Then I receive a forbidden error
+
+    Scenario: A tutor manages their own roster, and loses that right once they step down
+        Given kid "Alicia" "Cristóbal" is enrolled in classroom for course 1 group "A"
+        And teacher "Pablo Ruiz" has been added to the classroom
+        And teacher "Marta Ibáñez" has been set as the classroom's tutor
+        And I am authenticated as teacher "Marta Ibáñez" with "classrooms.update" scope
+        When I remove teacher "Pablo Ruiz" from the classroom
+        Then I receive a confirmation that the roster has been successfully updated
+        When I remove the tutor of the classroom
+        Then I receive a confirmation that the roster has been successfully updated
+        When I take kid "Alicia" "Cristóbal" out of the classroom
+        Then I receive a forbidden error
+
+    Scenario: Cannot remove what is not there
+        Given I am authenticated as an admin with "classrooms.update" scope
+        When I remove teacher "Marta Ibáñez" from the classroom
+        Then I receive a not found error
+        When I remove the tutor of the classroom
+        Then I receive a not found error
+        When I take kid "Alicia" "Cristóbal" out of the classroom
+        Then I receive a not found error

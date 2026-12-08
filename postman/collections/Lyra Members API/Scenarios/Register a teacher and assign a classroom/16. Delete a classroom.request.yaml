@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Deletes a classroom. Fails while kids are still enrolled.
+
+  **Required scope:** `classrooms.delete`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 409 | The classroom still has kids enrolled |
+url: "{{baseUrl}}/classrooms/:id"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  id: "{{classroomId}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    language: text/javascript
+examples: ./.resources/16. Delete a classroom.resources/examples
+order: 16000

@@ -324,20 +324,20 @@ class KidPolicyTest {
     }
 
     @Test
-    void allowsAnAdminOrTheTutorToEnrollIntoAClassroom() {
+    void allowsAnAdminOrTheTutorToChangeARoster() {
         final UUID tutorId   = randomUUID();
         final UUID classroom = aClassroomWithTutor(tutorId);
         authenticateAs(tutorId, "teacher");
-        assertDoesNotThrow(() -> this.policy.authorizeEnrollment(classroom));
+        assertDoesNotThrow(() -> this.policy.authorizeRosterChange(classroom));
         authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeEnrollment(classroom));
+        assertDoesNotThrow(() -> this.policy.authorizeRosterChange(classroom));
     }
 
     @Test
-    void rejectsAnyoneElseEnrollingIntoAClassroom() {
+    void rejectsAnyoneElseChangingARoster() {
         authenticateAs(randomUUID(), "teacher");
         final UUID classroom = aClassroomWithTutor(randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeEnrollment(classroom));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRosterChange(classroom));
     }
 
 }

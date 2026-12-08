@@ -903,6 +903,46 @@ export class LyraMembersAPIClient {
   }
 
   /**
+   * Takes the teacher off the classroom's teaching staff. Does not change its tutor.
+   * @summary Remove a teacher from a classroom
+   */
+  classroomRemoveTeacher(
+    id: string,
+    teacherId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/classrooms/${id}/teachers/${teacherId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "classroomRemoveTeacher",
+    };
+  }
+
+  /**
    * Enrolls the kid in the classroom.
    * @summary Enroll a kid in a classroom
    */
@@ -939,6 +979,46 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "kidAssociationsEnroll",
+    };
+  }
+
+  /**
+   * Leaves the kid enrolled in no classroom.
+   * @summary Take a kid out of a classroom
+   */
+  kidAssociationsUnenroll(
+    id: string,
+    kidId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/classrooms/${id}/kids/${kidId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "kidAssociationsUnenroll",
     };
   }
 
@@ -2275,6 +2355,43 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "rootIndex",
+    };
+  }
+
+  /**
+   * Leaves the classroom without a tutor.
+   * @summary Remove a classroom's tutor
+   */
+  classroomRemoveTutor(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/classrooms/${id}/tutor`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "classroomRemoveTutor",
     };
   }
 

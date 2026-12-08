@@ -70,6 +70,8 @@ scenarios:
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a classroom
         expect: 409
+      - op: classroomRemoveTutor
+      - op: classroomRemoveTeacher
       - op: classroomDelete
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a school
@@ -111,6 +113,10 @@ scenarios:
       - op: classroomDelete
         label: Delete a classroom that still has kids enrolled
         expect: 409
+      - op: kidAssociationsUnenroll
+        params: { id: "{{classroomId}}" }
+      - op: kidAssociationsEnroll
+        params: { id: "{{classroomId}}" }
       - op: parentDelete
         label: Delete a parent that still has kids
         expect: 409

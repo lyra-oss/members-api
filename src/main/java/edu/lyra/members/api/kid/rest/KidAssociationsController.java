@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -53,6 +54,15 @@ class KidAssociationsController {
     ResponseEntity<Void> enroll(final @PathVariable UUID id, final @PathVariable UUID kidId) {
         log.debug("Enrolling kid {} in classroom {}", kidId, id);
         return ResponseEntities.noContentOrNotFound(this.service.enroll(id, kidId));
+    }
+
+    @Operation(summary = "Take a kid out of a classroom",
+               description = "Leaves the kid enrolled in no classroom.")
+    @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
+    @DeleteMapping("/classrooms/{id}/kids/{kidId}")
+    ResponseEntity<Void> unenroll(final @PathVariable UUID id, final @PathVariable UUID kidId) {
+        log.debug("Taking kid {} out of classroom {}", kidId, id);
+        return ResponseEntities.noContentOrNotFound(this.service.unenroll(id, kidId));
     }
 
 }

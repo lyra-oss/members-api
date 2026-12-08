@@ -114,4 +114,30 @@ public class LifecycleFeatures
         assertFalse(OBJECT_MAPPER.readTree(body).path("_links").has(relation), "Unexpected %s link".formatted(relation));
     }
 
+    @When("I remove the tutor of the classroom")
+    public void removeTheTutor()
+            throws Exception {
+        this.perform(delete(this.scenarioContext.getLocation("classroom") + "/tutor"));
+    }
+
+    @When("I remove teacher {string} from the classroom")
+    public void removeTeacherFromTheClassroom(final String teacherName)
+            throws Exception {
+        this.perform(delete(this.scenarioContext.getLocation("classroom") + "/teachers/" +
+                            this.idOf("teacher:" + teacherName)));
+    }
+
+    @When("I take kid {string} {string} out of the classroom")
+    public void takeKidOutOfTheClassroom(final String name, final String surname)
+            throws Exception {
+        this.perform(delete(this.scenarioContext.getLocation("classroom") + "/kids/" +
+                            this.idOf("kid:" + name + " " + surname)));
+    }
+
+    @Then("I receive a confirmation that the roster has been successfully updated")
+    public void rosterUpdated()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
+    }
+
 }

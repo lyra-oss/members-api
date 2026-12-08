@@ -108,4 +108,22 @@ class ClassroomController {
         return ResponseEntities.noContentOrNotFound(this.service.setTutor(id, teacherId));
     }
 
+    @Operation(summary = "Remove a teacher from a classroom",
+               description = "Takes the teacher off the classroom's teaching staff. Does not change its tutor.")
+    @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
+    @DeleteMapping("/{id}/teachers/{teacherId}")
+    ResponseEntity<Void> removeTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
+        log.debug("Removing teacher {} from classroom {}", teacherId, id);
+        return ResponseEntities.noContentOrNotFound(this.service.removeTeacher(id, teacherId));
+    }
+
+    @Operation(summary = "Remove a classroom's tutor",
+               description = "Leaves the classroom without a tutor.")
+    @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
+    @DeleteMapping("/{id}/tutor")
+    ResponseEntity<Void> removeTutor(final @PathVariable UUID id) {
+        log.debug("Removing the tutor of classroom {}", id);
+        return ResponseEntities.noContentOrNotFound(this.service.removeTutor(id));
+    }
+
 }

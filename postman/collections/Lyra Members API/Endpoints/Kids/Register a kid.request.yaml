@@ -35,4 +35,4 @@ scripts:
       pm.test('Returns JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('json'));
     language: text/javascript
 examples: ./.resources/Register a kid.resources/examples
-order: 3000
+order: 4000

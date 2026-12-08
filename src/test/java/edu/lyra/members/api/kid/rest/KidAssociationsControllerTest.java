@@ -66,4 +66,13 @@ class KidAssociationsControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, this.controller.enroll(id, kidId).getStatusCode());
     }
 
+    @Test
+    void unenrollReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        final UUID kidId = UUID.randomUUID();
+        when(this.service.unenroll(id, kidId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.unenroll(id, kidId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.unenroll(id, kidId).getStatusCode());
+    }
+
 }

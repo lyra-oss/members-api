@@ -78,8 +78,8 @@ class KidPolicy {
         return AuthenticatedPrincipal.currentId().map(id -> id.toString().equals(kid.getCreatedBy())).orElse(false);
     }
 
-    void authorizeEnrollment(final UUID classroomId) {
-        log.debug("Authorizing enrollment into classroom {}", classroomId);
+    void authorizeRosterChange(final UUID classroomId) {
+        log.debug("Authorizing a change to the roster of classroom {}", classroomId);
         if(! (AuthenticatedPrincipal.isAdmin() || this.isTutorOf(classroomId))) {
             throw new AccessDeniedException("Authenticated user cannot update this classroom");
         }

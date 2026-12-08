@@ -25,5 +25,5 @@ scripts:
   - type: afterResponse
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
-examples: ./.resources/18. Delete a school.resources/examples
-order: 18000
+examples: ./.resources/21. Delete a school.resources/examples
+order: 21000

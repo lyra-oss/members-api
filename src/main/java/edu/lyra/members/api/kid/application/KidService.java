@@ -183,9 +183,30 @@ public class KidService {
         if(kid.isEmpty() || ! this.classroomDirectory.exists(classroomId)) {
             return false;
         }
-        this.policy.authorizeEnrollment(classroomId);
+        this.policy.authorizeRosterChange(classroomId);
         kid.get().setClassroomId(classroomId);
         this.kidRepository.save(kid.get());
+        return true;
+    }
+
+    /**
+     * Takes a kid out of a classroom.
+     *
+     * @param classroomId the classroom's id
+     * @param kidId       the kid's id
+     *
+     * @return {@code false} if the kid is not enrolled in that classroom
+     */
+    @Transactional
+    public boolean unenroll(final UUID classroomId, final UUID kidId) {
+        final Optional<Kid> found = this.kidRepository.findById(kidId)
+                .filter(kid -> classroomId.equals(kid.getClassroomId()));
+        if(found.isEmpty()) {
+            return false;
+        }
+        this.policy.authorizeRosterChange(classroomId);
+        found.get().setClassroomId(null);
+        this.kidRepository.save(found.get());
         return true;
     }
 

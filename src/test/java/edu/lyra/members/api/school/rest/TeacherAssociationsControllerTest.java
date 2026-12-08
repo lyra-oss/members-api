@@ -43,7 +43,7 @@ class TeacherAssociationsControllerTest {
         final Pageable                        pageable = Pageable.unpaged();
         final Page<PersonSummary>             page     = Page.empty();
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
-        when(this.schoolService.findTeachers(id, pageable)).thenReturn(Optional.of(page), Optional.empty());
+        when(this.schoolService.findTeachers(id, pageable)).thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
         assertEquals(expected, this.controller.findBySchool(id, pageable).getBody());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.findBySchool(id, pageable).getStatusCode());
@@ -55,7 +55,7 @@ class TeacherAssociationsControllerTest {
         final Pageable                        pageable = Pageable.unpaged();
         final Page<PersonSummary>             page     = Page.empty();
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
-        when(this.classroomService.findTeachers(id, pageable)).thenReturn(Optional.of(page), Optional.empty());
+        when(this.classroomService.findTeachers(id, pageable)).thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
         assertEquals(expected, this.controller.findByClassroom(id, pageable).getBody());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.findByClassroom(id, pageable).getStatusCode());

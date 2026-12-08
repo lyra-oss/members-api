@@ -47,8 +47,8 @@ Every mutating or read endpoint requires the caller's access token to carry the 
 | Teachers   | `teachers.create`   | `teachers.read`   | `teachers.update`   | `teachers.delete`   |
 | Classrooms | `classrooms.create` | `classrooms.read` | `classrooms.update` | `classrooms.delete` |
 
-`classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding a teacher, setting the tutor,
-enrolling a kid), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`), and
+`classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding and removing teachers and kids,
+setting and removing the tutor), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`), and
 `teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`).
 
 #### Roles

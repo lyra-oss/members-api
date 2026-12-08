@@ -205,4 +205,49 @@ public class ClassroomService {
                 classroom -> this.personDirectory.findTeachers(classroom.getTeacherIds(), pageable));
     }
 
+    /**
+     * Removes a teacher from a classroom's teaching staff. A tutor stays tutor.
+     *
+     * @param classroomId the classroom's id
+     * @param teacherId   the teacher's id
+     *
+     * @return {@code false} if there is no such classroom or the teacher is not on its teaching staff
+     */
+    @Transactional
+    public boolean removeTeacher(final UUID classroomId, final UUID teacherId) {
+        final Optional<Classroom> found = this.classroomRepository.findById(classroomId)
+                .filter(classroom -> classroom.getTeacherIds().contains(teacherId));
+        if(found.isEmpty()) {
+            return false;
+        }
+        final Classroom classroom = found.get();
+        this.policy.authorizeUpdate(classroom);
+        classroom.getTeacherIds().remove(teacherId);
+        this.classroomRepository.save(classroom);
+        log.debug("Removed teacher {} from classroom {}", teacherId, classroomId);
+        return true;
+    }
+
+    /**
+     * Leaves a classroom without a tutor.
+     *
+     * @param classroomId the classroom's id
+     *
+     * @return {@code false} if there is no such classroom or it has no tutor
+     */
+    @Transactional
+    public boolean removeTutor(final UUID classroomId) {
+        final Optional<Classroom> found = this.classroomRepository.findById(classroomId)
+                .filter(classroom -> classroom.getTutorId() != null);
+        if(found.isEmpty()) {
+            return false;
+        }
+        final Classroom classroom = found.get();
+        this.policy.authorizeUpdate(classroom);
+        classroom.setTutorId(null);
+        this.classroomRepository.save(classroom);
+        log.debug("Removed the tutor of classroom {}", classroomId);
+        return true;
+    }
+
 }

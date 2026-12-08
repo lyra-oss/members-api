@@ -31,6 +31,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -292,7 +293,7 @@ class KidServiceTest {
     void bindParentReturnsFalseWhenTheKidOrTheParentIsMissing() {
         final UUID parentId = UUID.randomUUID();
         final Kid  kid      = aKid();
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty(), Optional.of(kid));
+        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(kid));
         when(this.personDirectory.isParent(parentId)).thenReturn(false);
         assertFalse(this.service.bindParent(parentId, kid.getId()));
         assertFalse(this.service.bindParent(parentId, kid.getId()));
@@ -315,7 +316,7 @@ class KidServiceTest {
     void enrollReturnsFalseWhenTheKidOrTheClassroomIsMissing() {
         final UUID classroomId = UUID.randomUUID();
         final Kid  kid         = aKid();
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty(), Optional.of(kid));
+        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.exists(classroomId)).thenReturn(false);
         assertFalse(this.service.enroll(classroomId, kid.getId()));
         assertFalse(this.service.enroll(classroomId, kid.getId()));
@@ -329,9 +330,30 @@ class KidServiceTest {
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.exists(classroomId)).thenReturn(true);
         assertTrue(this.service.enroll(classroomId, kid.getId()));
-        verify(this.policy).authorizeEnrollment(classroomId);
+        verify(this.policy).authorizeRosterChange(classroomId);
         verify(this.kidRepository).save(kid);
         assertEquals(classroomId, kid.getClassroomId());
+    }
+
+    @Test
+    void unenrollReturnsFalseWhenTheKidIsNotInThatClassroom() {
+        final Kid kid = aKid();
+        kid.setClassroomId(UUID.randomUUID());
+        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
+        assertFalse(this.service.unenroll(UUID.randomUUID(), kid.getId()));
+        verify(this.kidRepository, never()).save(any());
+    }
+
+    @Test
+    void unenrollAuthorizesBeforeTakingTheKidOut() {
+        final UUID classroomId = UUID.randomUUID();
+        final Kid  kid         = aKid();
+        kid.setClassroomId(classroomId);
+        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
+        assertTrue(this.service.unenroll(classroomId, kid.getId()));
+        verify(this.policy).authorizeRosterChange(classroomId);
+        verify(this.kidRepository).save(kid);
+        assertNull(kid.getClassroomId());
     }
 
 }

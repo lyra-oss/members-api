@@ -383,4 +383,51 @@ class ClassroomServiceTest {
         assertEquals(Optional.of(page), this.service.findTeachers(classroom.getId(), pageable));
     }
 
+    @Test
+    void removeTeacherReturnsFalseWhenTheyAreNotOnTheTeachingStaff() {
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
+        assertFalse(this.service.removeTeacher(classroom.getId(), UUID.randomUUID()));
+        verify(this.classroomRepository, never()).save(any());
+    }
+
+    @Test
+    void removeTeacherAuthorizesBeforeRemovingAndKeepsTheTutor() {
+        final Classroom classroom = aClassroom(aSchool());
+        final UUID      teacherId = UUID.randomUUID();
+        classroom.setTutorId(teacherId);
+        classroom.getTeacherIds().add(teacherId);
+        when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
+        assertTrue(this.service.removeTeacher(classroom.getId(), teacherId));
+        verify(this.policy).authorizeUpdate(classroom);
+        verify(this.classroomRepository).save(classroom);
+        assertFalse(classroom.getTeacherIds().contains(teacherId));
+        assertEquals(teacherId, classroom.getTutorId());
+    }
+
+    @Test
+    void removeTutorReturnsFalseWhenThereIsNone() {
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
+        assertFalse(this.service.removeTutor(classroom.getId()));
+        verify(this.classroomRepository, never()).save(any());
+    }
+
+    @Test
+    void removeTutorAuthorizesAgainstTheOutgoingTutorBeforeClearingIt() {
+        final Classroom classroom = aClassroom(aSchool());
+        final UUID      tutorId   = UUID.randomUUID();
+        classroom.setTutorId(tutorId);
+        when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
+        final AtomicReference<UUID> tutorSeenDuringAuthorization = new AtomicReference<>();
+        doAnswer(invocation -> {
+            tutorSeenDuringAuthorization.set(((Classroom) invocation.getArgument(0)).getTutorId());
+            return null;
+        }).when(this.policy).authorizeUpdate(classroom);
+        assertTrue(this.service.removeTutor(classroom.getId()));
+        assertEquals(tutorId, tutorSeenDuringAuthorization.get());
+        assertNull(classroom.getTutorId());
+        verify(this.classroomRepository).save(classroom);
+    }
+
 }
