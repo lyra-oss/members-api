@@ -34,6 +34,10 @@ A Spring Modulith modular monolith: `person`, `school` and `kid`, each with `res
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
 - Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90, and 90% line and branch coverage
   both overall and on new code.
+- Keep mutation testing fast: it only runs the tests that don't boot Spring.
+  - Prove every rule with a plain unit test; one that only a Spring or Cucumber test covers survives.
+  - Tag a test that boots Spring `@Tag("spring")`, and don't repeat in it, or in a scenario, what a unit test proves.
+  - Don't drop the exclusions in `pom.xml` to raise the score: add the unit test instead.
 - Write scripts in Java or TypeScript, never in Python.
 
 ## Definition of done
