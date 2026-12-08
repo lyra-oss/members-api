@@ -121,7 +121,7 @@ class PersonServiceTest {
     @Test
     void revokeParentRoleReturnsFalseWhenNotAParent() {
         final UUID id = UUID.randomUUID();
-        when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
+        when(this.personRepository.findParentForUpdate(id)).thenReturn(Optional.empty());
         assertFalse(this.service.revokeParentRole(id));
     }
 
@@ -130,7 +130,7 @@ class PersonServiceTest {
         final Person person = aPerson(UUID.randomUUID());
         person.setParent(true);
         person.setTeacher(true);
-        when(this.personRepository.findByIdAndParentTrue(person.getId())).thenReturn(Optional.of(person));
+        when(this.personRepository.findParentForUpdate(person.getId())).thenReturn(Optional.of(person));
         assertTrue(this.service.revokeParentRole(person.getId()));
         verify(this.roleRevocation).verify(person.getId(), Role.PARENT);
         assertFalse(person.isParent());
@@ -142,7 +142,7 @@ class PersonServiceTest {
     @Test
     void revokeTeacherRoleReturnsFalseWhenNotATeacher() {
         final UUID id = UUID.randomUUID();
-        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());
+        when(this.personRepository.findTeacherForUpdate(id)).thenReturn(Optional.empty());
         assertFalse(this.service.revokeTeacherRole(id));
     }
 
@@ -156,7 +156,7 @@ class PersonServiceTest {
     void revokeTeacherRoleAsksTheGuardsAndOnlyClearsTheTeacherFlag() {
         final Person person = aTeacher();
         person.setParent(true);
-        when(this.personRepository.findByIdAndTeacherTrue(person.getId())).thenReturn(Optional.of(person));
+        when(this.personRepository.findTeacherForUpdate(person.getId())).thenReturn(Optional.of(person));
         assertTrue(this.service.revokeTeacherRole(person.getId()));
         verify(this.roleRevocation).verify(person.getId(), Role.TEACHER);
         assertFalse(person.isTeacher());
@@ -169,7 +169,7 @@ class PersonServiceTest {
     void revokingARoleAGuardRefusesChangesNothing() {
         final Person person = aTeacher();
         final UUID   id     = person.getId();
-        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.of(person));
+        when(this.personRepository.findTeacherForUpdate(id)).thenReturn(Optional.of(person));
         doThrow(new IllegalStateException("still referenced")).when(this.roleRevocation).verify(id, Role.TEACHER);
         assertThrows(IllegalStateException.class, () -> this.service.revokeTeacherRole(id));
         verify(this.personRepository, never()).save(any());

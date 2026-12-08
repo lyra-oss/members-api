@@ -24,13 +24,24 @@ public interface PersonDirectory {
     boolean isParent(UUID personId);
 
     /**
-     * Checks whether a person holds the teacher role.
+     * Checks that a person is a parent and keeps them one until the caller's transaction ends. Call this before
+     * linking anything to them.
+     *
+     * @param personId the person's id
+     *
+     * @return {@code true} if that person exists and is a parent
+     */
+    boolean lockIfParent(UUID personId);
+
+    /**
+     * Checks that a person is a teacher and keeps them one until the caller's transaction ends. Call this before
+     * linking anything to them.
      *
      * @param personId the person's id
      *
      * @return {@code true} if that person exists and is a teacher
      */
-    boolean isTeacher(UUID personId);
+    boolean lockIfTeacher(UUID personId);
 
     /**
      * Lists the teachers among the given persons, ordered by name.

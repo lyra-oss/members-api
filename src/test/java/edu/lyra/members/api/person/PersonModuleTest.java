@@ -28,8 +28,6 @@ class PersonModuleTest {
     private PersonRepository personRepository;
     @Autowired
     private PersonService    personService;
-    @Autowired
-    private PersonDirectory  directory;
 
     @Test
     void runsOnItsOwnWithNoOtherModuleGuardingItsRoles() {
@@ -38,9 +36,9 @@ class PersonModuleTest {
         this.personRepository.save(Person.builder().id(id).name("Marta").surname("Ibáñez")
                                          .mail("marta.ibanez@example.com").build());
         assertTrue(this.personService.grantTeacherRole(id));
-        assertTrue(this.directory.isTeacher(id));
+        assertTrue(this.personRepository.findByIdAndTeacherTrue(id).isPresent());
         assertTrue(this.personService.revokeTeacherRole(id));
-        assertFalse(this.directory.isTeacher(id));
+        assertFalse(this.personRepository.findByIdAndTeacherTrue(id).isPresent());
     }
 
     private static void authenticateAs(final UUID subject) {

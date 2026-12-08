@@ -121,13 +121,21 @@ call is one transaction. Another protocol, such as gRPC, is one more adapter pac
 
 Modules talk through plain Java interfaces, in the same transaction:
 
-- **Questions**: `PersonDirectory` and `ClassroomDirectory`.
+- **Questions**: `PersonDirectory` and `ClassroomDirectory`. Their `lockIf*` methods answer and keep the answer true
+  until the transaction ends.
 - **Vetoes**: before a role or a classroom is removed, every `RoleRevocationGuard` or `ClassroomDeletionGuard` is asked
   whether something still depends on it. A module that comes to depend on one of them adds its own guard.
 
-References across modules are ids, with no JPA association or foreign key. Splitting a module out means implementing
-its interfaces with a client. A module renders only its own resources: where a response points at another module's
-resource it carries a link (`parent` and `classroom` on a kid, `tutor` on a classroom).
+References across modules are ids, with no JPA association or foreign key. What a foreign key would have prevented is
+prevented by locking: creating a link takes a shared lock on the row it points to, and removing that row (or that role)
+takes a write lock before asking its guards, so one waits for the other. `ConcurrencyIT` checks this against
+PostgreSQL.
+
+Splitting a module out means implementing its interfaces with a client, and finding another mechanism than row locks
+for the references that then cross services.
+
+A module renders only its own resources: where a response points at another module's resource it carries a link
+(`parent` and `classroom` on a kid, `tutor` on a classroom).
 
 ## Exploring the API
 

@@ -164,7 +164,7 @@ class TeacherServiceTest {
     @Test
     void deleteReturnsFalseWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.personRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());
+        when(this.personRepository.findTeacherForUpdate(id)).thenReturn(Optional.empty());
         assertFalse(this.service.delete(id));
     }
 
@@ -172,7 +172,7 @@ class TeacherServiceTest {
     void deleteAuthorizesAndOnlyRemovesTheTeacherRole() {
         final Person teacher = aTeacher();
         teacher.setParent(true);
-        when(this.personRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
+        when(this.personRepository.findTeacherForUpdate(teacher.getId())).thenReturn(Optional.of(teacher));
         assertTrue(this.service.delete(teacher.getId()));
         verify(this.policy).authorizeDelete(teacher);
         verify(this.personRepository).save(teacher);
@@ -184,7 +184,7 @@ class TeacherServiceTest {
     @Test
     void deletePropagatesAnUnauthorizedRejectionWithoutDeleting() {
         final Person teacher = aTeacher();
-        when(this.personRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
+        when(this.personRepository.findTeacherForUpdate(teacher.getId())).thenReturn(Optional.of(teacher));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(teacher);
         final UUID id = teacher.getId();
         assertThrows(AccessDeniedException.class, () -> this.service.delete(id));

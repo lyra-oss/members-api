@@ -39,7 +39,7 @@ class SchoolModuleTest {
     void runsWithOnlyThePersonModulesApiAndGuardsItsTeachers() {
         final UUID teacherId = UUID.randomUUID();
         authenticateAs(UUID.randomUUID());
-        when(this.personDirectory.isTeacher(teacherId)).thenReturn(true);
+        when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(true);
         final UUID schoolId = this.schoolService.create(new SchoolCommand("Gloria Fuertes")).id();
         assertTrue(this.schoolService.assignTeacher(schoolId, teacherId));
         assertThrows(TeacherAssignedToSchoolException.class,

@@ -33,11 +33,11 @@ class RepositoryClassroomDirectoryTest {
     }
 
     @Test
-    void tellsWhetherAClassroomExists() {
+    void answersFromTheLockedRowWhetherAClassroomExists() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.existsById(id)).thenReturn(true);
-        assertTrue(this.directory.exists(id));
-        assertFalse(this.directory.exists(UUID.randomUUID()));
+        when(this.classroomRepository.findForShare(id)).thenReturn(Optional.of(new Classroom()));
+        assertTrue(this.directory.lockIfExists(id));
+        assertFalse(this.directory.lockIfExists(UUID.randomUUID()));
     }
 
     @Test

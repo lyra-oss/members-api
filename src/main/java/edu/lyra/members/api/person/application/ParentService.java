@@ -104,7 +104,7 @@ public class ParentService {
      */
     @Transactional
     public boolean delete(final UUID id) {
-        final Optional<Person> found = this.personRepository.findByIdAndParentTrue(id);
+        final Optional<Person> found = this.personRepository.findParentForUpdate(id);
         if(found.isEmpty()) {
             return false;
         }

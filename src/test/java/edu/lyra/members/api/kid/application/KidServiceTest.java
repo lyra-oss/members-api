@@ -240,7 +240,7 @@ class KidServiceTest {
         final Kid    kid       = aKid();
         final UUID newParent = aParent(UUID.randomUUID());
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.personDirectory.isParent(newParent)).thenReturn(true);
+        when(this.personDirectory.lockIfParent(newParent)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, newParent, null);
         this.service.update(id, command);
@@ -254,7 +254,7 @@ class KidServiceTest {
         final Kid  kid           = aKid();
         final UUID unknownParent = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.personDirectory.isParent(unknownParent)).thenReturn(false);
+        when(this.personDirectory.lockIfParent(unknownParent)).thenReturn(false);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, unknownParent, null);
         assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
         verify(this.kidRepository, never()).save(any());
@@ -266,7 +266,7 @@ class KidServiceTest {
         final Kid       kid          = aKid();
         final UUID newClassroom = aClassroom();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.classroomDirectory.exists(newClassroom)).thenReturn(true);
+        when(this.classroomDirectory.lockIfExists(newClassroom)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, newClassroom);
         this.service.update(id, command);
@@ -280,7 +280,7 @@ class KidServiceTest {
         final Kid  kid              = aKid();
         final UUID unknownClassroom = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.classroomDirectory.exists(unknownClassroom)).thenReturn(false);
+        when(this.classroomDirectory.lockIfExists(unknownClassroom)).thenReturn(false);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, unknownClassroom);
         assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
         verify(this.kidRepository, never()).save(any());
@@ -336,7 +336,7 @@ class KidServiceTest {
         final UUID parentId = UUID.randomUUID();
         final Kid  kid      = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(kid));
-        when(this.personDirectory.isParent(parentId)).thenReturn(false);
+        when(this.personDirectory.lockIfParent(parentId)).thenReturn(false);
         assertFalse(this.service.bindParent(parentId, kid.getId()));
         assertFalse(this.service.bindParent(parentId, kid.getId()));
         verify(this.kidRepository, never()).save(any());
@@ -347,7 +347,7 @@ class KidServiceTest {
         final UUID parentId = UUID.randomUUID();
         final Kid  kid      = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        when(this.personDirectory.isParent(parentId)).thenReturn(true);
+        when(this.personDirectory.lockIfParent(parentId)).thenReturn(true);
         assertTrue(this.service.bindParent(parentId, kid.getId()));
         verify(this.policy).authorizeBinding(kid, parentId);
         verify(this.kidRepository).save(kid);
@@ -359,7 +359,7 @@ class KidServiceTest {
         final UUID classroomId = UUID.randomUUID();
         final Kid  kid         = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(kid));
-        when(this.classroomDirectory.exists(classroomId)).thenReturn(false);
+        when(this.classroomDirectory.lockIfExists(classroomId)).thenReturn(false);
         assertFalse(this.service.enroll(classroomId, kid.getId()));
         assertFalse(this.service.enroll(classroomId, kid.getId()));
         verify(this.kidRepository, never()).save(any());
@@ -370,7 +370,7 @@ class KidServiceTest {
         final UUID classroomId = UUID.randomUUID();
         final Kid  kid         = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        when(this.classroomDirectory.exists(classroomId)).thenReturn(true);
+        when(this.classroomDirectory.lockIfExists(classroomId)).thenReturn(true);
         assertTrue(this.service.enroll(classroomId, kid.getId()));
         verify(this.policy).authorizeRosterChange(classroomId);
         verify(this.kidRepository).save(kid);

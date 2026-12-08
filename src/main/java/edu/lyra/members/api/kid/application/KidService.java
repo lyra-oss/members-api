@@ -127,7 +127,7 @@ public class KidService {
         if(requested == null) {
             return current;
         }
-        if(! this.personDirectory.isParent(requested)) {
+        if(! this.personDirectory.lockIfParent(requested)) {
             throw new UnresolvableReferenceException("No parent found with id " + requested);
         }
         return requested;
@@ -137,7 +137,7 @@ public class KidService {
         if(requested == null) {
             return current;
         }
-        if(! this.classroomDirectory.exists(requested)) {
+        if(! this.classroomDirectory.lockIfExists(requested)) {
             throw new UnresolvableReferenceException("No classroom found with id " + requested);
         }
         return requested;
@@ -173,7 +173,7 @@ public class KidService {
     @Transactional
     public boolean bindParent(final UUID parentId, final UUID kidId) {
         final Optional<Kid> kid = this.kidRepository.findById(kidId);
-        if(kid.isEmpty() || ! this.personDirectory.isParent(parentId)) {
+        if(kid.isEmpty() || ! this.personDirectory.lockIfParent(parentId)) {
             return false;
         }
         this.policy.authorizeBinding(kid.get(), parentId);
@@ -193,7 +193,7 @@ public class KidService {
     @Transactional
     public boolean enroll(final UUID classroomId, final UUID kidId) {
         final Optional<Kid> kid = this.kidRepository.findById(kidId);
-        if(kid.isEmpty() || ! this.classroomDirectory.exists(classroomId)) {
+        if(kid.isEmpty() || ! this.classroomDirectory.lockIfExists(classroomId)) {
             return false;
         }
         this.policy.authorizeRosterChange(classroomId);

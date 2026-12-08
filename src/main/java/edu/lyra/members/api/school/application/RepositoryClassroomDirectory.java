@@ -15,8 +15,8 @@ class RepositoryClassroomDirectory
     private final ClassroomRepository classroomRepository;
 
     @Override
-    public boolean exists(final UUID classroomId) {
-        return this.classroomRepository.existsById(classroomId);
+    public boolean lockIfExists(final UUID classroomId) {
+        return this.classroomRepository.findForShare(classroomId).isPresent();
     }
 
     @Override

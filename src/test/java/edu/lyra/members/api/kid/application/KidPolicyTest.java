@@ -54,7 +54,7 @@ class KidPolicyTest {
     @Test
     void authorizeCreateAllowsASubjectThatIsAParent() {
         final UUID subject = randomUUID();
-        when(this.personDirectory.isParent(subject)).thenReturn(true);
+        when(this.personDirectory.lockIfParent(subject)).thenReturn(true);
         assertDoesNotThrow(() -> this.policy.authorizeCreate(subject));
     }
 
@@ -65,7 +65,7 @@ class KidPolicyTest {
     @Test
     void authorizeCreateRejectsASubjectThatIsNotARegisteredParent() {
         final UUID subject = randomUUID();
-        when(this.personDirectory.isParent(subject)).thenReturn(false);
+        when(this.personDirectory.lockIfParent(subject)).thenReturn(false);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
     }
 

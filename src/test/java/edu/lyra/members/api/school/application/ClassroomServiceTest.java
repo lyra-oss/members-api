@@ -71,8 +71,8 @@ class ClassroomServiceTest {
 
     private UUID aTeacherAt(final School school) {
         final UUID teacherId = UUID.randomUUID();
-        lenient().when(this.personDirectory.isTeacher(teacherId)).thenReturn(true);
-        lenient().when(this.staffMemberRepository.findById(teacherId))
+        lenient().when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(true);
+        lenient().when(this.staffMemberRepository.findForShare(teacherId))
                  .thenReturn(Optional.of(StaffMember.builder().id(teacherId).school(school).build()));
         return teacherId;
     }
@@ -114,7 +114,7 @@ class ClassroomServiceTest {
         final School school       = aSchool();
         final UUID   unknownTutor = UUID.randomUUID();
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
-        when(this.personDirectory.isTeacher(unknownTutor)).thenReturn(false);
+        when(this.personDirectory.lockIfTeacher(unknownTutor)).thenReturn(false);
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", school.getId(), unknownTutor);
         assertThrows(UnresolvableReferenceException.class, () -> this.service.create(command));
     }
@@ -196,7 +196,7 @@ class ClassroomServiceTest {
     @Test
     void deleteReturnsFalseWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.empty());
         assertFalse(this.service.delete(id));
     }
 
@@ -204,7 +204,7 @@ class ClassroomServiceTest {
     void deleteAuthorizesBeforeDeleting() {
         final UUID      id        = UUID.randomUUID();
         final Classroom classroom = aClassroom(aSchool());
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.of(classroom));
         assertTrue(this.service.delete(id));
         verify(this.policy).authorizeDelete(classroom);
         verify(this.classroomRepository).delete(classroom);
@@ -214,7 +214,7 @@ class ClassroomServiceTest {
     void deletePropagatesAnUnauthorizedRejectionWithoutDeleting() {
         final UUID      id        = UUID.randomUUID();
         final Classroom classroom = aClassroom(aSchool());
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.of(classroom));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(classroom);
         assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
         verify(this.classroomRepository, never()).delete(any());
@@ -234,7 +234,7 @@ class ClassroomServiceTest {
         final Classroom classroom = aClassroom(aSchool());
         final UUID teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.personDirectory.isTeacher(teacherId)).thenReturn(false);
+        when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(false);
         assertFalse(this.service.addTeacher(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }
@@ -288,7 +288,7 @@ class ClassroomServiceTest {
         final Classroom classroom = aClassroom(aSchool());
         final UUID      teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.personDirectory.isTeacher(teacherId)).thenReturn(false);
+        when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(false);
         assertFalse(this.service.setTutor(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }

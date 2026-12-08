@@ -42,7 +42,7 @@ class KidModuleTest {
     void runsWithOnlyTheOtherModulesApisAndGuardsItsParents() {
         final UUID parentId = UUID.randomUUID();
         authenticateAs(parentId);
-        when(this.personDirectory.isParent(parentId)).thenReturn(true);
+        when(this.personDirectory.lockIfParent(parentId)).thenReturn(true);
         this.kidService.create(new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12)));
         assertThrows(ParentHasKidsException.class, () -> this.parentRoleGuard.verifyRevocable(parentId));
     }

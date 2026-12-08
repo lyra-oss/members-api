@@ -146,7 +146,7 @@ class ParentServiceTest {
     @Test
     void deleteReturnsFalseWhenTheParentDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
+        when(this.personRepository.findParentForUpdate(id)).thenReturn(Optional.empty());
         assertFalse(this.service.delete(id));
     }
 
@@ -154,7 +154,7 @@ class ParentServiceTest {
     void deleteAuthorizesAndOnlyRemovesTheParentRole() {
         final Person parent = aParent();
         parent.setTeacher(true);
-        when(this.personRepository.findByIdAndParentTrue(parent.getId())).thenReturn(Optional.of(parent));
+        when(this.personRepository.findParentForUpdate(parent.getId())).thenReturn(Optional.of(parent));
         assertTrue(this.service.delete(parent.getId()));
         verify(this.policy).authorizeDelete(parent);
         verify(this.personRepository).save(parent);
@@ -177,7 +177,7 @@ class ParentServiceTest {
     void deletePropagatesAnUnauthorizedRejectionWithoutDeleting() {
         final UUID   id     = UUID.randomUUID();
         final Person parent = aParent();
-        when(this.personRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
+        when(this.personRepository.findParentForUpdate(id)).thenReturn(Optional.of(parent));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(parent);
         assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
         verify(this.personRepository, never()).save(any());

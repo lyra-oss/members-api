@@ -1,8 +1,11 @@
 package edu.lyra.members.api.school.domain;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
@@ -40,5 +43,27 @@ public interface StaffMemberRepository
      * @return the number of teachers at that school
      */
     long countBySchoolId(final UUID schoolId);
+
+    /**
+     * Finds a teacher's assignment and keeps it unchanged while the caller links them to a classroom.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select s from StaffMember s where s.id = :id")
+    Optional<StaffMember> findForShare(final @Param("id") UUID id);
+
+    /**
+     * Finds a teacher's assignment about to change, waiting for any classroom link being made.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from StaffMember s where s.id = :id")
+    Optional<StaffMember> findForUpdate(final @Param("id") UUID id);
 
 }

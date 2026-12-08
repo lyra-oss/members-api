@@ -99,14 +99,14 @@ public class ClassroomService {
     }
 
     private void verifyTutor(final School school, final UUID tutorId) {
-        if(! this.personDirectory.isTeacher(tutorId)) {
+        if(! this.personDirectory.lockIfTeacher(tutorId)) {
             throw new UnresolvableReferenceException("No teacher found with id " + tutorId);
         }
         this.verifySchoolMembership(school, tutorId);
     }
 
     private void verifySchoolMembership(final School school, final UUID teacherId) {
-        final boolean member = this.staffMemberRepository.findById(teacherId)
+        final boolean member = this.staffMemberRepository.findForShare(teacherId)
                 .map(staffMember -> school.getId().equals(staffMember.getSchool().getId())).orElse(false);
         if(! member) {
             throw new SchoolMismatchException(
@@ -140,7 +140,7 @@ public class ClassroomService {
      */
     @Transactional
     public boolean delete(final UUID id) {
-        final Optional<Classroom> found = this.classroomRepository.findById(id);
+        final Optional<Classroom> found = this.classroomRepository.findForUpdate(id);
         if(found.isEmpty()) {
             return false;
         }
@@ -169,7 +169,7 @@ public class ClassroomService {
             final BiConsumer<Classroom, UUID> link
     ) {
         final Optional<Classroom> classroom = this.classroomRepository.findById(classroomId);
-        if(classroom.isEmpty() || ! this.personDirectory.isTeacher(teacherId)) {
+        if(classroom.isEmpty() || ! this.personDirectory.lockIfTeacher(teacherId)) {
             return false;
         }
         this.policy.authorizeUpdate(classroom.get());

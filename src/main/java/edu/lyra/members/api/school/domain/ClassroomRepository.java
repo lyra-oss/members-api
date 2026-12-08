@@ -1,9 +1,12 @@
 package edu.lyra.members.api.school.domain;
 
+import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.ListPagingAndSortingRepository;
@@ -88,5 +91,27 @@ public interface ClassroomRepository
             final @Param("classroomId") UUID classroomId,
             final @Param("teacherId") UUID teacherId
     );
+
+    /**
+     * Finds a classroom and keeps it from being deleted while the caller links something to it.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select c from Classroom c where c.id = :id")
+    Optional<Classroom> findForShare(final @Param("id") UUID id);
+
+    /**
+     * Finds a classroom about to be deleted, waiting for anything being linked to it.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Classroom c where c.id = :id")
+    Optional<Classroom> findForUpdate(final @Param("id") UUID id);
 
 }

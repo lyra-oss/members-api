@@ -4,8 +4,10 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.ListPagingAndSortingRepository;
@@ -60,15 +62,6 @@ public interface PersonRepository
     boolean existsByIdAndParentTrue(final UUID id);
 
     /**
-     * Checks whether the person with the given id holds the teacher role.
-     *
-     * @param id the person's id
-     *
-     * @return {@code true} if that person exists and is a teacher
-     */
-    boolean existsByIdAndTeacherTrue(final UUID id);
-
-    /**
      * Finds a page of the persons holding the parent role.
      *
      * <p>Ordered by name, then surname, then id. The id is the primary key, so the order is total: without one,
@@ -112,5 +105,49 @@ public interface PersonRepository
             countQuery = "select count(p) from Person p where p.teacher = true and p.id in :ids"
     )
     Page<Person> findTeachersByIdIn(final @Param("ids") Collection<UUID> ids, final Pageable pageable);
+
+    /**
+     * Finds a parent and keeps the row from losing that role while the caller links something to it.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select p from Person p where p.id = :id and p.parent = true")
+    Optional<Person> findParentForShare(final @Param("id") UUID id);
+
+    /**
+     * Finds a parent about to lose that role, waiting for anything being linked to them.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Person p where p.id = :id and p.parent = true")
+    Optional<Person> findParentForUpdate(final @Param("id") UUID id);
+
+    /**
+     * Finds a teacher and keeps the row from losing that role while the caller links something to it.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select p from Person p where p.id = :id and p.teacher = true")
+    Optional<Person> findTeacherForShare(final @Param("id") UUID id);
+
+    /**
+     * Finds a teacher about to lose that role, waiting for anything being linked to them.
+     *
+     * @param id the id to look for
+     *
+     * @return the row, if it matches, locked until the transaction ends
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Person p where p.id = :id and p.teacher = true")
+    Optional<Person> findTeacherForUpdate(final @Param("id") UUID id);
 
 }

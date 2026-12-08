@@ -1,6 +1,7 @@
 package edu.lyra.members.api.person.application;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,16 +37,24 @@ class RepositoryPersonDirectoryTest {
     }
 
     @Test
-    void answersFromTheRoleFlags() {
+    void answersWhetherSomeoneIsAParent() {
         final UUID id = UUID.randomUUID();
-        when(this.personRepository.existsByIdAndParentTrue(id)).thenReturn(true);
-        when(this.personRepository.existsByIdAndTeacherTrue(id)).thenReturn(false);
+        when(this.personRepository.existsByIdAndParentTrue(id)).thenReturn(true).thenReturn(false);
         assertTrue(this.directory.isParent(id));
-        assertFalse(this.directory.isTeacher(id));
-        when(this.personRepository.existsByIdAndParentTrue(id)).thenReturn(false);
-        when(this.personRepository.existsByIdAndTeacherTrue(id)).thenReturn(true);
         assertFalse(this.directory.isParent(id));
-        assertTrue(this.directory.isTeacher(id));
+    }
+
+    @Test
+    void answersFromTheLockedRowWhenSomethingIsAboutToBeLinked() {
+        final UUID   id     = UUID.randomUUID();
+        final Person person = Person.builder().id(id).build();
+        when(this.personRepository.findParentForShare(id)).thenReturn(Optional.of(person)).thenReturn(Optional.empty());
+        when(this.personRepository.findTeacherForShare(id)).thenReturn(Optional.of(person))
+                                                           .thenReturn(Optional.empty());
+        assertTrue(this.directory.lockIfParent(id));
+        assertFalse(this.directory.lockIfParent(id));
+        assertTrue(this.directory.lockIfTeacher(id));
+        assertFalse(this.directory.lockIfTeacher(id));
     }
 
     @Test

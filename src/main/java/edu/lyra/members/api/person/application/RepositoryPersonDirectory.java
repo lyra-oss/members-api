@@ -23,8 +23,13 @@ class RepositoryPersonDirectory
     }
 
     @Override
-    public boolean isTeacher(final UUID personId) {
-        return this.personRepository.existsByIdAndTeacherTrue(personId);
+    public boolean lockIfParent(final UUID personId) {
+        return this.personRepository.findParentForShare(personId).isPresent();
+    }
+
+    @Override
+    public boolean lockIfTeacher(final UUID personId) {
+        return this.personRepository.findTeacherForShare(personId).isPresent();
     }
 
     @Override

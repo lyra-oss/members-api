@@ -97,7 +97,7 @@ public class PersonService {
     @Transactional
     public boolean revokeParentRole(final UUID id) {
         this.policy.authorizeAdministration();
-        return this.personRepository.findByIdAndParentTrue(id).map(parent -> {
+        return this.personRepository.findParentForUpdate(id).map(parent -> {
             this.roleRevocation.verify(id, Role.PARENT);
             parent.setParent(false);
             this.personRepository.save(parent);
@@ -116,7 +116,7 @@ public class PersonService {
     @Transactional
     public boolean revokeTeacherRole(final UUID id) {
         this.policy.authorizeAdministration();
-        return this.personRepository.findByIdAndTeacherTrue(id).map(teacher -> {
+        return this.personRepository.findTeacherForUpdate(id).map(teacher -> {
             this.roleRevocation.verify(id, Role.TEACHER);
             teacher.setTeacher(false);
             this.personRepository.save(teacher);

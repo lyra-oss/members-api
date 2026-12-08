@@ -114,7 +114,7 @@ class SpringSecurityConfigurationTest {
     void testCreateKidOk()
             throws Exception {
         final UUID   parentId = randomUUID();
-        doReturn(true).when(personRepository).existsByIdAndParentTrue(parentId);
+        doReturn(Optional.of(Instancio.create(Person.class))).when(personRepository).findParentForShare(parentId);
         doReturn(Instancio.create(Kid.class)).when(kidRepository).save(any(Kid.class));
         //@formatter:off
         this.perform(post(this.base() + "/kids")
@@ -152,7 +152,7 @@ class SpringSecurityConfigurationTest {
     @Test
     void testCreateKidKo_parentNotFound()
             throws Exception {
-        doReturn(false).when(personRepository).existsByIdAndParentTrue(any(UUID.class));
+        doReturn(Optional.empty()).when(personRepository).findParentForShare(any(UUID.class));
         //@formatter:off
         this.perform(post(this.base() + "/kids")
                 .with(jwt().jwt(b -> b.subject(randomUUID().toString()))

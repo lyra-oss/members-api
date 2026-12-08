@@ -12,13 +12,14 @@ import java.util.UUID;
 public interface ClassroomDirectory {
 
     /**
-     * Checks whether a classroom exists.
+     * Checks that a classroom exists and keeps it from being deleted until the caller's transaction ends. Call this
+     * before linking anything to it.
      *
      * @param classroomId the classroom's id
      *
      * @return {@code true} if it exists
      */
-    boolean exists(UUID classroomId);
+    boolean lockIfExists(UUID classroomId);
 
     /**
      * Finds a classroom's tutor.

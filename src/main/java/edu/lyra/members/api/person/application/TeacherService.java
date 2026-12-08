@@ -100,7 +100,7 @@ public class TeacherService {
      */
     @Transactional
     public boolean delete(final UUID id) {
-        final Optional<Person> found = this.personRepository.findByIdAndTeacherTrue(id);
+        final Optional<Person> found = this.personRepository.findTeacherForUpdate(id);
         if(found.isEmpty()) {
             return false;
         }

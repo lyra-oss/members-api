@@ -141,10 +141,10 @@ public class SchoolService {
     @Transactional
     public boolean assignTeacher(final UUID schoolId, final UUID teacherId) {
         final Optional<School> school = this.repository.findById(schoolId);
-        if(school.isEmpty() || ! this.personDirectory.isTeacher(teacherId)) {
+        if(school.isEmpty() || ! this.personDirectory.lockIfTeacher(teacherId)) {
             return false;
         }
-        final Optional<StaffMember> current = this.staffMemberRepository.findById(teacherId);
+        final Optional<StaffMember> current = this.staffMemberRepository.findForUpdate(teacherId);
         this.policy.authorizeStaffAssignment(schoolId, teacherId, current.orElse(null));
         final StaffMember staffMember = current.orElseGet(() -> StaffMember.builder().id(teacherId).build());
         staffMember.setSchool(school.get());
@@ -163,7 +163,7 @@ public class SchoolService {
      */
     @Transactional
     public boolean unassignTeacher(final UUID schoolId, final UUID teacherId) {
-        final Optional<StaffMember> found = this.staffMemberRepository.findById(teacherId)
+        final Optional<StaffMember> found = this.staffMemberRepository.findForUpdate(teacherId)
                 .filter(staffMember -> schoolId.equals(staffMember.getSchool().getId()));
         if(found.isEmpty()) {
             return false;

@@ -190,13 +190,13 @@ public class PersonRoleFeatures
 
     @Then("{string} {string} holds the teacher role")
     public void holdsTeacherRole(final String name, final String surname) {
-        assertTrue(this.personRepository.existsByIdAndTeacherTrue(this.personId(name, surname)),
+        assertTrue(this.personRepository.findByIdAndTeacherTrue(this.personId(name, surname)).isPresent(),
                    "Expected %s %s to hold the teacher role".formatted(name, surname));
     }
 
     @Then("{string} {string} does not hold the teacher role")
     public void doesNotHoldTeacherRole(final String name, final String surname) {
-        assertFalse(this.personRepository.existsByIdAndTeacherTrue(this.personId(name, surname)),
+        assertFalse(this.personRepository.findByIdAndTeacherTrue(this.personId(name, surname)).isPresent(),
                     "Expected %s %s not to hold the teacher role".formatted(name, surname));
     }
 
