@@ -361,4 +361,42 @@ class KidPolicyTest {
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeClassroomListing(classroom));
     }
 
+    @Test
+    void aKidIsReadByAnAdminTheirParentOrATeacherOfTheirClassroom() {
+        final UUID parentId  = randomUUID();
+        final UUID teacherId = randomUUID();
+        final UUID classroom = randomUUID();
+        final Kid  kid       = aKid(parentId, classroom);
+        when(this.classroomDirectory.isTaughtOrTutoredBy(classroom, teacherId)).thenReturn(true);
+        authenticateAs(parentId, "parent");
+        assertDoesNotThrow(() -> this.policy.authorizeRead(kid));
+        authenticateAs(teacherId, "teacher");
+        assertDoesNotThrow(() -> this.policy.authorizeRead(kid));
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeRead(kid));
+    }
+
+    @Test
+    void aKidIsNotReadByAnyoneElse() {
+        final Kid enrolled   = aKid(randomUUID(), randomUUID());
+        final Kid unenrolled = aKid(randomUUID(), null);
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
+        authenticateAs(randomUUID(), "parent");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
+        authenticateAs(randomUUID(), "teacher");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(unenrolled));
+    }
+
+    @Test
+    void onlyThatParentOrAnAdminListsAParentsKids() {
+        final UUID parentId = randomUUID();
+        authenticateAs(randomUUID(), "parent");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeParentListing(parentId));
+        authenticateAs(parentId, "parent");
+        assertDoesNotThrow(() -> this.policy.authorizeParentListing(parentId));
+        authenticateAs(randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeParentListing(parentId));
+    }
+
 }

@@ -147,4 +147,10 @@ public class LifecycleFeatures
                          this.idOf("classroom:" + course + " " + group) + "/kids"));
     }
 
+    @When("I request the kids of parent {string}")
+    public void requestKidsOfParent(final String parentName)
+            throws Exception {
+        this.perform(get(this.scenarioContext.getLocation("parent:" + parentName) + "/kids"));
+    }
+
 }

@@ -40,7 +40,10 @@ public class KidService {
      * @return the kid, if they exist
      */
     public Optional<KidView> findById(final UUID id) {
-        return this.kidRepository.findById(id).map(this.mapper::toView);
+        return this.kidRepository.findById(id).map(kid -> {
+            this.policy.authorizeRead(kid);
+            return this.mapper.toView(kid);
+        });
     }
 
     /**
@@ -76,6 +79,7 @@ public class KidService {
         if(! this.personDirectory.isParent(parentId)) {
             return Optional.empty();
         }
+        this.policy.authorizeParentListing(parentId);
         return Optional.of(
                 this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable).map(this.mapper::toView));
     }

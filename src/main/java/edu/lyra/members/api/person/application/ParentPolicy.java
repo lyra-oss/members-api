@@ -36,4 +36,18 @@ class ParentPolicy {
         this.roleRevocation.verify(parent.getId(), Role.PARENT);
     }
 
+    void authorizeRead(final Person parent) {
+        log.debug("Authorizing the reading of parent {}", parent.getId());
+        if(this.isNotAdminNorSelf(parent)) {
+            throw new AccessDeniedException("Authenticated user cannot read this parent");
+        }
+    }
+
+    void authorizeListing() {
+        log.debug("Authorizing the listing of parents");
+        if(! AuthenticatedPrincipal.isAdmin()) {
+            throw new AccessDeniedException("Authenticated user cannot list parents");
+        }
+    }
+
 }

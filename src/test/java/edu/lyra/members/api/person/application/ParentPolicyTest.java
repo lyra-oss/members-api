@@ -106,4 +106,25 @@ class ParentPolicyTest {
         assertThrows(IllegalStateException.class, () -> this.policy.authorizeDelete(parent));
     }
 
+    @Test
+    void onlyTheParentThemselfOrAnAdminReadsAParent() {
+        final UUID   id     = UUID.randomUUID();
+        final Person parent = aPerson(id);
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(parent));
+        authenticateAs(UUID.randomUUID(), "parent");
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(parent));
+        authenticateAs(id, "parent");
+        assertDoesNotThrow(() -> this.policy.authorizeRead(parent));
+        authenticateAs(UUID.randomUUID(), "admin");
+        assertDoesNotThrow(() -> this.policy.authorizeRead(parent));
+    }
+
+    @Test
+    void onlyAnAdminListsParents() {
+        authenticateAs(UUID.randomUUID(), "parent");
+        assertThrows(AccessDeniedException.class, this.policy::authorizeListing);
+        authenticateAs(UUID.randomUUID(), "admin");
+        assertDoesNotThrow(this.policy::authorizeListing);
+    }
+
 }

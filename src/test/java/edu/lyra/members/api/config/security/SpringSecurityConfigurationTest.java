@@ -16,6 +16,7 @@ import org.instancio.Instancio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -314,12 +315,26 @@ class SpringSecurityConfigurationTest {
     }
 
     @ParameterizedTest
-    @MethodSource("edu.lyra.members.api.config.CrudResourceNames#stream")
+    @ValueSource(strings = { "kids", "schools", "teachers", "classrooms" })
     void testListingIsAllowedWithReadScope(final String resource)
             throws Exception {
         //@formatter:off
         this.perform(get(this.base() + "/" + resource)
                 .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_" + resource + ".read"))))
+           .andExpect(status().isOk());
+        //@formatter:on
+    }
+
+    @Test
+    void testListingParentsAlsoRequiresTheAdminRole()
+            throws Exception {
+        //@formatter:off
+        this.perform(get(this.base() + "/parents")
+                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_parents.read"))))
+           .andExpect(status().isForbidden());
+        this.perform(get(this.base() + "/parents")
+                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_parents.read"),
+                                        new SimpleGrantedAuthority("ROLE_admin"))))
            .andExpect(status().isOk());
         //@formatter:on
     }

@@ -21,12 +21,18 @@ class PersonApplicationConfiguration {
     }
 
     @Bean
+    PersonPolicy personPolicy() {
+        return new PersonPolicy();
+    }
+
+    @Bean
     PersonService personService(
             final PersonRepository personRepository,
             final PersonMapper mapper,
-            final RoleRevocation roleRevocation
+            final RoleRevocation roleRevocation,
+            final PersonPolicy policy
     ) {
-        return new PersonService(personRepository, mapper, roleRevocation);
+        return new PersonService(personRepository, mapper, roleRevocation, policy);
     }
 
     @Bean

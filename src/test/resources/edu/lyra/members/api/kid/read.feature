@@ -131,10 +131,43 @@ Feature: Kids directory
             | Fabio  | Ibáñez    | 2019-06-01 |
             | Gala   | Ibáñez    | 2020-07-11 |
 
-    Scenario: Get a kid
-        Given I am authenticated with "kids.read" scope
+    Scenario: A parent gets their own kid
+        Given I am authenticated as "esteban.cristobal@example.com" with "kids.read" scope
         When I request kid "Alicia" "Cristóbal"
         Then I receive the details of kid "Alicia" "Cristóbal"
+
+    Scenario: A teacher of the kid's classroom gets the kid
+        Given I am authenticated as teacher "José García" with "kids.read" scope
+        When I request kid "Alicia" "Cristóbal"
+        Then I receive the details of kid "Alicia" "Cristóbal"
+
+    Scenario: A parent cannot get another parent's kid
+        Given I am authenticated as "marta.ibanez@example.com" with "kids.read" scope
+        When I request kid "Alicia" "Cristóbal"
+        Then I receive a forbidden error
+
+    Scenario: A teacher cannot get a kid who is in none of their classrooms
+        Given I am authenticated as teacher "Pablo Ruiz" with "kids.read" scope
+        When I request kid "Carla" "Cristóbal"
+        Then I receive a forbidden error
+
+    Scenario: Holding the scope is not enough to get a kid
+        Given I am authenticated with "kids.read" scope
+        When I request kid "Alicia" "Cristóbal"
+        Then I receive a forbidden error
+
+    Scenario: A parent lists their own kids by their account
+        Given I am authenticated as "marta.ibanez@example.com" with "parents.read,kids.read" scope
+        When I request the kids of parent "Marta Ibáñez"
+        Then the list of kids contains exactly the following kids:
+            | name  | surname | birthdate  |
+            | Fabio | Ibáñez  | 2019-06-01 |
+            | Gala  | Ibáñez  | 2020-07-11 |
+
+    Scenario: A parent cannot list another parent's kids
+        Given I am authenticated as "marta.ibanez@example.com" with "parents.read,kids.read" scope
+        When I request the kids of parent "Esteban Cristóbal"
+        Then I receive a forbidden error
 
     Scenario: Cannot get a kid that does not exist
         Given I am authenticated with "kids.read" scope

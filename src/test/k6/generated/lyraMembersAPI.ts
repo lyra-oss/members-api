@@ -1202,7 +1202,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of parents.
+   * Returns a page of parents. Admin only.
    * @summary List parents
    */
   parentFindAll(

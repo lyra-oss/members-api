@@ -398,4 +398,19 @@ class KidServiceTest {
         assertNull(kid.getClassroomId());
     }
 
+    @Test
+    void readingIsRefusedWhenThePolicySaysSo() {
+        final Kid  kid      = aKid();
+        final UUID parentId = UUID.randomUUID();
+        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
+        when(this.personDirectory.isParent(parentId)).thenReturn(true);
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(kid);
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeParentListing(parentId);
+        final UUID     id       = kid.getId();
+        final Pageable pageable = PageRequest.of(0, 20);
+        assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
+        assertThrows(AccessDeniedException.class, () -> this.service.findByParent(parentId, pageable));
+        verify(this.kidRepository, never()).findByParentIdOrderByNameAsc(parentId, pageable);
+    }
+
 }

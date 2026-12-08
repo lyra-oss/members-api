@@ -25,6 +25,7 @@ public class PersonService {
     private final PersonRepository personRepository;
     private final PersonMapper     mapper;
     private final RoleRevocation   roleRevocation;
+    private final PersonPolicy     policy;
 
     /**
      * Finds a person by id.
@@ -34,6 +35,7 @@ public class PersonService {
      * @return the person, if they exist
      */
     public Optional<PersonView> findById(final UUID id) {
+        this.policy.authorizeAdministration();
         return this.personRepository.findById(id).map(this.mapper::toView);
     }
 
@@ -45,6 +47,7 @@ public class PersonService {
      * @return the page of persons
      */
     public Page<PersonView> findAll(final Pageable pageable) {
+        this.policy.authorizeAdministration();
         return this.personRepository.findAll(pageable).map(this.mapper::toView);
     }
 
@@ -57,6 +60,7 @@ public class PersonService {
      */
     @Transactional
     public boolean grantParentRole(final UUID id) {
+        this.policy.authorizeAdministration();
         return this.personRepository.findById(id).map(person -> {
             person.setParent(true);
             this.personRepository.save(person);
@@ -74,6 +78,7 @@ public class PersonService {
      */
     @Transactional
     public boolean grantTeacherRole(final UUID id) {
+        this.policy.authorizeAdministration();
         return this.personRepository.findById(id).map(person -> {
             person.setTeacher(true);
             this.personRepository.save(person);
@@ -91,6 +96,7 @@ public class PersonService {
      */
     @Transactional
     public boolean revokeParentRole(final UUID id) {
+        this.policy.authorizeAdministration();
         return this.personRepository.findByIdAndParentTrue(id).map(parent -> {
             this.roleRevocation.verify(id, Role.PARENT);
             parent.setParent(false);
@@ -109,6 +115,7 @@ public class PersonService {
      */
     @Transactional
     public boolean revokeTeacherRole(final UUID id) {
+        this.policy.authorizeAdministration();
         return this.personRepository.findByIdAndTeacherTrue(id).map(teacher -> {
             this.roleRevocation.verify(id, Role.TEACHER);
             teacher.setTeacher(false);

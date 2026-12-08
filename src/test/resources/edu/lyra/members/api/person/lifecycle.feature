@@ -135,6 +135,6 @@ Feature: Roles across the whole application
         Given "Marta" "Ibáñez" has been made a parent
         And I am authenticated as an admin with "teachers.update" scope
         And I update teacher "Marta" "Ibáñez"'s surname to "Ibáñez Soler"
-        And I am authenticated with "parents.read" scope
+        And I am authenticated as an admin with "parents.read" scope
         When I request the list of parents
         Then the listing includes "Marta Ibáñez Soler"

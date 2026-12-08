@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -25,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,12 +38,14 @@ class PersonServiceTest {
     private PersonRepository personRepository;
     @Mock
     private RoleRevocation   roleRevocation;
+    @Mock
+    private PersonPolicy     policy;
 
     private PersonService service;
 
     @BeforeEach
     void setUp() {
-        this.service = new PersonService(this.personRepository, this.mapper, this.roleRevocation);
+        this.service = new PersonService(this.personRepository, this.mapper, this.roleRevocation, this.policy);
     }
 
     @Test
@@ -170,6 +174,20 @@ class PersonServiceTest {
         assertThrows(IllegalStateException.class, () -> this.service.revokeTeacherRole(id));
         verify(this.personRepository, never()).save(any());
         assertTrue(person.isTeacher());
+    }
+
+    @Test
+    void everyOperationIsRefusedBeforeTouchingAnythingUnlessThePolicyAllowsIt() {
+        final UUID id = UUID.randomUUID();
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeAdministration();
+        final Pageable pageable = PageRequest.of(0, 20);
+        assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
+        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
+        assertThrows(AccessDeniedException.class, () -> this.service.grantParentRole(id));
+        assertThrows(AccessDeniedException.class, () -> this.service.grantTeacherRole(id));
+        assertThrows(AccessDeniedException.class, () -> this.service.revokeParentRole(id));
+        assertThrows(AccessDeniedException.class, () -> this.service.revokeTeacherRole(id));
+        verifyNoInteractions(this.personRepository, this.roleRevocation);
     }
 
 }

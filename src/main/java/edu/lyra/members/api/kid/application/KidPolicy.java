@@ -98,4 +98,21 @@ class KidPolicy {
                 .orElse(false);
     }
 
+    void authorizeRead(final Kid kid) {
+        log.debug("Authorizing the reading of kid {}", kid.getId());
+        final UUID classroomId = kid.getClassroomId();
+        final boolean teaches = classroomId != null && this.isTeacherOf(classroomId);
+        if(AuthenticatedPrincipal.isAdmin() || this.isOwnKid(kid) || teaches) {
+            return;
+        }
+        throw new AccessDeniedException("Authenticated user cannot read this kid");
+    }
+
+    void authorizeParentListing(final UUID parentId) {
+        log.debug("Authorizing the listing of the kids of parent {}", parentId);
+        if(! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf("parent", parentId))) {
+            throw new AccessDeniedException("Authenticated user cannot list the kids of this parent");
+        }
+    }
+
 }

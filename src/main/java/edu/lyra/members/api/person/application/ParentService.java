@@ -36,7 +36,10 @@ public class ParentService {
      * @return the parent, if there is one
      */
     public Optional<PersonView> findById(final UUID id) {
-        return this.personRepository.findByIdAndParentTrue(id).map(this.mapper::toView);
+        return this.personRepository.findByIdAndParentTrue(id).map(parent -> {
+            this.policy.authorizeRead(parent);
+            return this.mapper.toView(parent);
+        });
     }
 
     /**
@@ -47,6 +50,7 @@ public class ParentService {
      * @return the page of parents
      */
     public Page<PersonView> findAll(final Pageable pageable) {
+        this.policy.authorizeListing();
         return this.personRepository.findParents(pageable).map(this.mapper::toView);
     }
 

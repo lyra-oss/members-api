@@ -12,7 +12,7 @@ Feature: Parents directory
             | Pablo   | Ruiz      | pablo.ruiz@example.com        |
             | Lucía   | Moreno    | lucia.moreno@example.com      |
             | Diego   | Torres    | diego.torres@example.com      |
-        And I am authenticated with "parents.read" scope
+        And I am authenticated as an admin with "parents.read" scope
 
     Scenario: List parents
         When I request the list of parents
@@ -39,3 +39,18 @@ Feature: Parents directory
     Scenario: Cannot get a parent that does not exist
         When I request a parent that does not exist
         Then I receive a not found error
+
+    Scenario: A parent gets their own account
+        Given I am authenticated as "esteban.cristobal@example.com" with "parents.read" scope
+        When I request parent "Esteban" "Cristóbal"
+        Then I receive the details of parent "Esteban" "Cristóbal"
+
+    Scenario: A parent cannot get another parent's account
+        Given I am authenticated as "marta.ibanez@example.com" with "parents.read" scope
+        When I request parent "Esteban" "Cristóbal"
+        Then I receive a forbidden error
+
+    Scenario: Only an admin lists parents
+        Given I am authenticated as "esteban.cristobal@example.com" with "parents.read" scope
+        When I request the list of parents
+        Then I receive a forbidden error

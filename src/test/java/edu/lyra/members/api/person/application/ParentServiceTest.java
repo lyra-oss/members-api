@@ -191,4 +191,17 @@ class ParentServiceTest {
         assertEquals(Optional.empty(), this.service.update(id, new UpdatePersonCommand(null, "New surname", null)));
     }
 
+    @Test
+    void readingAndListingAreRefusedWhenThePolicySaysSo() {
+        final Person parent = aParent();
+        when(this.personRepository.findByIdAndParentTrue(parent.getId())).thenReturn(Optional.of(parent));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(parent);
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeListing();
+        final UUID     id       = parent.getId();
+        final Pageable pageable = PageRequest.of(0, 20);
+        assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
+        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
+        verify(this.personRepository, never()).findParents(pageable);
+    }
+
 }

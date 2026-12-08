@@ -374,6 +374,9 @@
             "lastName": "Parent",
             "enabled": true,
             "emailVerified": true,
+            "realmRoles": [
+                "parent"
+            ],
             "credentials": [
                 {
                     "type": "password",
@@ -389,6 +392,9 @@
             "lastName": "Teacher",
             "enabled": true,
             "emailVerified": true,
+            "realmRoles": [
+                "teacher"
+            ],
             "credentials": [
                 {
                     "type": "password",
