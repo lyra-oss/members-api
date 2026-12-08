@@ -26,6 +26,8 @@ A Spring Modulith modular monolith: `person`, `school` and `kid`, each with `res
 - Business logic and authorization go in `application` services and policies; they take `*Command`s, return `*View`s
   and know no web type. Controllers only route; `*Adapter`s only translate.
 - A new rule about structure goes in the ArchUnit tests, and in `import-control.xml` if it is about imports.
+- Only Spring Modulith's annotations ship at runtime: its runtime features scan the classpath and stop the native
+  image from starting.
 
 ## Build and verify
 
