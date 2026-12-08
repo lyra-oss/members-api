@@ -3,12 +3,10 @@ package edu.lyra.members.api.cucumber.school;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class SchoolCreationFeatures
         extends AbstractResourceFeatures {
@@ -54,12 +52,6 @@ public class SchoolCreationFeatures
     public void createSchool()
             throws Exception {
         this.performWithBody(post("/v0/schools"), this.body);
-    }
-
-    @Then("I receive a confirmation that the school has been successfully created")
-    public void schoolCreatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
     }
 
 }

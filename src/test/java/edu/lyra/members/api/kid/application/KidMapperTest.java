@@ -33,8 +33,8 @@ class KidMapperTest {
         kid.setSurname("Cristóbal");
         kid.setBirthdate(LocalDate.of(2019, 12, 12));
         ReflectionTestUtils.setField(kid, "id", UUID.randomUUID());
-        final UUID parentId    = aParent();
-        final UUID classroomId = aClassroom();
+        final UUID parentId    = UUID.randomUUID();
+        final UUID classroomId = UUID.randomUUID();
         kid.setParentId(parentId);
         kid.setClassroomId(classroomId);
         final KidView view = this.mapper.toView(kid);
@@ -48,8 +48,8 @@ class KidMapperTest {
 
     @Test
     void updateAppliesOnlyTheProvidedFields() {
-        final Kid    kid    = new Kid();
-        final UUID parent = aParent();
+        final Kid  kid    = new Kid();
+        final UUID parent = UUID.randomUUID();
         kid.setName("Alicia");
         kid.setSurname("Cristóbal");
         kid.setBirthdate(LocalDate.of(2019, 12, 12));
@@ -60,24 +60,16 @@ class KidMapperTest {
         assertEquals(LocalDate.of(2019, 12, 12), kid.getBirthdate());
     }
 
-    private static UUID aParent() {
-        return UUID.randomUUID();
-    }
-
     @Test
     void updateNeverTouchesTheParentOrTheClassroom() {
-        final Kid       kid       = new Kid();
-        final UUID      parent    = aParent();
-        final UUID classroom = aClassroom();
+        final Kid  kid       = new Kid();
+        final UUID parent    = UUID.randomUUID();
+        final UUID classroom = UUID.randomUUID();
         kid.setParentId(parent);
         kid.setClassroomId(classroom);
-        this.mapper.update(new UpdateKidCommand(null, null, null, aParent(), UUID.randomUUID()), kid);
+        this.mapper.update(new UpdateKidCommand(null, null, null, UUID.randomUUID(), UUID.randomUUID()), kid);
         assertEquals(parent, kid.getParentId());
         assertEquals(classroom, kid.getClassroomId());
-    }
-
-    private static UUID aClassroom() {
-        return UUID.randomUUID();
     }
 
 }

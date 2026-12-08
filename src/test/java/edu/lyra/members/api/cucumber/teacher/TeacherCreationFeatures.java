@@ -9,13 +9,11 @@ import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class TeacherCreationFeatures
         extends AbstractResourceFeatures {
@@ -137,12 +135,6 @@ public class TeacherCreationFeatures
     public void createTeacherAccount()
             throws Exception {
         this.performWithBody(post("/v0/teachers"), this.body);
-    }
-
-    @Then("I receive a confirmation that the teacher account has been successfully created")
-    public void teacherAccountCreatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
     }
 
 }

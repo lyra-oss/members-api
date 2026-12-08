@@ -11,17 +11,13 @@ import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.person.domain.Person;
 import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
-import tools.jackson.databind.node.ObjectNode;
 
 import static java.time.Month.DECEMBER;
 import static org.instancio.Select.field;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ParentUpdateFeatures
         extends AbstractResourceFeatures {
@@ -35,26 +31,13 @@ public class ParentUpdateFeatures
     @When("I update parent {string} {string}'s surname to {string}")
     public void updateParentSurname(final String name, final String surname, final String newSurname)
             throws Exception {
-        this.performUpdateSurname(this.scenarioContext.getLocation("parent:" + name + " " + surname), newSurname);
-    }
-
-    private void performUpdateSurname(final String location, final String newSurname)
-            throws Exception {
-        final ObjectNode body = OBJECT_MAPPER.createObjectNode();
-        body.put("surname", newSurname);
-        this.performWithBody(patch(location), body);
+        this.updateSurname(this.scenarioContext.getLocation("parent:" + name + " " + surname), newSurname);
     }
 
     @When("I update a parent that does not exist")
     public void updateNonExistentParent()
             throws Exception {
-        this.performUpdateSurname("/v0/parents/" + UUID.randomUUID(), "Doesn't matter");
-    }
-
-    @Then("I receive a confirmation that the account has been successfully updated")
-    public void accountUpdatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
+        this.updateSurname("/v0/parents/" + UUID.randomUUID(), "Doesn't matter");
     }
 
     @Given("kid {string} {string} was created by parent {string} and is not yet bound to any parent")
@@ -76,9 +59,7 @@ public class ParentUpdateFeatures
     }
 
     private Person parent(final String key) {
-        final String location = this.scenarioContext.getLocation("parent:" + key);
-        final UUID   id       = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-        return this.personRepository.findById(id).orElseThrow();
+        return this.personRepository.findById(this.idOf("parent:" + key)).orElseThrow();
     }
 
     @When("I bind kid {string} {string} to parent {string}")
@@ -88,12 +69,6 @@ public class ParentUpdateFeatures
         final String kidLocation    = this.scenarioContext.getLocation("kid:" + kidName + " " + kidSurname);
         final String kidId          = kidLocation.substring(kidLocation.lastIndexOf('/') + 1);
         this.perform(put(parentLocation + "/kids/" + kidId));
-    }
-
-    @Then("I receive a confirmation that the kid has been successfully bound to the parent")
-    public void kidBoundOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
     }
 
 }

@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ClassroomCreationFeatures
@@ -115,18 +114,6 @@ public class ClassroomCreationFeatures
         this.perform(get(this.classroomLocation() + "/teachers"));
     }
 
-    @Then("I receive a confirmation that the teacher has been successfully added to the classroom")
-    public void teacherAddedToClassroomOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
-    @Then("I receive a confirmation that the tutor has been successfully set")
-    public void tutorSetOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
     @Then("the classroom's teachers include {string}")
     public void classroomTeachersInclude(final String teacherName)
             throws Exception {
@@ -152,12 +139,6 @@ public class ClassroomCreationFeatures
         assertTrue(found, "Expected classroom's teachers to include %s".formatted(teacherName));
     }
 
-    @Then("I receive an error because the teacher does not belong to the classroom's school")
-    public void receiveSchoolMismatchError()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isUnprocessableContent());
-    }
-
     @When("I create a classroom for course {int} group {string} at school {string}")
     public void createClassroom(final int course, final String group, final String schoolName)
             throws Exception {
@@ -170,24 +151,10 @@ public class ClassroomCreationFeatures
         //@formatter:on
     }
 
-    @Then("I receive a confirmation that the classroom has been successfully created")
-    public void classroomCreatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
-    }
-
     @Given("teacher {string} has been set as the classroom's tutor")
     public void teacherHasBeenSetAsTutor(final String teacherName)
             throws Exception {
         this.performSetTutor(teacherName, adminJwt("classrooms.update")).andExpect(status().isNoContent());
-    }
-
-    @Then("I receive an error because the classroom already exists")
-    public void receiveClassroomAlreadyExistsError()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isConflict())
-                            .andExpect(jsonPath("$.type")
-                                               .value("https://lyra.sagittec.com/problems/constraint-violation"));
     }
 
     @When("I update the classroom's course to {int} and group to {string}")
@@ -208,23 +175,11 @@ public class ClassroomCreationFeatures
         this.performWithBody(patch("/v0/classrooms/" + UUID.randomUUID()), body);
     }
 
-    @Then("I receive a confirmation that the classroom has been successfully updated")
-    public void classroomUpdatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
     @When("I enroll kid {string} {string} in the classroom")
     public void enrollKidInClassroom(final String name, final String surname)
             throws Exception {
         final String kidId = this.idOf("kid:" + name + " " + surname).toString();
         this.perform(put(this.classroomLocation() + "/kids/" + kidId));
-    }
-
-    @Then("I receive a confirmation that the kid has been successfully enrolled")
-    public void kidEnrolledOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
     }
 
 }

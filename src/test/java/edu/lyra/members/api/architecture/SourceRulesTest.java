@@ -37,6 +37,10 @@ class SourceRulesTest {
 
     private static final Pattern VIEW_CALLED_MODEL = Pattern.compile("View\\s+model\\b|void \\w*Model\\w*\\(");
 
+    private static final Pattern STATUS_ONLY_STEP = Pattern.compile(
+            "@(Then|And)\\(.*\\)\\s+public void \\w+\\(\\)\\s+throws Exception \\{\\s+" +
+            "this\\.scenarioContext\\.getResultActions\\(\\)\\.andExpect\\(status\\(\\)\\.\\w+\\(\\)\\);\\s+}");
+
     @Test
     void commentsDoNotNameTheInternalsOfAnotherModule() {
         // Another module's internals change without notice, and after a split they are not even there to look up.
@@ -88,6 +92,14 @@ class SourceRulesTest {
 
         assertThat(tests).isNotEmpty()
                          .allSatisfy(file -> assertThat(read(file)).doesNotContainPattern(VIEW_CALLED_MODEL));
+    }
+
+    @Test
+    void stepsThatOnlyAssertAStatusAreShared() {
+        // Several phrases for one assertion are several annotations on one method, in CommonAssertions.
+        assertThat(javaFiles(TEST.resolve("cucumber")).filter(file -> ! file.endsWith("CommonAssertions.java")))
+                .isNotEmpty()
+                .allSatisfy(file -> assertThat(read(file)).doesNotContainPattern(STATUS_ONLY_STEP));
     }
 
 }

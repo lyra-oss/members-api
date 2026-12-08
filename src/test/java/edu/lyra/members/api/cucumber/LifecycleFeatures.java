@@ -129,12 +129,6 @@ public class LifecycleFeatures
                             this.idOf("kid:" + name + " " + surname)));
     }
 
-    @Then("I receive a confirmation that the roster has been successfully updated")
-    public void rosterUpdated()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
     @When("I request the kids of classroom {int} {string} at school {string}")
     public void requestKidsOfClassroom(final int course, final String group, final String schoolName)
             throws Exception {

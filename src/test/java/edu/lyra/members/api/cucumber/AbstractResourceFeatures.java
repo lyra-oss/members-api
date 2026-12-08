@@ -12,6 +12,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public abstract class AbstractResourceFeatures {
@@ -56,6 +57,11 @@ public abstract class AbstractResourceFeatures {
             throws Exception {
         this.mvc.perform(request.with(adminJwt(scope)).contextPath(this.apiBasePath.contextPath()))
                 .andExpect(status().isNoContent());
+    }
+
+    protected void updateSurname(final String location, final String surname)
+            throws Exception {
+        this.performWithBody(patch(location), OBJECT_MAPPER.createObjectNode().put("surname", surname));
     }
 
 }

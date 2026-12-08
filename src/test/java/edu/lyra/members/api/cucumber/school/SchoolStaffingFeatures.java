@@ -16,8 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class SchoolStaffingFeatures
         extends AbstractResourceFeatures {
@@ -69,19 +67,6 @@ public class SchoolStaffingFeatures
         this.performAsAdmin(delete(this.scenarioContext.getLocation("classroom")), "classrooms.delete");
     }
 
-    @Then("I receive a confirmation that the staff has been successfully updated")
-    public void staffUpdated()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
-    @Then("the problem is {string}")
-    public void theProblemIs(final String problem)
-            throws Exception {
-        this.scenarioContext.getResultActions()
-                            .andExpect(jsonPath("$.type").value("https://lyra.sagittec.com/problems/" + problem));
-    }
-
     @Then("{string} {string} works at school {string}")
     public void worksAt(final String name, final String surname, final String schoolName) {
         final UUID schoolId = this.idOf("school:" + schoolName);
@@ -127,12 +112,6 @@ public class SchoolStaffingFeatures
     public void removeDirector(final String schoolName)
             throws Exception {
         this.perform(delete(this.scenarioContext.getLocation("school:" + schoolName) + "/director"));
-    }
-
-    @Then("I receive an unprocessable content error")
-    public void unprocessableContent()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isUnprocessableContent());
     }
 
 }

@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class PersonRoleFeatures
         extends AbstractResourceFeatures {
@@ -135,18 +134,6 @@ public class PersonRoleFeatures
                 .create();
         //@formatter:on
         TestSecurityContext.runAuthenticated(() -> this.classroomRepository.save(classroom));
-    }
-
-    @Then("I receive a confirmation that the role has been successfully granted")
-    public void roleGrantedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
-    @Then("I receive a confirmation that the role has been successfully revoked")
-    public void roleRevokedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
     }
 
     @Then("{string} {string} holds the parent role")

@@ -10,7 +10,6 @@ import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -20,8 +19,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ParentCreationFeatures
         extends AbstractResourceFeatures {
@@ -159,20 +156,6 @@ public class ParentCreationFeatures
     public void createAccount()
             throws Exception {
         this.performWithBody(post("/v0/parents"), this.body);
-    }
-
-    @Then("I receive a confirmation that my account has been successfully created")
-    public void accountCreatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
-    }
-
-    @Then("I receive an error because the account already exists")
-    public void iReceiveAnErrorBecauseTheAccountAlreadyExists()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isConflict())
-                            .andExpect(jsonPath("$.type")
-                                               .value("https://lyra.sagittec.com/problems/constraint-violation"));
     }
 
 }

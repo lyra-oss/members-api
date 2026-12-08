@@ -69,9 +69,7 @@ public class KidLookupFeatures
     }
 
     private Person parent(final String key) {
-        final String location = this.scenarioContext.getLocation("parent:" + key);
-        final UUID   id       = UUID.fromString(location.substring(location.lastIndexOf('/') + 1));
-        return this.personRepository.findById(id).orElseThrow();
+        return this.personRepository.findById(this.idOf("parent:" + key)).orElseThrow();
     }
 
     @Given("kid {string} {string} is enrolled in classroom for course {int} group {string}")
