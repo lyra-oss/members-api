@@ -1,7 +1,7 @@
 package edu.lyra.members.api.exceptions;
 
 /**
- * A request references another resource by id (e.g. a teacher's school) and that id does not match any
+ * A request references another resource by id (e.g. a classroom's school) and that id does not match any
  * existing record.
  *
  * @author Esteban Cristóbal Rodríguez
