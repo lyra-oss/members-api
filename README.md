@@ -99,7 +99,8 @@ a top-level package that could become a service of its own:
 
 `config` is the shared kernel and `exceptions` the failures every module may report. `ModularityTest` fails on a cycle,
 an undeclared dependency or any use of another module's internals, and writes the module diagrams to
-`target/spring-modulith-docs`.
+`target/spring-modulith-docs`. The running application describes the same structure at `/actuator/modulith`, to
+any authenticated caller.
 
 ### Layers
 

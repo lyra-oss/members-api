@@ -42,6 +42,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
@@ -198,6 +199,17 @@ class SpringSecurityConfigurationTest {
     void testActuatorOtherEndpointsRequireAuthentication()
             throws Exception {
         this.perform(get(this.base() + "/actuator/beans")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testTheModulithEndpointDescribesTheModulesToAuthenticatedCallersOnly()
+            throws Exception {
+        this.perform(get(this.base() + "/actuator/modulith")).andExpect(status().isUnauthorized());
+        //@formatter:off
+        this.perform(get(this.base() + "/actuator/modulith").with(jwt()))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath("$.kid.dependencies").isArray());
+        //@formatter:on
     }
 
     @Test
