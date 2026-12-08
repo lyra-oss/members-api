@@ -53,6 +53,9 @@ export interface SchoolRequest {
   name: string;
 }
 
+/**
+ * A school, linked to its `director` when it has one.
+ */
 export interface SchoolModel {
   /** Id of the school */
   id?: string;
@@ -111,6 +114,9 @@ export interface KidRequest {
   birthdate: string;
 }
 
+/**
+ * A kid, linked to their `parent` and, once enrolled, to their `classroom`.
+ */
 export interface KidModel {
   /** Id of the kid */
   id?: string;
@@ -140,6 +146,9 @@ export interface ClassroomRequest {
   tutor?: string;
 }
 
+/**
+ * A classroom, linked to its `tutor` when it has one.
+ */
 export interface ClassroomModel {
   /** Id of the classroom */
   id?: string;

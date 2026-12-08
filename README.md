@@ -146,7 +146,7 @@ Splitting a module out means implementing its interfaces with a client, and find
 for the references that then cross services.
 
 A module renders only its own resources: where a response points at another module's resource it carries a link
-(`parent` and `classroom` on a kid, `tutor` on a classroom).
+(`parent` and `classroom` on a kid, `tutor` on a classroom, `director` on a school).
 
 ## Exploring the API
 

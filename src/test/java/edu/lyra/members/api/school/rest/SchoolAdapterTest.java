@@ -15,6 +15,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import static edu.lyra.members.api.config.web.LinkAssertions.assertRelationsAreDocumented;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,6 +67,7 @@ class SchoolAdapterTest {
         final SchoolModel directed   =
                 this.adapter.toModel(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", directorId));
         assertTrue(directed.getRequiredLink("director").getHref().endsWith("/teachers/" + directorId));
+        assertRelationsAreDocumented(directed);
         final SchoolModel undirected =
                 this.adapter.toModel(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null));
         assertFalse(undirected.hasLink("director"));

@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import static edu.lyra.members.api.config.web.LinkAssertions.assertRelationsAreDocumented;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,6 +74,7 @@ class KidAdapterTest {
         final KidModel model       = this.adapter.toModel(aKid(parentId, classroomId));
         assertTrue(model.getRequiredLink("parent").getHref().endsWith("/parents/" + parentId));
         assertTrue(model.getRequiredLink("classroom").getHref().endsWith("/classrooms/" + classroomId));
+        assertRelationsAreDocumented(model);
     }
 
     private static KidView aKid(final UUID parentId, final UUID classroomId) {
