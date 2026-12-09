@@ -3,7 +3,6 @@ package edu.lyra.members.api.architecture;
 import edu.lyra.members.api.MembersApiApplication;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
-import org.springframework.modulith.docs.Documenter;
 
 class ModularityTest {
 
@@ -16,15 +15,6 @@ class ModularityTest {
     @Test
     void modulesRespectTheirBoundaries() {
         MODULES.verify();
-    }
-
-    /**
-     * Writes the module diagrams and canvases to {@code target/spring-modulith-docs}, so that the documented structure
-     * is always the one in the code.
-     */
-    @Test
-    void documentsTheModules() {
-        new Documenter(MODULES).writeDocumentation();
     }
 
 }

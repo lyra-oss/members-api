@@ -108,9 +108,8 @@ a top-level package that could become a service of its own:
 | `kid`    | Kids, whose they are and where they attend; `/kids` and kid links              | `person`, `school` |
 
 `config` is the shared kernel and `exceptions` the failures every module may report. `ModularityTest` fails on a cycle,
-an undeclared dependency or any use of another module's internals, and writes the module diagrams to
-`target/spring-modulith-docs`. The running application describes the same structure at `/actuator/modulith`, to
-any authenticated caller.
+an undeclared dependency or any use of another module's internals. The running application describes the same
+structure at `/actuator/modulith`, to any authenticated caller.
 
 ### Layers
 
