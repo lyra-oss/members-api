@@ -27,12 +27,14 @@ import org.springframework.security.access.AccessDeniedException;
 @RequiredArgsConstructor
 class KidPolicy {
 
+    private static final String PARENT = "parent";
+
     private final PersonDirectory    personDirectory;
     private final ClassroomDirectory classroomDirectory;
 
     void authorizeCreate(final UUID subject) {
         log.debug("Authorizing kid creation for subject {}", subject);
-        if(! (AuthenticatedPrincipal.hasRole("parent") && this.personDirectory.lockIfParent(subject))) {
+        if(! (AuthenticatedPrincipal.hasRole(PARENT) && this.personDirectory.lockIfParent(subject))) {
             throw new AccessDeniedException("Authenticated user cannot register this kid");
         }
     }
@@ -48,7 +50,7 @@ class KidPolicy {
     }
 
     private boolean isOwnKid(final Kid kid) {
-        return AuthenticatedPrincipal.isSelf("parent", kid.getParentId());
+        return AuthenticatedPrincipal.isSelf(PARENT, kid.getParentId());
     }
 
     private boolean worksWith(final UUID classroomId) {
@@ -133,7 +135,7 @@ class KidPolicy {
             return;
         }
         final boolean claimable = kid.getParentId() == null || kid.getParentId().equals(parentId);
-        final boolean mayClaim  = AuthenticatedPrincipal.isSelf("parent", parentId) && claimable &&
+        final boolean mayClaim  = AuthenticatedPrincipal.isSelf(PARENT, parentId) && claimable &&
                                   this.wasCreatedByCurrentPrincipal(kid);
         if(! mayClaim) {
             throw new AccessDeniedException("Authenticated user cannot bind this kid to this parent");
@@ -153,7 +155,7 @@ class KidPolicy {
 
     void authorizeParentListing(final UUID parentId) {
         log.debug("Authorizing the listing of the kids of parent {}", parentId);
-        if(! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf("parent", parentId))) {
+        if(! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(PARENT, parentId))) {
             throw new AccessDeniedException("Authenticated user cannot list the kids of this parent");
         }
     }
