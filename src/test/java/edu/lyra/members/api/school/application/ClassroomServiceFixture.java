@@ -19,7 +19,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 abstract class ClassroomServiceFixture {

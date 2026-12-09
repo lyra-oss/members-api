@@ -1,7 +1,5 @@
 package edu.lyra.members.api.postman;
 
-import org.junit.jupiter.api.Test;
-
 final class PostmanTestSpec {
 
     static final String SCHOOL = "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10";

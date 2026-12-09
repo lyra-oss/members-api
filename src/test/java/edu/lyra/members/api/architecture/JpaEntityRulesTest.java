@@ -14,7 +14,6 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import edu.lyra.members.api.config.jpa.Auditable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 

@@ -2,7 +2,6 @@ package edu.lyra.members.api.config.jpa;
 
 import java.util.List;
 
-import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.kid.domain.Kid;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Tag;

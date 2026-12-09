@@ -20,7 +20,6 @@ import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.instancio.Select.field;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 public class KidFixtureFeatures
         extends AbstractResourceFeatures {

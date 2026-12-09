@@ -31,15 +31,19 @@ class SourceRulesTest {
     private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|(?<![:\"])//[^\\n]*");
 
     // Names that are plain words of the business, such as School, are deliberately not matched.
-    private static final Pattern TECHNICAL_NAME = Pattern.compile(
-            ".(?:Repository|Service|Policy|Adapter|Mapper|Controller|Configuration|Guard|Model|View|Command|Request|" +
-            "Exception)$");
+    private static final List<String> TECHNICAL_SUFFIXES = List.of(
+            "Repository", "Service", "Policy", "Adapter", "Mapper", "Controller", "Configuration", "Guard", "Model",
+            "View", "Command", "Request", "Exception");
 
     private static final Pattern VIEW_CALLED_MODEL = Pattern.compile("View\\s+model\\b|void \\w*Model\\w*\\(");
 
     private static final Pattern STATUS_ONLY_STEP = Pattern.compile(
             "@(Then|And)\\(.*\\)\\s+public void \\w+\\(\\)\\s+throws Exception \\{\\s+" +
             "this\\.scenarioContext\\.getResultActions\\(\\)\\.andExpect\\(status\\(\\)\\.\\w+\\(\\)\\);\\s+}");
+
+    private static boolean isTechnical(final String name) {
+        return TECHNICAL_SUFFIXES.stream().anyMatch(suffix -> name.length() > suffix.length() && name.endsWith(suffix));
+    }
 
     @Test
     void commentsDoNotNameTheInternalsOfAnotherModule() {
@@ -48,7 +52,7 @@ class SourceRulesTest {
                 module -> javaFiles(MAIN.resolve(module))
                         .filter(file -> ! file.getParent().endsWith(module))
                         .map(file -> Map.entry(simpleName(file), module)))
-                .filter(entry -> TECHNICAL_NAME.matcher(entry.getKey()).find())
+                .filter(entry -> isTechnical(entry.getKey()))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         final Stream<String> offences = javaFiles(MAIN).flatMap(file -> {

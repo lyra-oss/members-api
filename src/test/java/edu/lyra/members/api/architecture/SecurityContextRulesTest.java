@@ -4,8 +4,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;

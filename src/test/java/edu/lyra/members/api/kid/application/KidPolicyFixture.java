@@ -19,7 +19,6 @@ import static java.util.UUID.randomUUID;
 import static org.instancio.Instancio.of;
 import static org.instancio.Select.field;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 abstract class KidPolicyFixture {
