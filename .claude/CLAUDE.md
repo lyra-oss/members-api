@@ -23,6 +23,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   `*Guard`; never reach for another module's repository or entity, and reference its data by id.
 - There are no foreign keys across modules. Before linking to something, lock it (`lockIf*`, `*ForShare`); before
   removing it, take the write lock (`*ForUpdate`) and then ask the guards.
+- Keep every file under 100 lines, not counting imports and comments: split a class by responsibility and a test class
+  by behaviour, over an abstract fixture.
 - Business logic and authorization go in `application` services and policies; they take `*Command`s, return `*View`s
   and know no web type. Controllers only route; `*Adapter`s only translate.
 - A new rule about structure goes in the ArchUnit tests, and in `import-control.xml` if it is about imports.

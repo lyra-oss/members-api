@@ -101,9 +101,9 @@ flag: the account and its other role stay. Removal is refused (`409`) while anyt
 A modular monolith, built with [Spring Modulith](https://spring.io/projects/spring-modulith). Each feature module is
 a top-level package that could become a service of its own:
 
-| Module   | Owns                                                                           | May use            |
-|----------|--------------------------------------------------------------------------------|--------------------|
-| `adult` | Adults and their parent and teacher roles; `/adults`, `/parents`, `/teachers` | nothing else       |
+| Module   | Owns                                                                           | May use           |
+|----------|--------------------------------------------------------------------------------|-------------------|
+| `adult`  | Adults and their parent and teacher roles; `/adults`, `/parents`, `/teachers`  | nothing else      |
 | `school` | Schools, their staff and classrooms; `/schools`, `/classrooms`                 | `adult`           |
 | `kid`    | Kids, whose they are and where they attend; `/kids` and kid links              | `adult`, `school` |
 
@@ -126,6 +126,15 @@ The service layer knows no protocol: it takes commands, returns views and does i
 call is one transaction. Another protocol, such as gRPC, is one more adapter package calling the same services.
 `LayerRulesTest` enforces these boundaries, and Checkstyle's `import-control.xml` rejects a wrong import already at
 `./mvnw validate`.
+
+A resource's use cases are split by what they change: `ClassroomService` manages classrooms and
+`ClassroomStaffService` their teachers and tutor, `SchoolService` and `SchoolStaffService` do the same for schools,
+`KidService` and `KidAssociationsService` for kids and their links. Their policies follow (`KidPolicy`,
+`KidAssociationsPolicy`), and the endpoints that change a link live in the resource's `*AssociationsController`.
+
+A failure the API reports as a problem extends `ConflictException` (409), `BusinessRuleException` (422) or
+`UnresolvableReferenceException` (400), and `ProblemDetailsControllerAdvice` maps it; the database's own failures are
+answered by `DatabaseProblemsControllerAdvice`.
 
 ### Between modules
 
@@ -258,6 +267,10 @@ CI also requires a mutation score of 90:
 Mutants are judged only by the tests that don't boot Spring, which keeps the run to a few minutes. Tag a test that does
 boot it with `@Tag("spring")`; `TestSuiteRulesTest` insists. Rules belong in unit tests; Cucumber is for how they
 behave through the API.
+
+A file stays under 100 lines, not counting imports and comments. A class that outgrows it is split by responsibility;
+a test class is split by behaviour into one class per behaviour (`ClassroomTutorServiceTest`,
+`KidMovePolicyTest`), over an abstract fixture (`ClassroomServiceFixture`) that holds the shared mocks and setup.
 
 ## Performance testing
 
