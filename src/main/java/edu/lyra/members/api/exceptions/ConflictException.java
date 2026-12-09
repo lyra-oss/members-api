@@ -1,12 +1,18 @@
 package edu.lyra.members.api.exceptions;
 
+import lombok.Getter;
+
 /**
  * The request conflicts with the current state: something still depends on what it would change.
  *
  * @author Esteban Cristóbal Rodríguez
  */
+@Getter
 public abstract class ConflictException
-        extends ProblemException {
+        extends RuntimeException {
+
+    private final String problem;
+    private final String title;
 
     /**
      * Creates the exception.
@@ -16,7 +22,9 @@ public abstract class ConflictException
      * @param detail  what went wrong this time
      */
     protected ConflictException(final String problem, final String title, final String detail) {
-        super(problem, title, detail);
+        super(detail);
+        this.problem = problem;
+        this.title   = title;
     }
 
 }

@@ -5,7 +5,6 @@ import java.util.Map;
 
 import edu.lyra.members.api.exceptions.BusinessRuleException;
 import edu.lyra.members.api.exceptions.ConflictException;
-import edu.lyra.members.api.exceptions.ProblemException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -48,22 +47,24 @@ class ProblemDetailsControllerAdvice
     public ResponseEntity<ProblemDetail> handleUnresolvableReferenceException(
             final UnresolvableReferenceException ex
     ) {
-        return this.problem(BAD_REQUEST, ex);
+        return this.problem(BAD_REQUEST, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
-    private ResponseEntity<ProblemDetail> problem(final HttpStatus status, final ProblemException ex) {
-        return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + ex.getProblem())
-                                   .title(ex.getTitle()).detail(ex.getMessage()).build();
+    private ResponseEntity<ProblemDetail> problem(
+            final HttpStatus status, final String problem, final String title, final String detail
+    ) {
+        return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + problem)
+                                   .title(title).detail(detail).build();
     }
 
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
-        return this.problem(CONFLICT, ex);
+        return this.problem(CONFLICT, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
-        return this.problem(UNPROCESSABLE_CONTENT, ex);
+        return this.problem(UNPROCESSABLE_CONTENT, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
