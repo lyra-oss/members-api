@@ -3,7 +3,7 @@ package edu.lyra.members.api.kid.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.kid.application.KidService;
+import edu.lyra.members.api.kid.application.KidAssociationsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class KidAssociationsController {
 
-    private final KidService service;
+    private final KidAssociationsService service;
     private final KidAdapter adapter;
 
     @Operation(summary = "List a parent's kids",

@@ -3,7 +3,7 @@ package edu.lyra.members.api.kid.rest;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.kid.application.KidService;
+import edu.lyra.members.api.kid.application.KidAssociationsService;
 import edu.lyra.members.api.kid.application.KidView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 class KidAssociationsControllerTest {
 
     @Mock
-    private KidService service;
+    private KidAssociationsService service;
 
     @Mock
     private KidAdapter adapter;

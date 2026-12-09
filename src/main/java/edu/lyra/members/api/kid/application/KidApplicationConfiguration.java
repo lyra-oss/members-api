@@ -35,4 +35,15 @@ class KidApplicationConfiguration {
         return new KidService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
     }
 
+    @Bean
+    KidAssociationsService kidAssociationsService(
+            final KidRepository kidRepository,
+            final AdultDirectory adultDirectory,
+            final ClassroomDirectory classroomDirectory,
+            final KidMapper mapper,
+            final KidPolicy policy
+    ) {
+        return new KidAssociationsService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+    }
+
 }

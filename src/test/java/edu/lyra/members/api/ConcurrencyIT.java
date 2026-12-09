@@ -15,6 +15,7 @@ import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.kid.application.CreateKidCommand;
+import edu.lyra.members.api.kid.application.KidAssociationsService;
 import edu.lyra.members.api.kid.application.KidService;
 import edu.lyra.members.api.kid.exceptions.ClassroomHasKidsException;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
@@ -71,6 +72,8 @@ class ConcurrencyIT {
     private ClassroomStaffService      classroomStaffService;
     @Autowired
     private KidService                 kidService;
+    @Autowired
+    private KidAssociationsService     kidAssociationsService;
     @Autowired
     private PlatformTransactionManager transactionManager;
 
@@ -191,7 +194,7 @@ class ConcurrencyIT {
                 this.kidService.create(new CreateKidCommand("Bruno", "Ibáñez", LocalDate.of(2018, 5, 20))).id();
         authenticateAs(ADMIN, "admin");
         final UUID classroom = this.aClassroomAt(this.aSchool());
-        this.assertWaitsAndThenFails(() -> this.kidService.enroll(classroom, kid), ADMIN, "admin",
+        this.assertWaitsAndThenFails(() -> this.kidAssociationsService.enroll(classroom, kid), ADMIN, "admin",
                                      () -> this.classroomService.delete(classroom), ClassroomHasKidsException.class);
     }
 

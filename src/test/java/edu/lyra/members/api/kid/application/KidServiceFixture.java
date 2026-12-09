@@ -1,0 +1,61 @@
+package edu.lyra.members.api.kid.application;
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.school.ClassroomDirectory;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.mockito.Mockito.mock;
+
+@ExtendWith(MockitoExtension.class)
+abstract class KidServiceFixture {
+
+    final KidMapper mapper = Mappers.getMapper(KidMapper.class);
+
+    @Mock
+    KidRepository kidRepository;
+    @Mock
+    AdultDirectory adultDirectory;
+    @Mock
+    ClassroomDirectory classroomDirectory;
+
+    KidPolicy policy;
+
+    KidService             service;
+    KidAssociationsService associations;
+
+    @BeforeEach
+    void setUp() {
+        this.policy = mock(KidPolicy.class);
+        this.service = new KidService(this.kidRepository, this.adultDirectory, this.classroomDirectory, this.mapper,
+                                      this.policy);
+        this.associations = new KidAssociationsService(this.kidRepository, this.adultDirectory,
+                                                       this.classroomDirectory, this.mapper, this.policy);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
+
+    static Kid aKid() {
+        final Kid kid = new Kid();
+        kid.setName("Alicia");
+        kid.setSurname("Cristóbal");
+        kid.setBirthdate(LocalDate.of(2019, 12, 12));
+        ReflectionTestUtils.setField(kid, "id", UUID.randomUUID());
+        return kid;
+    }
+
+}
