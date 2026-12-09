@@ -32,8 +32,8 @@ class SourceRulesTest {
 
     // Names that are plain words of the business, such as School, are deliberately not matched.
     private static final Pattern TECHNICAL_NAME = Pattern.compile(
-            ".+(Repository|Service|Policy|Adapter|Mapper|Controller|Configuration|Guard|Model|View|Command|Request|" +
-            "Exception)");
+            ".(?:Repository|Service|Policy|Adapter|Mapper|Controller|Configuration|Guard|Model|View|Command|Request|" +
+            "Exception)$");
 
     private static final Pattern VIEW_CALLED_MODEL = Pattern.compile("View\\s+model\\b|void \\w*Model\\w*\\(");
 
@@ -48,7 +48,7 @@ class SourceRulesTest {
                 module -> javaFiles(MAIN.resolve(module))
                         .filter(file -> ! file.getParent().endsWith(module))
                         .map(file -> Map.entry(simpleName(file), module)))
-                .filter(entry -> TECHNICAL_NAME.matcher(entry.getKey()).matches())
+                .filter(entry -> TECHNICAL_NAME.matcher(entry.getKey()).find())
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         final Stream<String> offences = javaFiles(MAIN).flatMap(file -> {
