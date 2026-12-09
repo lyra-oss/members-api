@@ -29,7 +29,8 @@ import static org.mockito.Mockito.when;
 class SchoolModuleTest {
 
     @MockitoBean
-    private AdultDirectory     adultDirectory;
+    private AdultDirectory adultDirectory;
+
     @Autowired
     private SchoolService       schoolService;
     @Autowired

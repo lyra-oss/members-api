@@ -24,7 +24,7 @@ public class AdultService {
 
     private final AdultRepository adultRepository;
     private final AdultMapper     mapper;
-    private final RoleRevocation   roleRevocation;
+    private final RoleRevocation  roleRevocation;
     private final AdultPolicy     policy;
 
     /**

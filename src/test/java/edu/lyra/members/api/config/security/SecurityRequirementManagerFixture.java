@@ -29,7 +29,8 @@ abstract class SecurityRequirementManagerFixture {
     RequestMappingHandlerMapping handlerMapping;
 
     SecurityRequirementAuthorizationManager manager;
-    MockHttpServletRequest                  request;
+
+    MockHttpServletRequest      request;
     RequestAuthorizationContext context;
 
     @BeforeEach

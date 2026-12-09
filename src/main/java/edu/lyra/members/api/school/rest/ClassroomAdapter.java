@@ -19,6 +19,7 @@ class ClassroomAdapter
         implements RepresentationModelAssembler<ClassroomView, ClassroomModel> {
 
     private final ClassroomRestMapper mapper;
+
     private final PagedResourcesAssembler<ClassroomView> pagedAssembler;
 
     @Override

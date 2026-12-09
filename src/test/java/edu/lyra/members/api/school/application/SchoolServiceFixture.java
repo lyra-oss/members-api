@@ -19,16 +19,18 @@ import static org.mockito.Mockito.mock;
 @ExtendWith(MockitoExtension.class)
 abstract class SchoolServiceFixture {
 
-    final SchoolMapper        mapper = Mappers.getMapper(SchoolMapper.class);
+    final SchoolMapper mapper = Mappers.getMapper(SchoolMapper.class);
+
     @Mock
-          SchoolRepository    repository;
+    SchoolRepository      repository;
     @Mock
-          StaffMemberRepository staffMemberRepository;
+    StaffMemberRepository staffMemberRepository;
     @Mock
-          AdultDirectory     adultDirectory;
+    ClassroomRepository   classroomRepository;
     @Mock
-          ClassroomRepository classroomRepository;
-          SchoolPolicy        policy;
+    AdultDirectory        adultDirectory;
+
+    SchoolPolicy policy;
 
     SchoolService      service;
     SchoolStaffService staff;

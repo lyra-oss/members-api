@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 class KidAssociationsController {
 
     private final KidAssociationsService service;
+
     private final KidAdapter adapter;
 
     @Operation(summary = "List a parent's kids",

@@ -14,6 +14,7 @@ class TeacherSummaryAdapter
         implements RepresentationModelAssembler<AdultSummary, TeacherSummaryModel> {
 
     private final SchoolRestMapper mapper;
+
     private final PagedResourcesAssembler<AdultSummary> pagedAssembler;
 
     @Override

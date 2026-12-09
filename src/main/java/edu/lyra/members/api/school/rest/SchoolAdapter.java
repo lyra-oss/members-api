@@ -18,6 +18,7 @@ class SchoolAdapter
         implements RepresentationModelAssembler<SchoolView, SchoolModel> {
 
     private final SchoolRestMapper mapper;
+
     private final PagedResourcesAssembler<SchoolView> pagedAssembler;
 
     @Override

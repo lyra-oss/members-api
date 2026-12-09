@@ -25,8 +25,9 @@ import org.springframework.security.access.AccessDeniedException;
 @RequiredArgsConstructor
 class KidPolicy {
 
-    private final AdultDirectory        adultDirectory;
-    private final KidRoles              roles;
+    private final AdultDirectory adultDirectory;
+    private final KidRoles       roles;
+
     private final KidAssociationsPolicy associations;
 
     void authorizeCreate(final UUID subject) {

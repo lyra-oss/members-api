@@ -27,11 +27,11 @@ abstract class ClassroomServiceFixture {
     final ClassroomMapper mapper = Mappers.getMapper(ClassroomMapper.class);
 
     @Mock
-    ClassroomRepository classroomRepository;
+    ClassroomRepository   classroomRepository;
     @Mock
-    SchoolRepository schoolRepository;
+    SchoolRepository      schoolRepository;
     @Mock
-    AdultDirectory adultDirectory;
+    AdultDirectory        adultDirectory;
     @Mock
     StaffMemberRepository staffMemberRepository;
 

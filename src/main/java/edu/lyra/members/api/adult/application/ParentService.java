@@ -26,7 +26,7 @@ public class ParentService {
 
     private final AdultRepository adultRepository;
     private final AdultMapper     mapper;
-    private final ParentPolicy     policy;
+    private final ParentPolicy    policy;
 
     /**
      * Finds a parent by id.

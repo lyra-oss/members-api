@@ -18,6 +18,7 @@ class TeacherAdapter
         implements RepresentationModelAssembler<AdultView, TeacherModel> {
 
     private final AdultRestMapper mapper;
+
     private final PagedResourcesAssembler<AdultView> pagedAssembler;
 
     @Override

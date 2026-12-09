@@ -26,7 +26,7 @@ public class TeacherService {
 
     private final AdultRepository adultRepository;
     private final AdultMapper     mapper;
-    private final TeacherPolicy    policy;
+    private final TeacherPolicy   policy;
 
     /**
      * Finds a teacher by id.

@@ -24,16 +24,18 @@ abstract class KidServiceFixture {
     final KidMapper mapper = Mappers.getMapper(KidMapper.class);
 
     @Mock
-    KidRepository kidRepository;
+    KidRepository      kidRepository;
     @Mock
-    AdultDirectory adultDirectory;
+    AdultDirectory     adultDirectory;
     @Mock
     ClassroomDirectory classroomDirectory;
 
-    KidPolicy             policy;
+    KidPolicy policy;
+
     KidAssociationsPolicy associationsPolicy;
 
-    KidService             service;
+    KidService service;
+
     KidAssociationsService associations;
 
     @BeforeEach

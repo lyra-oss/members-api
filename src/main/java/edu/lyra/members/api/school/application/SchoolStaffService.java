@@ -31,7 +31,8 @@ public class SchoolStaffService {
     private final SchoolRepository      repository;
     private final StaffMemberRepository staffMemberRepository;
     private final AdultDirectory        adultDirectory;
-    private final SchoolPolicy          policy;
+
+    private final SchoolPolicy policy;
 
     /**
      * Makes a school the teacher's workplace, moving them there if they worked elsewhere.

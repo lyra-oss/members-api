@@ -21,7 +21,7 @@ import static org.instancio.Instancio.of;
 abstract class SchoolPolicyFixture {
 
     @Mock
-    ClassroomRepository classroomRepository;
+    ClassroomRepository   classroomRepository;
     @Mock
     StaffMemberRepository staffMemberRepository;
 

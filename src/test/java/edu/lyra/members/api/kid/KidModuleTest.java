@@ -31,7 +31,8 @@ class KidModuleTest {
     @MockitoBean
     private AdultDirectory     adultDirectory;
     @MockitoBean
-    private ClassroomDirectory  classroomDirectory;
+    private ClassroomDirectory classroomDirectory;
+
     @Autowired
     private KidService          kidService;
     @Autowired

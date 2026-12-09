@@ -19,6 +19,7 @@ class KidAdapter
         implements RepresentationModelAssembler<KidView, KidModel> {
 
     private final KidRestMapper mapper;
+
     private final PagedResourcesAssembler<KidView> pagedAssembler;
 
     @Override

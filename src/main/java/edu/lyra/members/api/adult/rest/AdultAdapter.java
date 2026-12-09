@@ -16,6 +16,7 @@ class AdultAdapter
         implements RepresentationModelAssembler<AdultView, AdultModel> {
 
     private final AdultRestMapper mapper;
+
     private final PagedResourcesAssembler<AdultView> pagedAssembler;
 
     @Override

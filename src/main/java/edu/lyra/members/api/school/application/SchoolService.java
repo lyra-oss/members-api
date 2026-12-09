@@ -29,8 +29,9 @@ public class SchoolService {
     private final SchoolRepository      repository;
     private final StaffMemberRepository staffMemberRepository;
     private final ClassroomRepository   classroomRepository;
-    private final SchoolMapper          mapper;
-    private final SchoolPolicy          policy;
+
+    private final SchoolMapper mapper;
+    private final SchoolPolicy policy;
 
     /**
      * Finds a school by id.

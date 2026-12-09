@@ -30,7 +30,8 @@ abstract class KidPolicyFixture {
     @Mock
     ClassroomDirectory classroomDirectory;
 
-    KidPolicy             policy;
+    KidPolicy policy;
+
     KidAssociationsPolicy associations;
 
     @BeforeEach

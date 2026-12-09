@@ -27,10 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class KidService {
 
     private final KidRepository      kidRepository;
-    private final AdultDirectory    adultDirectory;
+    private final AdultDirectory     adultDirectory;
     private final ClassroomDirectory classroomDirectory;
-    private final KidMapper          mapper;
-    private final KidPolicy          policy;
+
+    private final KidMapper mapper;
+    private final KidPolicy policy;
 
     /**
      * Finds a kid by id.

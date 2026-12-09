@@ -25,9 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class KidAssociationsService {
 
     private final KidRepository      kidRepository;
-    private final AdultDirectory    adultDirectory;
+    private final AdultDirectory     adultDirectory;
     private final ClassroomDirectory classroomDirectory;
-    private final KidMapper          mapper;
+
+    private final KidMapper mapper;
+
     private final KidAssociationsPolicy policy;
 
     /**

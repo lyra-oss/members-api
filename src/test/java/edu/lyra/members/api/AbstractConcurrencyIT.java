@@ -55,21 +55,25 @@ abstract class AbstractConcurrencyIT {
     static final UUID ADMIN = UUID.randomUUID();
 
     @Autowired
-    AdultRepository           adultRepository;
+    AdultRepository adultRepository;
     @Autowired
-    AdultService              adultService;
+    AdultService    adultService;
+
     @Autowired
-    SchoolService              schoolService;
+    SchoolService      schoolService;
     @Autowired
-    SchoolStaffService         schoolStaffService;
+    SchoolStaffService schoolStaffService;
+
     @Autowired
-    ClassroomService           classroomService;
+    ClassroomService      classroomService;
     @Autowired
-    ClassroomStaffService      classroomStaffService;
+    ClassroomStaffService classroomStaffService;
+
     @Autowired
-    KidService                 kidService;
+    KidService             kidService;
     @Autowired
-    KidAssociationsService     kidAssociationsService;
+    KidAssociationsService kidAssociationsService;
+
     @Autowired
     PlatformTransactionManager transactionManager;
 

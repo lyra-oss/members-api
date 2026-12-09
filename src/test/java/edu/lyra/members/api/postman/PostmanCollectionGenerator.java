@@ -28,9 +28,10 @@ public final class PostmanCollectionGenerator {
     // registered parent).
     private static final Map<String, String> PERSONA_OVERRIDES = Map.of("kidCreate", "parent");
 
-    private final JsonNode               spec;
-    private final Scenarios              scenarios;
-    private final List<String>           tokenScript;
+    private final JsonNode     spec;
+    private final Scenarios    scenarios;
+    private final List<String> tokenScript;
+
     private final OpenApiOperations      operations;
     private final PostmanRequests        requests;
     private final PostmanResponses       responses;

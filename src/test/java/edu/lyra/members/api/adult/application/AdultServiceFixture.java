@@ -18,7 +18,7 @@ abstract class AdultServiceFixture {
     @Mock
     AdultRepository adultRepository;
     @Mock
-    RoleRevocation   roleRevocation;
+    RoleRevocation  roleRevocation;
     @Mock
     AdultPolicy     policy;
 
