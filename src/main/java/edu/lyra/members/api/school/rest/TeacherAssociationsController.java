@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
 import edu.lyra.members.api.school.application.ClassroomStaffService;
-import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolStaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class TeacherAssociationsController {
 
-    private final SchoolService         schoolService;
+    private final SchoolStaffService    schoolStaff;
     private final ClassroomStaffService classroomStaff;
     private final TeacherSummaryAdapter adapter;
 
@@ -35,7 +35,7 @@ class TeacherAssociationsController {
     ) {
         log.debug("Listing teachers for school {}, page {}", schoolId, pageable);
         return ResponseEntities.okOrNotFound(
-                this.schoolService.findTeachers(schoolId, pageable).map(this.adapter::toPagedModel));
+                this.schoolStaff.findTeachers(schoolId, pageable).map(this.adapter::toPagedModel));
     }
 
     @Operation(summary = "List a classroom's teachers",

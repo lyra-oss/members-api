@@ -59,10 +59,10 @@ scenarios:
       - op: teacherFindAll
       - op: teacherUpdate
         body: { name: Lucia Maria }
-      - op: schoolAssignTeacher
+      - op: schoolAssociationsAssignTeacher
         params: { id: "{{schoolId}}" }
         as: teacher
-      - op: schoolAppointDirector
+      - op: schoolAssociationsAppointDirector
         params: { id: "{{schoolId}}" }
       - op: schoolAssociationsFindByTeacher
       - op: teacherAssociationsFindBySchool
@@ -80,13 +80,13 @@ scenarios:
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a school
         expect: 409
-      - op: schoolUnassignTeacher
+      - op: schoolAssociationsUnassignTeacher
         label: Remove a director from the school's staff
         params: { id: "{{schoolId}}" }
         expect: 409
-      - op: schoolRemoveDirector
+      - op: schoolAssociationsRemoveDirector
         params: { id: "{{schoolId}}" }
-      - op: schoolUnassignTeacher
+      - op: schoolAssociationsUnassignTeacher
         params: { id: "{{schoolId}}" }
       - op: teacherDelete
       - op: schoolDelete

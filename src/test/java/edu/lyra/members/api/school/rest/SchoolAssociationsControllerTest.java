@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolStaffService;
 import edu.lyra.members.api.school.application.SchoolView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,13 +23,16 @@ class SchoolAssociationsControllerTest {
     private SchoolService service;
 
     @Mock
+    private SchoolStaffService staff;
+
+    @Mock
     private SchoolAdapter adapter;
 
     private SchoolAssociationsController controller;
 
     @BeforeEach
     void setUp() {
-        this.controller = new SchoolAssociationsController(this.service, this.adapter);
+        this.controller = new SchoolAssociationsController(this.service, this.staff, this.adapter);
     }
 
     @Test
@@ -55,6 +59,41 @@ class SchoolAssociationsControllerTest {
         when(this.adapter.toModel(view)).thenReturn(model);
         assertEquals(model, this.controller.findByClassroom(id).getBody());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.findByClassroom(missing).getStatusCode());
+    }
+
+    @Test
+    void assignTeacherReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id        = UUID.randomUUID();
+        final UUID teacherId = UUID.randomUUID();
+        when(this.staff.assignTeacher(id, teacherId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.assignTeacher(id, teacherId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.assignTeacher(id, teacherId).getStatusCode());
+    }
+
+    @Test
+    void unassignTeacherReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id        = UUID.randomUUID();
+        final UUID teacherId = UUID.randomUUID();
+        when(this.staff.unassignTeacher(id, teacherId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.unassignTeacher(id, teacherId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.unassignTeacher(id, teacherId).getStatusCode());
+    }
+
+    @Test
+    void appointDirectorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id        = UUID.randomUUID();
+        final UUID teacherId = UUID.randomUUID();
+        when(this.staff.appointDirector(id, teacherId)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.appointDirector(id, teacherId).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.appointDirector(id, teacherId).getStatusCode());
+    }
+
+    @Test
+    void removeDirectorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
+        final UUID id = UUID.randomUUID();
+        when(this.staff.removeDirector(id)).thenReturn(true, false);
+        assertEquals(HttpStatus.NO_CONTENT, this.controller.removeDirector(id).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, this.controller.removeDirector(id).getStatusCode());
     }
 
 }

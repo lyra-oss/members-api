@@ -7,6 +7,7 @@ import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolStaffService;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToSchoolException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -32,6 +33,8 @@ class SchoolModuleTest {
     @Autowired
     private SchoolService       schoolService;
     @Autowired
+    private SchoolStaffService  schoolStaffService;
+    @Autowired
     private RoleRevocationGuard teacherRoleGuard;
 
     @Test
@@ -40,7 +43,7 @@ class SchoolModuleTest {
         authenticateAs(UUID.randomUUID(), "admin");
         when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(true);
         final UUID schoolId = this.schoolService.create(new SchoolCommand("Gloria Fuertes")).id();
-        assertTrue(this.schoolService.assignTeacher(schoolId, teacherId));
+        assertTrue(this.schoolStaffService.assignTeacher(schoolId, teacherId));
         assertThrows(TeacherAssignedToSchoolException.class,
                      () -> this.teacherRoleGuard.verifyRevocable(teacherId));
     }

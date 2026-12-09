@@ -22,15 +22,21 @@ class SchoolApplicationConfiguration {
     SchoolService schoolService(
             final SchoolRepository repository,
             final StaffMemberRepository staffMemberRepository,
-            final AdultDirectory adultDirectory,
             final ClassroomRepository classroomRepository,
             final SchoolMapper mapper,
             final SchoolPolicy policy
     ) {
-        //@formatter:off
-        return new SchoolService(repository, staffMemberRepository, adultDirectory, classroomRepository, mapper,
-                                 policy);
-        //@formatter:on
+        return new SchoolService(repository, staffMemberRepository, classroomRepository, mapper, policy);
+    }
+
+    @Bean
+    SchoolStaffService schoolStaffService(
+            final SchoolRepository repository,
+            final StaffMemberRepository staffMemberRepository,
+            final AdultDirectory adultDirectory,
+            final SchoolPolicy policy
+    ) {
+        return new SchoolStaffService(repository, staffMemberRepository, adultDirectory, policy);
     }
 
     @Bean

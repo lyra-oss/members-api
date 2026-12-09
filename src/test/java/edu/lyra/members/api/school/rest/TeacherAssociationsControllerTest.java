@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.school.application.ClassroomStaffService;
-import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolStaffService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class TeacherAssociationsControllerTest {
 
     @Mock
-    private SchoolService         schoolService;
+    private SchoolStaffService    schoolService;
     @Mock
     private ClassroomStaffService classroomService;
     @Mock

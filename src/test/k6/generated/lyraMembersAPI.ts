@@ -586,7 +586,7 @@ export class LyraMembersAPIClient {
    * Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.
    * @summary Assign a teacher to a school
    */
-  schoolAssignTeacher(
+  schoolAssociationsAssignTeacher(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -618,7 +618,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "schoolAssignTeacher",
+      operationId: "schoolAssociationsAssignTeacher",
     };
   }
 
@@ -626,7 +626,7 @@ export class LyraMembersAPIClient {
    * Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.
    * @summary Remove a teacher from a school
    */
-  schoolUnassignTeacher(
+  schoolAssociationsUnassignTeacher(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -658,7 +658,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "schoolUnassignTeacher",
+      operationId: "schoolAssociationsUnassignTeacher",
     };
   }
 
@@ -666,7 +666,7 @@ export class LyraMembersAPIClient {
    * Makes a member of the school's staff its director, replacing the previous one. Admin only.
    * @summary Appoint a school's director
    */
-  schoolAppointDirector(
+  schoolAssociationsAppointDirector(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -698,7 +698,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "schoolAppointDirector",
+      operationId: "schoolAssociationsAppointDirector",
     };
   }
 
@@ -2468,7 +2468,7 @@ export class LyraMembersAPIClient {
    * Leaves the school without a director. Admin only.
    * @summary Remove a school's director
    */
-  schoolRemoveDirector(
+  schoolAssociationsRemoveDirector(
     id: string,
     requestParameters?: Params,
   ): {
@@ -2497,7 +2497,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "schoolRemoveDirector",
+      operationId: "schoolAssociationsRemoveDirector",
     };
   }
 

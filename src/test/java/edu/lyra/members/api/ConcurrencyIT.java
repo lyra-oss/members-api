@@ -24,6 +24,7 @@ import edu.lyra.members.api.school.application.ClassroomStaffService;
 import edu.lyra.members.api.school.application.CreateClassroomCommand;
 import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolStaffService;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToSchoolException;
 import edu.lyra.members.api.school.exceptions.TeacherIsDirectorException;
@@ -67,6 +68,8 @@ class ConcurrencyIT {
     @Autowired
     private SchoolService              schoolService;
     @Autowired
+    private SchoolStaffService         schoolStaffService;
+    @Autowired
     private ClassroomService           classroomService;
     @Autowired
     private ClassroomStaffService      classroomStaffService;
@@ -95,7 +98,7 @@ class ConcurrencyIT {
             throws Exception {
         final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
-        this.assertWaitsAndThenFails(() -> this.schoolService.assignTeacher(school, teacher), ADMIN, "admin",
+        this.assertWaitsAndThenFails(() -> this.schoolStaffService.assignTeacher(school, teacher), ADMIN, "admin",
                                      () -> this.adultService.revokeTeacherRole(teacher),
                                      TeacherAssignedToSchoolException.class);
     }
@@ -165,10 +168,10 @@ class ConcurrencyIT {
             throws Exception {
         final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
-        this.schoolService.assignTeacher(school, teacher);
+        this.schoolStaffService.assignTeacher(school, teacher);
         final UUID classroom = this.aClassroomAt(school);
         this.assertWaitsAndThenFails(() -> this.classroomStaffService.addTeacher(classroom, teacher), ADMIN, "admin",
-                                     () -> this.schoolService.unassignTeacher(school, teacher),
+                                     () -> this.schoolStaffService.unassignTeacher(school, teacher),
                                      TeacherAssignedToClassroomException.class);
     }
 
@@ -203,9 +206,9 @@ class ConcurrencyIT {
             throws Exception {
         final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
-        this.schoolService.assignTeacher(school, teacher);
-        this.assertWaitsAndThenFails(() -> this.schoolService.appointDirector(school, teacher), ADMIN, "admin",
-                                     () -> this.schoolService.unassignTeacher(school, teacher),
+        this.schoolStaffService.assignTeacher(school, teacher);
+        this.assertWaitsAndThenFails(() -> this.schoolStaffService.appointDirector(school, teacher), ADMIN, "admin",
+                                     () -> this.schoolStaffService.unassignTeacher(school, teacher),
                                      TeacherIsDirectorException.class);
     }
 
