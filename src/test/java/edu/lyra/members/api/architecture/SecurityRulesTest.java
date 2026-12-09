@@ -241,7 +241,7 @@ class SecurityRulesTest {
 
     private static Set<String> declaredScopes() {
         final SecurityScheme scheme = ThrowingSupplier.of(
-                () -> Class.forName("edu.lyra.members.api.config.web.OpenApiConfiguration")).get()
+                () -> Class.forName("edu.lyra.members.api.config.web.OpenApiSecurityConfiguration")).get()
                 .getAnnotation(SecurityScheme.class);
         return Arrays.stream(scheme.flows().password().scopes()).map(OAuthScope::name).collect(Collectors.toSet());
     }
