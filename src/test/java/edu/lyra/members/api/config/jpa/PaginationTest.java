@@ -1,40 +1,18 @@
 package edu.lyra.members.api.config.jpa;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.function.Function;
-import java.util.function.IntFunction;
-import java.util.stream.Stream;
 
 import edu.lyra.members.api.adult.domain.Adult;
-import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.school.domain.Classroom;
-import edu.lyra.members.api.school.domain.ClassroomRepository;
-import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.school.domain.StaffMember;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
-import jakarta.persistence.EntityManager;
-import org.hibernate.Session;
-import org.hibernate.stat.Statistics;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
-import static java.util.Comparator.comparing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -59,143 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DataJpaTest(properties = { "spring.jpa.properties.hibernate.generate_statistics=true" })
 @Import(FixedAuditorConfiguration.class)
 @Tag("spring")
-class PaginationTest {
-
-    private static final int PAGE_SIZE = 2;
-
-    private static final int KIDS = 5;
-
-    private static final int STAFF_TEACHERS = 3;
-
-    private static final long QUERY_PLUS_COUNT = 2L;
-
-    private static final long QUERY_ONLY = 1L;
-
-    /** The order every role listing promises: the rendered name, then surname, then the id that makes it total. */
-    private static final Comparator<Adult> BY_RENDERED_NAME =
-            comparing(Adult::getName).thenComparing(Adult::getSurname).thenComparing(Adult::getId);
-
-    @Autowired
-    private TestEntityManager entityManager;
-
-    @Autowired
-    private EntityManager em;
-
-    @Autowired
-    private KidRepository kidRepository;
-
-    @Autowired
-    private AdultRepository adultRepository;
-
-    @Autowired
-    private StaffMemberRepository staffMemberRepository;
-
-    @Autowired
-    private ClassroomRepository classroomRepository;
-
-    private UUID schoolId;
-
-    private UUID classroomId;
-
-    private UUID tutorId;
-
-    private UUID staffTeacherId;
-
-    private UUID parentId;
-
-    private List<UUID> kidIdsByName;
-
-    private List<UUID> parentIds;
-
-    private List<UUID> classroomStaffIds;
-
-    private List<UUID> schoolTeacherIds;
-
-    @BeforeEach
-    void seed() {
-        final School school = new School();
-        school.setName("Gloria Fuertes");
-        this.entityManager.persist(school);
-        this.schoolId = school.getId();
-
-        final Adult tutor = this.aStaffTeacher("zz-tutor", school);
-        this.tutorId = tutor.getId();
-
-        final Classroom classroom = new Classroom();
-        classroom.setCourse(1);
-        classroom.setGroup("A");
-        classroom.setSchool(school);
-        classroom.setTutorId(tutor.getId());
-
-        // The tutor is deliberately not on the teaching staff, so that both ways of being in a classroom are covered.
-        // Named backwards so that seeding order is not name order: the listings are sorted by the adult's name, so
-        // a fixture that recorded insertion order would pass whether or not the query ordered anything.
-        final List<Adult> staffTeachers = new ArrayList<>();
-        for(int i = 0; i < STAFF_TEACHERS; i++) {
-            final Adult staff = this.aStaffTeacher("staff-" + (char) ('c' - i), school);
-            classroom.getTeacherIds().add(staff.getId());
-            staffTeachers.add(staff);
-            this.staffTeacherId = staff.getId();
-        }
-        this.classroomStaffIds = staffTeachers.stream().sorted(BY_RENDERED_NAME).map(Adult::getId).toList();
-        this.schoolTeacherIds =
-                Stream.concat(Stream.of(tutor), staffTeachers.stream()).sorted(BY_RENDERED_NAME).map(Adult::getId)
-                      .toList();
-        this.entityManager.persist(classroom);
-        this.classroomId = classroom.getId();
-
-        // Two further classrooms at the same school, so the school's classrooms are worth paging.
-        for(int i = 0; i < 2; i++) {
-            final Classroom other = new Classroom();
-            other.setCourse(2 + i);
-            other.setGroup("A");
-            other.setSchool(school);
-            this.entityManager.persist(other);
-        }
-
-        final Adult parent = aParent("parent");
-        this.entityManager.persist(parent);
-        this.parentId = parent.getId();
-
-        // Named so that seeding order is not name order: the listing is sorted by the adult's name, so a fixture
-        // that simply recorded insertion order would pass whether or not the query ordered anything.
-        final List<Adult> parents = new ArrayList<>(List.of(parent));
-        for(int i = 0; i < 2; i++) {
-            final Adult other = aParent("aardvark-parent-" + i);
-            this.entityManager.persist(other);
-            parents.add(other);
-        }
-        this.parentIds = parents.stream().sorted(BY_RENDERED_NAME).map(Adult::getId).toList();
-
-        // Names are seeded in ascending order so the list doubles as the expected order for the sorted query.
-        this.kidIdsByName = new ArrayList<>();
-        for(int i = 0; i < KIDS; i++) {
-            final Kid kid = new Kid();
-            kid.setName("kid-" + (char) ('a' + i));
-            kid.setSurname("Cristóbal");
-            kid.setBirthdate(LocalDate.of(2015, 1, 1).plusDays(i));
-            kid.setParentId(parent.getId());
-            kid.setClassroomId(classroom.getId());
-            this.entityManager.persist(kid);
-            this.kidIdsByName.add(kid.getId());
-        }
-
-        this.entityManager.flush();
-        this.entityManager.clear();
-    }
-
-    private Adult aStaffTeacher(final String slug, final School school) {
-        final Adult teacher = Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug)
-                                     .mail(slug + "@example.com").teacher(true).build();
-        this.entityManager.persist(teacher);
-        this.entityManager.persist(StaffMember.builder().id(teacher.getId()).school(school).build());
-        return teacher;
-    }
-
-    private static Adult aParent(final String slug) {
-        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
-                     .build();
-    }
+class PaginationTest
+        extends PaginationFixture {
 
     @Test
     void aParentsKidsArePagedInNameOrderAtAConstantCost() {
@@ -205,107 +48,12 @@ class PaginationTest {
                      Kid::getId);
     }
 
-    /**
-     * Walks every page of a query and checks both halves of the paging contract at once: the pages partition the
-     * expected ids exactly once, report a stable total, and each costs one query plus its count - never one query per
-     * row.
-     *
-     * @param what     what is being paged, for assertion messages
-     * @param expected the ids the pages must add up to, in the order the query promises
-     * @param fetch    fetches the given page
-     * @param idOf     reads an element's id
-     * @param <T>      the element type
-     */
-    private <T> void assertPaging(
-            final String what,
-            final List<UUID> expected,
-            final IntFunction<Page<T>> fetch,
-            final Function<T, UUID> idOf
-    ) {
-        final int        pages = (expected.size() + PAGE_SIZE - 1) / PAGE_SIZE;
-        final List<UUID> seen  = new ArrayList<>();
-
-        for(int number = 0; number < pages; number++) {
-            this.entityManager.clear();
-            final Statistics statistics = this.clearedStatistics();
-
-            final Page<T>    page    = fetch.apply(number);
-            final List<UUID> content = page.getContent().stream().map(idOf).toList();
-
-            final boolean full = content.size() == PAGE_SIZE;
-            assertEquals(full ? QUERY_PLUS_COUNT : QUERY_ONLY, statistics.getPrepareStatementCount(),
-                         "%s: page %d must cost one query plus its count, never one query per row".formatted(what,
-                                                                                                             number));
-            assertEquals(expected.size(), page.getTotalElements(),
-                         "%s: page %d must report the number of entities, not of joined rows".formatted(what, number));
-            assertEquals(pages, page.getTotalPages(),
-                         "%s: page %d reports the wrong page count".formatted(what, number));
-            assertEquals(content.size(), content.stream().distinct().count(),
-                         "%s: page %d contains the same entity more than once".formatted(what, number));
-            seen.addAll(content);
-        }
-
-        assertEquals(expected.size(), seen.size(),
-                     "%s: the pages must add up to the whole result set, with nothing skipped or repeated".formatted(
-                             what));
-        assertEquals(expected, seen, "%s: the pages must cover the result set in the promised order".formatted(what));
-    }
-
-    private Statistics clearedStatistics() {
-        final Statistics statistics = this.em.unwrap(Session.class).getSessionFactory().getStatistics();
-        statistics.clear();
-        return statistics;
-    }
-
     @Test
     void aClassroomsKidsArePagedAtAConstantCost() {
         assertPaging("a classroom's kids", this.kidIdsByName,
                      page -> this.kidRepository.findByClassroomIdOrderByNameAsc(this.classroomId,
                                                                                 PageRequest.of(page, PAGE_SIZE)),
                      Kid::getId);
-    }
-
-    @Test
-    void theTutorAndTheStaffCountAsTeachingTheClassroomHoweverManyTheyAre() {
-        assertTrue(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.tutorId));
-        assertTrue(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.staffTeacherId));
-        assertFalse(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.parentId));
-        assertFalse(this.classroomRepository.isTaughtOrTutoredBy(this.parentId, this.tutorId));
-    }
-
-    @Test
-    void aClassroomsTeachingStaffIsPagedByName() {
-        final Set<UUID> staff = Set.copyOf(this.classroomStaffIds);
-        assertPaging("a classroom's teaching staff", this.classroomStaffIds,
-                     page -> this.adultRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
-                     Adult::getId);
-    }
-
-    @Test
-    void aSchoolsTeachersArePagedByName() {
-        final Set<UUID> staff = this.staffMemberRepository.findTeacherIdsBySchoolId(this.schoolId);
-        assertPaging("a school's teachers", this.schoolTeacherIds,
-                     page -> this.adultRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
-                     Adult::getId);
-    }
-
-    @Test
-    void allTeachersArePagedByName() {
-        assertPaging("teachers", this.schoolTeacherIds,
-                     page -> this.adultRepository.findTeachers(PageRequest.of(page, PAGE_SIZE)), Adult::getId);
-    }
-
-    @Test
-    void aSchoolsClassroomsArePagedAtAConstantCost() {
-        final List<UUID> classrooms =
-                this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(this.schoolId, PageRequest.of(0, 10))
-                                        .map(Classroom::getId).getContent();
-        this.entityManager.clear();
-        assertPaging("a school's classrooms", classrooms,
-                     page -> this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(this.schoolId,
-                                                                                             PageRequest.of(page,
-                                                                                                            PAGE_SIZE)),
-                     Classroom::getId);
     }
 
     @Test
