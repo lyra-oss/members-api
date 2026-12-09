@@ -27,4 +27,4 @@ scripts:
       pm.test('Returns JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('json'));
     language: text/javascript
 examples: ./.resources/Get a teacher's school.resources/examples
-order: 7000
+order: 11000

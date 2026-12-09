@@ -16,6 +16,10 @@ The application requires a PostgreSQL database. Configure the connection with:
 | `spring.datasource.username` | Database username                                                                  |
 | `spring.datasource.password` | Database password                                                                  |
 
+> **Schema changes:** the project has no migration scripts yet. A database created before parents and teachers became
+> role flags on `ADULTS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated. So must one where `KIDS`
+> still has a foreign key to `CLASSROOMS`, or deletes keep being constrained by it.
+
 ### OAuth2
 
 The application acts as an OAuth2 resource server and validates JWT tokens issued by an authorization server (e.g.
@@ -43,23 +47,114 @@ Every mutating or read endpoint requires the caller's access token to carry the 
 | Teachers   | `teachers.create`   | `teachers.read`   | `teachers.update`   | `teachers.delete`   |
 | Classrooms | `classrooms.create` | `classrooms.read` | `classrooms.update` | `classrooms.delete` |
 
-`classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding/removing a teacher, setting
-the tutor, enrolling a kid), and `parents.update` gates binding an existing kid to a parent
-(`PUT /parents/{id}/kids/{kidId}`).
+`classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding and removing teachers and kids,
+setting and removing the tutor), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`), and
+`teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`).
 
 #### Roles
 
 Beyond scopes, the token's `realm_access.roles` claim (mapped to `ROLE_*` authorities) determines *which*
 records a caller may read or update, on top of holding the required scope:
 
-| Role      | Entitlement                                                                                                                                                                                                                       |
-|-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `admin`   | Full access — can read and update any parent, kid, teacher, school, or classroom.                                                                                                                                                 |
-| `parent`  | Can read and update only their own account, and only their own kids. Binding a kid to their own account is limited to a kid they themselves created.                                                                              |
-| `teacher` | Can read the kids in classrooms they teach or tutor, but can only *update* a kid, or manage a classroom's roster/teaching staff, for classrooms where they are the **tutor**. Can read and update only their own teacher account. |
+| Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
+|-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `admin`   | Full access: anything below, plus creating, changing and deleting schools, appointing directors, administering people and listing parents.                                                                                                                                                                                                    |
+| `parent`  | Can read and change only their own account and their own kids, and register or delete those kids. Binding a kid to their own account is limited to one they created and that no other parent has.                                                                                                                                             |
+| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`). As a classroom's **tutor**, can also update those kids, enrol and remove them, and manage its teaching staff. Can read and change only their own teacher account, join a school while they have none, and leave their own. |
 
-A caller with neither role (only a scope) can create records and read/update their own account where applicable, but
-sees no kids and cannot update anyone else's records.
+`GET /kids` lists the caller's own children, so someone who is both a parent and a teacher finds their pupils through
+the classroom, not there. An admin gets every kid.
+
+A scope alone is not enough to read, register or change a parent or a kid, not even one under the caller's own id:
+that also takes the `parent` role, and changing a teacher account takes the `teacher` role. Whatever creates users in
+the identity provider must grant them. A caller with neither role can still register as a parent or a teacher.
+
+A school may have a **director**: a member of its staff, appointed and removed by an admin
+(`PUT /schools/{id}/director/{teacherId}`, `DELETE /schools/{id}/director`). Signed in with the `teacher` role, the
+director runs that school: they take in teachers who have no school, remove its staff, create, manage and delete its
+classrooms, and read, enrol and remove its pupils. Only they and an admin create or delete classrooms. They cannot
+edit or delete a kid, move a teacher from another school, or change the school itself.
+
+Moving a kid who is already in a classroom takes those rights over both classrooms, so nobody but an admin can take a
+pupil from someone else's.
+
+## People and their roles
+
+Everyone is an *adult*, identified by the subject of their token. Being a parent or a teacher is a flag on that adult,
+and one adult can be both. The flags decide what someone is eligible for: only a parent can have kids, and only a
+teacher can work at a school, tutor a classroom or teach in one. Which school a teacher works at (one at most) belongs
+to the school, not to the adult.
+
+`/parents` and `/teachers` are views of the adults holding each flag. Deleting a parent or a teacher only removes that
+flag: the account and its other role stay. Removal is refused (`409`) while anything still depends on it:
+
+| To remove                    | First                                                          |
+|------------------------------|----------------------------------------------------------------|
+| The parent role              | Delete their kids, or hand them over to another parent         |
+| The teacher role             | Take them out of every classroom, then out of their school     |
+| A teacher from their school  | Take them out of every classroom, and end their directorship   |
+| A school                     | Delete its classrooms and remove its staff                     |
+| A classroom                  | Delete its kids, or move them to another classroom             |
+
+## Architecture
+
+A modular monolith, built with [Spring Modulith](https://spring.io/projects/spring-modulith). Each feature module is
+a top-level package that could become a service of its own:
+
+| Module   | Owns                                                                           | May use           |
+|----------|--------------------------------------------------------------------------------|-------------------|
+| `adult`  | Adults and their parent and teacher roles; `/adults`, `/parents`, `/teachers`  | nothing else      |
+| `school` | Schools, their staff and classrooms; `/schools`, `/classrooms`                 | `adult`           |
+| `kid`    | Kids, whose they are and where they attend; `/kids` and kid links              | `adult`, `school` |
+
+`config` is the shared kernel and `exceptions` the failures every module may report. `ModularityTest` fails on a cycle,
+an undeclared dependency or any use of another module's internals. The running application describes the same
+structure at `/actuator/modulith`, to any authenticated caller.
+
+### Layers
+
+Inside a module, dependencies only point downwards:
+
+| Package                | Holds                                                                                           |
+|------------------------|-------------------------------------------------------------------------------------------------|
+| `<module>`             | The public API: the only types other modules may use                                            |
+| `<module>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
+| `<module>.application` | `*Service` use cases and their `*Policy` authorization, speaking `*Command` and `*View` records |
+| `<module>.domain`      | JPA entities and their Spring Data repositories                                                 |
+
+The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
+call is one transaction. Another protocol, such as gRPC, is one more adapter package calling the same services.
+`LayerRulesTest` enforces these boundaries, and Checkstyle's `import-control.xml` rejects a wrong import already at
+`./mvnw validate`.
+
+A resource's use cases are split by what they change: `ClassroomService` manages classrooms and
+`ClassroomStaffService` their teachers and tutor, `SchoolService` and `SchoolStaffService` do the same for schools,
+`KidService` and `KidAssociationsService` for kids and their links. Their policies follow (`KidPolicy`,
+`KidAssociationsPolicy`), and the endpoints that change a link live in the resource's `*AssociationsController`.
+
+A failure the API reports as a problem extends `ConflictException` (409), `BusinessRuleException` (422) or
+`UnresolvableReferenceException` (400), and `ProblemDetailsControllerAdvice` maps it; the database's own failures are
+answered by `DatabaseProblemsControllerAdvice`.
+
+### Between modules
+
+Modules talk through plain Java interfaces, in the same transaction:
+
+- **Questions**: `AdultDirectory` and `ClassroomDirectory`. Their `lockIf*` methods answer and keep the answer true
+  until the transaction ends.
+- **Vetoes**: before a role or a classroom is removed, every `RoleRevocationGuard` or `ClassroomDeletionGuard` is asked
+  whether something still depends on it. A module that comes to depend on one of them adds its own guard.
+
+References across modules are ids, with no JPA association or foreign key. What a foreign key would have prevented is
+prevented by locking: creating a link takes a shared lock on the row it points to, and removing that row (or that role)
+takes a write lock before asking its guards, so one waits for the other. `ConcurrencyIT` checks this against
+PostgreSQL.
+
+Splitting a module out means implementing its interfaces with a client, and finding another mechanism than row locks
+for the references that then cross services.
+
+A module renders only its own resources: where a response points at another module's resource it carries a link
+(`parent` and `classroom` on a kid, `tutor` on a classroom, `director` on a school).
 
 ## Exploring the API
 
@@ -147,6 +242,35 @@ Before formatting, it rejects hand edits to files that a tool owns:
 Both lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
 that change alone and give the reason in the message.
+
+## Testing
+
+`./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
+needs Docker.
+
+CI requires 90 % line and branch coverage, both overall and of the code a change adds:
+
+```shell
+./mvnw test jacoco:report -Dmaven.build.cache.enabled=false
+java scripts/CheckCoverage.java   # new code since origin/main; pass another revision if needed
+```
+
+Generated code is left out as SonarCloud leaves it out: the files in the pom's `sonar.coverage.exclusions`, and
+whatever has no source line, such as the methods Hibernate adds to entities.
+
+CI also requires a mutation score of 90:
+
+```shell
+./mvnw test-compile org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
+```
+
+Mutants are judged only by the tests that don't boot Spring, which keeps the run to a few minutes. Tag a test that does
+boot it with `@Tag("spring")`; `TestSuiteRulesTest` insists. Rules belong in unit tests; Cucumber is for how they
+behave through the API.
+
+A file stays under 100 lines, not counting imports and comments. A class that outgrows it is split by responsibility;
+a test class is split by behaviour into one class per behaviour (`ClassroomTutorServiceTest`,
+`KidMovePolicyTest`), over an abstract fixture (`ClassroomServiceFixture`) that holds the shared mocks and setup.
 
 ## Performance testing
 

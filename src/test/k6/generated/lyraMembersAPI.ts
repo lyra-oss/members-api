@@ -11,11 +11,6 @@ import { URL, URLSearchParams } from "https://jslib.k6.io/url/1.0.0/index.js";
 import http from "k6/http";
 import type { Params, Response } from "k6/http";
 
-export interface GrantTeacherRoleRequest {
-  /** Id of the school the new teacher belongs to */
-  school: string;
-}
-
 export interface TeacherRequest {
   /**
    * Given name
@@ -30,13 +25,11 @@ export interface TeacherRequest {
    */
   surname: string;
   /**
-   * Email address; unique across all persons
+   * Email address; unique across all adults
    * @minLength 0
    * @maxLength 200
    */
   mail: string;
-  /** Id of the school the teacher belongs to */
-  school: string;
 }
 
 export interface TeacherModel {
@@ -60,6 +53,9 @@ export interface SchoolRequest {
   name: string;
 }
 
+/**
+ * A school, linked to its `director` when it has one.
+ */
 export interface SchoolModel {
   /** Id of the school */
   id?: string;
@@ -82,7 +78,7 @@ export interface ParentRequest {
    */
   surname: string;
   /**
-   * Email address; unique across all persons
+   * Email address; unique across all adults
    * @minLength 0
    * @maxLength 200
    */
@@ -118,6 +114,9 @@ export interface KidRequest {
   birthdate: string;
 }
 
+/**
+ * A kid, linked to their `parent` and, once enrolled, to their `classroom`.
+ */
 export interface KidModel {
   /** Id of the kid */
   id?: string;
@@ -147,6 +146,9 @@ export interface ClassroomRequest {
   tutor?: string;
 }
 
+/**
+ * A classroom, linked to its `tutor` when it has one.
+ */
 export interface ClassroomModel {
   /** Id of the classroom */
   id?: string;
@@ -268,6 +270,28 @@ export interface PagedModelSchoolModel {
   page?: PageMetadata;
 }
 
+export type _PagedModelTeacherSummaryModelEmbedded = {
+  teachers?: TeacherSummaryModel[];
+};
+
+export interface PagedModelTeacherSummaryModel {
+  _embedded?: _PagedModelTeacherSummaryModelEmbedded;
+  _links?: Links;
+  page?: PageMetadata;
+}
+
+export interface TeacherSummaryModel {
+  /** Id of the teacher */
+  id?: string;
+  /** Given name */
+  name?: string;
+  /** Family name */
+  surname?: string;
+  /** Email address */
+  mail?: string;
+  _links?: Links;
+}
+
 export type _PagedModelClassroomModelEmbedded = {
   classrooms?: ClassroomModel[];
 };
@@ -278,26 +302,14 @@ export interface PagedModelClassroomModel {
   page?: PageMetadata;
 }
 
-export type _PagedModelPersonModelEmbedded = {
-  persons?: PersonModel[];
+export type _PagedModelKidModelEmbedded = {
+  kids?: KidModel[];
 };
 
-export interface PagedModelPersonModel {
-  _embedded?: _PagedModelPersonModelEmbedded;
+export interface PagedModelKidModel {
+  _embedded?: _PagedModelKidModelEmbedded;
   _links?: Links;
   page?: PageMetadata;
-}
-
-export interface PersonModel {
-  /** Id of the person */
-  id?: string;
-  /** Given name */
-  name?: string;
-  /** Family name */
-  surname?: string;
-  /** Email address */
-  mail?: string;
-  _links?: Links;
 }
 
 export type _PagedModelParentModelEmbedded = {
@@ -310,12 +322,24 @@ export interface PagedModelParentModel {
   page?: PageMetadata;
 }
 
-export type _PagedModelKidModelEmbedded = {
-  kids?: KidModel[];
+export interface AdultModel {
+  /** Id of the adult */
+  id?: string;
+  /** Given name */
+  name?: string;
+  /** Family name */
+  surname?: string;
+  /** Email address */
+  mail?: string;
+  _links?: Links;
+}
+
+export type _PagedModelAdultModelEmbedded = {
+  adults?: AdultModel[];
 };
 
-export interface PagedModelKidModel {
-  _embedded?: _PagedModelKidModelEmbedded;
+export interface PagedModelAdultModel {
+  _embedded?: _PagedModelAdultModelEmbedded;
   _links?: Links;
   page?: PageMetadata;
 }
@@ -474,7 +498,7 @@ export type ClassroomAssociationsFindBySchoolParams = {
   sort?: string[];
 };
 
-export type PersonFindAllParams = {
+export type KidAssociationsFindByClassroomParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
@@ -525,6 +549,23 @@ export type TeacherAssociationsFindByClassroomParams = {
   sort?: string[];
 };
 
+export type AdultFindAllParams = {
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
+};
+
 /**
  * This is the base client to use for interacting with the API.
  */
@@ -542,99 +583,21 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the person a teacher at the given school. Admin only.
-   * @summary Grant the teacher role
+   * Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.
+   * @summary Assign a teacher to a school
    */
-  personGrantTeacherRole(
+  schoolAssociationsAssignTeacher(
     id: string,
-    grantTeacherRoleRequest: GrantTeacherRoleRequest,
+    teacherId: string,
     requestParameters?: Params,
   ): {
     response: Response;
     data: void;
     operationId: string;
   } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/teacher`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
+    const k6url = new URL(
+      this.cleanBaseUrl + `/schools/${id}/teachers/${teacherId}`,
     );
-    const response = http.request(
-      "PUT",
-      k6url.toString(),
-      JSON.stringify(grantTeacherRoleRequest),
-      {
-        ...mergedRequestParameters,
-        headers: {
-          ...mergedRequestParameters?.headers,
-          "Content-Type": "application/json",
-        },
-      },
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personGrantTeacherRole",
-    };
-  }
-
-  /**
-   * Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom.
-   * @summary Revoke the teacher role
-   */
-  personRevokeTeacherRole(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: void;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/teacher`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "DELETE",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personRevokeTeacherRole",
-    };
-  }
-
-  /**
-   * Makes the person a parent. Admin only.
-   * @summary Grant the parent role
-   */
-  personGrantParentRole(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: void;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/parent`);
     const mergedRequestParameters = this._mergeRequestParameters(
       requestParameters || {},
       this.commonRequestParameters,
@@ -655,23 +618,26 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "personGrantParentRole",
+      operationId: "schoolAssociationsAssignTeacher",
     };
   }
 
   /**
-   * Removes the person's parent role. Admin only. Fails while they still have kids linked.
-   * @summary Revoke the parent role
+   * Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.
+   * @summary Remove a teacher from a school
    */
-  personRevokeParentRole(
+  schoolAssociationsUnassignTeacher(
     id: string,
+    teacherId: string,
     requestParameters?: Params,
   ): {
     response: Response;
     data: void;
     operationId: string;
   } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/parent`);
+    const k6url = new URL(
+      this.cleanBaseUrl + `/schools/${id}/teachers/${teacherId}`,
+    );
     const mergedRequestParameters = this._mergeRequestParameters(
       requestParameters || {},
       this.commonRequestParameters,
@@ -692,15 +658,55 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "personRevokeParentRole",
+      operationId: "schoolAssociationsUnassignTeacher",
     };
   }
 
   /**
-   * Makes the parent responsible for the kid.
+   * Makes a member of the school's staff its director, replacing the previous one. Admin only.
+   * @summary Appoint a school's director
+   */
+  schoolAssociationsAppointDirector(
+    id: string,
+    teacherId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/schools/${id}/director/${teacherId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "schoolAssociationsAppointDirector",
+    };
+  }
+
+  /**
+   * Makes the parent the kid's parent. A parent can only claim a kid they registered, and not from another parent.
    * @summary Link a kid to a parent
    */
-  parentBindKid(
+  kidAssociationsBindParent(
     id: string,
     kidId: string,
     requestParameters?: Params,
@@ -730,7 +736,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "parentBindKid",
+      operationId: "kidAssociationsBindParent",
     };
   }
 
@@ -738,7 +744,7 @@ export class LyraMembersAPIClient {
    * Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
    * @summary Set a classroom's tutor
    */
-  classroomSetTutor(
+  classroomAssociationsSetTutor(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -770,7 +776,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomSetTutor",
+      operationId: "classroomAssociationsSetTutor",
     };
   }
 
@@ -778,7 +784,7 @@ export class LyraMembersAPIClient {
    * Assigns a teacher to the classroom. The teacher must belong to the classroom's school.
    * @summary Add a teacher to a classroom
    */
-  classroomAddTeacher(
+  classroomAssociationsAddTeacher(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -810,15 +816,55 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomAddTeacher",
+      operationId: "classroomAssociationsAddTeacher",
     };
   }
 
   /**
-   * Enrolls the kid in the classroom.
+   * Takes the teacher off the classroom's teaching staff. Does not change its tutor.
+   * @summary Remove a teacher from a classroom
+   */
+  classroomAssociationsRemoveTeacher(
+    id: string,
+    teacherId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/classrooms/${id}/teachers/${teacherId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "classroomAssociationsRemoveTeacher",
+    };
+  }
+
+  /**
+   * Enrolls the kid in the classroom, for an admin, its tutor or the school's director. Moving a kid also takes those rights over their current classroom.
    * @summary Enroll a kid in a classroom
    */
-  classroomEnrollKid(
+  kidAssociationsEnroll(
     id: string,
     kidId: string,
     requestParameters?: Params,
@@ -850,7 +896,195 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomEnrollKid",
+      operationId: "kidAssociationsEnroll",
+    };
+  }
+
+  /**
+   * Leaves the kid enrolled in no classroom, for an admin, its tutor or the school's director.
+   * @summary Take a kid out of a classroom
+   */
+  kidAssociationsUnenroll(
+    id: string,
+    kidId: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl + `/classrooms/${id}/kids/${kidId}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "kidAssociationsUnenroll",
+    };
+  }
+
+  /**
+   * Makes the adult a teacher, eligible to be assigned to a school. Admin only.
+   * @summary Grant the teacher role
+   */
+  adultGrantTeacherRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/teacher`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultGrantTeacherRole",
+    };
+  }
+
+  /**
+   * Removes the adult's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
+   * @summary Revoke the teacher role
+   */
+  adultRevokeTeacherRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/teacher`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultRevokeTeacherRole",
+    };
+  }
+
+  /**
+   * Makes the adult a parent. Admin only.
+   * @summary Grant the parent role
+   */
+  adultGrantParentRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/parent`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultGrantParentRole",
+    };
+  }
+
+  /**
+   * Removes the adult's parent role. Admin only. Fails while they still have kids linked.
+   * @summary Revoke the parent role
+   */
+  adultRevokeParentRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/parent`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultRevokeParentRole",
     };
   }
 
@@ -893,7 +1127,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a teacher at an existing school and returns it, with its URI in the Location header.
+   * Registers the caller as a teacher and returns it, with its URI in the Location header.
    * @summary Register a teacher
    */
   teacherCreate(
@@ -974,7 +1208,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Creates a school and returns it, with its URI in the Location header.
+   * Creates a school and returns it, with its URI in the Location header. Admin only.
    * @summary Create a school
    */
   schoolCreate(
@@ -1017,7 +1251,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of parents.
+   * Returns a page of parents. Admin only.
    * @summary List parents
    */
   parentFindAll(
@@ -1055,7 +1289,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a parent and returns it, with its URI in the Location header.
+   * Registers the caller as a parent and returns it, with its URI in the Location header.
    * @summary Register a parent
    */
   parentCreate(
@@ -1098,7 +1332,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of the kids visible to the caller: all of them for an admin, their own children for a parent, the kids of the classrooms they teach or tutor for a teacher.
+   * Returns a page of the caller's own children, or of every kid for an admin.
    * @summary List kids
    */
   kidFindAll(
@@ -1136,7 +1370,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent.
+   * Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent and hold the parent role.
    * @summary Register a kid
    */
   kidCreate(
@@ -1144,7 +1378,7 @@ export class LyraMembersAPIClient {
     requestParameters?: Params,
   ): {
     response: Response;
-    data: KidModel;
+    data: void;
     operationId: string;
   } {
     const k6url = new URL(this.cleanBaseUrl + `/kids`);
@@ -1217,7 +1451,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header.
+   * Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header. For an admin or the school's director.
    * @summary Create a classroom
    */
   classroomCreate(
@@ -1297,7 +1531,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a teacher. Fails while they are still assigned to a classroom.
+   * Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.
    * @summary Delete a teacher
    */
   teacherDelete(
@@ -1415,7 +1649,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a school. Fails while it still has classrooms or teachers.
+   * Deletes a school. Admin only. Fails while it still has classrooms or teachers.
    * @summary Delete a school
    */
   schoolDelete(
@@ -1452,7 +1686,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Updates the school's name.
+   * Updates the school's name. Admin only.
    * @summary Update a school
    */
   schoolUpdate(
@@ -1533,7 +1767,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a parent. Fails while they still have kids linked.
+   * Removes the parent role; the adult is kept. Fails while they still have kids linked.
    * @summary Delete a parent
    */
   parentDelete(
@@ -1651,7 +1885,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a kid.
+   * Deletes a kid, for an admin or their parent.
    * @summary Delete a kid
    */
   kidDelete(
@@ -1769,7 +2003,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Deletes a classroom. Fails while kids are still enrolled.
+   * Deletes a classroom, for an admin or the school's director. Fails while kids are still enrolled.
    * @summary Delete a classroom
    */
   classroomDelete(
@@ -1896,7 +2130,7 @@ export class LyraMembersAPIClient {
     requestParameters?: Params,
   ): {
     response: Response;
-    data: PagedModelTeacherModel;
+    data: PagedModelTeacherSummaryModel;
     operationId: string;
   } {
     const k6url = new URL(
@@ -1965,20 +2199,22 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of every person. Admin only.
-   * @summary List persons
+   * Returns a page of the kids enrolled in one of a school's classrooms, for an admin, the school's director, or the classroom's tutor and teaching staff.
+   * @summary List a classroom's kids
    */
-  personFindAll(
-    params?: PersonFindAllParams,
+  kidAssociationsFindByClassroom(
+    schoolId: string,
+    classroomId: string,
+    params?: KidAssociationsFindByClassroomParams,
     requestParameters?: Params,
   ): {
     response: Response;
-    data: PagedModelPersonModel;
+    data: PagedModelKidModel;
     operationId: string;
   } {
     const k6url = new URL(
       this.cleanBaseUrl +
-        `/persons` +
+        `/schools/${schoolId}/classrooms/${classroomId}/kids` +
         `?${new URLSearchParams(params).toString()}`,
     );
     const mergedRequestParameters = this._mergeRequestParameters(
@@ -1998,44 +2234,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "personFindAll",
-    };
-  }
-
-  /**
-   * Returns one person by id. Admin only.
-   * @summary Get a person
-   */
-  personGet(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: PersonModel;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personGet",
+      operationId: "kidAssociationsFindByClassroom",
     };
   }
 
@@ -2079,119 +2278,6 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns the parent the kid is linked to.
-   * @summary Get a kid's parent
-   */
-  parentAssociationsFindByKid(
-    kidId: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: ParentModel;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/kids/${kidId}/parent`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "parentAssociationsFindByKid",
-    };
-  }
-
-  /**
-   * Returns the classroom the kid is enrolled in.
-   * @summary Get a kid's classroom
-   */
-  classroomAssociationsFindByKid(
-    kidId: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: ClassroomModel;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/kids/${kidId}/classroom`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "classroomAssociationsFindByKid",
-    };
-  }
-
-  /**
-   * Returns the teacher who is the tutor of the classroom.
-   * @summary Get a classroom's tutor
-   */
-  teacherAssociationsFindTutorOf(
-    classroomId: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: TeacherModel;
-    operationId: string;
-  } {
-    const k6url = new URL(
-      this.cleanBaseUrl + `/classrooms/${classroomId}/tutor`,
-    );
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "teacherAssociationsFindTutorOf",
-    };
-  }
-
-  /**
    * Returns a page of the teachers assigned to one classroom.
    * @summary List a classroom's teachers
    */
@@ -2201,7 +2287,7 @@ export class LyraMembersAPIClient {
     requestParameters?: Params,
   ): {
     response: Response;
-    data: PagedModelTeacherModel;
+    data: PagedModelTeacherSummaryModel;
     operationId: string;
   } {
     const k6url = new URL(
@@ -2270,6 +2356,81 @@ export class LyraMembersAPIClient {
   }
 
   /**
+   * Returns a page of every adult. Admin only.
+   * @summary List adults
+   */
+  adultFindAll(
+    params?: AdultFindAllParams,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: PagedModelAdultModel;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl +
+        `/adults` +
+        `?${new URLSearchParams(params).toString()}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request("GET", k6url.toString(), undefined, {
+      ...mergedRequestParameters,
+    });
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultFindAll",
+    };
+  }
+
+  /**
+   * Returns one adult by id. Admin only.
+   * @summary Get an adult
+   */
+  adultGet(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: AdultModel;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "GET",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultGet",
+    };
+  }
+
+  /**
    * Returns links to every collection of the API.
    * @summary API entry point
    */
@@ -2300,6 +2461,80 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "rootIndex",
+    };
+  }
+
+  /**
+   * Leaves the school without a director. Admin only.
+   * @summary Remove a school's director
+   */
+  schoolAssociationsRemoveDirector(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/schools/${id}/director`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "schoolAssociationsRemoveDirector",
+    };
+  }
+
+  /**
+   * Leaves the classroom without a tutor.
+   * @summary Remove a classroom's tutor
+   */
+  classroomAssociationsRemoveTutor(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/classrooms/${id}/tutor`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "classroomAssociationsRemoveTutor",
     };
   }
 

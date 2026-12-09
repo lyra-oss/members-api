@@ -1,0 +1,35 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_parent}}"
+request:
+  url: "{{baseUrl}}/parents"
+  method: POST
+  headers:
+    Accept: application/json
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "name": "Maria",
+        "surname": "Garcia",
+        "mail": "{{parentUsername}}"
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "A human-readable explanation of what went wrong",
+        "timestamp": "2026-01-15T10:30:00Z"
+      }
+order: 1000

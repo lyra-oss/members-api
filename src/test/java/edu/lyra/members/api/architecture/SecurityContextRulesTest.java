@@ -1,0 +1,80 @@
+package edu.lyra.members.api.architecture;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+
+@AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
+class SecurityContextRulesTest {
+
+    private static final String SECURITY_PACKAGE = "..config.security..";
+
+    /**
+     * Only classes inside "config.security" may depend on Spring Security's SecurityContextHolder; everywhere else must
+     * obtain the current user via AuthenticatedPrincipal instead, keeping security-context access centralized.
+     *
+     * <p>Compliant: {@code SecurityContextHolder} used from
+     * {@code edu.lyra.members.api.config.security.JwtAuthenticatedPrincipalResolver}
+     *
+     * <p>Violation: {@code SecurityContextHolder} used from
+     * {@code edu.lyra.members.api.adult.rest.AdultController}
+     */
+    @ArchTest
+    static final ArchRule securityContextIsAccessedOnlyInTheSecurityPackage =
+            //@formatter:off
+            noClasses().that().resideOutsideOfPackage(SECURITY_PACKAGE)
+                       .should().dependOnClassesThat()
+                       .haveFullyQualifiedName("org.springframework.security.core.context.SecurityContextHolder")
+                       .as("only 'config.security' may touch SecurityContextHolder; "
+                           + "everything else should use AuthenticatedPrincipal");
+            //@formatter:on
+
+    /**
+     * Only classes inside "config.security" may depend on JwtAuthenticationToken; everywhere else must use
+     * AuthenticatedPrincipal instead of unwrapping JWTs directly.
+     *
+     * <p>Compliant: {@code JwtAuthenticationToken} used from
+     * {@code edu.lyra.members.api.config.security.JwtAuthenticatedPrincipalResolver}
+     *
+     * <p>Violation: {@code JwtAuthenticationToken} used from
+     * {@code edu.lyra.members.api.adult.rest.AdultController}
+     */
+    @ArchTest
+    static final ArchRule jwtAuthenticationIsUnwrappedOnlyInTheSecurityPackage =
+            //@formatter:off
+            noClasses().that().resideOutsideOfPackage(SECURITY_PACKAGE)
+                       .should().dependOnClassesThat()
+                       .haveFullyQualifiedName(
+                               "org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken")
+                       .as("only 'config.security' may unwrap JwtAuthenticationToken; "
+                           + "everything else should use AuthenticatedPrincipal");
+            //@formatter:on
+
+    /**
+     * No method may be annotated with {@code @PreAuthorize}: every access decision is made centrally, before Spring
+     * MVC dispatches the request, by {@code SecurityRequirementAuthorizationManager} reading the target method's
+     * {@code @SecurityRequirement} — never inside the controller method itself.
+     *
+     * <p>{@code @PreAuthorize} runs only after the request body has already been bound and validated, so a caller
+     * lacking permission would learn validation details (via a 400) before learning they are unauthorized; the
+     * centralized check runs first and always answers with 403 (or 401), closing that gap.
+     *
+     * <p>Compliant: an access rule expressed as
+     * {@code @SecurityRequirement(name = "oauth2", scopes = {"parents.create", "role:admin"})} on
+     * {@code edu.lyra.members.api.adult.rest.AdultController#grantParentRole}
+     *
+     * <p>Violation: {@code @PreAuthorize("hasRole('admin')")} on any method
+     */
+    @ArchTest
+    static final ArchRule noMethodIsAnnotatedWithPreAuthorize =
+            noMethods().should().beAnnotatedWith(PreAuthorize.class)
+                       .as("access is granted centrally by SecurityRequirementAuthorizationManager reading "
+                           + "@SecurityRequirement; @PreAuthorize would run after request-body validation and could "
+                           + "leak validation errors to a caller who isn't even authorized to see them");
+
+}

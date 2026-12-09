@@ -1,0 +1,125 @@
+package edu.lyra.members.api.school.application;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.School;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class ClassroomServiceTest
+        extends ClassroomServiceFixture {
+
+    @Test
+    void findByIdReturnsEmptyWhenTheClassroomDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.service.findById(id));
+    }
+
+    @Test
+    void findByIdReturnsTheViewWhenTheClassroomExists() {
+        final UUID      id        = UUID.randomUUID();
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        assertEquals(3, this.service.findById(id).orElseThrow().course());
+    }
+
+    @Test
+    void findAllReturnsAPageOfViews() {
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.classroomRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(aClassroom(aSchool()))));
+        assertEquals("A", this.service.findAll(pageable).getContent().getFirst().group());
+    }
+
+    @Test
+    void updateReturnsEmptyWhenTheClassroomDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.service.update(id, new UpdateClassroomCommand(4, "B")));
+    }
+
+    @Test
+    void updateAuthorizesBeforeSaving() {
+        final UUID      id        = UUID.randomUUID();
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        when(this.classroomRepository.save(classroom)).thenReturn(classroom);
+        final ClassroomView view = this.service.update(id, new UpdateClassroomCommand(4, "B")).orElseThrow();
+        verify(this.policy).authorizeUpdate(classroom);
+        assertEquals(4, view.course());
+        assertEquals("B", view.group());
+    }
+
+    @Test
+    void updatePropagatesAnUnauthorizedRejectionWithoutSaving() {
+        final UUID      id        = UUID.randomUUID();
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(classroom);
+        final UpdateClassroomCommand command = new UpdateClassroomCommand(4, "B");
+        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        verify(this.classroomRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteReturnsFalseWhenTheClassroomDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.empty());
+        assertFalse(this.service.delete(id));
+    }
+
+    @Test
+    void deleteAuthorizesBeforeDeleting() {
+        final UUID      id        = UUID.randomUUID();
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.of(classroom));
+        assertTrue(this.service.delete(id));
+        verify(this.policy).authorizeDelete(classroom);
+        verify(this.classroomRepository).delete(classroom);
+    }
+
+    @Test
+    void deletePropagatesAnUnauthorizedRejectionWithoutDeleting() {
+        final UUID      id        = UUID.randomUUID();
+        final Classroom classroom = aClassroom(aSchool());
+        when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.of(classroom));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(classroom);
+        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        verify(this.classroomRepository, never()).delete(any());
+    }
+
+    @Test
+    void findBySchoolReturnsEmptyWhenTheSchoolDoesNotExist() {
+        final UUID schoolId = UUID.randomUUID();
+        when(this.schoolRepository.existsById(schoolId)).thenReturn(false);
+        assertEquals(Optional.empty(), this.service.findBySchool(schoolId, PageRequest.of(0, 20)));
+    }
+
+    @Test
+    void findBySchoolReturnsThePagedClassrooms() {
+        final School   school   = aSchool();
+        final UUID     schoolId = school.getId();
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.schoolRepository.existsById(schoolId)).thenReturn(true);
+        when(this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(schoolId, pageable))
+                .thenReturn(new PageImpl<>(List.of(aClassroom(school))));
+        assertEquals(3, this.service.findBySchool(schoolId, pageable).orElseThrow().getContent().getFirst().course());
+    }
+
+}

@@ -7,7 +7,6 @@ import java.util.Map;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -18,17 +17,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class JwtMdcFilterTest {
-
-    private final JwtMdcFilter filter = new JwtMdcFilter();
-
-    @AfterEach
-    void cleanup() {
-        SecurityContextHolder.clearContext();
-        MDC.clear();
-    }
+class JwtMdcFilterTest
+        extends JwtMdcFilterFixture {
 
     @Test
     void populatesMdcWithAllJwtClaims()
@@ -94,48 +85,6 @@ class JwtMdcFilterTest {
 
         assertNull(capturedMdc.get("user.id"));
         assertEquals("john", capturedMdc.get("user.name"));
-    }
-
-    @Test
-    void clearsMdcAfterRequest()
-            throws ServletException, IOException {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .subject("user-123")
-                           .claim("preferred_username", "john")
-                           .claim("email", "john@example.com")
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-
-        filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (_, _) -> {});
-
-        assertNull(MDC.get("user.id"));
-        assertNull(MDC.get("user.name"));
-        assertNull(MDC.get("user.email"));
-    }
-
-    @Test
-    void clearsMdcEvenWhenFilterChainThrows() {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .subject("user-123")
-                           .claim("preferred_username", "john")
-                           .claim("email", "john@example.com")
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-
-        assertThrows(ServletException.class,
-                     () -> filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (_, _) -> {
-                         throw new ServletException("test error");
-                     }));
-
-        assertNull(MDC.get("user.id"));
-        assertNull(MDC.get("user.name"));
-        assertNull(MDC.get("user.email"));
     }
 
     @Test

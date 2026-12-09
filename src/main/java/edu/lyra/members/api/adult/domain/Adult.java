@@ -1,0 +1,79 @@
+package edu.lyra.members.api.adult.domain;
+
+import java.util.UUID;
+
+import edu.lyra.members.api.config.jpa.Auditable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+/**
+ * A human known to Lyra, flagged with the roles they perform: parent, teacher, both or none. Its {@link #id} is the
+ * identity provider's subject claim.
+ *
+ * <p>The flags say what an adult is <em>eligible</em> for: only a parent can have kids, and only a teacher can be
+ * staff at a school, tutor a classroom or teach in one.
+ *
+ * @author Esteban Cristóbal Rodríguez
+ * @see Auditable
+ */
+@Getter
+@ToString
+@NoArgsConstructor
+@Entity
+@EntityListeners(AuditingEntityListener.class)
+@Table(name = "ADULTS")
+public class Adult
+        extends Auditable {
+
+    @Setter
+    @Id
+    @Column(name = "ID", nullable = false)
+    private UUID id;
+
+    @Setter
+    @Column(name = "NAME", length = 100, nullable = false)
+    private String name;
+
+    @Setter
+    @Column(name = "SURNAME", length = 100, nullable = false)
+    private String surname;
+
+    @Setter
+    @Column(name = "EMAIL", length = 200, nullable = false, unique = true)
+    private String mail;
+
+    @Setter
+    @Column(name = "PARENT", nullable = false)
+    private boolean parent;
+
+    @Setter
+    @Column(name = "TEACHER", nullable = false)
+    private boolean teacher;
+
+    @Builder
+    private Adult(
+            final UUID id,
+            final String name,
+            final String surname,
+            final String mail,
+            final boolean parent,
+            final boolean teacher
+    ) {
+        this.id      = id;
+        this.name    = name;
+        this.surname = surname;
+        this.mail    = mail;
+        this.parent  = parent;
+        this.teacher = teacher;
+    }
+
+}

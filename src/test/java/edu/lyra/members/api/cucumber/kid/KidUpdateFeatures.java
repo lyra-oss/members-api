@@ -3,12 +3,10 @@ package edu.lyra.members.api.cucumber.kid;
 import java.util.UUID;
 
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class KidUpdateFeatures
         extends AbstractResourceFeatures {
@@ -45,12 +43,6 @@ public class KidUpdateFeatures
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("surname", "Doesn't matter");
         this.performWithBody(patch("/v0/kids/" + UUID.randomUUID()), body);
-    }
-
-    @Then("I receive a confirmation that the kid has been successfully updated")
-    public void kidUpdatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
     }
 
 }

@@ -25,14 +25,14 @@ Feature: Classroom teaching staff
         When I set teacher "Marta Ibáñez" as the classroom's tutor
         Then I receive a confirmation that the tutor has been successfully set
 
-    Scenario: Get a classroom's tutor
+    Scenario: A classroom links to its tutor
         Given teacher "Marta Ibáñez" has been set as the classroom's tutor
-        When I request the classroom's tutor
-        Then the classroom's tutor is "Marta Ibáñez"
+        When I request classroom for course 3 group "A"
+        Then the response links "tutor" to "teacher:Marta Ibáñez"
 
-    Scenario: Cannot get a classroom's tutor when none has been assigned
-        When I request the classroom's tutor
-        Then I receive a not found error
+    Scenario: A classroom without a tutor has no tutor link
+        When I request classroom for course 3 group "A"
+        Then the response has no "tutor" link
 
     Scenario: Cannot add a teacher from a different school to a classroom
         Given a school named "Montessori Norte" exists
@@ -56,7 +56,7 @@ Feature: Classroom teaching staff
     Scenario: Cannot create a classroom with a tutor from a different school
         Given a school named "Montessori Norte" exists
         And a teacher named "Pablo" "Ruiz" exists at school "Montessori Norte" with e-mail "pablo.ruiz@example.com"
-        And I am authenticated with "classrooms.create" scope
+        And I am authenticated as an admin with "classrooms.create" scope
         When I create a classroom for course 4 group "B" at school "Gloria Fuertes" with tutor "Pablo Ruiz"
         Then I receive an error because the teacher does not belong to the classroom's school
 

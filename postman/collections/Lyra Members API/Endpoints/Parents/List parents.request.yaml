@@ -1,8 +1,8 @@
 $kind: http-request
 description: |-
-  Returns a page of parents.
+  Returns a page of parents. Admin only.
 
-  **Required scope:** `parents.read`
+  **Required scopes:** `parents.read`, `role:admin`
 
   | Status | Meaning |
   | --- | --- |
@@ -37,4 +37,4 @@ scripts:
       pm.test('Returns JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('json'));
     language: text/javascript
 examples: ./.resources/List parents.resources/examples
-order: 2000
+order: 1000

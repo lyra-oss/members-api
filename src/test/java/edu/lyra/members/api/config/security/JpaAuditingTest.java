@@ -4,15 +4,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.InstancioSupport;
-import edu.lyra.members.api.parent.Parent;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.Person;
-import edu.lyra.members.api.school.School;
-import edu.lyra.members.api.school.SchoolRepository;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.school.domain.SchoolRepository;
 import net.datafaker.Faker;
 import org.instancio.Instancio;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @DataJpaTest
 @Import(SecurityAuditingConfiguration.class)
+@Tag("spring")
 class JpaAuditingTest {
 
     private static final Faker FAKER = new Faker();
@@ -36,7 +37,7 @@ class JpaAuditingTest {
     private TestEntityManager entityManager;
 
     @Autowired
-    private ParentRepository parentRepository;
+    private AdultRepository adultRepository;
 
     @Autowired
     private SchoolRepository schoolRepository;
@@ -49,8 +50,7 @@ class JpaAuditingTest {
     @Test
     void populatesCreatedByAndCreatedDateOnInsert() {
         final String subject = this.authenticate();
-        final Parent parent = Parent.builder().person(aPerson()).build();
-        final Parent saved  = this.parentRepository.save(parent);
+        final Adult saved   = this.adultRepository.save(anAdult());
         this.entityManager.flush();
         assertEquals(subject, saved.getCreatedBy());
         assertEquals(subject, saved.getUpdatedBy());
@@ -70,9 +70,9 @@ class JpaAuditingTest {
         return subject;
     }
 
-    private static Person aPerson() {
+    private static Adult anAdult() {
         //@formatter:off
-        return Person.builder()
+        return Adult.builder()
                      .id(UUID.randomUUID())
                      .name("Esteban")
                      .surname("Cristóbal")
@@ -82,20 +82,19 @@ class JpaAuditingTest {
     }
 
     @Test
-    void keepsCreationAuditInfoAndRefreshesModificationAuditInfoOnPersonUpdate() {
+    void keepsCreationAuditInfoAndRefreshesModificationAuditInfoOnAdultUpdate() {
         authenticate();
-        final Parent parent  = Parent.builder().person(aPerson()).build();
-        final Parent created = this.parentRepository.save(parent);
+        final Adult created = this.adultRepository.save(anAdult());
         this.entityManager.flush();
-        final String        createdBy   = created.getPerson().getCreatedBy();
-        final LocalDateTime createdDate = created.getPerson().getCreatedDate();
+        final String        createdBy   = created.getCreatedBy();
+        final LocalDateTime createdDate = created.getCreatedDate();
         final String        editor      = this.authenticate();
-        created.getPerson().setSurname("García");
-        final Parent updated = this.parentRepository.save(created);
+        created.setSurname("García");
+        final Adult updated = this.adultRepository.save(created);
         this.entityManager.flush();
-        assertEquals(createdBy, updated.getPerson().getCreatedBy());
-        assertEquals(createdDate, updated.getPerson().getCreatedDate());
-        assertEquals(editor, updated.getPerson().getUpdatedBy());
+        assertEquals(createdBy, updated.getCreatedBy());
+        assertEquals(createdDate, updated.getCreatedDate());
+        assertEquals(editor, updated.getUpdatedBy());
     }
 
     @Test

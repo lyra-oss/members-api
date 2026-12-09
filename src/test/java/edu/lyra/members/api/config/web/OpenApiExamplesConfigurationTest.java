@@ -1,0 +1,64 @@
+package edu.lyra.members.api.config.web;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class OpenApiExamplesConfigurationTest {
+
+    private static final String REL = "x-collection-rel";
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Schema model(final String relation) {
+        final Schema<Object> id = new StringSchema().example("42");
+        final Schema         model = new ObjectSchema().addProperty("id", id);
+        if(relation != null) {
+            model.addExtension(REL, relation);
+        }
+        return model;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static OpenAPI describe(final String relation) {
+        final Map<String, Schema> schemas = new LinkedHashMap<>();
+        schemas.put("TeacherSummaryModel", model(relation));
+        schemas.put("PagedModelTeacherSummaryModel", new ObjectSchema());
+        schemas.put("RootModel", new ObjectSchema());
+        final OpenAPI api = new OpenAPI().components(new Components().schemas(schemas));
+        new OpenApiExamplesConfiguration().schemaExamples().customise(api);
+        return api;
+    }
+
+    @Test
+    void aModelThatDeclaresItsRelationUsesItInEveryLinkOfItsExamples() {
+        final OpenAPI api = describe("teachers");
+        final String  all = api.getComponents().getSchemas().values().stream()
+                               .map(schema -> String.valueOf(schema.getExample())).reduce("", String::concat);
+        assertThat(all).contains("http://localhost/v0/teachers/42", "http://localhost/v0/teachers?page=0&size=20",
+                                 "teachers=[{")
+                       .doesNotContain("teachersummary");
+    }
+
+    @Test
+    void theRelationExtensionIsNotLeftInTheDescription() {
+        final OpenAPI api = describe("teachers");
+        assertThat(api.getComponents().getSchemas().get("TeacherSummaryModel").getExtensions())
+                .doesNotContainKey(REL);
+    }
+
+    @Test
+    void aModelWithoutOneFallsBackToItsPluralisedName() {
+        final OpenAPI api = describe(null);
+        assertThat(String.valueOf(api.getComponents().getSchemas().get("PagedModelTeacherSummaryModel").getExample()))
+                .contains("http://localhost/v0/teachersummarys?page=0&size=20");
+    }
+
+}

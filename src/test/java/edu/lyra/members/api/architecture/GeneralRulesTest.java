@@ -30,12 +30,12 @@ class GeneralRulesTest {
      *
      * <p>Compliant:
      * <pre>{@code
-     * log.debug("saving {}", person);
+     * log.debug("saving {}", adult);
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
-     * System.out.println("saving " + person);
+     * System.out.println("saving " + adult);
      * }</pre>
      */
     @ArchTest

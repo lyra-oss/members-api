@@ -4,19 +4,12 @@ auth:
   credentials:
     token: "{{token_admin}}"
 request:
-  url: "{{baseUrl}}/persons/:id/teacher"
+  url: "{{baseUrl}}/adults/:id/teacher"
   method: PUT
   headers:
     Accept: application/json
-    Content-Type: application/json
   pathVariables:
     id: "{{parentId}}"
-  body:
-    type: json
-    content: |-
-      {
-        "school": "{{schoolId}}"
-      }
 response:
   statusCode: 204
   statusText: No Content

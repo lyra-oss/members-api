@@ -25,3 +25,11 @@ Feature: Kids' creation
         And the kid birth date is "2019-12-12"
         When I add the kid to my account
         Then I receive a forbidden error
+
+    Scenario: A parent account without the parent role cannot add kids
+        Given I am authenticated as "esteban.cristobal@example.com" without any role, with "kids.create" scope
+        And the kid name is "Alicia"
+        And the kid surname is "Cristóbal"
+        And the kid birth date is "2019-12-12"
+        When I add the kid to my account
+        Then I receive a forbidden error

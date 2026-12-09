@@ -47,9 +47,9 @@ class NamingRulesTest {
     /**
      * Every {@code @RestController} class must have a simple name ending in "Controller".
      *
-     * <p>Compliant: {@code @RestController class PersonController}
+     * <p>Compliant: {@code @RestController class AdultController}
      *
-     * <p>Violation: {@code @RestController class PersonEndpoint}
+     * <p>Violation: {@code @RestController class AdultEndpoint}
      */
     @ArchTest
     static final ArchRule controllersAreNamedController =
@@ -59,9 +59,9 @@ class NamingRulesTest {
      * The inverse of the rule above: any class named {@code *Controller} must actually carry {@code @RestController},
      * so the name is never misleading.
      *
-     * <p>Compliant: {@code @RestController class PersonController}
+     * <p>Compliant: {@code @RestController class AdultController}
      *
-     * <p>Violation: {@code class PersonController} (missing the annotation)
+     * <p>Violation: {@code class AdultController} (missing the annotation)
      */
     @ArchTest
     static final ArchRule namedControllersAreControllers =
@@ -70,9 +70,9 @@ class NamingRulesTest {
     /**
      * Every {@code @RestController} must live in a "..rest" package.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.person.rest.PersonController}
+     * <p>Compliant: {@code edu.lyra.members.api.adult.rest.AdultController}
      *
-     * <p>Violation: {@code edu.lyra.members.api.person.PersonController}
+     * <p>Violation: {@code edu.lyra.members.api.adult.AdultController}
      */
     @ArchTest
     static final ArchRule controllersLiveInRestPackages =
@@ -136,15 +136,16 @@ class NamingRulesTest {
             classes().that().haveSimpleNameEndingWith("Mapper").should(be(IS_A_MAPSTRUCT_MAPPER));
 
     /**
-     * Every {@code *Mapper} must live in a "..rest" package.
+     * Every {@code *Mapper} must live in a "..rest" package, where it translates the protocol's requests and responses,
+     * or in an "..application" package, where it translates between commands, views and entities.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.school.rest.SchoolMapper}
+     * <p>Compliant: {@code adult.rest.AdultRestMapper}, {@code adult.application.AdultMapper}
      *
-     * <p>Violation: {@code edu.lyra.members.api.school.SchoolMapper}
+     * <p>Violation: {@code adult.domain.AdultMapper}
      */
     @ArchTest
-    static final ArchRule mappersLiveInRestPackages =
-            classes().that(IS_A_MAPSTRUCT_MAPPER).should().resideInAPackage("..rest");
+    static final ArchRule mappersLiveInRestOrApplicationPackages =
+            classes().that(IS_A_MAPSTRUCT_MAPPER).should().resideInAnyPackage("..rest", "..application");
 
     /**
      * Every {@link RepresentationModel} subclass must have a simple name ending in "Model".
@@ -203,16 +204,53 @@ class NamingRulesTest {
             classes().that().haveSimpleNameEndingWith("Request").should().resideInAPackage("..rest");
 
     /**
-     * Every class named {@code *Policy} must live in a "..rest" package, alongside the controller and adapter it
-     * authorizes for.
+     * Every class named {@code *Policy} must live in an "..application" package, next to the service it authorizes
+     * for, so that the same decision applies whatever protocol the request arrived through.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.school.rest.SchoolPolicy}
+     * <p>Compliant: {@code school.application.SchoolPolicy}
      *
-     * <p>Violation: {@code edu.lyra.members.api.school.SchoolPolicy}
+     * <p>Violation: {@code school.rest.SchoolPolicy}
      */
     @ArchTest
-    static final ArchRule policiesLiveInRestPackages =
-            classes().that().haveSimpleNameEndingWith("Policy").should().resideInAPackage("..rest");
+    static final ArchRule policiesLiveInApplicationPackages =
+            classes().that().haveSimpleNameEndingWith("Policy").should().resideInAPackage("..application");
+
+    /**
+     * Every class named {@code *Service} holds use cases, so it must live in an "..application" package.
+     *
+     * <p>Compliant: {@code kid.application.KidService}
+     *
+     * <p>Violation: {@code kid.rest.KidService}
+     */
+    @ArchTest
+    static final ArchRule servicesLiveInApplicationPackages =
+            classes().that().haveSimpleNameEndingWith("Service").should().resideInAPackage("..application");
+
+    /**
+     * Every {@code *Command} and {@code *View} - what goes into a service and what comes out of it - must be a record,
+     * so it stays an immutable data carrier any protocol can build and read.
+     *
+     * <p>Compliant: {@code record SchoolView(UUID id, String name)}
+     *
+     * <p>Violation: {@code class SchoolView}
+     */
+    @ArchTest
+    static final ArchRule commandsAndViewsAreRecords =
+            classes().that().haveSimpleNameEndingWith("Command").or().haveSimpleNameEndingWith("View")
+                     .should(be(IS_A_RECORD));
+
+    /**
+     * Every {@code *Command} and {@code *View} must live in an "..application" package, as part of the service layer's
+     * contract.
+     *
+     * <p>Compliant: {@code school.application.SchoolCommand}
+     *
+     * <p>Violation: {@code school.rest.SchoolCommand}
+     */
+    @ArchTest
+    static final ArchRule commandsAndViewsLiveInApplicationPackages =
+            classes().that().haveSimpleNameEndingWith("Command").or().haveSimpleNameEndingWith("View")
+                     .should().resideInAPackage("..application");
 
     /**
      * Every Spring Data {@code Repository} must be declared as an interface (never a class) with a simple name ending
@@ -228,17 +266,17 @@ class NamingRulesTest {
                      .haveSimpleNameEndingWith("Repository");
 
     /**
-     * Spring Data {@code @Repository} beans must live directly in their aggregate's package, not inside its "..rest"
-     * sub-package.
+     * Spring Data {@code @Repository} beans are persistence details of their aggregate, so they must live in its
+     * "..domain" package.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.person.PersonRepository}
+     * <p>Compliant: {@code edu.lyra.members.api.adult.domain.AdultRepository}
      *
-     * <p>Violation: {@code edu.lyra.members.api.person.rest.PersonRepository}
+     * <p>Violation: {@code edu.lyra.members.api.adult.rest.AdultRepository}
      */
     @ArchTest
-    static final ArchRule repositoriesLiveInTheirAggregateRoot =
+    static final ArchRule repositoriesLiveInTheirDomainPackage =
             classes().that().areAnnotatedWith(org.springframework.stereotype.Repository.class).should()
-                     .resideOutsideOfPackages("..rest");
+                     .resideInAPackage("..domain");
 
     /**
      * Every {@code @Entity} must also carry an explicit {@code @Table} annotation, so the backing table name is never

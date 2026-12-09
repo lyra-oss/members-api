@@ -46,8 +46,8 @@ scenarios:
 
   - name: Register a teacher and assign a classroom
     description: |
-      A teacher registers themself at a school, and an admin makes them one of a classroom's teachers and its tutor.
-      A teacher still assigned to a classroom cannot be deleted.
+      A teacher registers themself and joins a school, and an admin makes them one of a classroom's teachers and its
+      tutor. A teacher still assigned to a classroom or a school cannot be deleted.
     steps:
       - op: schoolCreate
       - op: classroomCreate
@@ -59,16 +59,35 @@ scenarios:
       - op: teacherFindAll
       - op: teacherUpdate
         body: { name: Lucia Maria }
+      - op: schoolAssociationsAssignTeacher
+        params: { id: "{{schoolId}}" }
+        as: teacher
+      - op: schoolAssociationsAppointDirector
+        params: { id: "{{schoolId}}" }
       - op: schoolAssociationsFindByTeacher
       - op: teacherAssociationsFindBySchool
-      - op: classroomAddTeacher
-      - op: classroomSetTutor
+      - op: classroomAssociationsAddTeacher
+      - op: classroomAssociationsSetTutor
+      - op: kidAssociationsFindByClassroom
+        as: teacher
       - op: teacherAssociationsFindByClassroom
-      - op: teacherAssociationsFindTutorOf
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a classroom
         expect: 409
+      - op: classroomAssociationsRemoveTutor
+      - op: classroomAssociationsRemoveTeacher
       - op: classroomDelete
+      - op: teacherDelete
+        label: Delete a teacher that is still assigned to a school
+        expect: 409
+      - op: schoolAssociationsUnassignTeacher
+        label: Remove a director from the school's staff
+        params: { id: "{{schoolId}}" }
+        expect: 409
+      - op: schoolAssociationsRemoveDirector
+        params: { id: "{{schoolId}}" }
+      - op: schoolAssociationsUnassignTeacher
+        params: { id: "{{schoolId}}" }
       - op: teacherDelete
       - op: schoolDelete
 
@@ -90,8 +109,10 @@ scenarios:
       - op: kidCreate
         as: parent
         body: { name: Pablo, surname: Garcia, birthdate: "2019-04-12" }
-      - op: classroomEnrollKid
-      - op: parentBindKid
+      - op: kidAssociationsEnroll
+        params: { id: "{{classroomId}}" }
+      - op: kidAssociationsBindParent
+        params: { id: "{{parentId}}" }
       - op: kidFindAll
         as: parent
       - op: kidGet
@@ -99,11 +120,13 @@ scenarios:
       - op: kidUpdate
         body: { name: Pablo Jose }
       - op: kidAssociationsFindByParent
-      - op: parentAssociationsFindByKid
-      - op: classroomAssociationsFindByKid
       - op: classroomDelete
         label: Delete a classroom that still has kids enrolled
         expect: 409
+      - op: kidAssociationsUnenroll
+        params: { id: "{{classroomId}}" }
+      - op: kidAssociationsEnroll
+        params: { id: "{{classroomId}}" }
       - op: parentDelete
         label: Delete a parent that still has kids
         expect: 409
@@ -117,27 +140,30 @@ scenarios:
       A registered teacher and a registered parent are people first: an admin looks them up, gives the teacher the
       parent role and the parent the teacher role, and takes both back.
     steps:
-      - op: schoolCreate
       - op: teacherCreate
         as: teacher
         body: { name: Lucia, surname: Fernandez, mail: "{{teacherUsername}}" }
       - op: parentCreate
         as: parent
         body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
-      - op: personFindAll
-      - op: personGet
+      - op: parentCreate
+        as: parent
+        label: Register as a parent a second time
+        body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
+        expect: 409
+      - op: adultFindAll
+      - op: adultGet
         params: { id: "{{teacherId}}" }
-      - op: personGrantParentRole
+      - op: adultGrantParentRole
         params: { id: "{{teacherId}}" }
-      - op: personRevokeParentRole
+      - op: adultRevokeParentRole
         params: { id: "{{teacherId}}" }
-      - op: personGrantTeacherRole
+      - op: adultGrantTeacherRole
         params: { id: "{{parentId}}" }
-      - op: personRevokeTeacherRole
+      - op: adultRevokeTeacherRole
         params: { id: "{{parentId}}" }
       - op: teacherDelete
       - op: parentDelete
-      - op: schoolDelete
 
   - name: Handle errors
     description: |

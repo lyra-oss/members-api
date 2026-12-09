@@ -69,4 +69,17 @@ class AdapterRulesTest {
                            + "(or the security kernel in config.security); one place owns 403");
             //@formatter:on
 
+    /**
+     * An {@code *Adapter} only translates between the web representation and the service layer: it must not call a
+     * service, so that the controller remains the single place where a request becomes a use case.
+     *
+     * <p>Compliant: {@code SchoolAdapter} depends on {@code SchoolRestMapper} and {@code SchoolView}
+     *
+     * <p>Violation: {@code SchoolAdapter} depends on {@code SchoolService}
+     */
+    @ArchTest
+    static final ArchRule adaptersOnlyTranslate =
+            noClasses().that().haveSimpleNameEndingWith("Adapter").should().dependOnClassesThat()
+                       .haveSimpleNameEndingWith("Service");
+
 }

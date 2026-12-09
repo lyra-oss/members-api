@@ -1,0 +1,19 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/adults/:id/teacher"
+  method: DELETE
+  headers:
+    Accept: application/json
+  pathVariables:
+    id: "{{adultId}}"
+response:
+  statusCode: 403
+  statusText: Forbidden
+  body:
+    type: text
+    content: ""
+order: 3000

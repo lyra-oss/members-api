@@ -12,12 +12,14 @@ Feature: Teacher account deletion
             | José  | García  | jose.garcia@example.com |
 
     Scenario: An admin can delete an unreferenced teacher
-        Given I am authenticated as an admin with "teachers.delete" scope
+        Given "Pablo" "Ruiz" has been removed from school "Gloria Fuertes"
+        And I am authenticated as an admin with "teachers.delete" scope
         When I delete teacher "Pablo" "Ruiz"
         Then I receive a confirmation that the teacher account has been successfully deleted
 
     Scenario: A teacher can delete their own unreferenced account
-        Given I am authenticated as teacher "Pablo Ruiz" with "teachers.delete" scope
+        Given "Pablo" "Ruiz" has been removed from school "Gloria Fuertes"
+        And I am authenticated as teacher "Pablo Ruiz" with "teachers.delete" scope
         When I delete teacher "Pablo" "Ruiz"
         Then I receive a confirmation that the teacher account has been successfully deleted
 
@@ -38,20 +40,6 @@ Feature: Teacher account deletion
         Given I am authenticated as an admin with "teachers.delete" scope
         When I delete a teacher that does not exist
         Then I receive a not found error
-
-    Scenario: An admin cannot delete a teacher who still tutors a classroom
-        Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
-        And teacher "Pablo Ruiz" has been set as the classroom's tutor
-        And I am authenticated as an admin with "teachers.delete" scope
-        When I delete teacher "Pablo" "Ruiz"
-        Then I receive a conflict error
-
-    Scenario: A teacher cannot delete their own account while they still tutor a classroom
-        Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
-        And teacher "Pablo Ruiz" has been set as the classroom's tutor
-        And I am authenticated as teacher "Pablo Ruiz" with "teachers.delete" scope
-        When I delete teacher "Pablo" "Ruiz"
-        Then I receive a conflict error
 
     Scenario: A teacher cannot delete their own account while they still teach a classroom without tutoring it
         Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"

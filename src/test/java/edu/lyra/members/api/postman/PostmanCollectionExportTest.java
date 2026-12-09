@@ -8,6 +8,7 @@ import java.util.List;
 
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.config.web.ApiBasePath;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = "springdoc.api-docs.enabled=true")
 @Import(TestJwtDecoderConfiguration.class)
+@Tag("spring")
 class PostmanCollectionExportTest {
 
     @Autowired

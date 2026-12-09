@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Deletes a parent. Fails while they still have kids linked.
+  Removes the parent role; the adult is kept. Fails while they still have kids linked.
 
   **Required scope:** `parents.delete`
 
@@ -26,4 +26,4 @@ scripts:
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
 examples: ./.resources/Delete a parent.resources/examples
-order: 6000
+order: 5000

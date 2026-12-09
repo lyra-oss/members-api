@@ -18,6 +18,9 @@ response:
     content: |-
       {
         "_links": {
+          "adults": {
+            "href": "http://localhost/v0/adults"
+          },
           "classrooms": {
             "href": "http://localhost/v0/classrooms"
           },
@@ -26,9 +29,6 @@ response:
           },
           "parents": {
             "href": "http://localhost/v0/parents"
-          },
-          "persons": {
-            "href": "http://localhost/v0/persons"
           },
           "schools": {
             "href": "http://localhost/v0/schools"

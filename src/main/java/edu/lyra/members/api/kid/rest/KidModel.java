@@ -13,6 +13,7 @@ import org.springframework.hateoas.server.core.Relation;
 
 @Getter
 @AllArgsConstructor
+@Schema(description = "A kid, linked to their `parent` and, once enrolled, to their `classroom`.")
 @EqualsAndHashCode(callSuper = true)
 @Relation(collectionRelation = "kids", itemRelation = "kid")
 class KidModel

@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Makes a member of the school's staff its director, replacing the previous one. Admin only.
+
+  **Required scopes:** `schools.update`, `role:admin`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 422 | The teacher does not work at the school |
+url: "{{baseUrl}}/schools/:id/director/:teacherId"
+method: PUT
+headers:
+  Accept: application/json
+pathVariables:
+  id: "{{schoolId}}"
+  teacherId: "{{teacherId}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    language: text/javascript
+examples: ./.resources/Appoint a school's director.resources/examples
+order: 8000

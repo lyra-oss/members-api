@@ -157,6 +157,16 @@ jobs:
         # PostmanCollectionIT (every scenario of the committed collection, against the real containers) is part of
         # this suite; it is also the only integration test that exercises every route end to end.
         run: ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} verify
+      - name: Check coverage
+        if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
+        # 90 % of lines and branches, overall and of what the change adds. SonarCloud's gate can't be this check: the
+        # built-in one asks for 80 % of new code only, and the analysis below doesn't wait for it.
+        env:
+          # A pull request adds what its base lacks; a push to main, its one squashed commit; a branch, what main lacks.
+          BASE: >-
+            ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref)
+            || github.ref == 'refs/heads/main' && 'HEAD~1' || 'origin/main' }}
+        run: java scripts/CheckCoverage.java "$BASE"
       - name: Run the Postman collection against the JVM image
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only == 'true'
         # Nothing but the collection changed: run every Java class that deals with it (the OpenAPI export, the

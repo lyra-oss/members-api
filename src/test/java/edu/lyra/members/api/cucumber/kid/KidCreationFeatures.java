@@ -3,12 +3,10 @@ package edu.lyra.members.api.cucumber.kid;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class KidCreationFeatures
         extends AbstractResourceFeatures {
@@ -39,12 +37,6 @@ public class KidCreationFeatures
     public void addKid()
             throws Exception {
         this.performWithBody(post("/v0/kids"), this.body);
-    }
-
-    @Then("I receive a confirmation that the kid has been successfully added")
-    public void kidAddedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
     }
 
 }

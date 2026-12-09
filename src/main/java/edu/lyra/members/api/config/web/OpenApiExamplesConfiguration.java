@@ -42,7 +42,7 @@ class OpenApiExamplesConfiguration {
         final Map<String, Schema> schemas = openApi.getComponents().getSchemas();
         schemas.forEach((name, schema) -> {
             if(! name.startsWith(PAGED_PREFIX) && ! ROOT_MODEL.equals(name)) {
-                this.setIfPresent(schema, this.objectExample(name, schema));
+                this.setIfPresent(schema, this.objectExample(name, schema, schemas));
             }
         });
         schemas.forEach((name, schema) -> {
@@ -56,6 +56,8 @@ class OpenApiExamplesConfiguration {
         if(root != null) {
             root.setExample(this.rootExample(schemas));
         }
+        schemas.values().stream().filter(schema -> schema.getExtensions() != null)
+               .forEach(schema -> schema.getExtensions().remove(CollectionRelation.EXTENSION));
     }
 
     // A schema with nothing to show gets no example at all, rather than an explicit "example": null.
@@ -70,13 +72,15 @@ class OpenApiExamplesConfiguration {
     private Map<String, Object> rootExample(final Map<String, Schema> schemas) {
         final Map<String, Object> links = new LinkedHashMap<>();
         schemas.keySet().stream().filter(name -> name.startsWith(PAGED_PREFIX))
-               .map(name -> this.pluralRel(name.substring(PAGED_PREFIX.length()))).sorted()
+               .map(name -> CollectionRelation.of(name.substring(PAGED_PREFIX.length()), schemas)).sorted()
                .forEach(rel -> links.put(rel, Map.of("href", "%s/%s".formatted(BASE_URL, rel))));
         return Map.of(LINKS, links);
     }
 
     @SuppressWarnings("rawtypes")
-    private Map<String, Object> objectExample(final String name, final Schema<?> schema) {
+    private Map<String, Object> objectExample(
+            final String name, final Schema<?> schema, final Map<String, Schema> schemas
+    ) {
         final Map<String, Schema> properties = schema.getProperties();
         if(properties == null) {
             return Map.of();
@@ -91,21 +95,21 @@ class OpenApiExamplesConfiguration {
             return Map.of();
         }
         if(name.endsWith(MODEL_SUFFIX)) {
-            example.put(LINKS, Map.of("self", Map.of("href", this.selfHref(name, example.get("id")))));
+            final String self = this.selfHref(CollectionRelation.of(name, schemas), example.get("id"));
+            example.put(LINKS, Map.of("self", Map.of("href", self)));
         }
         return example;
     }
 
-    private String selfHref(final String modelName, final Object id) {
-        final String resource = modelName.substring(0, modelName.length() - MODEL_SUFFIX.length()).toLowerCase();
-        return "%s/%ss/%s".formatted(BASE_URL, resource, id);
+    private String selfHref(final String rel, final Object id) {
+        return "%s/%s/%s".formatted(BASE_URL, rel, id);
     }
 
     @SuppressWarnings("rawtypes")
     private Map<String, Object> pageExample(final String name, final Map<String, Schema> schemas) {
         final String              model   = name.substring(PAGED_PREFIX.length());
         final Object              item    = schemas.get(model).getExample();
-        final String              rel     = this.pluralRel(model);
+        final String              rel     = CollectionRelation.of(model, schemas);
         final Map<String, Object> example = new LinkedHashMap<>();
         example.put("_embedded", Map.of(rel, List.of(item)));
         final String self = "%s/%s?page=0&size=%d".formatted(BASE_URL, rel, PAGE_SIZE);
@@ -117,10 +121,6 @@ class OpenApiExamplesConfiguration {
         page.put("number", 0);
         example.put("page", page);
         return example;
-    }
-
-    private String pluralRel(final String model) {
-        return model.substring(0, model.length() - MODEL_SUFFIX.length()).toLowerCase() + "s";
     }
 
 }

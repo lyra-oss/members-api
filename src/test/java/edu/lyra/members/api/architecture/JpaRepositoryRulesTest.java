@@ -2,9 +2,11 @@ package edu.lyra.members.api.architecture;
 
 import java.util.Collection;
 import java.util.Locale;
+import java.util.UUID;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaParameterizedType;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -90,13 +92,13 @@ class JpaRepositoryRulesTest {
      *
      * <p>Compliant:
      * <pre>{@code
-     * @EntityGraph(attributePaths = "person")
+     * @EntityGraph(attributePaths = "adult")
      * Page<Teacher> findBySchoolId(UUID schoolId, Pageable pageable);
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
-     * @Query("select t from Teacher t join fetch t.person where t.school.id = :schoolId")
+     * @Query("select t from Teacher t join fetch t.adult where t.school.id = :schoolId")
      * Page<Teacher> findBySchoolId(UUID schoolId, Pageable pageable);
      * }</pre>
      */
@@ -125,7 +127,8 @@ class JpaRepositoryRulesTest {
      * <p>Every read path in this API is paged, and an unbounded finder is how that guarantee gets lost: the method
      * looks harmless, and then one school has ten thousand kids. Aggregates are reached through paged queries like
      * {@code findByParentIdOrderByNameAsc}, never by returning the lot. Counting is exempt, since a count returns a
-     * number rather than rows.
+     * number rather than rows, and so are collections of ids, which are how one aggregate asks another about a bounded
+     * set of its own rows.
      *
      * <p>Compliant: {@code Page<Kid> findByParentId(UUID parentId, Pageable pageable);}
      *
@@ -142,6 +145,7 @@ class JpaRepositoryRulesTest {
                              javaClass.getMethods().stream()
                                       .filter(method -> method.getRawReturnType().isAssignableTo(Collection.class))
                                       .filter(method -> ! takesAPageable(method))
+                                      .filter(method -> ! returnsIds(method))
                                       .forEach(method -> events.add(new SimpleConditionEvent(javaClass, false,
                                               UNBOUNDED_RESULT_MESSAGE.formatted(
                                                       javaClass.getFullName(), method.getName(),
@@ -149,6 +153,11 @@ class JpaRepositoryRulesTest {
                          }
                      });
     //@formatter:on
+
+    private static boolean returnsIds(final JavaMethod method) {
+        return method.getReturnType() instanceof final JavaParameterizedType returned &&
+               returned.getActualTypeArguments().getFirst().toErasure().isEquivalentTo(UUID.class);
+    }
 
     private static boolean takesAPageable(final JavaMethod method) {
         return method.getRawParameterTypes().stream().anyMatch(type -> type.isAssignableTo(Pageable.class));

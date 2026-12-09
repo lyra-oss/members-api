@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Deletes a parent. Fails while they still have kids linked.
+  Removes the parent role; the adult is kept. Fails while they still have kids linked.
 
   **Required scope:** `parents.delete`
 

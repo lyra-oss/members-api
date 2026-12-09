@@ -12,6 +12,7 @@ import org.springframework.hateoas.server.core.Relation;
 
 @Getter
 @AllArgsConstructor
+@Schema(description = "A school, linked to its `director` when it has one.")
 @EqualsAndHashCode(callSuper = true)
 @Relation(collectionRelation = "schools", itemRelation = "school")
 class SchoolModel

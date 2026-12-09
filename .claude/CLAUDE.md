@@ -14,10 +14,33 @@ or reading files when you need to understand or locate code:
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
 
+## Architecture
+
+A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest` -> `application` -> `domain` layers
+(the README has the details).
+
+- Other modules may only use a module's top-level package. Ask through a `*Directory` interface, veto through a
+  `*Guard`; never reach for another module's repository or entity, and reference its data by id.
+- There are no foreign keys across modules. Before linking to something, lock it (`lockIf*`, `*ForShare`); before
+  removing it, take the write lock (`*ForUpdate`) and then ask the guards.
+- Keep every file under 100 lines, not counting imports and comments: split a class by responsibility and a test class
+  by behaviour, over an abstract fixture.
+- Business logic and authorization go in `application` services and policies; they take `*Command`s, return `*View`s
+  and know no web type. Controllers only route; `*Adapter`s only translate.
+- A new rule about structure goes in the ArchUnit tests, and in `import-control.xml` if it is about imports.
+- Only Spring Modulith's annotations ship at runtime: its runtime features scan the classpath and stop the native
+  image from starting.
+
 ## Build and verify
 
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
-- Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90.
+- Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90, and 90% line and branch coverage
+  both overall and on new code.
+- Keep mutation testing fast: it only runs the tests that don't boot Spring.
+  - Prove every rule with a plain unit test; one that only a Spring or Cucumber test covers survives.
+  - Tag a test that boots Spring `@Tag("spring")`, and don't repeat in it, or in a scenario, what a unit test proves.
+  - Don't drop the exclusions in `pom.xml` to raise the score: add the unit test instead.
+- Write scripts in Java or TypeScript, never in Python.
 
 ## Definition of done
 
@@ -29,8 +52,10 @@ Before finishing a change, and always before committing it:
      diagnostics, SonarQube analysis, `actionlint`, `shellcheck`, `bash -n`). Say that IntelliJ's inspections were not
      run and which files were left unchecked; never report them as clean.
 2. `./mvnw validate editorconfig:check` passes.
-3. The README and any other affected files are updated.
-4. Never silence a finding with a change that makes no sense; explain the false positive instead.
+3. `java scripts/CheckCoverage.java` passes after `./mvnw test jacoco:report -Dmaven.build.cache.enabled=false`. Write
+   the missing tests; only generated code may be added to `sonar.coverage.exclusions`.
+4. The README and any other affected files are updated.
+5. Never silence a finding with a change that makes no sense; explain the false positive instead.
 
 ## Protected files
 

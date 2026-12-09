@@ -2,30 +2,18 @@ package edu.lyra.members.api.cucumber.classroom;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.classroom.ClassroomRepository;
-import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
 import io.cucumber.java.Before;
-import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ClassroomCreationFeatures
-        extends AbstractResourceFeatures {
+        extends ClassroomFeatures {
 
     @Autowired
     private ClassroomRepository classroomRepository;
@@ -33,57 +21,6 @@ public class ClassroomCreationFeatures
     @Before(order = 0)
     public void cleanClassrooms() {
         this.classroomRepository.deleteAll();
-    }
-
-    @Given("teacher {string} has been added to the classroom")
-    public void teacherHasBeenAddedToClassroom(final String teacherName)
-            throws Exception {
-        this.performAddTeacher(teacherName, adminJwtProcessor()).andExpect(status().isNoContent());
-    }
-
-    private static String idOf(final String location) {
-        return location.substring(location.lastIndexOf('/') + 1);
-    }
-
-    static RequestPostProcessor adminJwtProcessor() {
-        //@formatter:off
-        return jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString()))
-                    .authorities(new SimpleGrantedAuthority("SCOPE_classrooms.update"),
-                                 new SimpleGrantedAuthority("ROLE_admin"));
-        //@formatter:on
-    }
-
-    private ResultActions performAddTeacher(final String teacherName, final RequestPostProcessor jwtProcessor)
-            throws Exception {
-        final String teacherId = idOf(this.scenarioContext.getLocation("teacher:" + teacherName));
-        final String path      = this.classroomLocation() + "/teachers/" + teacherId;
-        return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.apiBasePath.contextPath()));
-    }
-
-    private ResultActions performAddTeacher(final String teacherName)
-            throws Exception {
-        return this.performAddTeacher(teacherName, this.scenarioContext.getJwtProcessor());
-    }
-
-    @When("I add teacher {string} to the classroom")
-    public void addTeacherToClassroom(final String teacherName)
-            throws Exception {
-        this.scenarioContext.setResultActions(this.performAddTeacher(teacherName));
-    }
-
-    private String classroomLocation() {
-        return this.scenarioContext.getLocation("classroom");
-    }
-
-    @When("I add teacher {string} to a classroom that does not exist")
-    public void addTeacherToNonExistentClassroom(final String teacherName)
-            throws Exception {
-        final String teacherId = idOf(this.scenarioContext.getLocation("teacher:" + teacherName));
-        this.perform(put(replaceLastSegment(this.classroomLocation()) + "/teachers/" + teacherId));
-    }
-
-    private static String replaceLastSegment(final String location) {
-        return location.substring(0, location.lastIndexOf('/') + 1) + UUID.randomUUID();
     }
 
     @When("I create a classroom for course {int} group {string} at school {string} with tutor {string}")
@@ -98,101 +35,10 @@ public class ClassroomCreationFeatures
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("course", course);
         body.put("group", group);
-        body.put("school", idOf(this.scenarioContext.getLocation("school:" + schoolName)));
-        body.put("tutor", idOf(this.scenarioContext.getLocation("teacher:" + teacherName)));
+        body.put("school", this.idOf("school:" + schoolName).toString());
+        body.put("tutor", this.idOf("teacher:" + teacherName).toString());
         this.performWithBody(post("/v0/classrooms"), body);
         //@formatter:on
-    }
-
-    @When("I set teacher {string} as the classroom's tutor")
-    public void setTutor(final String teacherName)
-            throws Exception {
-        this.scenarioContext.setResultActions(this.performSetTutor(teacherName));
-    }
-
-    private ResultActions performSetTutor(final String teacherName)
-            throws Exception {
-        return this.performSetTutor(teacherName, this.scenarioContext.getJwtProcessor());
-    }
-
-    private ResultActions performSetTutor(final String teacherName, final RequestPostProcessor jwtProcessor)
-            throws Exception {
-        final String teacherId = idOf(this.scenarioContext.getLocation("teacher:" + teacherName));
-        final String path      = this.classroomLocation() + "/tutor/" + teacherId;
-        return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.apiBasePath.contextPath()));
-    }
-
-    @When("I request the classroom's teachers")
-    public void requestClassroomTeachers()
-            throws Exception {
-        this.perform(get(this.classroomLocation() + "/teachers"));
-    }
-
-    @When("I request the classroom's tutor")
-    public void requestClassroomTutor()
-            throws Exception {
-        this.perform(get(this.classroomLocation() + "/tutor"));
-    }
-
-    @Then("I receive a confirmation that the teacher has been successfully added to the classroom")
-    public void teacherAddedToClassroomOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
-    @Then("I receive a confirmation that the tutor has been successfully set")
-    public void tutorSetOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
-    @Then("the classroom's teachers include {string}")
-    public void classroomTeachersInclude(final String teacherName)
-            throws Exception {
-        //@formatter:off
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                .andExpect(status().isOk()).andReturn().getResponse();
-        final String expectedLocation = this.scenarioContext.getLocation("teacher:" + teacherName);
-        final JsonNode teachers = OBJECT_MAPPER.readTree(response.getContentAsString())
-                                               .path("_embedded")
-                                               .path("teachers");
-        boolean found = false;
-        for(final JsonNode teacher : teachers) {
-            final String selfLink = teacher.path("_links")
-                                           .path("self")
-                                           .path("href")
-                                           .asString();
-            if(selfLink.endsWith(expectedLocation)) {
-                found = true;
-                break;
-            }
-        }
-        //@formatter:on
-        assertTrue(found, "Expected classroom's teachers to include %s".formatted(teacherName));
-    }
-
-    @Then("the classroom's tutor is {string}")
-    public void classroomTutorIs(final String teacherName)
-            throws Exception {
-        //@formatter:off
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                                                                     .andExpect(status().isOk())
-                                                                     .andReturn().getResponse();
-        final String selfLink = OBJECT_MAPPER.readTree(response.getContentAsString())
-                                             .path("_links")
-                                             .path("self")
-                                             .path("href")
-                                             .asString();
-        //@formatter:on
-        final String expectedLocation = this.scenarioContext.getLocation("teacher:" + teacherName);
-        assertTrue(selfLink.endsWith(expectedLocation),
-                   "Expected tutor link %s to match %s".formatted(selfLink, expectedLocation));
-    }
-
-    @Then("I receive an error because the teacher does not belong to the classroom's school")
-    public void receiveSchoolMismatchError()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isUnprocessableContent());
     }
 
     @When("I create a classroom for course {int} group {string} at school {string}")
@@ -202,27 +48,9 @@ public class ClassroomCreationFeatures
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("course", course);
         body.put("group", group);
-        body.put("school", idOf(this.scenarioContext.getLocation("school:" + schoolName)));
+        body.put("school", this.idOf("school:" + schoolName).toString());
         this.performWithBody(post("/v0/classrooms"), body);
         //@formatter:on
-    }
-
-    @Then("I receive a confirmation that the classroom has been successfully created")
-    public void classroomCreatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
-    }
-
-    @Given("teacher {string} has been set as the classroom's tutor")
-    public void teacherHasBeenSetAsTutor(final String teacherName)
-            throws Exception {
-        this.performSetTutor(teacherName, adminJwtProcessor()).andExpect(status().isNoContent());
-    }
-
-    @Then("I receive an error because the classroom already exists")
-    public void receiveClassroomAlreadyExistsError()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isConflict());
     }
 
     @When("I update the classroom's course to {int} and group to {string}")
@@ -243,23 +71,11 @@ public class ClassroomCreationFeatures
         this.performWithBody(patch("/v0/classrooms/" + UUID.randomUUID()), body);
     }
 
-    @Then("I receive a confirmation that the classroom has been successfully updated")
-    public void classroomUpdatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
-    }
-
     @When("I enroll kid {string} {string} in the classroom")
     public void enrollKidInClassroom(final String name, final String surname)
             throws Exception {
-        final String kidId = idOf(this.scenarioContext.getLocation("kid:" + name + " " + surname));
+        final String kidId = this.idOf("kid:" + name + " " + surname).toString();
         this.perform(put(this.classroomLocation() + "/kids/" + kidId));
-    }
-
-    @Then("I receive a confirmation that the kid has been successfully enrolled")
-    public void kidEnrolledOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
     }
 
 }

@@ -91,10 +91,18 @@
         <spring-boot.aot.jvmArguments>
             -Dspring.security.oauth2.resourceserver.jwt.issuer-uri=https://placeholder.invalid/realms/members-api
         </spring-boot.aot.jvmArguments>
+        <spring-modulith.version>2.2.0</spring-modulith.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.modulith</groupId>
+                <artifactId>spring-modulith-bom</artifactId>
+                <version>${spring-modulith.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>io.cucumber</groupId>
                 <artifactId>cucumber-bom</artifactId>
@@ -112,6 +120,20 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-actuator</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
@@ -504,6 +526,7 @@
                 </dependencies>
                 <configuration>
                     <configLocation>checkstyle.xml</configLocation>
+                    <propertyExpansion>config_loc=${project.basedir}</propertyExpansion>
                     <consoleOutput>true</consoleOutput>
                     <failOnViolation>true</failOnViolation>
                     <violationSeverity>warning</violationSeverity>
@@ -596,7 +619,13 @@
                         <param>**.*ITCase</param>
                         <param>**/IT*</param>
                         <param>**.architecture.*</param>
+                        <param>**.cucumber.*</param>
                     </excludedTestClasses>
+                    <!-- Mutants are judged by the tests that do not boot Spring: they catch what the others catch, in a
+                         fraction of the time. TestSuiteRulesTest requires the tag on every test that does boot it. -->
+                    <excludedGroups>
+                        <param>spring</param>
+                    </excludedGroups>
                     <parseSurefireConfig>false</parseSurefireConfig>
                 </configuration>
             </plugin>

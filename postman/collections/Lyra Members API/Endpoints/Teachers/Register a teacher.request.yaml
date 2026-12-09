@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Registers a teacher at an existing school and returns it, with its URI in the Location header.
+  Registers the caller as a teacher and returns it, with its URI in the Location header.
 
   **Required scope:** `teachers.create`
 
@@ -10,7 +10,7 @@ description: |-
   | 400 | The request is invalid, or it refers to a resource that does not exist |
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
-  | 409 | A resource with the same unique values already exists |
+  | 409 | Already registered, or the e-mail address is taken |
 url: "{{baseUrl}}/teachers"
 method: POST
 headers:
@@ -22,8 +22,7 @@ body:
     {
       "name": "Lucia",
       "surname": "Fernandez",
-      "mail": "lucia.fernandez@example.com",
-      "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+      "mail": "lucia.fernandez@example.com"
     }
 auth:
   type: bearer
@@ -36,4 +35,4 @@ scripts:
       pm.test('Returns the new resource\'s URI in Location', () => pm.response.to.have.header('Location'));
     language: text/javascript
 examples: ./.resources/Register a teacher.resources/examples
-order: 5000
+order: 4000

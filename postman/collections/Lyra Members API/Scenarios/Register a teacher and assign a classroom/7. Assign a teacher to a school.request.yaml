@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.
+
+  **Required scope:** `teachers.update`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 204 | No Content |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 404 | No resource exists with the given id |
+  | 409 | The teacher still has a classroom elsewhere |
+url: "{{baseUrl}}/schools/:id/teachers/:teacherId"
+method: PUT
+headers:
+  Accept: application/json
+pathVariables:
+  id: "{{schoolId}}"
+  teacherId: "{{teacherId}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_teacher}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
+    language: text/javascript
+examples: ./.resources/7. Assign a teacher to a school.resources/examples
+order: 7000

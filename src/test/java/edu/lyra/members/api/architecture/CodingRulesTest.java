@@ -19,7 +19,7 @@ class CodingRulesTest {
      * <p>Violation:
      * <pre>{@code
      * private static final java.util.logging.Logger LOG =
-     *         java.util.logging.Logger.getLogger(PersonService.class.getName());
+     *         java.util.logging.Logger.getLogger(AdultService.class.getName());
      * }</pre>
      */
     @ArchTest
@@ -31,12 +31,12 @@ class CodingRulesTest {
      *
      * <p>Compliant:
      * <pre>{@code
-     * throw new PersonNotFoundException(id);
+     * throw new AdultNotFoundException(id);
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
-     * throw new RuntimeException("person not found: " + id);
+     * throw new RuntimeException("adult not found: " + id);
      * }</pre>
      */
     @ArchTest

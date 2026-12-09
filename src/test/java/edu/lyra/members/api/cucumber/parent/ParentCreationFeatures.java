@@ -3,15 +3,13 @@ package edu.lyra.members.api.cucumber.parent;
 import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
-import edu.lyra.members.api.kid.KidRepository;
-import edu.lyra.members.api.parent.Parent;
-import edu.lyra.members.api.parent.ParentRepository;
-import edu.lyra.members.api.person.Person;
+import edu.lyra.members.api.kid.domain.KidRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -21,7 +19,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ParentCreationFeatures
         extends AbstractResourceFeatures {
@@ -32,13 +29,12 @@ public class ParentCreationFeatures
     private KidRepository kidRepository;
 
     @Autowired
-    private ParentRepository parentRepository;
+    private AdultRepository adultRepository;
 
     @Before(order = - 10)
     public void cleanRepositories() {
         this.body.removeAll();
         this.kidRepository.deleteAll();
-        this.parentRepository.deleteAll();
     }
 
     @Given("my name is {string}")
@@ -54,16 +50,6 @@ public class ParentCreationFeatures
     @Given("my name is not provided")
     public void myNameNotProvided() {
         // Intentionally empty: the field is left unset in the request body
-    }
-
-    @Given("my name is set to null")
-    public void myNameIsNull() {
-        this.body.putNull("name");
-    }
-
-    @Given("my name is left blank")
-    public void myNameIsBlank() {
-        this.body.put("name", "");
     }
 
     @Given("my name contains only whitespace")
@@ -86,16 +72,6 @@ public class ParentCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @And("my surname is set to null")
-    public void mySurnameIsNull() {
-        this.body.putNull("surname");
-    }
-
-    @And("my surname is left blank")
-    public void mySurnameIsBlank() {
-        this.body.put("surname", "");
-    }
-
     @And("my surname contains only whitespace")
     public void mySurnameContainsOnlyWhitespace() {
         this.body.put("surname", "   ");
@@ -116,16 +92,6 @@ public class ParentCreationFeatures
         // Intentionally empty: the field is left unset in the request body
     }
 
-    @And("my e-mail address is set to null")
-    public void myEMailAddressIsNull() {
-        this.body.putNull("mail");
-    }
-
-    @And("my e-mail address is left blank")
-    public void myEMailAddressIsBlank() {
-        this.body.put("mail", "");
-    }
-
     @And("my e-mail address contains only whitespace")
     public void myEMailAddressContainsOnlyWhitespace() {
         this.body.put("mail", "   ");
@@ -133,17 +99,14 @@ public class ParentCreationFeatures
 
     @And("I already have an account")
     public void iAlreadyHaveAnAccount() {
-        //@formatter:on
-        final UUID subject = UUID.randomUUID();
-        final Person person = Person.builder().id(subject).name(this.body.get("name").asString())
+        final UUID   subject = UUID.randomUUID();
+        final Adult parent  = Adult.builder().id(subject).name(this.body.get("name").asString())
                                     .surname(this.body.get("surname").asString()).mail(this.body.get("mail").asString())
-                                    .build();
-        final Parent parentEntity = Parent.builder().person(person).build();
-        //@formatter:on
-        this.saveAsSelf(subject, parentEntity);
+                                    .parent(true).build();
+        this.saveAsSelf(subject, parent);
     }
 
-    private void saveAsSelf(final UUID subject, final Parent parent) {
+    private void saveAsSelf(final UUID subject, final Adult parent) {
         final Authentication previousAuthentication = SecurityContextHolder.getContext().getAuthentication();
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
@@ -153,7 +116,7 @@ public class ParentCreationFeatures
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
         try {
-            this.parentRepository.save(parent);
+            this.adultRepository.save(parent);
         } finally {
             SecurityContextHolder.getContext().setAuthentication(previousAuthentication);
         }
@@ -163,18 +126,6 @@ public class ParentCreationFeatures
     public void createAccount()
             throws Exception {
         this.performWithBody(post("/v0/parents"), this.body);
-    }
-
-    @Then("I receive a confirmation that my account has been successfully created")
-    public void accountCreatedOk()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isCreated());
-    }
-
-    @Then("I receive an error because the account already exists")
-    public void iReceiveAnErrorBecauseTheAccountAlreadyExists()
-            throws Exception {
-        this.scenarioContext.getResultActions().andExpect(status().isConflict());
     }
 
 }

@@ -25,10 +25,10 @@ class SpringBeanRulesTest {
      * <p>Compliant:
      * <pre>{@code
      * @Configuration
-     * class PersonSliceConfiguration {
+     * class AdultSliceConfiguration {
      *     @Bean
-     *     PersonService personService(final PersonRepository repository) {
-     *         return new PersonService(repository);
+     *     AdultService adultService(final AdultRepository repository) {
+     *         return new AdultService(repository);
      *     }
      * }
      * }</pre>
@@ -36,7 +36,7 @@ class SpringBeanRulesTest {
      * <p>Violation:
      * <pre>{@code
      * @Service
-     * class PersonService { ... } // component-scanned outside 'config'
+     * class AdultService { ... } // component-scanned outside 'config'
      * }</pre>
      */
     @ArchTest
@@ -67,9 +67,9 @@ class SpringBeanRulesTest {
      * {@code @Bean} methods must not be public, for the same reason: they exist for Spring's container to call, not for
      * direct external invocation.
      *
-     * <p>Compliant: {@code @Bean PersonService personService() { ... }}
+     * <p>Compliant: {@code @Bean AdultService adultService() { ... }}
      *
-     * <p>Violation: {@code @Bean public PersonService personService() { ... }}
+     * <p>Violation: {@code @Bean public AdultService adultService() { ... }}
      */
     @ArchTest
     static final ArchRule beanMethodsAreNotPublic =
@@ -81,17 +81,17 @@ class SpringBeanRulesTest {
      *
      * <p>Compliant:
      * <pre>{@code
-     * class PersonService {
-     *     private final PersonRepository repository;
-     *     PersonService(final PersonRepository repository) { this.repository = repository; }
+     * class AdultService {
+     *     private final AdultRepository repository;
+     *     AdultService(final AdultRepository repository) { this.repository = repository; }
      * }
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
-     * class PersonService {
+     * class AdultService {
      *     @Autowired
-     *     private PersonRepository repository;
+     *     private AdultRepository repository;
      * }
      * }</pre>
      */

@@ -1,0 +1,126 @@
+package edu.lyra.members.api.kid.application;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import edu.lyra.members.api.kid.domain.Kid;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class KidServiceTest
+        extends KidServiceFixture {
+
+    @Test
+    void findByIdReturnsEmptyWhenTheKidDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.service.findById(id));
+    }
+
+    @Test
+    void findByIdReturnsTheViewWhenTheKidExists() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        assertEquals("Alicia", this.service.findById(id).orElseThrow().name());
+    }
+
+    @Test
+    void createAssignsTheAuthenticatedParent() {
+        final UUID subject = UUID.randomUUID();
+        authenticateAs(subject);
+        when(this.kidRepository.save(any(Kid.class))).thenAnswer(inv -> inv.getArgument(0));
+        final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
+        final KidView          view    = this.service.create(command);
+        assertEquals("Alicia", view.name());
+        final ArgumentCaptor<Kid> saved = ArgumentCaptor.forClass(Kid.class);
+        verify(this.kidRepository).save(saved.capture());
+        verify(this.policy).authorizeCreate(subject);
+        assertEquals(subject, saved.getValue().getParentId());
+    }
+
+    @Test
+    void createSavesNothingWhenThePolicyRefuses() {
+        final UUID subject = UUID.randomUUID();
+        authenticateAs(subject);
+        doThrow(new AccessDeniedException("Authenticated user cannot register this kid")).when(this.policy)
+                .authorizeCreate(subject);
+        final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
+        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        verify(this.kidRepository, never()).save(any());
+    }
+
+    @Test
+    void findAllReturnsEveryKidToAnAdmin() {
+        final Pageable pageable = PageRequest.of(0, 20);
+        authenticateAs(UUID.randomUUID(), "admin");
+        when(this.kidRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(aKid())));
+        assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
+    }
+
+    @Test
+    void findAllReturnsAParentTheirOwnKidsOnlyEvenIfTheyAlsoTeach() {
+        final UUID     parentId = UUID.randomUUID();
+        final Pageable pageable = PageRequest.of(0, 20);
+        authenticateAs(parentId, "parent", "teacher");
+        when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+                .thenReturn(new PageImpl<>(List.of(aKid())));
+        assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
+        verify(this.kidRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void findAllReturnsNothingToAnyoneElse() {
+        final Pageable pageable = PageRequest.of(0, 20);
+        assertTrue(this.service.findAll(pageable).isEmpty());
+        authenticateAs(UUID.randomUUID(), "teacher");
+        assertTrue(this.service.findAll(pageable).isEmpty());
+        verifyNoInteractions(this.kidRepository);
+    }
+
+    @Test
+    void deleteReturnsFalseWhenTheKidDoesNotExist() {
+        final UUID id = UUID.randomUUID();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
+        assertFalse(this.service.delete(id));
+    }
+
+    @Test
+    void deleteAuthorizesBeforeDeleting() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        assertTrue(this.service.delete(id));
+        verify(this.policy).authorizeDelete(kid);
+        verify(this.kidRepository).delete(kid);
+    }
+
+    @Test
+    void deletePropagatesAnUnauthorizedRejectionWithoutDeleting() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(kid);
+        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        verify(this.kidRepository, never()).delete(any());
+    }
+
+}

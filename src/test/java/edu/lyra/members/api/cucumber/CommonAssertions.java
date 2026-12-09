@@ -44,4 +44,60 @@ public class CommonAssertions {
         this.scenarioContext.getResultActions().andExpect(status().isConflict());
     }
 
+    @Then("I receive a confirmation that the account has been successfully updated")
+    @Then("I receive a confirmation that the classroom has been successfully deleted")
+    @Then("I receive a confirmation that the classroom has been successfully updated")
+    @Then("I receive a confirmation that the kid has been successfully bound to the parent")
+    @Then("I receive a confirmation that the kid has been successfully deleted")
+    @Then("I receive a confirmation that the kid has been successfully enrolled")
+    @Then("I receive a confirmation that the kid has been successfully updated")
+    @Then("I receive a confirmation that the parent account has been successfully deleted")
+    @Then("I receive a confirmation that the role has been successfully granted")
+    @Then("I receive a confirmation that the role has been successfully revoked")
+    @Then("I receive a confirmation that the roster has been successfully updated")
+    @Then("I receive a confirmation that the school has been successfully deleted")
+    @Then("I receive a confirmation that the school has been successfully updated")
+    @Then("I receive a confirmation that the staff has been successfully updated")
+    @Then("I receive a confirmation that the teacher account has been successfully deleted")
+    @Then("I receive a confirmation that the teacher account has been successfully updated")
+    @Then("I receive a confirmation that the teacher has been successfully added to the classroom")
+    @Then("I receive a confirmation that the tutor has been successfully set")
+    public void receiveConfirmation()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isNoContent());
+    }
+
+    @Then("I receive a confirmation that my account has been successfully created")
+    @Then("I receive a confirmation that the classroom has been successfully created")
+    @Then("I receive a confirmation that the kid has been successfully added")
+    @Then("I receive a confirmation that the school has been successfully created")
+    @Then("I receive a confirmation that the teacher account has been successfully created")
+    public void receiveCreationConfirmation()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isCreated());
+    }
+
+    @Then("I receive an error because the teacher does not belong to the classroom's school")
+    @Then("I receive an unprocessable content error")
+    public void receiveUnprocessableContentError()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isUnprocessableContent());
+    }
+
+    @Then("I receive an error because the account already exists")
+    @Then("I receive an error because the classroom already exists")
+    public void receiveAlreadyExistsError()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isConflict())
+                            .andExpect(jsonPath("$.type")
+                                               .value("https://lyra.sagittec.com/problems/constraint-violation"));
+    }
+
+    @Then("the problem is {string}")
+    public void theProblemIs(final String problem)
+            throws Exception {
+        this.scenarioContext.getResultActions()
+                            .andExpect(jsonPath("$.type").value("https://lyra.sagittec.com/problems/" + problem));
+    }
+
 }

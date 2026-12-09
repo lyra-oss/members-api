@@ -1,0 +1,143 @@
+package edu.lyra.members.api.kid.application;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
+import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.school.ClassroomDirectory;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Manages kids, whatever protocol the request arrived through.
+ *
+ * @author Esteban Cristóbal Rodríguez
+ */
+@Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Transactional(readOnly = true)
+public class KidService {
+
+    private final KidRepository      kidRepository;
+    private final AdultDirectory     adultDirectory;
+    private final ClassroomDirectory classroomDirectory;
+
+    private final KidMapper mapper;
+    private final KidPolicy policy;
+
+    /**
+     * Finds a kid by id.
+     *
+     * @param id the kid's id
+     *
+     * @return the kid, if they exist
+     */
+    public Optional<KidView> findById(final UUID id) {
+        return this.kidRepository.findById(id).map(kid -> {
+            this.policy.authorizeRead(kid);
+            return this.mapper.toView(kid);
+        });
+    }
+
+    /**
+     * Lists the caller's own kids, or every kid for an admin.
+     *
+     * @param pageable the requested page
+     *
+     * @return the page of kids
+     */
+    public Page<KidView> findAll(final Pageable pageable) {
+        return this.findOwnOrAll(pageable).map(this.mapper::toView);
+    }
+
+    private Page<Kid> findOwnOrAll(final Pageable pageable) {
+        if(AuthenticatedPrincipal.isAdmin()) {
+            return this.kidRepository.findAll(pageable);
+        }
+        return AuthenticatedPrincipal.currentId()
+                .filter(_ -> AuthenticatedPrincipal.hasRole("parent"))
+                .map(parentId -> this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+                .orElseGet(() -> Page.empty(pageable));
+    }
+
+    /**
+     * Registers a kid under the authenticated parent.
+     *
+     * @param command the kid's data
+     *
+     * @return the registered kid
+     */
+    @Transactional
+    public KidView create(final CreateKidCommand command) {
+        final Kid  kid     = this.mapper.toEntity(command);
+        final UUID subject = AuthenticatedPrincipal.requireCurrentId();
+        this.policy.authorizeCreate(subject);
+        kid.setParentId(subject);
+        final Kid saved = this.kidRepository.save(kid);
+        log.debug("Created kid {} under parent {}", saved.getId(), subject);
+        return this.mapper.toView(saved);
+    }
+
+    /**
+     * Updates a kid, possibly moving them to another parent or classroom.
+     *
+     * @param id      the kid's id
+     * @param command the changes
+     *
+     * @return the updated kid, if they exist
+     */
+    @Transactional
+    public Optional<KidView> update(final UUID id, final UpdateKidCommand command) {
+        return this.kidRepository.findById(id).map(kid -> {
+            this.policy.authorizeUpdate(kid, command);
+            this.relink(command, kid);
+            this.mapper.update(command, kid);
+            return this.mapper.toView(this.kidRepository.save(kid));
+        });
+    }
+
+    private void relink(final UpdateKidCommand command, final Kid kid) {
+        final UUID parentId = command.parent();
+        if(parentId != null) {
+            if(! this.adultDirectory.lockIfParent(parentId)) {
+                throw new UnresolvableReferenceException("No parent found with id " + parentId);
+            }
+            kid.setParentId(parentId);
+        }
+        final UUID classroomId = command.classroom();
+        if(classroomId != null) {
+            if(! this.classroomDirectory.lockIfExists(classroomId)) {
+                throw new UnresolvableReferenceException("No classroom found with id " + classroomId);
+            }
+            kid.setClassroomId(classroomId);
+        }
+    }
+
+    /**
+     * Deletes a kid.
+     *
+     * @param id the kid's id
+     *
+     * @return {@code false} if there is no such kid
+     */
+    @Transactional
+    public boolean delete(final UUID id) {
+        final Optional<Kid> found = this.kidRepository.findById(id);
+        if(found.isEmpty()) {
+            return false;
+        }
+        final Kid kid = found.get();
+        this.policy.authorizeDelete(kid);
+        this.kidRepository.delete(kid);
+        return true;
+    }
+
+}

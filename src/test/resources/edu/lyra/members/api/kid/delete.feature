@@ -1,7 +1,7 @@
 Feature: Kid record deletion
 
     In order to keep kid records accurate
-    As a parent, tutor, or Lyra administrator
+    As a parent or Lyra administrator
     I want to delete a kid's record
 
     Background:
@@ -38,25 +38,9 @@ Feature: Kid record deletion
         When I delete kid "Alicia" "Cristóbal"
         Then I receive a forbidden error
 
-    Scenario: A classroom's tutor can delete a kid in that classroom
+    Scenario: A classroom's tutor cannot delete a kid in that classroom
         Given I am authenticated as teacher "Pablo Ruiz" with "kids.delete" scope
         When I delete kid "Alicia" "Cristóbal"
-        Then I receive a confirmation that the kid has been successfully deleted
-
-    Scenario: A teacher who only teaches (but does not tutor) the classroom cannot delete a kid in it
-        Given I am authenticated as teacher "José García" with "kids.delete" scope
-        When I delete kid "Alicia" "Cristóbal"
-        Then I receive a forbidden error
-
-    Scenario: A teacher of an unrelated classroom cannot delete a kid
-        Given a teacher named "Laura" "Gómez" exists at school "Gloria Fuertes" with e-mail "laura.gomez@example.com"
-        And I am authenticated as teacher "Laura Gómez" with "kids.delete" scope
-        When I delete kid "Alicia" "Cristóbal"
-        Then I receive a forbidden error
-
-    Scenario: A teacher cannot delete a kid who is not enrolled in any classroom
-        Given I am authenticated as teacher "Pablo Ruiz" with "kids.delete" scope
-        When I delete kid "Fabio" "Ibáñez"
         Then I receive a forbidden error
 
     Scenario: Cannot delete a kid that does not exist
