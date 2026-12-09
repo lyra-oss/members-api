@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.school.ClassroomDeletionGuard;
 import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.School;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,9 +71,10 @@ class ClassroomPolicyTest {
     void theTutorUpdatesTheirClassroomButNeitherCreatesNorDeletesIt() {
         final UUID      tutorId   = randomUUID();
         final Classroom classroom = aClassroom(tutorId);
+        final School school = classroom.getSchool();
         authenticateAs(tutorId, "teacher");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(classroom));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(classroom.getSchool()));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(school));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
         verifyNoInteractions(this.deletionGuard);
     }
@@ -92,7 +94,8 @@ class ClassroomPolicyTest {
     }
 
     private void assertRefused(final Classroom classroom) {
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(classroom.getSchool()));
+        final School school = classroom.getSchool();
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(school));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(classroom));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(classroom));
     }
