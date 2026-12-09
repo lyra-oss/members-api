@@ -35,9 +35,6 @@ response:
           },
           "teachers": {
             "href": "http://localhost/v0/teachers"
-          },
-          "teachersummarys": {
-            "href": "http://localhost/v0/teachersummarys"
           }
         }
       }
