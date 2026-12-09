@@ -4,9 +4,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.InstancioSupport;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import net.datafaker.Faker;
@@ -37,7 +37,7 @@ class JpaAuditingTest {
     private TestEntityManager entityManager;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Autowired
     private SchoolRepository schoolRepository;
@@ -50,7 +50,7 @@ class JpaAuditingTest {
     @Test
     void populatesCreatedByAndCreatedDateOnInsert() {
         final String subject = this.authenticate();
-        final Person saved   = this.personRepository.save(aPerson());
+        final Adult saved   = this.adultRepository.save(anAdult());
         this.entityManager.flush();
         assertEquals(subject, saved.getCreatedBy());
         assertEquals(subject, saved.getUpdatedBy());
@@ -70,9 +70,9 @@ class JpaAuditingTest {
         return subject;
     }
 
-    private static Person aPerson() {
+    private static Adult anAdult() {
         //@formatter:off
-        return Person.builder()
+        return Adult.builder()
                      .id(UUID.randomUUID())
                      .name("Esteban")
                      .surname("Cristóbal")
@@ -82,15 +82,15 @@ class JpaAuditingTest {
     }
 
     @Test
-    void keepsCreationAuditInfoAndRefreshesModificationAuditInfoOnPersonUpdate() {
+    void keepsCreationAuditInfoAndRefreshesModificationAuditInfoOnAdultUpdate() {
         authenticate();
-        final Person created = this.personRepository.save(aPerson());
+        final Adult created = this.adultRepository.save(anAdult());
         this.entityManager.flush();
         final String        createdBy   = created.getCreatedBy();
         final LocalDateTime createdDate = created.getCreatedDate();
         final String        editor      = this.authenticate();
         created.setSurname("García");
-        final Person updated = this.personRepository.save(created);
+        final Adult updated = this.adultRepository.save(created);
         this.entityManager.flush();
         assertEquals(createdBy, updated.getCreatedBy());
         assertEquals(createdDate, updated.getCreatedDate());

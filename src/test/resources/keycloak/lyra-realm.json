@@ -202,8 +202,8 @@
             }
         },
         {
-            "name": "persons.read",
-            "description": "Permission to look up person records",
+            "name": "adults.read",
+            "description": "Permission to look up adult records",
             "protocol": "openid-connect",
             "attributes": {
                 "include.in.token.scope": "true",
@@ -283,7 +283,7 @@
                 "schools.read",
                 "teachers.read",
                 "classrooms.read",
-                "persons.read",
+                "adults.read",
                 "parents.update",
                 "kids.update",
                 "schools.update",

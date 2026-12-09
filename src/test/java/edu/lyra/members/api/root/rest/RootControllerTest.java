@@ -22,7 +22,7 @@ class RootControllerTest {
     @Test
     void indexLinksToEveryCollection() {
         final RepresentationModel<?> model = this.controller.index();
-        for(final String rel : new String[] { "schools", "teachers", "parents", "kids", "classrooms", "persons" }) {
+        for(final String rel : new String[] { "schools", "teachers", "parents", "kids", "classrooms", "adults" }) {
             final String href = model.getRequiredLink(rel).getHref();
             assertTrue(href.endsWith("/" + rel), "Expected link %s to end with /%s".formatted(href, rel));
         }

@@ -10,14 +10,14 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import edu.lyra.members.api.adult.application.AdultService;
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.kid.application.CreateKidCommand;
 import edu.lyra.members.api.kid.application.KidService;
 import edu.lyra.members.api.kid.exceptions.ClassroomHasKidsException;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.person.application.PersonService;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.application.ClassroomService;
 import edu.lyra.members.api.school.application.CreateClassroomCommand;
 import edu.lyra.members.api.school.application.SchoolCommand;
@@ -59,9 +59,9 @@ class ConcurrencyIT {
     private static final UUID ADMIN = UUID.randomUUID();
 
     @Autowired
-    private PersonRepository           personRepository;
+    private AdultRepository           adultRepository;
     @Autowired
-    private PersonService              personService;
+    private AdultService              adultService;
     @Autowired
     private SchoolService              schoolService;
     @Autowired
@@ -87,16 +87,16 @@ class ConcurrencyIT {
     @Test
     void aTeacherRoleIsNotRemovedFromUnderASchoolAssignmentBeingMade()
             throws Exception {
-        final UUID teacher = this.aPersonWhoIs(false, true);
+        final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
         this.assertWaitsAndThenFails(() -> this.schoolService.assignTeacher(school, teacher), ADMIN, "admin",
-                                     () -> this.personService.revokeTeacherRole(teacher),
+                                     () -> this.adultService.revokeTeacherRole(teacher),
                                      TeacherAssignedToSchoolException.class);
     }
 
-    private UUID aPersonWhoIs(final boolean parent, final boolean teacher) {
+    private UUID anAdultWhoIs(final boolean parent, final boolean teacher) {
         final UUID id = UUID.randomUUID();
-        this.personRepository.save(Person.builder().id(id).name("Marta").surname("Ibáñez")
+        this.adultRepository.save(Adult.builder().id(id).name("Marta").surname("Ibáñez")
                                          .mail(id + "@example.com").parent(parent).teacher(teacher).build());
         return id;
     }
@@ -157,7 +157,7 @@ class ConcurrencyIT {
     @Test
     void aTeacherDoesNotLeaveASchoolFromUnderAClassroomAssignmentBeingMade()
             throws Exception {
-        final UUID teacher = this.aPersonWhoIs(false, true);
+        final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
         this.schoolService.assignTeacher(school, teacher);
         final UUID classroom = this.aClassroomAt(school);
@@ -173,16 +173,16 @@ class ConcurrencyIT {
     @Test
     void aParentRoleIsNotRemovedFromUnderAKidBeingRegistered()
             throws Exception {
-        final UUID             parent = this.aPersonWhoIs(true, false);
+        final UUID             parent = this.anAdultWhoIs(true, false);
         final CreateKidCommand kid    = new CreateKidCommand("Alicia", "Ibáñez", LocalDate.of(2019, 12, 12));
         this.assertWaitsAndThenFails(() -> this.kidService.create(kid), parent, "parent",
-                                     () -> this.personService.revokeParentRole(parent), ParentHasKidsException.class);
+                                     () -> this.adultService.revokeParentRole(parent), ParentHasKidsException.class);
     }
 
     @Test
     void aClassroomIsNotDeletedFromUnderAKidBeingEnrolled()
             throws Exception {
-        final UUID parent = this.aPersonWhoIs(true, false);
+        final UUID parent = this.anAdultWhoIs(true, false);
         authenticateAs(parent, "parent");
         final UUID kid =
                 this.kidService.create(new CreateKidCommand("Bruno", "Ibáñez", LocalDate.of(2018, 5, 20))).id();
@@ -195,7 +195,7 @@ class ConcurrencyIT {
     @Test
     void aTeacherDoesNotLeaveASchoolFromUnderTheirAppointmentAsDirector()
             throws Exception {
-        final UUID teacher = this.aPersonWhoIs(false, true);
+        final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
         this.schoolService.assignTeacher(school, teacher);
         this.assertWaitsAndThenFails(() -> this.schoolService.appointDirector(school, teacher), ADMIN, "admin",

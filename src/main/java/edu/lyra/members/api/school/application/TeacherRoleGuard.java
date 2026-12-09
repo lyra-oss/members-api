@@ -2,8 +2,8 @@ package edu.lyra.members.api.school.application;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.person.Role;
-import edu.lyra.members.api.person.RoleRevocationGuard;
+import edu.lyra.members.api.adult.Role;
+import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
@@ -23,16 +23,16 @@ class TeacherRoleGuard
     }
 
     @Override
-    public void verifyRevocable(final UUID personId) {
-        if(this.classroomRepository.existsByTutorIdOrTeacherIds(personId)) {
+    public void verifyRevocable(final UUID adultId) {
+        if(this.classroomRepository.existsByTutorIdOrTeacherIds(adultId)) {
             throw new TeacherAssignedToClassroomException(
                     ("Teacher %s still tutors or teaches at least one classroom; unassign them before removing the " +
-                     "teacher role").formatted(personId));
+                     "teacher role").formatted(adultId));
         }
-        if(this.staffMemberRepository.existsById(personId)) {
+        if(this.staffMemberRepository.existsById(adultId)) {
             throw new TeacherAssignedToSchoolException(
                     "Teacher %s is still assigned to a school; remove them from it before removing the teacher role"
-                            .formatted(personId));
+                            .formatted(adultId));
         }
     }
 

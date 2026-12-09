@@ -118,13 +118,13 @@ class LayerRulesTest {
      * A module's top-level package is its public API, the only part other modules may use. It must stand on its own:
      * no dependency on any layer, so that it can be implemented by a client once the module is a separate service.
      *
-     * <p>Compliant: {@code person.PersonDirectory} uses only {@code person.PersonSummary} and Spring Data paging
+     * <p>Compliant: {@code adult.AdultDirectory} uses only {@code adult.AdultSummary} and Spring Data paging
      *
-     * <p>Violation: {@code person.PersonDirectory} returns {@code person.domain.Person}
+     * <p>Violation: {@code adult.AdultDirectory} returns {@code adult.domain.Adult}
      */
     @ArchTest
     static final ArchRule moduleApisDependOnNoLayer =
-            noClasses().that().resideInAnyPackage("edu.lyra.members.api.person", "edu.lyra.members.api.school",
+            noClasses().that().resideInAnyPackage("edu.lyra.members.api.adult", "edu.lyra.members.api.school",
                                                   "edu.lyra.members.api.kid")
                        .should().dependOnClassesThat().resideInAnyPackage("edu.lyra.members.api..rest..", "edu.lyra.members.api..application..", "edu.lyra.members.api..domain..")
                        .allowEmptyShould(true);
@@ -132,9 +132,9 @@ class LayerRulesTest {
     /**
      * Classes in a "..rest" package are internal wiring, so none of them may be public.
      *
-     * <p>Compliant: {@code class PersonController} in {@code person.rest} (package-private)
+     * <p>Compliant: {@code class AdultController} in {@code adult.rest} (package-private)
      *
-     * <p>Violation: {@code public class PersonController} in {@code person.rest}
+     * <p>Violation: {@code public class AdultController} in {@code adult.rest}
      */
     @ArchTest
     static final ArchRule restPackagesContainNoPublicClasses =

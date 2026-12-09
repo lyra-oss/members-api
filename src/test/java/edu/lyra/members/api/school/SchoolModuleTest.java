@@ -2,9 +2,9 @@ package edu.lyra.members.api.school;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.person.PersonDirectory;
-import edu.lyra.members.api.person.RoleRevocationGuard;
 import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolService;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToSchoolException;
@@ -28,17 +28,17 @@ import static org.mockito.Mockito.when;
 class SchoolModuleTest {
 
     @MockitoBean
-    private PersonDirectory     personDirectory;
+    private AdultDirectory     adultDirectory;
     @Autowired
     private SchoolService       schoolService;
     @Autowired
     private RoleRevocationGuard teacherRoleGuard;
 
     @Test
-    void runsWithOnlyThePersonModulesApiAndGuardsItsTeachers() {
+    void runsWithOnlyTheAdultModulesApiAndGuardsItsTeachers() {
         final UUID teacherId = UUID.randomUUID();
         authenticateAs(UUID.randomUUID(), "admin");
-        when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(true);
+        when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(true);
         final UUID schoolId = this.schoolService.create(new SchoolCommand("Gloria Fuertes")).id();
         assertTrue(this.schoolService.assignTeacher(schoolId, teacherId));
         assertThrows(TeacherAssignedToSchoolException.class,

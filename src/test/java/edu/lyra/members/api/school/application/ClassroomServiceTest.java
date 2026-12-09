@@ -6,9 +6,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
-import edu.lyra.members.api.person.PersonDirectory;
-import edu.lyra.members.api.person.PersonSummary;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
@@ -54,7 +54,7 @@ class ClassroomServiceTest {
     @Mock
     private SchoolRepository schoolRepository;
     @Mock
-    private PersonDirectory personDirectory;
+    private AdultDirectory adultDirectory;
     @Mock
     private StaffMemberRepository staffMemberRepository;
 
@@ -66,14 +66,14 @@ class ClassroomServiceTest {
     void setUp() {
         this.policy = mock(ClassroomPolicy.class);
         //@formatter:off
-        this.service = new ClassroomService(this.classroomRepository, this.schoolRepository, this.personDirectory,
+        this.service = new ClassroomService(this.classroomRepository, this.schoolRepository, this.adultDirectory,
                                             this.staffMemberRepository, this.mapper, this.policy);
         //@formatter:on
     }
 
     private UUID aTeacherAt(final School school) {
         final UUID teacherId = UUID.randomUUID();
-        lenient().when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(true);
+        lenient().when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(true);
         lenient().when(this.staffMemberRepository.findForShare(teacherId))
                  .thenReturn(Optional.of(StaffMember.builder().id(teacherId).school(school).build()));
         return teacherId;
@@ -116,7 +116,7 @@ class ClassroomServiceTest {
         final School school       = aSchool();
         final UUID   unknownTutor = UUID.randomUUID();
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
-        when(this.personDirectory.lockIfTeacher(unknownTutor)).thenReturn(false);
+        when(this.adultDirectory.lockIfTeacher(unknownTutor)).thenReturn(false);
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", school.getId(), unknownTutor);
         assertThrows(UnresolvableReferenceException.class, () -> this.service.create(command));
     }
@@ -129,7 +129,7 @@ class ClassroomServiceTest {
         final CreateClassroomCommand command =
                 new CreateClassroomCommand(3, "A", school.getId(), UUID.randomUUID());
         assertThrows(AccessDeniedException.class, () -> this.service.create(command));
-        verifyNoInteractions(this.personDirectory);
+        verifyNoInteractions(this.adultDirectory);
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -252,7 +252,7 @@ class ClassroomServiceTest {
         final Classroom classroom = aClassroom(aSchool());
         final UUID teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(false);
+        when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(false);
         assertFalse(this.service.addTeacher(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }
@@ -306,7 +306,7 @@ class ClassroomServiceTest {
         final Classroom classroom = aClassroom(aSchool());
         final UUID      teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.personDirectory.lockIfTeacher(teacherId)).thenReturn(false);
+        when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(false);
         assertFalse(this.service.setTutor(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }
@@ -394,10 +394,10 @@ class ClassroomServiceTest {
         final Classroom               classroom = aClassroom(aSchool());
         final UUID                    teacherId = UUID.randomUUID();
         final Pageable                pageable  = PageRequest.of(0, 20);
-        final PageImpl<PersonSummary> page      = new PageImpl<>(List.of());
+        final PageImpl<AdultSummary> page      = new PageImpl<>(List.of());
         classroom.getTeacherIds().add(teacherId);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        when(this.personDirectory.findTeachers(Set.of(teacherId), pageable)).thenReturn(page);
+        when(this.adultDirectory.findTeachers(Set.of(teacherId), pageable)).thenReturn(page);
         assertEquals(Optional.of(page), this.service.findTeachers(classroom.getId(), pageable));
     }
 

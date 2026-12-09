@@ -25,7 +25,7 @@ export interface TeacherRequest {
    */
   surname: string;
   /**
-   * Email address; unique across all persons
+   * Email address; unique across all adults
    * @minLength 0
    * @maxLength 200
    */
@@ -78,7 +78,7 @@ export interface ParentRequest {
    */
   surname: string;
   /**
-   * Email address; unique across all persons
+   * Email address; unique across all adults
    * @minLength 0
    * @maxLength 200
    */
@@ -312,18 +312,18 @@ export interface PagedModelKidModel {
   page?: PageMetadata;
 }
 
-export type _PagedModelPersonModelEmbedded = {
-  persons?: PersonModel[];
+export type _PagedModelParentModelEmbedded = {
+  parents?: ParentModel[];
 };
 
-export interface PagedModelPersonModel {
-  _embedded?: _PagedModelPersonModelEmbedded;
+export interface PagedModelParentModel {
+  _embedded?: _PagedModelParentModelEmbedded;
   _links?: Links;
   page?: PageMetadata;
 }
 
-export interface PersonModel {
-  /** Id of the person */
+export interface AdultModel {
+  /** Id of the adult */
   id?: string;
   /** Given name */
   name?: string;
@@ -334,12 +334,12 @@ export interface PersonModel {
   _links?: Links;
 }
 
-export type _PagedModelParentModelEmbedded = {
-  parents?: ParentModel[];
+export type _PagedModelAdultModelEmbedded = {
+  adults?: AdultModel[];
 };
 
-export interface PagedModelParentModel {
-  _embedded?: _PagedModelParentModelEmbedded;
+export interface PagedModelAdultModel {
+  _embedded?: _PagedModelAdultModelEmbedded;
   _links?: Links;
   page?: PageMetadata;
 }
@@ -515,23 +515,6 @@ export type KidAssociationsFindByClassroomParams = {
   sort?: string[];
 };
 
-export type PersonFindAllParams = {
-  /**
-   * Zero-based page index (0..N)
-   * @minimum 0
-   */
-  page?: number;
-  /**
-   * The size of the page to be returned
-   * @minimum 1
-   */
-  size?: number;
-  /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
-   */
-  sort?: string[];
-};
-
 export type KidAssociationsFindByParentParams = {
   /**
    * Zero-based page index (0..N)
@@ -550,6 +533,23 @@ export type KidAssociationsFindByParentParams = {
 };
 
 export type TeacherAssociationsFindByClassroomParams = {
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /**
+   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   */
+  sort?: string[];
+};
+
+export type AdultFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
@@ -699,154 +699,6 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "schoolAppointDirector",
-    };
-  }
-
-  /**
-   * Makes the person a teacher, eligible to be assigned to a school. Admin only.
-   * @summary Grant the teacher role
-   */
-  personGrantTeacherRole(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: void;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/teacher`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "PUT",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personGrantTeacherRole",
-    };
-  }
-
-  /**
-   * Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
-   * @summary Revoke the teacher role
-   */
-  personRevokeTeacherRole(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: void;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/teacher`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "DELETE",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personRevokeTeacherRole",
-    };
-  }
-
-  /**
-   * Makes the person a parent. Admin only.
-   * @summary Grant the parent role
-   */
-  personGrantParentRole(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: void;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/parent`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "PUT",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personGrantParentRole",
-    };
-  }
-
-  /**
-   * Removes the person's parent role. Admin only. Fails while they still have kids linked.
-   * @summary Revoke the parent role
-   */
-  personRevokeParentRole(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: void;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}/parent`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "DELETE",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personRevokeParentRole",
     };
   }
 
@@ -1085,6 +937,154 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "kidAssociationsUnenroll",
+    };
+  }
+
+  /**
+   * Makes the adult a teacher, eligible to be assigned to a school. Admin only.
+   * @summary Grant the teacher role
+   */
+  adultGrantTeacherRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/teacher`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultGrantTeacherRole",
+    };
+  }
+
+  /**
+   * Removes the adult's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
+   * @summary Revoke the teacher role
+   */
+  adultRevokeTeacherRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/teacher`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultRevokeTeacherRole",
+    };
+  }
+
+  /**
+   * Makes the adult a parent. Admin only.
+   * @summary Grant the parent role
+   */
+  adultGrantParentRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/parent`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "PUT",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultGrantParentRole",
+    };
+  }
+
+  /**
+   * Removes the adult's parent role. Admin only. Fails while they still have kids linked.
+   * @summary Revoke the parent role
+   */
+  adultRevokeParentRole(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: void;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}/parent`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "DELETE",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultRevokeParentRole",
     };
   }
 
@@ -1531,7 +1531,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the teacher role; the person is kept. Fails while they are still assigned to a classroom or a school.
+   * Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.
    * @summary Delete a teacher
    */
   teacherDelete(
@@ -1767,7 +1767,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the parent role; the person is kept. Fails while they still have kids linked.
+   * Removes the parent role; the adult is kept. Fails while they still have kids linked.
    * @summary Delete a parent
    */
   parentDelete(
@@ -2239,81 +2239,6 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of every person. Admin only.
-   * @summary List persons
-   */
-  personFindAll(
-    params?: PersonFindAllParams,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: PagedModelPersonModel;
-    operationId: string;
-  } {
-    const k6url = new URL(
-      this.cleanBaseUrl +
-        `/persons` +
-        `?${new URLSearchParams(params).toString()}`,
-    );
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request("GET", k6url.toString(), undefined, {
-      ...mergedRequestParameters,
-    });
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personFindAll",
-    };
-  }
-
-  /**
-   * Returns one person by id. Admin only.
-   * @summary Get a person
-   */
-  personGet(
-    id: string,
-    requestParameters?: Params,
-  ): {
-    response: Response;
-    data: PersonModel;
-    operationId: string;
-  } {
-    const k6url = new URL(this.cleanBaseUrl + `/persons/${id}`);
-    const mergedRequestParameters = this._mergeRequestParameters(
-      requestParameters || {},
-      this.commonRequestParameters,
-    );
-    const response = http.request(
-      "GET",
-      k6url.toString(),
-      undefined,
-      mergedRequestParameters,
-    );
-    let data;
-
-    try {
-      data = response.json();
-    } catch {
-      data = response.body;
-    }
-    return {
-      response,
-      data,
-      operationId: "personGet",
-    };
-  }
-
-  /**
    * Returns a page of the kids linked to one parent.
    * @summary List a parent's kids
    */
@@ -2427,6 +2352,81 @@ export class LyraMembersAPIClient {
       response,
       data,
       operationId: "schoolAssociationsFindByClassroom",
+    };
+  }
+
+  /**
+   * Returns a page of every adult. Admin only.
+   * @summary List adults
+   */
+  adultFindAll(
+    params?: AdultFindAllParams,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: PagedModelAdultModel;
+    operationId: string;
+  } {
+    const k6url = new URL(
+      this.cleanBaseUrl +
+        `/adults` +
+        `?${new URLSearchParams(params).toString()}`,
+    );
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request("GET", k6url.toString(), undefined, {
+      ...mergedRequestParameters,
+    });
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultFindAll",
+    };
+  }
+
+  /**
+   * Returns one adult by id. Admin only.
+   * @summary Get an adult
+   */
+  adultGet(
+    id: string,
+    requestParameters?: Params,
+  ): {
+    response: Response;
+    data: AdultModel;
+    operationId: string;
+  } {
+    const k6url = new URL(this.cleanBaseUrl + `/adults/${id}`);
+    const mergedRequestParameters = this._mergeRequestParameters(
+      requestParameters || {},
+      this.commonRequestParameters,
+    );
+    const response = http.request(
+      "GET",
+      k6url.toString(),
+      undefined,
+      mergedRequestParameters,
+    );
+    let data;
+
+    try {
+      data = response.json();
+    } catch {
+      data = response.body;
+    }
+    return {
+      response,
+      data,
+      operationId: "adultGet",
     };
   }
 

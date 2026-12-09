@@ -67,7 +67,7 @@ class SecurityRulesTest {
      * {@code edu.lyra.members.api.config.security.JwtAuthenticatedPrincipalResolver}
      *
      * <p>Violation: {@code SecurityContextHolder} used from
-     * {@code edu.lyra.members.api.person.rest.PersonController}
+     * {@code edu.lyra.members.api.adult.rest.AdultController}
      */
     @ArchTest
     static final ArchRule securityContextIsAccessedOnlyInTheSecurityPackage =
@@ -87,7 +87,7 @@ class SecurityRulesTest {
      * {@code edu.lyra.members.api.config.security.JwtAuthenticatedPrincipalResolver}
      *
      * <p>Violation: {@code JwtAuthenticationToken} used from
-     * {@code edu.lyra.members.api.person.rest.PersonController}
+     * {@code edu.lyra.members.api.adult.rest.AdultController}
      */
     @ArchTest
     static final ArchRule jwtAuthenticationIsUnwrappedOnlyInTheSecurityPackage =
@@ -111,7 +111,7 @@ class SecurityRulesTest {
      *
      * <p>Compliant: an access rule expressed as
      * {@code @SecurityRequirement(name = "oauth2", scopes = {"parents.create", "role:admin"})} on
-     * {@code edu.lyra.members.api.person.rest.PersonController#grantParentRole}
+     * {@code edu.lyra.members.api.adult.rest.AdultController#grantParentRole}
      *
      * <p>Violation: {@code @PreAuthorize("hasRole('admin')")} on any method
      */
@@ -194,7 +194,7 @@ class SecurityRulesTest {
     /**
      * A scope's action matches what the HTTP method does, so a token meant for creating cannot delete.
      *
-     * <p>Compliant: {@code DELETE /persons/{id}/parent} requires {@code parents.delete}
+     * <p>Compliant: {@code DELETE /adults/{id}/parent} requires {@code parents.delete}
      *
      * <p>Violation: a {@code DELETE} endpoint requiring {@code parents.create}
      */

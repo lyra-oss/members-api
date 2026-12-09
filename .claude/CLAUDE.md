@@ -16,7 +16,7 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is 
 
 ## Architecture
 
-A Spring Modulith modular monolith: `person`, `school` and `kid`, each with `rest` -> `application` -> `domain` layers
+A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest` -> `application` -> `domain` layers
 (the README has the details).
 
 - Other modules may only use a module's top-level package. Ask through a `*Directory` interface, veto through a

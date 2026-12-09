@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the teacher role; the person is kept. Fails while they are still assigned to a classroom or a school.
+  Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.
 
   **Required scope:** `teachers.delete`
 

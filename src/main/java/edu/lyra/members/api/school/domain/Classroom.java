@@ -29,7 +29,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 /**
  * A single course/group at a {@link School}, with an optional tutor and a teaching staff.
  *
- * <p>The tutor and the teaching staff are {@code Person}s with the teacher role, referenced by id only.
+ * <p>The tutor and the teaching staff are {@code Adult}s with the teacher role, referenced by id only.
  *
  * <p>The kids enrolled in it are not known here: the {@code kid} module refers to the classroom by id.
  *

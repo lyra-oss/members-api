@@ -35,8 +35,8 @@ class RepositoryClassroomDirectory
     }
 
     @Override
-    public boolean isDirectedBy(final UUID classroomId, final UUID personId) {
-        return this.classroomRepository.isDirectedBy(classroomId, personId);
+    public boolean isDirectedBy(final UUID classroomId, final UUID adultId) {
+        return this.classroomRepository.isDirectedBy(classroomId, adultId);
     }
 
 }

@@ -17,7 +17,7 @@ The application requires a PostgreSQL database. Configure the connection with:
 | `spring.datasource.password` | Database password                                                                  |
 
 > **Schema changes:** the project has no migration scripts yet. A database created before parents and teachers became
-> role flags on `PERSONS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated. So must one where `KIDS`
+> role flags on `ADULTS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated. So must one where `KIDS`
 > still has a foreign key to `CLASSROOMS`, or deletes keep being constrained by it.
 
 ### OAuth2
@@ -80,12 +80,12 @@ pupil from someone else's.
 
 ## People and their roles
 
-Everyone is a *person*, identified by the subject of their token. Being a parent or a teacher is a flag on that person,
-and one person can be both. The flags decide what someone is eligible for: only a parent can have kids, and only a
+Everyone is an *adult*, identified by the subject of their token. Being a parent or a teacher is a flag on that adult,
+and one adult can be both. The flags decide what someone is eligible for: only a parent can have kids, and only a
 teacher can work at a school, tutor a classroom or teach in one. Which school a teacher works at (one at most) belongs
-to the school, not to the person.
+to the school, not to the adult.
 
-`/parents` and `/teachers` are views of the persons holding each flag. Deleting a parent or a teacher only removes that
+`/parents` and `/teachers` are views of the adults holding each flag. Deleting a parent or a teacher only removes that
 flag: the account and its other role stay. Removal is refused (`409`) while anything still depends on it:
 
 | To remove                    | First                                                          |
@@ -103,9 +103,9 @@ a top-level package that could become a service of its own:
 
 | Module   | Owns                                                                           | May use            |
 |----------|--------------------------------------------------------------------------------|--------------------|
-| `person` | People and their parent and teacher roles; `/persons`, `/parents`, `/teachers` | nothing else       |
-| `school` | Schools, their staff and classrooms; `/schools`, `/classrooms`                 | `person`           |
-| `kid`    | Kids, whose they are and where they attend; `/kids` and kid links              | `person`, `school` |
+| `adult` | Adults and their parent and teacher roles; `/adults`, `/parents`, `/teachers` | nothing else       |
+| `school` | Schools, their staff and classrooms; `/schools`, `/classrooms`                 | `adult`           |
+| `kid`    | Kids, whose they are and where they attend; `/kids` and kid links              | `adult`, `school` |
 
 `config` is the shared kernel and `exceptions` the failures every module may report. `ModularityTest` fails on a cycle,
 an undeclared dependency or any use of another module's internals. The running application describes the same
@@ -131,7 +131,7 @@ call is one transaction. Another protocol, such as gRPC, is one more adapter pac
 
 Modules talk through plain Java interfaces, in the same transaction:
 
-- **Questions**: `PersonDirectory` and `ClassroomDirectory`. Their `lockIf*` methods answer and keep the answer true
+- **Questions**: `AdultDirectory` and `ClassroomDirectory`. Their `lockIf*` methods answer and keep the answer true
   until the transaction ends.
 - **Vetoes**: before a role or a classroom is removed, every `RoleRevocationGuard` or `ClassroomDeletionGuard` is asked
   whether something still depends on it. A module that comes to depend on one of them adds its own guard.

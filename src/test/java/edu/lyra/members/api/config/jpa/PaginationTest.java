@@ -10,10 +10,10 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
@@ -72,8 +72,8 @@ class PaginationTest {
     private static final long QUERY_ONLY = 1L;
 
     /** The order every role listing promises: the rendered name, then surname, then the id that makes it total. */
-    private static final Comparator<Person> BY_RENDERED_NAME =
-            comparing(Person::getName).thenComparing(Person::getSurname).thenComparing(Person::getId);
+    private static final Comparator<Adult> BY_RENDERED_NAME =
+            comparing(Adult::getName).thenComparing(Adult::getSurname).thenComparing(Adult::getId);
 
     @Autowired
     private TestEntityManager entityManager;
@@ -85,7 +85,7 @@ class PaginationTest {
     private KidRepository kidRepository;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Autowired
     private StaffMemberRepository staffMemberRepository;
@@ -118,7 +118,7 @@ class PaginationTest {
         this.entityManager.persist(school);
         this.schoolId = school.getId();
 
-        final Person tutor = this.aStaffTeacher("zz-tutor", school);
+        final Adult tutor = this.aStaffTeacher("zz-tutor", school);
         this.tutorId = tutor.getId();
 
         final Classroom classroom = new Classroom();
@@ -128,18 +128,18 @@ class PaginationTest {
         classroom.setTutorId(tutor.getId());
 
         // The tutor is deliberately not on the teaching staff, so that both ways of being in a classroom are covered.
-        // Named backwards so that seeding order is not name order: the listings are sorted by the person's name, so
+        // Named backwards so that seeding order is not name order: the listings are sorted by the adult's name, so
         // a fixture that recorded insertion order would pass whether or not the query ordered anything.
-        final List<Person> staffTeachers = new ArrayList<>();
+        final List<Adult> staffTeachers = new ArrayList<>();
         for(int i = 0; i < STAFF_TEACHERS; i++) {
-            final Person staff = this.aStaffTeacher("staff-" + (char) ('c' - i), school);
+            final Adult staff = this.aStaffTeacher("staff-" + (char) ('c' - i), school);
             classroom.getTeacherIds().add(staff.getId());
             staffTeachers.add(staff);
             this.staffTeacherId = staff.getId();
         }
-        this.classroomStaffIds = staffTeachers.stream().sorted(BY_RENDERED_NAME).map(Person::getId).toList();
+        this.classroomStaffIds = staffTeachers.stream().sorted(BY_RENDERED_NAME).map(Adult::getId).toList();
         this.schoolTeacherIds =
-                Stream.concat(Stream.of(tutor), staffTeachers.stream()).sorted(BY_RENDERED_NAME).map(Person::getId)
+                Stream.concat(Stream.of(tutor), staffTeachers.stream()).sorted(BY_RENDERED_NAME).map(Adult::getId)
                       .toList();
         this.entityManager.persist(classroom);
         this.classroomId = classroom.getId();
@@ -153,19 +153,19 @@ class PaginationTest {
             this.entityManager.persist(other);
         }
 
-        final Person parent = aParent("parent");
+        final Adult parent = aParent("parent");
         this.entityManager.persist(parent);
         this.parentId = parent.getId();
 
-        // Named so that seeding order is not name order: the listing is sorted by the person's name, so a fixture
+        // Named so that seeding order is not name order: the listing is sorted by the adult's name, so a fixture
         // that simply recorded insertion order would pass whether or not the query ordered anything.
-        final List<Person> parents = new ArrayList<>(List.of(parent));
+        final List<Adult> parents = new ArrayList<>(List.of(parent));
         for(int i = 0; i < 2; i++) {
-            final Person other = aParent("aardvark-parent-" + i);
+            final Adult other = aParent("aardvark-parent-" + i);
             this.entityManager.persist(other);
             parents.add(other);
         }
-        this.parentIds = parents.stream().sorted(BY_RENDERED_NAME).map(Person::getId).toList();
+        this.parentIds = parents.stream().sorted(BY_RENDERED_NAME).map(Adult::getId).toList();
 
         // Names are seeded in ascending order so the list doubles as the expected order for the sorted query.
         this.kidIdsByName = new ArrayList<>();
@@ -184,16 +184,16 @@ class PaginationTest {
         this.entityManager.clear();
     }
 
-    private Person aStaffTeacher(final String slug, final School school) {
-        final Person teacher = Person.builder().id(UUID.randomUUID()).name(slug).surname(slug)
+    private Adult aStaffTeacher(final String slug, final School school) {
+        final Adult teacher = Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug)
                                      .mail(slug + "@example.com").teacher(true).build();
         this.entityManager.persist(teacher);
         this.entityManager.persist(StaffMember.builder().id(teacher.getId()).school(school).build());
         return teacher;
     }
 
-    private static Person aParent(final String slug) {
-        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
+    private static Adult aParent(final String slug) {
+        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
                      .build();
     }
 
@@ -277,22 +277,22 @@ class PaginationTest {
     void aClassroomsTeachingStaffIsPagedByName() {
         final Set<UUID> staff = Set.copyOf(this.classroomStaffIds);
         assertPaging("a classroom's teaching staff", this.classroomStaffIds,
-                     page -> this.personRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
-                     Person::getId);
+                     page -> this.adultRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
+                     Adult::getId);
     }
 
     @Test
     void aSchoolsTeachersArePagedByName() {
         final Set<UUID> staff = this.staffMemberRepository.findTeacherIdsBySchoolId(this.schoolId);
         assertPaging("a school's teachers", this.schoolTeacherIds,
-                     page -> this.personRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
-                     Person::getId);
+                     page -> this.adultRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
+                     Adult::getId);
     }
 
     @Test
     void allTeachersArePagedByName() {
         assertPaging("teachers", this.schoolTeacherIds,
-                     page -> this.personRepository.findTeachers(PageRequest.of(page, PAGE_SIZE)), Person::getId);
+                     page -> this.adultRepository.findTeachers(PageRequest.of(page, PAGE_SIZE)), Adult::getId);
     }
 
     @Test
@@ -311,7 +311,7 @@ class PaginationTest {
     @Test
     void parentsArePagedAtAConstantCost() {
         assertPaging("parents", this.parentIds,
-                     page -> this.personRepository.findParents(PageRequest.of(page, PAGE_SIZE)), Person::getId);
+                     page -> this.adultRepository.findParents(PageRequest.of(page, PAGE_SIZE)), Adult::getId);
     }
 
     @Test

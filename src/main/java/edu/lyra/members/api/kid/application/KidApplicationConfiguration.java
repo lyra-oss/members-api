@@ -1,7 +1,7 @@
 package edu.lyra.members.api.kid.application;
 
+import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.PersonDirectory;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,19 +20,19 @@ class KidApplicationConfiguration {
     }
 
     @Bean
-    KidPolicy kidPolicy(final PersonDirectory personDirectory, final ClassroomDirectory classroomDirectory) {
-        return new KidPolicy(personDirectory, classroomDirectory);
+    KidPolicy kidPolicy(final AdultDirectory adultDirectory, final ClassroomDirectory classroomDirectory) {
+        return new KidPolicy(adultDirectory, classroomDirectory);
     }
 
     @Bean
     KidService kidService(
             final KidRepository kidRepository,
-            final PersonDirectory personDirectory,
+            final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
             final KidMapper mapper,
             final KidPolicy policy
     ) {
-        return new KidService(kidRepository, personDirectory, classroomDirectory, mapper, policy);
+        return new KidService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
     }
 
 }

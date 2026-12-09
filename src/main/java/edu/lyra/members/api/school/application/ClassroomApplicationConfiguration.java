@@ -1,6 +1,6 @@
 package edu.lyra.members.api.school.application;
 
-import edu.lyra.members.api.person.PersonDirectory;
+import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.school.ClassroomDeletionGuard;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
@@ -27,13 +27,13 @@ class ClassroomApplicationConfiguration {
     ClassroomService classroomService(
             final ClassroomRepository classroomRepository,
             final SchoolRepository schoolRepository,
-            final PersonDirectory personDirectory,
+            final AdultDirectory adultDirectory,
             final StaffMemberRepository staffMemberRepository,
             final ClassroomMapper mapper,
             final ClassroomPolicy policy
     ) {
         //@formatter:off
-        return new ClassroomService(classroomRepository, schoolRepository, personDirectory, staffMemberRepository,
+        return new ClassroomService(classroomRepository, schoolRepository, adultDirectory, staffMemberRepository,
                                     mapper, policy);
         //@formatter:on
     }

@@ -98,8 +98,8 @@ import org.springframework.web.method.HandlerMethod;
                                         name = "parents.update",
                                         description = "Permission to update parent accounts"),
                                 @OAuthScope(
-                                        name = "persons.read",
-                                        description = "Permission to look up person records"),
+                                        name = "adults.read",
+                                        description = "Permission to look up adult records"),
                                 @OAuthScope(
                                         name = "schools.create",
                                         description = "Permission to create schools"),
@@ -334,7 +334,7 @@ class OpenApiConfiguration {
                 "Kids, linked to a parent and enrolled in a classroom; a caller only sees the kids their role allows"));
         tags.put("classroom", new Tag().name("Classrooms").description(
                 "Classrooms of a school, with their teachers, tutor and enrolled kids"));
-        tags.put("person", new Tag().name("Persons").description(
+        tags.put("adult", new Tag().name("Adults").description(
                 "People known to the system, and the parent and teacher roles an admin can grant or revoke"));
         return tags;
     }

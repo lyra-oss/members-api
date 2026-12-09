@@ -27,7 +27,7 @@
                 "schools.read",
                 "teachers.read",
                 "classrooms.read",
-                "persons.read",
+                "adults.read",
                 "parents.update",
                 "kids.update",
                 "schools.update",

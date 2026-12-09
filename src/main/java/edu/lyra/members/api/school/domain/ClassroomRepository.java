@@ -112,17 +112,17 @@ public interface ClassroomRepository
     Optional<Classroom> findForUpdate(final @Param("id") UUID id);
 
     /**
-     * Checks whether the given person directs the school the given classroom belongs to.
+     * Checks whether the given adult directs the school the given classroom belongs to.
      *
      * @param classroomId the classroom's id
-     * @param personId    the person's id
+     * @param adultId    the adult's id
      *
      * @return {@code true} if they are that school's director
      */
     @Query(
             "select case when count(c) > 0 then true else false end from Classroom c " +
-            "where c.id = :classroomId and c.school.directorId = :personId"
+            "where c.id = :classroomId and c.school.directorId = :adultId"
     )
-    boolean isDirectedBy(final @Param("classroomId") UUID classroomId, final @Param("personId") UUID personId);
+    boolean isDirectedBy(final @Param("classroomId") UUID classroomId, final @Param("adultId") UUID adultId);
 
 }

@@ -48,7 +48,7 @@ public class AuthenticatedPrincipal {
 
     /**
      * Checks whether the authenticated principal holds the given role and its id matches {@code id} — the "is this the
-     * same person as the one holding this role" check every ownership-based authorization decision in the feature
+     * same adult as the one holding this role" check every ownership-based authorization decision in the feature
      * modules boils down to.
      *
      * @param role the role to check, without the {@code ROLE_} prefix (e.g. {@code "parent"})

@@ -3,7 +3,7 @@ package edu.lyra.members.api.school.rest;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.person.PersonSummary;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.school.application.ClassroomService;
 import edu.lyra.members.api.school.application.SchoolService;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +41,7 @@ class TeacherAssociationsControllerTest {
     void findBySchoolReturnsThePageWhenFoundAndNotFoundOtherwise() {
         final UUID                            id       = UUID.randomUUID();
         final Pageable                        pageable = Pageable.unpaged();
-        final Page<PersonSummary>             page     = Page.empty();
+        final Page<AdultSummary>             page     = Page.empty();
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
         when(this.schoolService.findTeachers(id, pageable)).thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
@@ -53,7 +53,7 @@ class TeacherAssociationsControllerTest {
     void findByClassroomReturnsThePageWhenFoundAndNotFoundOtherwise() {
         final UUID                            id       = UUID.randomUUID();
         final Pageable                        pageable = Pageable.unpaged();
-        final Page<PersonSummary>             page     = Page.empty();
+        final Page<AdultSummary>             page     = Page.empty();
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
         when(this.classroomService.findTeachers(id, pageable)).thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);

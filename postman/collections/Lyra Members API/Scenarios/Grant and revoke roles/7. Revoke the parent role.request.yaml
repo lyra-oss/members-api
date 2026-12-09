@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the person's parent role. Admin only. Fails while they still have kids linked.
+  Removes the adult's parent role. Admin only. Fails while they still have kids linked.
 
   **Required scopes:** `parents.delete`, `role:admin`
 
@@ -10,8 +10,8 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-  | 409 | The person still has kids linked |
-url: "{{baseUrl}}/persons/:id/parent"
+  | 409 | The adult still has kids linked |
+url: "{{baseUrl}}/adults/:id/parent"
 method: DELETE
 headers:
   Accept: application/json

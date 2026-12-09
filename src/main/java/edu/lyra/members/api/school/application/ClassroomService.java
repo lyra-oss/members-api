@@ -4,9 +4,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
-import edu.lyra.members.api.person.PersonDirectory;
-import edu.lyra.members.api.person.PersonSummary;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
@@ -32,7 +32,7 @@ public class ClassroomService {
 
     private final ClassroomRepository   classroomRepository;
     private final SchoolRepository      schoolRepository;
-    private final PersonDirectory       personDirectory;
+    private final AdultDirectory       adultDirectory;
     private final StaffMemberRepository staffMemberRepository;
     private final ClassroomMapper       mapper;
     private final ClassroomPolicy       policy;
@@ -100,7 +100,7 @@ public class ClassroomService {
     }
 
     private void verifyTutor(final School school, final UUID tutorId) {
-        if(! this.personDirectory.lockIfTeacher(tutorId)) {
+        if(! this.adultDirectory.lockIfTeacher(tutorId)) {
             throw new UnresolvableReferenceException("No teacher found with id " + tutorId);
         }
         this.verifySchoolMembership(school, tutorId);
@@ -170,7 +170,7 @@ public class ClassroomService {
             final BiConsumer<Classroom, UUID> link
     ) {
         final Optional<Classroom> classroom = this.classroomRepository.findById(classroomId);
-        if(classroom.isEmpty() || ! this.personDirectory.lockIfTeacher(teacherId)) {
+        if(classroom.isEmpty() || ! this.adultDirectory.lockIfTeacher(teacherId)) {
             return false;
         }
         this.policy.authorizeUpdate(classroom.get());
@@ -201,9 +201,9 @@ public class ClassroomService {
      *
      * @return the page of teachers, or empty if there is no such classroom
      */
-    public Optional<Page<PersonSummary>> findTeachers(final UUID classroomId, final Pageable pageable) {
+    public Optional<Page<AdultSummary>> findTeachers(final UUID classroomId, final Pageable pageable) {
         return this.classroomRepository.findById(classroomId).map(
-                classroom -> this.personDirectory.findTeachers(classroom.getTeacherIds(), pageable));
+                classroom -> this.adultDirectory.findTeachers(classroom.getTeacherIds(), pageable));
     }
 
     /**

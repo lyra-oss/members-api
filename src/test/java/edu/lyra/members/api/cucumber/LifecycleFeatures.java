@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -27,7 +27,7 @@ public class LifecycleFeatures
     private KidRepository kidRepository;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Given("kid {string} {string} has been deleted")
     public void kidHasBeenDeleted(final String name, final String surname) {
@@ -86,9 +86,9 @@ public class LifecycleFeatures
 
     @Then("the account of {string} {string} keeps that name")
     public void theAccountKeepsThatName(final String name, final String surname) {
-        final Person person = this.personRepository.findById(this.idOf("person:" + name + " " + surname)).orElseThrow();
-        assertEquals(name, person.getName());
-        assertEquals(surname, person.getSurname());
+        final Adult adult = this.adultRepository.findById(this.idOf("adult:" + name + " " + surname)).orElseThrow();
+        assertEquals(name, adult.getName());
+        assertEquals(surname, adult.getSurname());
     }
 
     @Then("the response links {string} to {string}")

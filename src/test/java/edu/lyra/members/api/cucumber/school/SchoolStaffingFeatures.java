@@ -2,9 +2,9 @@ package edu.lyra.members.api.cucumber.school;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -24,7 +24,7 @@ public class SchoolStaffingFeatures
     private StaffMemberRepository staffMemberRepository;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Autowired
     private KidRepository kidRepository;
@@ -36,11 +36,11 @@ public class SchoolStaffingFeatures
     }
 
     private String staffPath(final String name, final String surname, final String schoolName) {
-        return this.scenarioContext.getLocation("school:" + schoolName) + "/teachers/" + this.personId(name, surname);
+        return this.scenarioContext.getLocation("school:" + schoolName) + "/teachers/" + this.adultId(name, surname);
     }
 
-    private UUID personId(final String name, final String surname) {
-        return this.idOf("person:" + name + " " + surname);
+    private UUID adultId(final String name, final String surname) {
+        return this.idOf("adult:" + name + " " + surname);
     }
 
     @When("I remove {string} {string} from school {string}")
@@ -71,25 +71,25 @@ public class SchoolStaffingFeatures
     public void worksAt(final String name, final String surname, final String schoolName) {
         final UUID schoolId = this.idOf("school:" + schoolName);
         assertTrue(this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId)
-                                             .contains(this.personId(name, surname)),
+                                             .contains(this.adultId(name, surname)),
                    "Expected %s %s to work at %s".formatted(name, surname, schoolName));
     }
 
     @Then("{string} {string} does not work at any school")
     public void doesNotWorkAnywhere(final String name, final String surname) {
-        assertFalse(this.staffMemberRepository.existsById(this.personId(name, surname)),
+        assertFalse(this.staffMemberRepository.existsById(this.adultId(name, surname)),
                     "Expected %s %s not to work at any school".formatted(name, surname));
     }
 
     @Then("the account of {string} {string} still exists")
     public void accountStillExists(final String name, final String surname) {
-        assertTrue(this.personRepository.existsById(this.personId(name, surname)),
+        assertTrue(this.adultRepository.existsById(this.adultId(name, surname)),
                    "Expected the account of %s %s to exist".formatted(name, surname));
     }
 
     @Then("{string} {string} still has {int} kid")
     public void stillHasKids(final String name, final String surname, final int kids) {
-        assertEquals(kids, this.kidRepository.countByParentId(this.personId(name, surname)));
+        assertEquals(kids, this.kidRepository.countByParentId(this.adultId(name, surname)));
     }
 
     @Given("{string} {string} has been appointed director of school {string}")
@@ -99,7 +99,7 @@ public class SchoolStaffingFeatures
     }
 
     private String directorPath(final String name, final String surname, final String schoolName) {
-        return this.scenarioContext.getLocation("school:" + schoolName) + "/director/" + this.personId(name, surname);
+        return this.scenarioContext.getLocation("school:" + schoolName) + "/director/" + this.adultId(name, surname);
     }
 
     @When("I appoint {string} {string} director of school {string}")

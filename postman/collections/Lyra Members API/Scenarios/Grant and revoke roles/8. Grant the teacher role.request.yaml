@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes the person a teacher, eligible to be assigned to a school. Admin only.
+  Makes the adult a teacher, eligible to be assigned to a school. Admin only.
 
   **Required scopes:** `teachers.create`, `role:admin`
 
@@ -10,7 +10,7 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-url: "{{baseUrl}}/persons/:id/teacher"
+url: "{{baseUrl}}/adults/:id/teacher"
 method: PUT
 headers:
   Accept: application/json

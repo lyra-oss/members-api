@@ -43,18 +43,18 @@ class WebRulesTest {
      * <p>Compliant:
      * <pre>{@code
      * @RestController
-     * class PersonController {
+     * class AdultController {
      *     @GetMapping
-     *     Person get(final UUID id) { ... }
+     *     Adult get(final UUID id) { ... }
      * }
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
      * @RestController
-     * class PersonController {
+     * class AdultController {
      *     @GetMapping
-     *     public Person get(final UUID id) { ... }
+     *     public Adult get(final UUID id) { ... }
      * }
      * }</pre>
      */
@@ -66,9 +66,9 @@ class WebRulesTest {
      * Controllers must not depend on {@code jakarta.persistence..}, reinforcing the DTO boundary at the package level
      * rather than only for {@code @Entity}-annotated types.
      *
-     * <p>Compliant: {@code PersonController} has no {@code jakarta.persistence} import
+     * <p>Compliant: {@code AdultController} has no {@code jakarta.persistence} import
      *
-     * <p>Violation: {@code PersonController} imports {@code jakarta.persistence.EntityManager}
+     * <p>Violation: {@code AdultController} imports {@code jakarta.persistence.EntityManager}
      */
     @ArchTest
     static final ArchRule controllersDoNotDependOnPersistence =
@@ -78,7 +78,7 @@ class WebRulesTest {
      * Controllers must not be {@code @Transactional}; a transaction spans a unit of work owned by the adapter, not the
      * HTTP edge.
      *
-     * <p>Compliant: {@code PersonAdapter} (or its repository) is transactional
+     * <p>Compliant: {@code AdultAdapter} (or its repository) is transactional
      *
      * <p>Violation: {@code @Transactional} on a controller class or method
      */

@@ -1,0 +1,60 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/adults?page=0&size=20"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    - key: page
+      value: "0"
+      disabled: false
+      description: Zero-based page index (0..N)
+    - key: size
+      value: "20"
+      disabled: false
+      description: The size of the page to be returned
+    - key: sort
+      value: ""
+      disabled: true
+      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: json
+    content: |-
+      {
+        "_embedded": {
+          "adults": [
+            {
+              "id": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+              "name": "Maria",
+              "surname": "Garcia",
+              "mail": "maria.garcia@example.com",
+              "_links": {
+                "self": {
+                  "href": "http://localhost/v0/adults/c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+                }
+              }
+            }
+          ]
+        },
+        "_links": {
+          "self": {
+            "href": "http://localhost/v0/adults?page=0&size=20"
+          }
+        },
+        "page": {
+          "size": 20,
+          "totalElements": 1,
+          "totalPages": 1,
+          "number": 0
+        }
+      }
+order: 1000

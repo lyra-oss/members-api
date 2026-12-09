@@ -1,6 +1,6 @@
 package edu.lyra.members.api.school.rest;
 
-import edu.lyra.members.api.person.PersonSummary;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolView;
 import org.mapstruct.Mapper;
@@ -13,6 +13,6 @@ interface SchoolRestMapper {
 
     SchoolModel toModel(SchoolView school);
 
-    TeacherSummaryModel toTeacherModel(PersonSummary teacher);
+    TeacherSummaryModel toTeacherModel(AdultSummary teacher);
 
 }

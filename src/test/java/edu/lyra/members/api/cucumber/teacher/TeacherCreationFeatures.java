@@ -2,10 +2,10 @@ package edu.lyra.members.api.cucumber.teacher;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -21,7 +21,7 @@ public class TeacherCreationFeatures
     private final ObjectNode body = OBJECT_MAPPER.createObjectNode();
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Before
     public void resetBody() {
@@ -91,14 +91,14 @@ public class TeacherCreationFeatures
     @And("the teacher is already registered")
     public void theTeacherIsAlreadyRegistered() {
         //@formatter:off
-        final Person teacher = Person.builder().id(UUID.randomUUID())
+        final Adult teacher = Adult.builder().id(UUID.randomUUID())
                                      .name(this.body.get("name").asString())
                                      .surname(this.body.get("surname").asString())
                                      .mail(this.body.get("mail").asString())
                                      .teacher(true)
                                      .build();
         //@formatter:on
-        TestSecurityContext.runAuthenticated(() -> this.personRepository.save(teacher));
+        TestSecurityContext.runAuthenticated(() -> this.adultRepository.save(teacher));
     }
 
     @When("I click on \"Create teacher account\"")

@@ -19,7 +19,7 @@ import lombok.ToString;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * The assignment of a teacher to the {@link School} they work at. Its id is the teacher's person id, so a teacher
+ * The assignment of a teacher to the {@link School} they work at. Its id is the teacher's adult id, so a teacher
  * works at one school at most.
  *
  * @author Esteban Cristóbal Rodríguez

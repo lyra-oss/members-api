@@ -47,9 +47,9 @@ class NamingRulesTest {
     /**
      * Every {@code @RestController} class must have a simple name ending in "Controller".
      *
-     * <p>Compliant: {@code @RestController class PersonController}
+     * <p>Compliant: {@code @RestController class AdultController}
      *
-     * <p>Violation: {@code @RestController class PersonEndpoint}
+     * <p>Violation: {@code @RestController class AdultEndpoint}
      */
     @ArchTest
     static final ArchRule controllersAreNamedController =
@@ -59,9 +59,9 @@ class NamingRulesTest {
      * The inverse of the rule above: any class named {@code *Controller} must actually carry {@code @RestController},
      * so the name is never misleading.
      *
-     * <p>Compliant: {@code @RestController class PersonController}
+     * <p>Compliant: {@code @RestController class AdultController}
      *
-     * <p>Violation: {@code class PersonController} (missing the annotation)
+     * <p>Violation: {@code class AdultController} (missing the annotation)
      */
     @ArchTest
     static final ArchRule namedControllersAreControllers =
@@ -70,9 +70,9 @@ class NamingRulesTest {
     /**
      * Every {@code @RestController} must live in a "..rest" package.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.person.rest.PersonController}
+     * <p>Compliant: {@code edu.lyra.members.api.adult.rest.AdultController}
      *
-     * <p>Violation: {@code edu.lyra.members.api.person.PersonController}
+     * <p>Violation: {@code edu.lyra.members.api.adult.AdultController}
      */
     @ArchTest
     static final ArchRule controllersLiveInRestPackages =
@@ -139,9 +139,9 @@ class NamingRulesTest {
      * Every {@code *Mapper} must live in a "..rest" package, where it translates the protocol's requests and responses,
      * or in an "..application" package, where it translates between commands, views and entities.
      *
-     * <p>Compliant: {@code person.rest.PersonRestMapper}, {@code person.application.PersonMapper}
+     * <p>Compliant: {@code adult.rest.AdultRestMapper}, {@code adult.application.AdultMapper}
      *
-     * <p>Violation: {@code person.domain.PersonMapper}
+     * <p>Violation: {@code adult.domain.AdultMapper}
      */
     @ArchTest
     static final ArchRule mappersLiveInRestOrApplicationPackages =
@@ -269,9 +269,9 @@ class NamingRulesTest {
      * Spring Data {@code @Repository} beans are persistence details of their aggregate, so they must live in its
      * "..domain" package.
      *
-     * <p>Compliant: {@code edu.lyra.members.api.person.domain.PersonRepository}
+     * <p>Compliant: {@code edu.lyra.members.api.adult.domain.AdultRepository}
      *
-     * <p>Violation: {@code edu.lyra.members.api.person.rest.PersonRepository}
+     * <p>Violation: {@code edu.lyra.members.api.adult.rest.AdultRepository}
      */
     @ArchTest
     static final ArchRule repositoriesLiveInTheirDomainPackage =

@@ -9,7 +9,7 @@ Feature: School directors
         And a school named "Montessori Norte" exists
         And a teacher named "Marta" "Ibáñez" exists at school "Gloria Fuertes" with e-mail "marta.ibanez@example.com"
         And a teacher named "Pablo" "Ruiz" exists at school "Gloria Fuertes" with e-mail "pablo.ruiz@example.com"
-        And a person named "José" "García" exists with e-mail "jose.garcia@example.com"
+        And an adult named "José" "García" exists with e-mail "jose.garcia@example.com"
         And "José" "García" has been made a teacher
         And the following parents exist:
             | name    | surname   | mail                          |

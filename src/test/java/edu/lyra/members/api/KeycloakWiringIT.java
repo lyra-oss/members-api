@@ -34,9 +34,9 @@ class KeycloakWiringIT
     @Test
     void aTokenWithTheScopeButNotTheRequiredRealmRoleIsForbidden()
             throws IOException {
-        final String token = this.getToken("kid.parent@example.com", "persons.read");
+        final String token = this.getToken("kid.parent@example.com", "adults.read");
         final Request request =
-                new Request.Builder().url(BASE_URL + "/persons").addHeader("Authorization", "Bearer " + token).build();
+                new Request.Builder().url(BASE_URL + "/adults").addHeader("Authorization", "Bearer " + token).build();
         try(Response response = this.http.newCall(request).execute()) {
             assertEquals(403, response.code());
         }

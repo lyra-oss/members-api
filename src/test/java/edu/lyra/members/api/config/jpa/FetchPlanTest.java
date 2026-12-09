@@ -4,10 +4,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.School;
 import jakarta.persistence.EntityManager;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Pins the number of SQL statements the paged read paths issue.
  *
  * <p>These assertions are the guard for the fetch plan of the domain model. Every {@code @ManyToOne}/{@code @OneToOne}
- * is lazy, and the two role listings join-fetch the {@code Person} they render, so a page costs one query plus its
+ * is lazy, and the two role listings join-fetch the {@code Adult} they render, so a page costs one query plus its
  * count regardless of how many distinct parents, classrooms or schools the page spans. Making an association eager
  * again, or dropping an {@code @EntityGraph}, turns a page back into one query per row: the counts below move and these
  * tests fail.
@@ -61,7 +61,7 @@ class FetchPlanTest {
     private KidRepository kidRepository;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     private UUID prolificParentId;
 
@@ -73,7 +73,7 @@ class FetchPlanTest {
             school.setName("school-" + i);
             this.entityManager.persist(school);
 
-            final Person tutor = aTeacher("tutor-" + i);
+            final Adult tutor = aTeacher("tutor-" + i);
             this.entityManager.persist(tutor);
 
             final Classroom classroom = new Classroom();
@@ -83,7 +83,7 @@ class FetchPlanTest {
             classroom.setTutorId(tutor.getId());
             this.entityManager.persist(classroom);
 
-            final Person parent = aParent("parent-" + i);
+            final Adult parent = aParent("parent-" + i);
             this.entityManager.persist(parent);
 
             this.entityManager.persist(aKid("kid-" + i, i, parent, classroom));
@@ -91,7 +91,7 @@ class FetchPlanTest {
         }
 
         // One parent with a full page of kids, so the paged lookup below is a full page and keeps its count query.
-        final Person prolific = aParent("prolific");
+        final Adult prolific = aParent("prolific");
         this.entityManager.persist(prolific);
         for(int i = 0; i < PAGE_SIZE; i++) {
             this.entityManager.persist(aKid("sibling-" + i, i, prolific, lastClassroom));
@@ -102,17 +102,17 @@ class FetchPlanTest {
         this.entityManager.clear();
     }
 
-    private static Person aTeacher(final String slug) {
-        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").teacher(true)
+    private static Adult aTeacher(final String slug) {
+        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").teacher(true)
                      .build();
     }
 
-    private static Person aParent(final String slug) {
-        return Person.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
+    private static Adult aParent(final String slug) {
+        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
                      .build();
     }
 
-    private static Kid aKid(final String name, final int offset, final Person parent, final Classroom classroom) {
+    private static Kid aKid(final String name, final int offset, final Adult parent, final Classroom classroom) {
         final Kid kid = new Kid();
         kid.setName(name);
         kid.setSurname(name);
@@ -153,7 +153,7 @@ class FetchPlanTest {
     void listingParentsCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Person> parents = this.personRepository.findParents(FIRST_PAGE).getContent();
+        final List<Adult> parents = this.adultRepository.findParents(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, parents.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
@@ -170,7 +170,7 @@ class FetchPlanTest {
     void listingTeachersCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Person> teachers = this.personRepository.findTeachers(FIRST_PAGE).getContent();
+        final List<Adult> teachers = this.adultRepository.findTeachers(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, teachers.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),

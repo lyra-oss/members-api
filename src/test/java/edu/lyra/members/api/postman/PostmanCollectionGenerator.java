@@ -44,7 +44,7 @@ public final class PostmanCollectionGenerator {
     // The singular entity name per first path segment, used to name the variable holding an entity's id.
     private static final Map<String, String> SINGULAR =
             Map.of("schools", "school", "teachers", "teacher", "parents", "parent", "kids", "kid", "classrooms",
-                   "classroom", "persons", "person");
+                   "classroom", "adults", "adult");
 
     // A request body's reference to another entity -> the variable holding that entity's id.
     private static final Map<String, String> BODY_REFERENCES =

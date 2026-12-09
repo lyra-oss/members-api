@@ -3,8 +3,8 @@ package edu.lyra.members.api.kid.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.person.PersonDirectory;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 class KidPolicyTest {
 
     @Mock
-    private PersonDirectory personDirectory;
+    private AdultDirectory adultDirectory;
 
     @Mock
     private ClassroomDirectory classroomDirectory;
@@ -41,7 +41,7 @@ class KidPolicyTest {
 
     @BeforeEach
     void setUp() {
-        this.policy = new KidPolicy(this.personDirectory, this.classroomDirectory);
+        this.policy = new KidPolicy(this.adultDirectory, this.classroomDirectory);
     }
 
     @AfterEach
@@ -52,7 +52,7 @@ class KidPolicyTest {
     @Test
     void aRegisteredParentWithTheRoleRegistersKids() {
         final UUID subject = randomUUID();
-        when(this.personDirectory.lockIfParent(subject)).thenReturn(true);
+        when(this.adultDirectory.lockIfParent(subject)).thenReturn(true);
         authenticateAs(subject, "parent");
         assertDoesNotThrow(() -> this.policy.authorizeCreate(subject));
     }
@@ -60,7 +60,7 @@ class KidPolicyTest {
     @Test
     void theParentRoleAloneDoesNotRegisterKids() {
         final UUID subject = randomUUID();
-        when(this.personDirectory.lockIfParent(subject)).thenReturn(false);
+        when(this.adultDirectory.lockIfParent(subject)).thenReturn(false);
         authenticateAs(subject, "parent");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
     }
@@ -70,7 +70,7 @@ class KidPolicyTest {
         final UUID subject = randomUUID();
         authenticateAs(subject);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
-        verifyNoInteractions(this.personDirectory);
+        verifyNoInteractions(this.adultDirectory);
     }
 
     @Test

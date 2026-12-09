@@ -19,7 +19,7 @@ values:
     value: password
     enabled: true
   - key: adminScope
-    value: classrooms.create classrooms.delete classrooms.read classrooms.update kids.create kids.delete kids.read kids.update parents.create parents.delete parents.read parents.update persons.read schools.create schools.delete schools.read schools.update teachers.create teachers.delete teachers.read teachers.update
+    value: classrooms.create classrooms.delete classrooms.read classrooms.update kids.create kids.delete kids.read kids.update parents.create parents.delete parents.read parents.update adults.read schools.create schools.delete schools.read schools.update teachers.create teachers.delete teachers.read teachers.update
     enabled: true
   - key: parentUsername
     value: smoke.parent@example.com

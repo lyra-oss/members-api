@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.PersonDirectory;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +47,7 @@ class KidServiceTest {
     @Mock
     private KidRepository kidRepository;
     @Mock
-    private PersonDirectory personDirectory;
+    private AdultDirectory adultDirectory;
     @Mock
     private ClassroomDirectory classroomDirectory;
 
@@ -58,7 +58,7 @@ class KidServiceTest {
     @BeforeEach
     void setUp() {
         this.policy = mock(KidPolicy.class);
-        this.service = new KidService(this.kidRepository, this.personDirectory, this.classroomDirectory, this.mapper,
+        this.service = new KidService(this.kidRepository, this.adultDirectory, this.classroomDirectory, this.mapper,
                                       this.policy);
     }
 
@@ -200,7 +200,7 @@ class KidServiceTest {
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(kid, command);
         assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
         // Authorized first: a caller who may not make the change neither probes nor locks what it names.
-        verifyNoInteractions(this.personDirectory, this.classroomDirectory);
+        verifyNoInteractions(this.adultDirectory, this.classroomDirectory);
         verify(this.kidRepository, never()).save(any());
     }
 
@@ -210,7 +210,7 @@ class KidServiceTest {
         final Kid  kid       = aKid();
         final UUID newParent = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.personDirectory.lockIfParent(newParent)).thenReturn(true);
+        when(this.adultDirectory.lockIfParent(newParent)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, newParent, null);
         this.service.update(id, command);
@@ -224,7 +224,7 @@ class KidServiceTest {
         final Kid  kid           = aKid();
         final UUID unknownParent = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        when(this.personDirectory.lockIfParent(unknownParent)).thenReturn(false);
+        when(this.adultDirectory.lockIfParent(unknownParent)).thenReturn(false);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, unknownParent, null);
         assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
         verify(this.kidRepository, never()).save(any());
@@ -286,7 +286,7 @@ class KidServiceTest {
     @Test
     void findByParentReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID parentId = UUID.randomUUID();
-        when(this.personDirectory.isParent(parentId)).thenReturn(false);
+        when(this.adultDirectory.isParent(parentId)).thenReturn(false);
         assertEquals(Optional.empty(), this.service.findByParent(parentId, PageRequest.of(0, 20)));
     }
 
@@ -294,7 +294,7 @@ class KidServiceTest {
     void findByParentReturnsThePagedKids() {
         final UUID     parentId = UUID.randomUUID();
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.personDirectory.isParent(parentId)).thenReturn(true);
+        when(this.adultDirectory.isParent(parentId)).thenReturn(true);
         when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
                 .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia",
@@ -306,7 +306,7 @@ class KidServiceTest {
         final UUID parentId = UUID.randomUUID();
         final Kid  kid      = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(kid));
-        when(this.personDirectory.lockIfParent(parentId)).thenReturn(false);
+        when(this.adultDirectory.lockIfParent(parentId)).thenReturn(false);
         assertFalse(this.service.bindParent(parentId, kid.getId()));
         assertFalse(this.service.bindParent(parentId, kid.getId()));
         verify(this.kidRepository, never()).save(any());
@@ -317,7 +317,7 @@ class KidServiceTest {
         final UUID parentId = UUID.randomUUID();
         final Kid  kid      = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        when(this.personDirectory.lockIfParent(parentId)).thenReturn(true);
+        when(this.adultDirectory.lockIfParent(parentId)).thenReturn(true);
         assertTrue(this.service.bindParent(parentId, kid.getId()));
         verify(this.policy).authorizeBinding(kid, parentId);
         verify(this.kidRepository).save(kid);
@@ -373,7 +373,7 @@ class KidServiceTest {
         final Kid  kid      = aKid();
         final UUID parentId = UUID.randomUUID();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
-        when(this.personDirectory.isParent(parentId)).thenReturn(true);
+        when(this.adultDirectory.isParent(parentId)).thenReturn(true);
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(kid);
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeParentListing(parentId);
         final UUID     id       = kid.getId();

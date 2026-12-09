@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SourceRulesTest {
 
-    private static final List<String> MODULES = List.of("person", "school", "kid");
+    private static final List<String> MODULES = List.of("adult", "school", "kid");
 
     private static final Path MAIN = Path.of("src/main/java/edu/lyra/members/api");
 

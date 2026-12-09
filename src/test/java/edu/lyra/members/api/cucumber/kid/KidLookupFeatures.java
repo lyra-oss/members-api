@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.InstancioSupport;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import io.cucumber.datatable.DataTable;
@@ -39,7 +39,7 @@ public class KidLookupFeatures
     private KidRepository kidRepository;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Autowired
     private ClassroomRepository classroomRepository;
@@ -68,8 +68,8 @@ public class KidLookupFeatures
         this.scenarioContext.putLocation("kid:" + name + " " + surname, "/v0/kids/" + saved.getId());
     }
 
-    private Person parent(final String key) {
-        return this.personRepository.findById(this.idOf("parent:" + key)).orElseThrow();
+    private Adult parent(final String key) {
+        return this.adultRepository.findById(this.idOf("parent:" + key)).orElseThrow();
     }
 
     @Given("kid {string} {string} is enrolled in classroom for course {int} group {string}")

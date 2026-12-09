@@ -3,9 +3,9 @@ package edu.lyra.members.api.kid.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.person.PersonDirectory;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,12 +29,12 @@ class KidPolicy {
 
     private static final String PARENT = "parent";
 
-    private final PersonDirectory    personDirectory;
+    private final AdultDirectory    adultDirectory;
     private final ClassroomDirectory classroomDirectory;
 
     void authorizeCreate(final UUID subject) {
         log.debug("Authorizing kid creation for subject {}", subject);
-        if(! (AuthenticatedPrincipal.hasRole(PARENT) && this.personDirectory.lockIfParent(subject))) {
+        if(! (AuthenticatedPrincipal.hasRole(PARENT) && this.adultDirectory.lockIfParent(subject))) {
             throw new AccessDeniedException("Authenticated user cannot register this kid");
         }
     }

@@ -151,16 +151,16 @@ scenarios:
         label: Register as a parent a second time
         body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
         expect: 409
-      - op: personFindAll
-      - op: personGet
+      - op: adultFindAll
+      - op: adultGet
         params: { id: "{{teacherId}}" }
-      - op: personGrantParentRole
+      - op: adultGrantParentRole
         params: { id: "{{teacherId}}" }
-      - op: personRevokeParentRole
+      - op: adultRevokeParentRole
         params: { id: "{{teacherId}}" }
-      - op: personGrantTeacherRole
+      - op: adultGrantTeacherRole
         params: { id: "{{parentId}}" }
-      - op: personRevokeTeacherRole
+      - op: adultRevokeTeacherRole
         params: { id: "{{parentId}}" }
       - op: teacherDelete
       - op: parentDelete

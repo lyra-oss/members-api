@@ -4,7 +4,7 @@ auth:
   credentials:
     token: "{{token_admin}}"
 request:
-  url: "{{baseUrl}}/persons/:id/teacher"
+  url: "{{baseUrl}}/adults/:id/teacher"
   method: PUT
   headers:
     Accept: application/json

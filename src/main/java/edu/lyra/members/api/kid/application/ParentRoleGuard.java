@@ -2,10 +2,10 @@ package edu.lyra.members.api.kid.application;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.Role;
+import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.person.Role;
-import edu.lyra.members.api.person.RoleRevocationGuard;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -20,12 +20,12 @@ class ParentRoleGuard
     }
 
     @Override
-    public void verifyRevocable(final UUID personId) {
-        final long kids = this.kidRepository.countByParentId(personId);
+    public void verifyRevocable(final UUID adultId) {
+        final long kids = this.kidRepository.countByParentId(adultId);
         if(kids > 0) {
             throw new ParentHasKidsException(
                     "Parent %s still has %d kid(s) linked; remove or reassign them before removing the parent role"
-                            .formatted(personId, kids));
+                            .formatted(adultId, kids));
         }
     }
 

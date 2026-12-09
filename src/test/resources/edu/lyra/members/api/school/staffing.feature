@@ -7,7 +7,7 @@ Feature: School staffing
     Background:
         Given a school named "Gloria Fuertes" exists
         And a school named "Montessori Norte" exists
-        And a person named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
+        And an adult named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
         And "Marta" "Ibáñez" has been made a teacher
 
     Scenario: A teacher without a school assigns themself to one
@@ -61,8 +61,8 @@ Feature: School staffing
         When I remove "Marta" "Ibáñez" from school "Montessori Norte"
         Then I receive a not found error
 
-    Scenario: A person who is not a teacher cannot be assigned to a school
-        Given a person named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+    Scenario: An adult who is not a teacher cannot be assigned to a school
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
         And I am authenticated as an admin with "teachers.update" scope
         When I assign "Pablo" "Ruiz" to school "Gloria Fuertes"
         Then I receive a not found error

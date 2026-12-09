@@ -4,8 +4,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.person.PersonDirectory;
-import edu.lyra.members.api.person.PersonSummary;
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
@@ -32,7 +32,7 @@ public class SchoolService {
 
     private final SchoolRepository      repository;
     private final StaffMemberRepository staffMemberRepository;
-    private final PersonDirectory       personDirectory;
+    private final AdultDirectory       adultDirectory;
     private final ClassroomRepository   classroomRepository;
     private final SchoolMapper          mapper;
     private final SchoolPolicy          policy;
@@ -143,7 +143,7 @@ public class SchoolService {
     @Transactional
     public boolean assignTeacher(final UUID schoolId, final UUID teacherId) {
         final Optional<School> school = this.repository.findById(schoolId);
-        if(school.isEmpty() || ! this.personDirectory.lockIfTeacher(teacherId)) {
+        if(school.isEmpty() || ! this.adultDirectory.lockIfTeacher(teacherId)) {
             return false;
         }
         final Optional<StaffMember> current = this.staffMemberRepository.findForUpdate(teacherId);
@@ -184,12 +184,12 @@ public class SchoolService {
      *
      * @return the page of teachers, or empty if there is no such school
      */
-    public Optional<Page<PersonSummary>> findTeachers(final UUID schoolId, final Pageable pageable) {
+    public Optional<Page<AdultSummary>> findTeachers(final UUID schoolId, final Pageable pageable) {
         if(! this.repository.existsById(schoolId)) {
             return Optional.empty();
         }
         final Set<UUID> teacherIds = this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId);
-        return Optional.of(this.personDirectory.findTeachers(teacherIds, pageable));
+        return Optional.of(this.adultDirectory.findTeachers(teacherIds, pageable));
     }
 
     /**
@@ -203,7 +203,7 @@ public class SchoolService {
     @Transactional
     public boolean appointDirector(final UUID schoolId, final UUID teacherId) {
         final Optional<School> school = this.repository.findById(schoolId);
-        if(school.isEmpty() || ! this.personDirectory.lockIfTeacher(teacherId)) {
+        if(school.isEmpty() || ! this.adultDirectory.lockIfTeacher(teacherId)) {
             return false;
         }
         this.policy.authorizeDirectorChange(school.get());

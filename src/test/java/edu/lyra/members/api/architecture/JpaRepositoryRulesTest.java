@@ -92,13 +92,13 @@ class JpaRepositoryRulesTest {
      *
      * <p>Compliant:
      * <pre>{@code
-     * @EntityGraph(attributePaths = "person")
+     * @EntityGraph(attributePaths = "adult")
      * Page<Teacher> findBySchoolId(UUID schoolId, Pageable pageable);
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
-     * @Query("select t from Teacher t join fetch t.person where t.school.id = :schoolId")
+     * @Query("select t from Teacher t join fetch t.adult where t.school.id = :schoolId")
      * Page<Teacher> findBySchoolId(UUID schoolId, Pageable pageable);
      * }</pre>
      */

@@ -50,7 +50,7 @@ class ProblemDetailsControllerAdviceTest {
     private final ProblemDetailsControllerAdvice advice = new ProblemDetailsControllerAdvice();
 
     private static final String DATABASE_MESSAGE =
-            "could not execute statement [duplicate key value violates unique constraint] [insert into PERSONS]";
+            "could not execute statement [duplicate key value violates unique constraint] [insert into ADULTS]";
 
     @Test
     void testErrorResponse() {

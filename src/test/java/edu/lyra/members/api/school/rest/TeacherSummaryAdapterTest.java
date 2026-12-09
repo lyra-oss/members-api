@@ -3,7 +3,7 @@ package edu.lyra.members.api.school.rest;
 import java.util.List;
 import java.util.UUID;
 
-import edu.lyra.members.api.person.PersonSummary;
+import edu.lyra.members.api.adult.AdultSummary;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class TeacherSummaryAdapterTest {
 
     @SuppressWarnings("unchecked")
-    private final PagedResourcesAssembler<PersonSummary> pagedAssembler = mock(PagedResourcesAssembler.class);
+    private final PagedResourcesAssembler<AdultSummary> pagedAssembler = mock(PagedResourcesAssembler.class);
 
     private final TeacherSummaryAdapter adapter =
             new TeacherSummaryAdapter(Mappers.getMapper(SchoolRestMapper.class), this.pagedAssembler);
@@ -42,7 +42,7 @@ class TeacherSummaryAdapterTest {
     void toModelCopiesTheSummaryAndLinksToTheTeacher() {
         final UUID                id    = UUID.randomUUID();
         final TeacherSummaryModel model =
-                this.adapter.toModel(new PersonSummary(id, "Marta", "Ibáñez", "marta.ibanez@example.com"));
+                this.adapter.toModel(new AdultSummary(id, "Marta", "Ibáñez", "marta.ibanez@example.com"));
         assertEquals("Marta", model.getName());
         assertEquals("Ibáñez", model.getSurname());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/teachers/" + id));
@@ -50,7 +50,7 @@ class TeacherSummaryAdapterTest {
 
     @Test
     void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<PersonSummary>         page     = new PageImpl<>(List.of());
+        final PageImpl<AdultSummary>         page     = new PageImpl<>(List.of());
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
         when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
         assertEquals(expected, this.adapter.toPagedModel(page));

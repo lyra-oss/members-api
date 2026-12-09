@@ -61,10 +61,10 @@ class LoggingRulesTest {
      * <pre>{@code
      * @Slf4j
      * @RestController
-     * class PersonController {
+     * class AdultController {
      *     @GetMapping
-     *     Person get(final UUID id) {
-     *         log.info("fetching person {}", id);
+     *     Adult get(final UUID id) {
+     *         log.info("fetching adult {}", id);
      *         return ...;
      *     }
      * }
@@ -74,9 +74,9 @@ class LoggingRulesTest {
      * <pre>{@code
      * @Slf4j
      * @RestController
-     * class PersonController {
+     * class AdultController {
      *     @GetMapping
-     *     Person get(final UUID id) {
+     *     Adult get(final UUID id) {
      *         return ...; // no log line
      *     }
      * }

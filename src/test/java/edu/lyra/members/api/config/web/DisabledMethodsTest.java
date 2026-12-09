@@ -50,10 +50,10 @@ class DisabledMethodsTest {
     }
 
     @Test
-    void creatingAPersonDirectlyIsDisabled()
+    void creatingAnAdultDirectlyIsDisabled()
             throws Exception {
         //@formatter:off
-        this.mvc.perform(post(this.base() + "/persons")
+        this.mvc.perform(post(this.base() + "/adults")
                 .with(jwt())
                 .contextPath(this.base())
                 .contentType(APPLICATION_JSON)

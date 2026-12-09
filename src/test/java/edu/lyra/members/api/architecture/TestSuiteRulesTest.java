@@ -21,9 +21,9 @@ class TestSuiteRulesTest {
      * Every subclass of BaseIT must have a simple name ending in "IT", which is the naming convention the Failsafe
      * plugin uses to discover and run integration tests.
      *
-     * <p>Compliant: {@code class PersonControllerIT extends BaseIT}
+     * <p>Compliant: {@code class AdultControllerIT extends BaseIT}
      *
-     * <p>Violation: {@code class PersonControllerTest extends BaseIT} (Failsafe never runs it)
+     * <p>Violation: {@code class AdultControllerTest extends BaseIT} (Failsafe never runs it)
      */
     @ArchTest
     static final ArchRule integrationTestsAreNamedIT =
@@ -37,7 +37,7 @@ class TestSuiteRulesTest {
      *
      * <p>Compliant: {@code @ArchTest} field in {@code edu.lyra.members.api.architecture.NamingRulesTest}
      *
-     * <p>Violation: {@code @ArchTest} field in {@code edu.lyra.members.api.person.PersonRulesTest}
+     * <p>Violation: {@code @ArchTest} field in {@code edu.lyra.members.api.adult.AdultRulesTest}
      * (outside the "architecture" package) or in {@code edu.lyra.members.api.architecture.custom.CustomRulesTest} (a
      * sub-package of it)
      */

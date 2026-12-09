@@ -2,9 +2,9 @@ package edu.lyra.members.api.kid.application;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.Role;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
-import edu.lyra.members.api.person.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

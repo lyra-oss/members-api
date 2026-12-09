@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.InstancioSupport;
-import edu.lyra.members.api.person.domain.Person;
-import edu.lyra.members.api.person.domain.PersonRepository;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
@@ -33,7 +33,7 @@ public class EntityFixtures {
     private StaffMemberRepository staffMemberRepository;
 
     @Autowired
-    private PersonRepository personRepository;
+    private AdultRepository adultRepository;
 
     @Autowired
     private ScenarioContext scenarioContext;
@@ -46,8 +46,8 @@ public class EntityFixtures {
     }
 
     @Before(order = 20000)
-    public void cleanPersons() {
-        this.personRepository.deleteAll();
+    public void cleanAdults() {
+        this.adultRepository.deleteAll();
     }
 
     @Given("the following schools exist:")
@@ -119,22 +119,22 @@ public class EntityFixtures {
             final String schoolName,
             final String mail
     ) {
-        final Person teacher = Person.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail)
+        final Adult teacher = Adult.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail)
                                      .teacher(true).build();
         TestSecurityContext.runAuthenticated(() -> {
-            this.personRepository.save(teacher);
+            this.adultRepository.save(teacher);
             return this.staffMemberRepository.save(
                     StaffMember.builder().id(teacher.getId()).school(this.school(schoolName)).build());
         });
         this.scenarioContext.putLocation("teacher:" + name + " " + surname, "/v0/teachers/" + teacher.getId());
-        this.scenarioContext.putLocation("person:" + name + " " + surname, "/v0/persons/" + teacher.getId());
+        this.scenarioContext.putLocation("adult:" + name + " " + surname, "/v0/adults/" + teacher.getId());
     }
 
-    @Given("a person named {string} {string} exists with e-mail {string}")
-    public void aPersonExists(final String name, final String surname, final String mail) {
-        final Person person = Person.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail).build();
-        final Person saved  = TestSecurityContext.runAuthenticated(() -> this.personRepository.save(person));
-        this.scenarioContext.putLocation("person:" + name + " " + surname, "/v0/persons/" + saved.getId());
+    @Given("an adult named {string} {string} exists with e-mail {string}")
+    public void anAdultExists(final String name, final String surname, final String mail) {
+        final Adult adult = Adult.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail).build();
+        final Adult saved  = TestSecurityContext.runAuthenticated(() -> this.adultRepository.save(adult));
+        this.scenarioContext.putLocation("adult:" + name + " " + surname, "/v0/adults/" + saved.getId());
     }
 
 }

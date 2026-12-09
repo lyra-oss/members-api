@@ -15,7 +15,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 class RootController {
 
     private static final String[] COLLECTION_RELS =
-            { "schools", "teachers", "parents", "kids", "classrooms", "persons" };
+            { "schools", "teachers", "parents", "kids", "classrooms", "adults" };
 
     @Operation(summary = "API entry point",
                description = "Returns links to every collection of the API.")

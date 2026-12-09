@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the person's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
+  Removes the adult's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
 
   **Required scopes:** `teachers.delete`, `role:admin`
 
@@ -10,8 +10,8 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-  | 409 | The person is still assigned to a classroom or a school |
-url: "{{baseUrl}}/persons/:id/teacher"
+  | 409 | The adult is still assigned to a classroom or a school |
+url: "{{baseUrl}}/adults/:id/teacher"
 method: DELETE
 headers:
   Accept: application/json

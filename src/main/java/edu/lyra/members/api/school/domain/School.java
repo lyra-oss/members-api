@@ -18,7 +18,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
  * A school, the shared organizational anchor for its classrooms and teachers. It may have a director, who is a member
- * of its staff, referenced by their person id.
+ * of its staff, referenced by their adult id.
  *
  * <p>Those {@link Classroom}s and {@link StaffMember}s are deliberately not mapped as collections here: they are
  * reached through {@code ClassroomRepository} and

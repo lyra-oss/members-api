@@ -3,11 +3,11 @@ package edu.lyra.members.api.kid.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
-import edu.lyra.members.api.person.PersonDirectory;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class KidService {
 
     private final KidRepository      kidRepository;
-    private final PersonDirectory    personDirectory;
+    private final AdultDirectory    adultDirectory;
     private final ClassroomDirectory classroomDirectory;
     private final KidMapper          mapper;
     private final KidPolicy          policy;
@@ -76,7 +76,7 @@ public class KidService {
      * @return the page of kids, or empty if there is no such parent
      */
     public Optional<Page<KidView>> findByParent(final UUID parentId, final Pageable pageable) {
-        if(! this.personDirectory.isParent(parentId)) {
+        if(! this.adultDirectory.isParent(parentId)) {
             return Optional.empty();
         }
         this.policy.authorizeParentListing(parentId);
@@ -123,7 +123,7 @@ public class KidService {
     private void relink(final UpdateKidCommand command, final Kid kid) {
         final UUID parentId = command.parent();
         if(parentId != null) {
-            if(! this.personDirectory.lockIfParent(parentId)) {
+            if(! this.adultDirectory.lockIfParent(parentId)) {
                 throw new UnresolvableReferenceException("No parent found with id " + parentId);
             }
             kid.setParentId(parentId);
@@ -167,7 +167,7 @@ public class KidService {
     @Transactional
     public boolean bindParent(final UUID parentId, final UUID kidId) {
         final Optional<Kid> kid = this.kidRepository.findById(kidId);
-        if(kid.isEmpty() || ! this.personDirectory.lockIfParent(parentId)) {
+        if(kid.isEmpty() || ! this.adultDirectory.lockIfParent(parentId)) {
             return false;
         }
         this.policy.authorizeBinding(kid.get(), parentId);

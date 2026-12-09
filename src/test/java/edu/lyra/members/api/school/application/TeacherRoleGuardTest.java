@@ -2,7 +2,7 @@ package edu.lyra.members.api.school.application;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.person.Role;
+import edu.lyra.members.api.adult.Role;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
