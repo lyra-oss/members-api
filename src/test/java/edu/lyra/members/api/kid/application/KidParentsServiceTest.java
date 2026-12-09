@@ -60,7 +60,7 @@ class KidParentsServiceTest
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         when(this.adultDirectory.lockIfParent(parentId)).thenReturn(true);
         assertTrue(this.associations.bindParent(parentId, kid.getId()));
-        verify(this.policy).authorizeBinding(kid, parentId);
+        verify(this.associationsPolicy).authorizeBinding(kid, parentId);
         verify(this.kidRepository).save(kid);
         assertEquals(parentId, kid.getParentId());
     }
@@ -72,7 +72,7 @@ class KidParentsServiceTest
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         when(this.adultDirectory.isParent(parentId)).thenReturn(true);
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(kid);
-        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeParentListing(parentId);
+        doThrow(new AccessDeniedException("nope")).when(this.associationsPolicy).authorizeParentListing(parentId);
         final UUID     id       = kid.getId();
         final Pageable pageable = PageRequest.of(0, 20);
         assertThrows(AccessDeniedException.class, () -> this.service.findById(id));

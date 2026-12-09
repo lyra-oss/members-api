@@ -264,27 +264,39 @@ class SecurityRulesTest {
                 .flatMap(call -> call.getTarget().resolveMember().stream())
                 .toList();
         return ! checks.isEmpty() && checks.stream().allMatch(
-                check -> callsReachableFrom(check).filter(SecurityRulesTest::isPrincipal).map(JavaMethodCall::getName)
-                                                  .collect(Collectors.toSet()).equals(Set.of("isAdmin")));
+                check -> callsReachableFrom(check, true).filter(SecurityRulesTest::isPrincipal)
+                                                        .map(JavaMethodCall::getName).collect(Collectors.toSet())
+                                                        .equals(Set.of("isAdmin")));
     }
 
     private static boolean isAPolicy(final JavaClass javaClass) {
         return javaClass.getSimpleName().endsWith("Policy");
     }
 
-    private static boolean isPrincipal(final JavaMethodCall call) {
+    private static boolean isHelperOf(final JavaMethod start, final JavaClass target) {
+    return target.getPackageName().equals(start.getOwner().getPackageName()) &&
+           ! target.getSimpleName().endsWith("Service");
+}
+
+private static boolean isPrincipal(final JavaMethodCall call) {
         return call.getTargetOwner().isEquivalentTo(AuthenticatedPrincipal.class);
     }
 
     // The calls a method makes, itself or through the other methods of its own class.
     private static Stream<JavaMethodCall> callsReachableFrom(final JavaMethod start) {
+        return callsReachableFrom(start, false);
+    }
+
+    // The same, also through the helpers a policy keeps in its own package, such as the roles it asks about.
+    private static Stream<JavaMethodCall> callsReachableFrom(final JavaMethod start, final boolean withHelpers) {
         final Set<JavaMethod>   reached = new LinkedHashSet<>();
         final Deque<JavaMethod> pending = new ArrayDeque<>(List.of(start));
         while(! pending.isEmpty()) {
             final JavaMethod method = pending.pop();
             if(reached.add(method)) {
                 method.getMethodCallsFromSelf().stream()
-                      .filter(call -> call.getTargetOwner().equals(start.getOwner()))
+                      .filter(call -> call.getTargetOwner().equals(start.getOwner()) ||
+                                      withHelpers && isHelperOf(start, call.getTargetOwner()))
                       .forEach(call -> call.getTarget().resolveMember().ifPresent(pending::push));
             }
         }

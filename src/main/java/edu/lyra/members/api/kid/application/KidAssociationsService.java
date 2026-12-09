@@ -28,7 +28,7 @@ public class KidAssociationsService {
     private final AdultDirectory    adultDirectory;
     private final ClassroomDirectory classroomDirectory;
     private final KidMapper          mapper;
-    private final KidPolicy          policy;
+    private final KidAssociationsPolicy policy;
 
     /**
      * Lists a parent's kids.
@@ -64,6 +64,7 @@ public class KidAssociationsService {
         this.policy.authorizeBinding(kid.get(), parentId);
         kid.get().setParentId(parentId);
         this.kidRepository.save(kid.get());
+        log.debug("Bound kid {} to parent {}", kidId, parentId);
         return true;
     }
 

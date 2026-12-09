@@ -20,8 +20,22 @@ class KidApplicationConfiguration {
     }
 
     @Bean
-    KidPolicy kidPolicy(final AdultDirectory adultDirectory, final ClassroomDirectory classroomDirectory) {
-        return new KidPolicy(adultDirectory, classroomDirectory);
+    KidRoles kidRoles(final ClassroomDirectory classroomDirectory) {
+        return new KidRoles(classroomDirectory);
+    }
+
+    @Bean
+    KidAssociationsPolicy kidAssociationsPolicy(final KidRoles roles) {
+        return new KidAssociationsPolicy(roles);
+    }
+
+    @Bean
+    KidPolicy kidPolicy(
+            final AdultDirectory adultDirectory,
+            final KidRoles roles,
+            final KidAssociationsPolicy associations
+    ) {
+        return new KidPolicy(adultDirectory, roles, associations);
     }
 
     @Bean
@@ -41,7 +55,7 @@ class KidApplicationConfiguration {
             final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
             final KidMapper mapper,
-            final KidPolicy policy
+            final KidAssociationsPolicy policy
     ) {
         return new KidAssociationsService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
     }

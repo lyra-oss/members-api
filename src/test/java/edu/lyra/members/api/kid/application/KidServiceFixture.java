@@ -30,7 +30,8 @@ abstract class KidServiceFixture {
     @Mock
     ClassroomDirectory classroomDirectory;
 
-    KidPolicy policy;
+    KidPolicy             policy;
+    KidAssociationsPolicy associationsPolicy;
 
     KidService             service;
     KidAssociationsService associations;
@@ -38,10 +39,11 @@ abstract class KidServiceFixture {
     @BeforeEach
     void setUp() {
         this.policy = mock(KidPolicy.class);
+        this.associationsPolicy = mock(KidAssociationsPolicy.class);
         this.service = new KidService(this.kidRepository, this.adultDirectory, this.classroomDirectory, this.mapper,
                                       this.policy);
         this.associations = new KidAssociationsService(this.kidRepository, this.adultDirectory,
-                                                       this.classroomDirectory, this.mapper, this.policy);
+                                                       this.classroomDirectory, this.mapper, this.associationsPolicy);
     }
 
     @AfterEach

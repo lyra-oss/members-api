@@ -29,7 +29,7 @@ class KidClassroomsServiceTest
         final UUID classroomId = UUID.randomUUID();
         when(this.classroomDirectory.belongsTo(classroomId, schoolId)).thenReturn(false);
         assertEquals(Optional.empty(), this.associations.findByClassroom(schoolId, classroomId, PageRequest.of(0, 20)));
-        verifyNoInteractions(this.policy);
+        verifyNoInteractions(this.associationsPolicy);
     }
 
     @Test
@@ -42,7 +42,7 @@ class KidClassroomsServiceTest
                 .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia", this.associations.findByClassroom(schoolId, classroomId, pageable).orElseThrow()
                                            .getContent().getFirst().name());
-        verify(this.policy).authorizeClassroomListing(classroomId);
+        verify(this.associationsPolicy).authorizeClassroomListing(classroomId);
     }
 
     @Test
@@ -63,7 +63,7 @@ class KidClassroomsServiceTest
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.lockIfExists(classroomId)).thenReturn(true);
         assertTrue(this.associations.enroll(classroomId, kid.getId()));
-        verify(this.policy).authorizeEnrolment(kid, classroomId);
+        verify(this.associationsPolicy).authorizeEnrolment(kid, classroomId);
         verify(this.kidRepository).save(kid);
         assertEquals(classroomId, kid.getClassroomId());
     }
@@ -84,7 +84,7 @@ class KidClassroomsServiceTest
         kid.setClassroomId(classroomId);
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         assertTrue(this.associations.unenroll(classroomId, kid.getId()));
-        verify(this.policy).authorizeUnenrolment(classroomId);
+        verify(this.associationsPolicy).authorizeUnenrolment(classroomId);
         verify(this.kidRepository).save(kid);
         assertNull(kid.getClassroomId());
     }
