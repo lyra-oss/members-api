@@ -7,13 +7,8 @@ import edu.lyra.members.api.exceptions.BusinessRuleException;
 import edu.lyra.members.api.exceptions.ConflictException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import lombok.extern.slf4j.Slf4j;
-import org.hibernate.exception.ConstraintViolationException;
-import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.convert.ConversionFailedException;
-import org.springframework.dao.ConcurrencyFailureException;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,9 +22,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import static java.net.URI.create;
-import static java.time.OffsetDateTime.now;
-import static java.time.ZoneId.systemDefault;
 import static java.util.Map.of;
 import static java.util.Objects.requireNonNullElse;
 
@@ -65,56 +57,6 @@ class ProblemDetailsControllerAdvice
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
         return this.problem(UNPROCESSABLE_CONTENT, ex.getProblem(), ex.getTitle(), ex.getMessage());
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ProblemDetail> handleDataIntegrityViolationException(
-            final DataIntegrityViolationException ex
-    ) {
-        if(isDuplicate(ex)) {
-            log.debug("Rejected a duplicate", ex);
-            //@formatter:off
-            return ProblemDetailBuilder.forStatus(CONFLICT)
-                    .type("https://lyra.sagittec.com/problems/constraint-violation")
-                    .title("Database constraint violation")
-                    .detail("A resource with the same unique values already exists")
-                    .errors(of("code", "UNIQUE_CONSTRAINT",
-                               "message", "There already exists a resource with the same constraints"))
-                    .build();
-            //@formatter:on
-        }
-        log.warn("The database rejected a change", ex);
-        //@formatter:off
-        return ProblemDetailBuilder.forStatus(CONFLICT)
-                .type("https://lyra.sagittec.com/problems/referential-integrity-violation")
-                .title("Referential integrity constraint violation")
-                .detail("The change conflicts with other data that refers to this resource")
-                .build();
-        //@formatter:on
-    }
-
-    // JPA reports a unique violation with the general exception: only Hibernate's cause tells it apart.
-    private static boolean isDuplicate(final DataIntegrityViolationException ex) {
-        return ex instanceof DuplicateKeyException ||
-               ex.getCause() instanceof ConstraintViolationException violation &&
-               violation.getKind() == ConstraintKind.UNIQUE;
-    }
-
-    /**
-     * Reports that another request changed the same data first, so this one may simply be tried again.
-     *
-     * @param ex the optimistic or pessimistic locking failure
-     *
-     * @return a 409 problem
-     */
-    @ExceptionHandler(ConcurrencyFailureException.class)
-    public ResponseEntity<ProblemDetail> handleConcurrencyFailureException(final ConcurrencyFailureException ex) {
-        log.debug("Rejected a concurrent change", ex);
-        return ProblemDetailBuilder.forStatus(CONFLICT)
-                                   .type("https://lyra.sagittec.com/problems/concurrent-modification")
-                                   .title("Concurrent modification")
-                                   .detail("Another request changed the same data at the same time; try again")
-                                   .build();
     }
 
     @ExceptionHandler(ConversionFailedException.class)
@@ -154,51 +96,6 @@ class ProblemDetailsControllerAdvice
                   "property", fieldError.getField(),
                   "message", requireNonNullElse(fieldError.getDefaultMessage(), "invalid"));
         //@formatter:on
-    }
-
-    private static final class ProblemDetailBuilder {
-
-        private final HttpStatus    status;
-        private final ProblemDetail problemDetail;
-
-        private ProblemDetailBuilder(final HttpStatus status) {
-            this.status        = status;
-            this.problemDetail = ProblemDetail.forStatus(status);
-            this.problemDetail.setProperty("timestamp", now(systemDefault()));
-        }
-
-        private static ProblemDetailBuilder forStatus(final HttpStatus status) {
-            return new ProblemDetailBuilder(status);
-        }
-
-        private ProblemDetailBuilder type(final String type) {
-            this.problemDetail.setType(create(type));
-            return this;
-        }
-
-        private ProblemDetailBuilder title(final String title) {
-            this.problemDetail.setTitle(title);
-            return this;
-        }
-
-        private ProblemDetailBuilder detail(final String detail) {
-            this.problemDetail.setDetail(detail);
-            return this;
-        }
-
-        private ProblemDetailBuilder errors(final Object errors) {
-            this.problemDetail.setProperty("errors", errors);
-            return this;
-        }
-
-        private ResponseEntity<ProblemDetail> build() {
-            return status(this.status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(this.problemDetail);
-        }
-
-        private ProblemDetail buildDetail() {
-            return this.problemDetail;
-        }
-
     }
 
 }
