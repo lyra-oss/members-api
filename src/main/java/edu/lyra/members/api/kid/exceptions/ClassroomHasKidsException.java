@@ -1,7 +1,6 @@
 package edu.lyra.members.api.kid.exceptions;
 
-import edu.lyra.members.api.exceptions.ProblemException;
-import edu.lyra.members.api.exceptions.ProblemKind;
+import edu.lyra.members.api.exceptions.ConflictException;
 
 /**
  * A classroom is deleted while kids are still enrolled in it.
@@ -9,7 +8,7 @@ import edu.lyra.members.api.exceptions.ProblemKind;
  * @author Esteban Cristóbal Rodríguez
  */
 public class ClassroomHasKidsException
-        extends ProblemException {
+        extends ConflictException {
 
     /**
      * Creates the exception.
@@ -17,7 +16,7 @@ public class ClassroomHasKidsException
      * @param detail what went wrong this time
      */
     public ClassroomHasKidsException(final String detail) {
-        super(ProblemKind.CONFLICT, "classroom-has-kids", "Classroom still has kids enrolled", detail);
+        super("classroom-has-kids", "Classroom still has kids enrolled", detail);
     }
 
 }

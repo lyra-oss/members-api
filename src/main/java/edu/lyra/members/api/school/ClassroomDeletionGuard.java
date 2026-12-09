@@ -15,7 +15,7 @@ public interface ClassroomDeletionGuard {
      *
      * @param classroomId the classroom's id
      *
-     * @throws edu.lyra.members.api.exceptions.ProblemException if the classroom cannot be deleted yet
+     * @throws edu.lyra.members.api.exceptions.ConflictException if the classroom cannot be deleted yet
      */
     void verifyDeletable(UUID classroomId);
 

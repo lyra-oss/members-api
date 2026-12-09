@@ -112,14 +112,14 @@ class ProblemDetailsControllerAdviceTest {
     void theApplicationsOwnExplanationsAreReturnedWhole() {
         final String explanation = "Teacher %s still tutors or teaches at least one classroom; unassign them first"
                 .formatted(UUID.randomUUID());
-        assertThat(bodyOf(advice.handleProblemException(
+        assertThat(bodyOf(advice.handleUnresolvableReferenceException(
                 new UnresolvableReferenceException(explanation))).getDetail()).isEqualTo(explanation);
     }
 
     @Test
     void testSchoolMismatchErrorResponse() {
         final ResponseEntity<ProblemDetail> response =
-                advice.handleProblemException(new SchoolMismatchException("teacher does not belong to school"));
+                advice.handleBusinessRuleException(new SchoolMismatchException("teacher does not belong to school"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
         final ProblemDetail problemDetail = response.getBody();
@@ -133,7 +133,7 @@ class ProblemDetailsControllerAdviceTest {
     @Test
     void testParentHasKidsErrorResponse() {
         final ResponseEntity<ProblemDetail> response =
-                advice.handleProblemException(new ParentHasKidsException("parent still has 2 kid(s) linked"));
+                advice.handleConflictException(new ParentHasKidsException("parent still has 2 kid(s) linked"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
         final ProblemDetail problemDetail = response.getBody();
@@ -146,7 +146,7 @@ class ProblemDetailsControllerAdviceTest {
 
     @Test
     void testTeacherAssignedToClassroomErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleProblemException(
+        final ResponseEntity<ProblemDetail> response = advice.handleConflictException(
                 new TeacherAssignedToClassroomException("teacher still tutors a classroom"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
@@ -161,7 +161,7 @@ class ProblemDetailsControllerAdviceTest {
 
     @Test
     void testClassroomHasKidsErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleProblemException(
+        final ResponseEntity<ProblemDetail> response = advice.handleConflictException(
                 new ClassroomHasKidsException("classroom still has 3 kid(s) enrolled"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
@@ -175,7 +175,7 @@ class ProblemDetailsControllerAdviceTest {
 
     @Test
     void testSchoolHasReferencesErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleProblemException(
+        final ResponseEntity<ProblemDetail> response = advice.handleConflictException(
                 new SchoolHasReferencesException("school still has 1 classroom(s) and 2 teacher(s) linked"));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
@@ -224,7 +224,7 @@ class ProblemDetailsControllerAdviceTest {
 
     @Test
     void testUnresolvableReferenceErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleProblemException(
+        final ResponseEntity<ProblemDetail> response = advice.handleUnresolvableReferenceException(
                 new UnresolvableReferenceException("No parent found with id " + UUID.randomUUID()));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);

@@ -3,7 +3,10 @@ package edu.lyra.members.api.config.web;
 import java.util.List;
 import java.util.Map;
 
+import edu.lyra.members.api.exceptions.BusinessRuleException;
+import edu.lyra.members.api.exceptions.ConflictException;
 import edu.lyra.members.api.exceptions.ProblemException;
+import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -41,15 +44,26 @@ import static org.springframework.http.ResponseEntity.status;
 class ProblemDetailsControllerAdvice
         extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(ProblemException.class)
-    public ResponseEntity<ProblemDetail> handleProblemException(final ProblemException ex) {
-        final HttpStatus status = switch(ex.getKind()) {
-            case CONFLICT -> CONFLICT;
-            case BUSINESS_RULE -> UNPROCESSABLE_CONTENT;
-            case UNRESOLVABLE_REFERENCE -> BAD_REQUEST;
-        };
+    @ExceptionHandler(UnresolvableReferenceException.class)
+    public ResponseEntity<ProblemDetail> handleUnresolvableReferenceException(
+            final UnresolvableReferenceException ex
+    ) {
+        return this.problem(BAD_REQUEST, ex);
+    }
+
+    private ResponseEntity<ProblemDetail> problem(final HttpStatus status, final ProblemException ex) {
         return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + ex.getProblem())
                                    .title(ex.getTitle()).detail(ex.getMessage()).build();
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
+        return this.problem(CONFLICT, ex);
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
+        return this.problem(UNPROCESSABLE_CONTENT, ex);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

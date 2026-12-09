@@ -1,7 +1,6 @@
 package edu.lyra.members.api.school.exceptions;
 
-import edu.lyra.members.api.exceptions.ProblemException;
-import edu.lyra.members.api.exceptions.ProblemKind;
+import edu.lyra.members.api.exceptions.ConflictException;
 
 /**
  * A teacher is removed while still tutoring or teaching a classroom.
@@ -9,7 +8,7 @@ import edu.lyra.members.api.exceptions.ProblemKind;
  * @author Esteban Cristóbal Rodríguez
  */
 public class TeacherAssignedToClassroomException
-        extends ProblemException {
+        extends ConflictException {
 
     /**
      * Creates the exception.
@@ -17,8 +16,7 @@ public class TeacherAssignedToClassroomException
      * @param detail what went wrong this time
      */
     public TeacherAssignedToClassroomException(final String detail) {
-        super(ProblemKind.CONFLICT, "teacher-assigned-to-classroom",
-                "Teacher is still assigned to a classroom", detail);
+        super("teacher-assigned-to-classroom", "Teacher is still assigned to a classroom", detail);
     }
 
 }
