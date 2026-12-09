@@ -18,6 +18,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.MapBindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.WebRequest;
 
 import static java.net.URI.create;
@@ -91,5 +94,18 @@ class ProblemDetailsControllerAdviceTest
                                "message", "must not be blank")));
         //@formatter:on
     }
+
+    @RestController
+    private static class DummyController {
+
+        @SuppressWarnings("unused")
+        @PostMapping("/dummy")
+        void dummy(final @RequestBody DummyRequest request) {
+            // Intentionally empty: only the request binding and validation are exercised
+        }
+
+    }
+
+    private record DummyRequest(String value) {}
 
 }

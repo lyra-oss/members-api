@@ -22,7 +22,7 @@ import static edu.lyra.members.api.config.security.TestAuthentication.authentica
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @Import(TestJwtDecoderConfiguration.class)
 class KidConcurrencyIT
-        extends ConcurrencyFixture {
+        extends AbstractConcurrencyIT {
 
     @Test
     void aParentRoleIsNotRemovedFromUnderAKidBeingRegistered()

@@ -26,10 +26,6 @@ import org.springframework.context.annotation.Configuration;
 class OpenApiExamplesConfiguration {
 
     private static final String BASE_URL     = "http://localhost/v0";
-    // Vendor extension a model sets when its collection relation is not its name pluralised; it mirrors the model's
-    // @Relation and is removed from the description once used.
-    private static final String COLLECTION_REL = "x-collection-rel";
-
     private static final String MODEL_SUFFIX = "Model";
     private static final String PAGED_PREFIX = "PagedModel";
     private static final String LINKS = "_links";
@@ -61,7 +57,7 @@ class OpenApiExamplesConfiguration {
             root.setExample(this.rootExample(schemas));
         }
         schemas.values().stream().filter(schema -> schema.getExtensions() != null)
-               .forEach(schema -> schema.getExtensions().remove(COLLECTION_REL));
+               .forEach(schema -> schema.getExtensions().remove(CollectionRelation.EXTENSION));
     }
 
     // A schema with nothing to show gets no example at all, rather than an explicit "example": null.
@@ -76,7 +72,7 @@ class OpenApiExamplesConfiguration {
     private Map<String, Object> rootExample(final Map<String, Schema> schemas) {
         final Map<String, Object> links = new LinkedHashMap<>();
         schemas.keySet().stream().filter(name -> name.startsWith(PAGED_PREFIX))
-               .map(name -> this.relation(name.substring(PAGED_PREFIX.length()), schemas)).sorted()
+               .map(name -> CollectionRelation.of(name.substring(PAGED_PREFIX.length()), schemas)).sorted()
                .forEach(rel -> links.put(rel, Map.of("href", "%s/%s".formatted(BASE_URL, rel))));
         return Map.of(LINKS, links);
     }
@@ -99,7 +95,7 @@ class OpenApiExamplesConfiguration {
             return Map.of();
         }
         if(name.endsWith(MODEL_SUFFIX)) {
-            final String self = this.selfHref(this.relation(name, schemas), example.get("id"));
+            final String self = this.selfHref(CollectionRelation.of(name, schemas), example.get("id"));
             example.put(LINKS, Map.of("self", Map.of("href", self)));
         }
         return example;
@@ -113,7 +109,7 @@ class OpenApiExamplesConfiguration {
     private Map<String, Object> pageExample(final String name, final Map<String, Schema> schemas) {
         final String              model   = name.substring(PAGED_PREFIX.length());
         final Object              item    = schemas.get(model).getExample();
-        final String              rel     = this.relation(model, schemas);
+        final String              rel     = CollectionRelation.of(model, schemas);
         final Map<String, Object> example = new LinkedHashMap<>();
         example.put("_embedded", Map.of(rel, List.of(item)));
         final String self = "%s/%s?page=0&size=%d".formatted(BASE_URL, rel, PAGE_SIZE);
@@ -125,17 +121,6 @@ class OpenApiExamplesConfiguration {
         page.put("number", 0);
         example.put("page", page);
         return example;
-    }
-
-    @SuppressWarnings("rawtypes")
-    private String relation(final String model, final Map<String, Schema> schemas) {
-        final Schema<?> schema = schemas.get(model);
-        final Object declared = schema == null || schema.getExtensions() == null ?
-                                null : schema.getExtensions().get(COLLECTION_REL);
-        if(declared != null) {
-            return declared.toString();
-        }
-        return model.substring(0, model.length() - MODEL_SUFFIX.length()).toLowerCase() + "s";
     }
 
 }

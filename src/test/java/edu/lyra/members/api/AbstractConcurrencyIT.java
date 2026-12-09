@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Testcontainers
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @Import(TestJwtDecoderConfiguration.class)
-abstract class ConcurrencyFixture {
+abstract class AbstractConcurrencyIT {
 
     @Container
     @ServiceConnection

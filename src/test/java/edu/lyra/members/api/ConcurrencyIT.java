@@ -19,7 +19,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @Import(TestJwtDecoderConfiguration.class)
 class ConcurrencyIT
-        extends ConcurrencyFixture {
+        extends AbstractConcurrencyIT {
 
     @Test
     void aTeacherRoleIsNotRemovedFromUnderASchoolAssignmentBeingMade()
