@@ -1,0 +1,78 @@
+package edu.lyra.members.api.school.application;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.ClassroomRepository;
+import edu.lyra.members.api.school.domain.School;
+import edu.lyra.members.api.school.domain.SchoolRepository;
+import edu.lyra.members.api.school.domain.StaffMember;
+import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+abstract class ClassroomServiceFixture {
+
+    final ClassroomMapper mapper = Mappers.getMapper(ClassroomMapper.class);
+
+    @Mock
+    ClassroomRepository classroomRepository;
+    @Mock
+    SchoolRepository schoolRepository;
+    @Mock
+    AdultDirectory adultDirectory;
+    @Mock
+    StaffMemberRepository staffMemberRepository;
+
+    ClassroomPolicy policy;
+
+    ClassroomService      service;
+    ClassroomStaffService staff;
+
+    @BeforeEach
+    void setUp() {
+        this.policy = mock(ClassroomPolicy.class);
+        final SchoolStaffCheck staffCheck = new SchoolStaffCheck(this.staffMemberRepository);
+        //@formatter:off
+        this.service = new ClassroomService(this.classroomRepository, this.schoolRepository, this.adultDirectory,
+                                            staffCheck, this.mapper, this.policy);
+        //@formatter:on
+        this.staff = new ClassroomStaffService(this.classroomRepository, this.adultDirectory, staffCheck, this.policy);
+    }
+
+    UUID aTeacherAt(final School school) {
+        final UUID teacherId = UUID.randomUUID();
+        lenient().when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(true);
+        lenient().when(this.staffMemberRepository.findForShare(teacherId))
+                 .thenReturn(Optional.of(StaffMember.builder().id(teacherId).school(school).build()));
+        return teacherId;
+    }
+
+    static Classroom aClassroom(final School school) {
+        final Classroom classroom = new Classroom();
+        classroom.setCourse(3);
+        classroom.setGroup("A");
+        classroom.setSchool(school);
+        ReflectionTestUtils.setField(classroom, "id", UUID.randomUUID());
+        return classroom;
+    }
+
+    static School aSchool() {
+        final School school = new School();
+        school.setName("Gloria Fuertes");
+        ReflectionTestUtils.setField(school, "id", UUID.randomUUID());
+        return school;
+    }
+
+}

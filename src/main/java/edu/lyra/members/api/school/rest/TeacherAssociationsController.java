@@ -3,7 +3,7 @@ package edu.lyra.members.api.school.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.school.application.ClassroomService;
+import edu.lyra.members.api.school.application.ClassroomStaffService;
 import edu.lyra.members.api.school.application.SchoolService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 class TeacherAssociationsController {
 
     private final SchoolService         schoolService;
-    private final ClassroomService      classroomService;
+    private final ClassroomStaffService classroomStaff;
     private final TeacherSummaryAdapter adapter;
 
     @Operation(summary = "List a school's teachers",
@@ -48,7 +48,7 @@ class TeacherAssociationsController {
     ) {
         log.debug("Listing teaching staff for classroom {}, page {}", classroomId, pageable);
         return ResponseEntities.okOrNotFound(
-                this.classroomService.findTeachers(classroomId, pageable).map(this.adapter::toPagedModel));
+                this.classroomStaff.findTeachers(classroomId, pageable).map(this.adapter::toPagedModel));
     }
 
 }

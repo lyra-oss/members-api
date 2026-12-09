@@ -4,7 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultSummary;
-import edu.lyra.members.api.school.application.ClassroomService;
+import edu.lyra.members.api.school.application.ClassroomStaffService;
 import edu.lyra.members.api.school.application.SchoolService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ class TeacherAssociationsControllerTest {
     @Mock
     private SchoolService         schoolService;
     @Mock
-    private ClassroomService      classroomService;
+    private ClassroomStaffService classroomService;
     @Mock
     private TeacherSummaryAdapter adapter;
 

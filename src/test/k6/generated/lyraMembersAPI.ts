@@ -744,7 +744,7 @@ export class LyraMembersAPIClient {
    * Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
    * @summary Set a classroom's tutor
    */
-  classroomSetTutor(
+  classroomAssociationsSetTutor(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -776,7 +776,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomSetTutor",
+      operationId: "classroomAssociationsSetTutor",
     };
   }
 
@@ -784,7 +784,7 @@ export class LyraMembersAPIClient {
    * Assigns a teacher to the classroom. The teacher must belong to the classroom's school.
    * @summary Add a teacher to a classroom
    */
-  classroomAddTeacher(
+  classroomAssociationsAddTeacher(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -816,7 +816,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomAddTeacher",
+      operationId: "classroomAssociationsAddTeacher",
     };
   }
 
@@ -824,7 +824,7 @@ export class LyraMembersAPIClient {
    * Takes the teacher off the classroom's teaching staff. Does not change its tutor.
    * @summary Remove a teacher from a classroom
    */
-  classroomRemoveTeacher(
+  classroomAssociationsRemoveTeacher(
     id: string,
     teacherId: string,
     requestParameters?: Params,
@@ -856,7 +856,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomRemoveTeacher",
+      operationId: "classroomAssociationsRemoveTeacher",
     };
   }
 
@@ -2505,7 +2505,7 @@ export class LyraMembersAPIClient {
    * Leaves the classroom without a tutor.
    * @summary Remove a classroom's tutor
    */
-  classroomRemoveTutor(
+  classroomAssociationsRemoveTutor(
     id: string,
     requestParameters?: Params,
   ): {
@@ -2534,7 +2534,7 @@ export class LyraMembersAPIClient {
     return {
       response,
       data,
-      operationId: "classroomRemoveTutor",
+      operationId: "classroomAssociationsRemoveTutor",
     };
   }
 

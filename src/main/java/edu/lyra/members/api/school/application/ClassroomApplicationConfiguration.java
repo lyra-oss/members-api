@@ -24,18 +24,30 @@ class ClassroomApplicationConfiguration {
     }
 
     @Bean
+    SchoolStaffCheck schoolStaffCheck(final StaffMemberRepository staffMemberRepository) {
+        return new SchoolStaffCheck(staffMemberRepository);
+    }
+
+    @Bean
     ClassroomService classroomService(
             final ClassroomRepository classroomRepository,
             final SchoolRepository schoolRepository,
             final AdultDirectory adultDirectory,
-            final StaffMemberRepository staffMemberRepository,
+            final SchoolStaffCheck staffCheck,
             final ClassroomMapper mapper,
             final ClassroomPolicy policy
     ) {
-        //@formatter:off
-        return new ClassroomService(classroomRepository, schoolRepository, adultDirectory, staffMemberRepository,
-                                    mapper, policy);
-        //@formatter:on
+        return new ClassroomService(classroomRepository, schoolRepository, adultDirectory, staffCheck, mapper, policy);
+    }
+
+    @Bean
+    ClassroomStaffService classroomStaffService(
+            final ClassroomRepository classroomRepository,
+            final AdultDirectory adultDirectory,
+            final SchoolStaffCheck staffCheck,
+            final ClassroomPolicy policy
+    ) {
+        return new ClassroomStaffService(classroomRepository, adultDirectory, staffCheck, policy);
     }
 
 }

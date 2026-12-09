@@ -102,39 +102,4 @@ class ClassroomControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, this.controller.delete(id).getStatusCode());
     }
 
-    @Test
-    void addTeacherReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id        = UUID.randomUUID();
-        final UUID teacherId = UUID.randomUUID();
-        when(this.service.addTeacher(id, teacherId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.addTeacher(id, teacherId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.addTeacher(id, teacherId).getStatusCode());
-    }
-
-    @Test
-    void setTutorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id        = UUID.randomUUID();
-        final UUID teacherId = UUID.randomUUID();
-        when(this.service.setTutor(id, teacherId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.setTutor(id, teacherId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.setTutor(id, teacherId).getStatusCode());
-    }
-
-    @Test
-    void removeTeacherReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id        = UUID.randomUUID();
-        final UUID teacherId = UUID.randomUUID();
-        when(this.service.removeTeacher(id, teacherId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.removeTeacher(id, teacherId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.removeTeacher(id, teacherId).getStatusCode());
-    }
-
-    @Test
-    void removeTutorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
-        final UUID id = UUID.randomUUID();
-        when(this.service.removeTutor(id)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.removeTutor(id).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.removeTutor(id).getStatusCode());
-    }
-
 }

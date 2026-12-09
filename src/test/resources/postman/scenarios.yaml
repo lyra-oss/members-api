@@ -66,16 +66,16 @@ scenarios:
         params: { id: "{{schoolId}}" }
       - op: schoolAssociationsFindByTeacher
       - op: teacherAssociationsFindBySchool
-      - op: classroomAddTeacher
-      - op: classroomSetTutor
+      - op: classroomAssociationsAddTeacher
+      - op: classroomAssociationsSetTutor
       - op: kidAssociationsFindByClassroom
         as: teacher
       - op: teacherAssociationsFindByClassroom
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a classroom
         expect: 409
-      - op: classroomRemoveTutor
-      - op: classroomRemoveTeacher
+      - op: classroomAssociationsRemoveTutor
+      - op: classroomAssociationsRemoveTeacher
       - op: classroomDelete
       - op: teacherDelete
         label: Delete a teacher that is still assigned to a school

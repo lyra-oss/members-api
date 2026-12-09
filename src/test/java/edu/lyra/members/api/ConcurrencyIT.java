@@ -19,6 +19,7 @@ import edu.lyra.members.api.kid.application.KidService;
 import edu.lyra.members.api.kid.exceptions.ClassroomHasKidsException;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
 import edu.lyra.members.api.school.application.ClassroomService;
+import edu.lyra.members.api.school.application.ClassroomStaffService;
 import edu.lyra.members.api.school.application.CreateClassroomCommand;
 import edu.lyra.members.api.school.application.SchoolCommand;
 import edu.lyra.members.api.school.application.SchoolService;
@@ -66,6 +67,8 @@ class ConcurrencyIT {
     private SchoolService              schoolService;
     @Autowired
     private ClassroomService           classroomService;
+    @Autowired
+    private ClassroomStaffService      classroomStaffService;
     @Autowired
     private KidService                 kidService;
     @Autowired
@@ -161,7 +164,7 @@ class ConcurrencyIT {
         final UUID school  = this.aSchool();
         this.schoolService.assignTeacher(school, teacher);
         final UUID classroom = this.aClassroomAt(school);
-        this.assertWaitsAndThenFails(() -> this.classroomService.addTeacher(classroom, teacher), ADMIN, "admin",
+        this.assertWaitsAndThenFails(() -> this.classroomStaffService.addTeacher(classroom, teacher), ADMIN, "admin",
                                      () -> this.schoolService.unassignTeacher(school, teacher),
                                      TeacherAssignedToClassroomException.class);
     }
