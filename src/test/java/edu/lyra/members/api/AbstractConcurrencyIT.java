@@ -30,8 +30,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
@@ -42,14 +40,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Cross-module references have no foreign keys, so each link and each removal lock the same row. These tests hold a
  * link's transaction open and check that the removal waits for it and then refuses, against a real PostgreSQL.
  */
-@Testcontainers
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @Import(TestJwtDecoderConfiguration.class)
 abstract class AbstractConcurrencyIT {
 
-    @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.1");
+
+    // One container for every subclass: Spring caches the context, whose connection points at it, between classes.
+    static {
+        POSTGRES.start();
+    }
 
     static final UUID ADMIN = UUID.randomUUID();
 
