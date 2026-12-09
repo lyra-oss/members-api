@@ -35,7 +35,9 @@ class SourceRulesTest {
             "Repository", "Service", "Policy", "Adapter", "Mapper", "Controller", "Configuration", "Guard", "Model",
             "View", "Command", "Request", "Exception");
 
-    private static final Pattern VIEW_CALLED_MODEL = Pattern.compile("View\\s+model\\b|void \\w*Model\\w*\\(");
+    private static final Pattern VIEW_CALLED_MODEL = Pattern.compile("View\\s+model\\b");
+
+    private static final Pattern METHOD_NAME = Pattern.compile("void (\\w+)\\(");
 
     private static final Pattern STATUS_ONLY_STEP = Pattern.compile(
             "@(Then|And)\\(.*\\)\\s+public void \\w+\\(\\)\\s+throws Exception \\{\\s+" +
@@ -106,7 +108,12 @@ class SourceRulesTest {
                 module -> javaFiles(TEST.resolve(module).resolve("application"))).toList();
 
         assertThat(tests).isNotEmpty()
-                         .allSatisfy(file -> assertThat(read(file)).doesNotContainPattern(VIEW_CALLED_MODEL));
+                         .allSatisfy(file -> {
+                             final String source = read(file);
+                             assertThat(source).doesNotContainPattern(VIEW_CALLED_MODEL);
+                             assertThat(METHOD_NAME.matcher(source).results().map(match -> match.group(1)))
+                                     .noneMatch(name -> name.contains("Model"));
+                         });
     }
 
     @Test
