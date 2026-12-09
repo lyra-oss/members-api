@@ -1,33 +1,20 @@
 package edu.lyra.members.api.cucumber;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.domain.Adult;
-import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
-import tools.jackson.databind.JsonNode;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class LifecycleFeatures
         extends AbstractResourceFeatures {
 
     @Autowired
     private KidRepository kidRepository;
-
-    @Autowired
-    private AdultRepository adultRepository;
 
     @Given("kid {string} {string} has been deleted")
     public void kidHasBeenDeleted(final String name, final String surname) {
@@ -54,59 +41,6 @@ public class LifecycleFeatures
     public void requestTeachersOfSchool(final String schoolName)
             throws Exception {
         this.perform(get(this.scenarioContext.getLocation("school:" + schoolName) + "/teachers"));
-    }
-
-    @Then("the listing includes {string}")
-    public void theListingIncludes(final String fullName)
-            throws Exception {
-        final List<String> names = this.listedNames();
-        assertTrue(names.contains(fullName), "Expected %s among %s".formatted(fullName, names));
-    }
-
-    private List<String> listedNames()
-            throws Exception {
-        final String body = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
-                                                .getResponse().getContentAsString();
-        final List<String> names = new ArrayList<>();
-        OBJECT_MAPPER.readTree(body).path("_embedded").values()
-                     .forEach(collection -> collection.values().forEach(item -> names.add(fullNameOf(item))));
-        return names;
-    }
-
-    private static String fullNameOf(final JsonNode item) {
-        return item.path("name").asString() + " " + item.path("surname").asString();
-    }
-
-    @Then("the listing does not include {string}")
-    public void theListingDoesNotInclude(final String fullName)
-            throws Exception {
-        final List<String> names = this.listedNames();
-        assertFalse(names.contains(fullName), "Did not expect %s among %s".formatted(fullName, names));
-    }
-
-    @Then("the account of {string} {string} keeps that name")
-    public void theAccountKeepsThatName(final String name, final String surname) {
-        final Adult adult = this.adultRepository.findById(this.idOf("adult:" + name + " " + surname)).orElseThrow();
-        assertEquals(name, adult.getName());
-        assertEquals(surname, adult.getSurname());
-    }
-
-    @Then("the response links {string} to {string}")
-    public void theResponseLinks(final String relation, final String key)
-            throws Exception {
-        final String expected = this.scenarioContext.getLocation(key);
-        final String body     = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
-                                                    .getResponse().getContentAsString();
-        final String href     = OBJECT_MAPPER.readTree(body).path("_links").path(relation).path("href").asString();
-        assertTrue(href.endsWith(expected), "Expected %s to end with %s".formatted(href, expected));
-    }
-
-    @Then("the response has no {string} link")
-    public void theResponseHasNoLink(final String relation)
-            throws Exception {
-        final String body = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
-                                                .getResponse().getContentAsString();
-        assertFalse(OBJECT_MAPPER.readTree(body).path("_links").has(relation), "Unexpected %s link".formatted(relation));
     }
 
     @When("I remove the tutor of the classroom")
