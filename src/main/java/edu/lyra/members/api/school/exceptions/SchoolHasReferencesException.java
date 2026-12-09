@@ -1,6 +1,7 @@
 package edu.lyra.members.api.school.exceptions;
 
-import edu.lyra.members.api.exceptions.ConflictException;
+import edu.lyra.members.api.exceptions.ProblemException;
+import edu.lyra.members.api.exceptions.ProblemKind;
 
 /**
  * A school is deleted while it still has classrooms or staff.
@@ -8,7 +9,7 @@ import edu.lyra.members.api.exceptions.ConflictException;
  * @author Esteban Cristóbal Rodríguez
  */
 public class SchoolHasReferencesException
-        extends ConflictException {
+        extends ProblemException {
 
     /**
      * Creates the exception.
@@ -16,7 +17,7 @@ public class SchoolHasReferencesException
      * @param detail what went wrong this time
      */
     public SchoolHasReferencesException(final String detail) {
-        super("school-has-references", "School still has classrooms or teachers linked", detail);
+        super(ProblemKind.CONFLICT, "school-has-references", "School still has classrooms or teachers linked", detail);
     }
 
 }

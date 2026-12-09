@@ -1,6 +1,7 @@
 package edu.lyra.members.api.school.exceptions;
 
-import edu.lyra.members.api.exceptions.BusinessRuleException;
+import edu.lyra.members.api.exceptions.ProblemException;
+import edu.lyra.members.api.exceptions.ProblemKind;
 
 /**
  * A teacher is linked to a classroom of a school they do not work at.
@@ -8,7 +9,7 @@ import edu.lyra.members.api.exceptions.BusinessRuleException;
  * @author Esteban Cristóbal Rodríguez
  */
 public class SchoolMismatchException
-        extends BusinessRuleException {
+        extends ProblemException {
 
     /**
      * Creates the exception.
@@ -16,7 +17,7 @@ public class SchoolMismatchException
      * @param detail what went wrong this time
      */
     public SchoolMismatchException(final String detail) {
-        super("school-mismatch", "Teacher does not belong to classroom's school", detail);
+        super(ProblemKind.BUSINESS_RULE, "school-mismatch", "Teacher does not belong to classroom's school", detail);
     }
 
 }

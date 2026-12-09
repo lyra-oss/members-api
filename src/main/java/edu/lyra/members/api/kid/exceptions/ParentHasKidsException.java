@@ -1,6 +1,7 @@
 package edu.lyra.members.api.kid.exceptions;
 
-import edu.lyra.members.api.exceptions.ConflictException;
+import edu.lyra.members.api.exceptions.ProblemException;
+import edu.lyra.members.api.exceptions.ProblemKind;
 
 /**
  * A parent role is removed while its holder still has kids.
@@ -8,7 +9,7 @@ import edu.lyra.members.api.exceptions.ConflictException;
  * @author Esteban Cristóbal Rodríguez
  */
 public class ParentHasKidsException
-        extends ConflictException {
+        extends ProblemException {
 
     /**
      * Creates the exception.
@@ -16,7 +17,7 @@ public class ParentHasKidsException
      * @param detail what went wrong this time
      */
     public ParentHasKidsException(final String detail) {
-        super("parent-has-kids", "Parent still has kids linked", detail);
+        super(ProblemKind.CONFLICT, "parent-has-kids", "Parent still has kids linked", detail);
     }
 
 }

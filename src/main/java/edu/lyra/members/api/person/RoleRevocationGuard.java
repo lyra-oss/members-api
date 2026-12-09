@@ -22,7 +22,7 @@ public interface RoleRevocationGuard {
      *
      * @param personId the id of the person losing the role
      *
-     * @throws edu.lyra.members.api.exceptions.ConflictException if the role cannot be removed yet
+     * @throws edu.lyra.members.api.exceptions.ProblemException if the role cannot be removed yet
      */
     void verifyRevocable(UUID personId);
 

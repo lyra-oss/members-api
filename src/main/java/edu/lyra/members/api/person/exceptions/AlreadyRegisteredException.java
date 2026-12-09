@@ -1,6 +1,7 @@
 package edu.lyra.members.api.person.exceptions;
 
-import edu.lyra.members.api.exceptions.ConflictException;
+import edu.lyra.members.api.exceptions.ProblemException;
+import edu.lyra.members.api.exceptions.ProblemKind;
 
 /**
  * Someone registers for a role they already hold.
@@ -8,7 +9,7 @@ import edu.lyra.members.api.exceptions.ConflictException;
  * @author Esteban Cristóbal Rodríguez
  */
 public class AlreadyRegisteredException
-        extends ConflictException {
+        extends ProblemException {
 
     /**
      * Creates the exception.
@@ -16,7 +17,7 @@ public class AlreadyRegisteredException
      * @param detail what went wrong this time
      */
     public AlreadyRegisteredException(final String detail) {
-        super("already-registered", "Already registered", detail);
+        super(ProblemKind.CONFLICT, "already-registered", "Already registered", detail);
     }
 
 }

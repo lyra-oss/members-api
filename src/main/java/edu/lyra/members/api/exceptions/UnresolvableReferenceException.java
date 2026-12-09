@@ -15,7 +15,8 @@ public class UnresolvableReferenceException
      * @param detail which reference could not be resolved
      */
     public UnresolvableReferenceException(final String detail) {
-        super("unresolvable-reference", "Referenced resource does not exist", detail);
+        super(ProblemKind.UNRESOLVABLE_REFERENCE, "unresolvable-reference",
+                "Referenced resource does not exist", detail);
     }
 
 }
