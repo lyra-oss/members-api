@@ -22,39 +22,45 @@ The application requires a PostgreSQL database. Configure the connection with:
 
 ### OAuth2
 
-The application acts as an OAuth2 resource server and validates JWT tokens issued by an authorization server (e.g.
-Keycloak). Configure it with:
+The application is an OAuth2 resource server for JWT access tokens issued by [Auth0](https://auth0.com/), whose tenant
+is defined in [`infra/auth0`](infra/README.md). Configure it with:
 
-| Property                                               | Description                                                      |
-|--------------------------------------------------------|------------------------------------------------------------------|
-| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | URL of the JWT issuer (e.g. `http://localhost:8180/realms/lyra`) |
+| Property                                               | Description                                                              |
+|--------------------------------------------------------|--------------------------------------------------------------------------|
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | The tenant (e.g. `https://dev-ukjpr4q6tsnlrp5h.us.auth0.com/`)           |
+| `spring.security.oauth2.resourceserver.jwt.audiences`  | The API's identifier; already set to `https://api.lyra.edu/members`      |
 
 > **Local development:** run `./mvnw spring-boot:test-run` instead of `spring-boot:run`. It starts the application
-> from the test classpath with `TestEnvironmentConfiguration` imported, which brings up PostgreSQL and Keycloak as
-> Testcontainers-managed containers (see `src/test/java/edu/lyra/members/api/environment`), so no manual
-> configuration or `docker compose` invocation is needed — only a running Docker daemon.
+> from the test classpath with `TestEnvironmentConfiguration` imported, which brings up PostgreSQL as a
+> Testcontainers-managed container and accepts the development tenant's tokens — only a running Docker daemon is
+> needed.
 
-#### Scopes
+Tests that log in to the tenant need two environment variables: `AUTH0_TEST_CLIENT_ID` (the `test_client_id` output of
+`infra/auth0/envs/dev`) and `AUTH0_TEST_USER_PASSWORD`.
 
-Every mutating or read endpoint requires the caller's access token to carry the matching OAuth2 scope, exposed as a
-`SCOPE_*` authority:
+#### Permissions and roles
 
-| Resource   | Create scope        | Read scope        | Update scope        | Delete scope        |
+Which permissions exist, and which each role holds, is defined once in
+[`security/access-model.yaml`](security/access-model.yaml). The tenant is provisioned from it. A user's token carries
+the permissions of their roles in its `permissions` claim, whatever the client asks for, and each endpoint requires
+them as `SCOPE_*` authorities:
+
+| Resource   | Create              | Read              | Update              | Delete              |
 |------------|---------------------|-------------------|---------------------|---------------------|
 | Parents    | `parents.create`    | `parents.read`    | `parents.update`    | `parents.delete`    |
 | Kids       | `kids.create`       | `kids.read`       | `kids.update`       | `kids.delete`       |
 | Schools    | `schools.create`    | `schools.read`    | `schools.update`    | `schools.delete`    |
 | Teachers   | `teachers.create`   | `teachers.read`   | `teachers.update`   | `teachers.delete`   |
 | Classrooms | `classrooms.create` | `classrooms.read` | `classrooms.update` | `classrooms.delete` |
+| Adults     |                     | `adults.read`     | `adults.update`     |                     |
 
 `classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding and removing teachers and kids,
-setting and removing the tutor), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`), and
-`teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`).
+setting and removing the tutor), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`),
+`teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`), and `adults.update`
+gates granting and revoking the parent and teacher roles. Listing parents takes `parents.read` and `adults.read`.
 
-#### Roles
-
-Beyond scopes, the token's `realm_access.roles` claim (mapped to `ROLE_*` authorities) determines *which*
-records a caller may read or update, on top of holding the required scope:
+Beyond permissions, the token's `https://lyra.edu/roles` claim (mapped to `ROLE_*` authorities) determines *which*
+records a caller may read or update:
 
 | Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -80,7 +86,7 @@ pupil from someone else's.
 
 ## People and their roles
 
-Everyone is an *adult*, identified by the subject of their token. Being a parent or a teacher is a flag on that adult,
+Everyone is an *adult*, identified by the `https://lyra.edu/id` claim of their token. Being a parent or a teacher is a flag on that adult,
 and one adult can be both. The flags decide what someone is eligible for: only a parent can have kids, and only a
 teacher can work at a school, tutor a classroom or teach in one. Which school a teacher works at (one at most) belongs
 to the school, not to the adult.
@@ -170,11 +176,13 @@ folder format under `postman/collections/Lyra Members API/` and is published to 
 
 To use it, select the `local` environment (`postman/environments/local.environment.yaml`) and set the
 identity-provider variables: `tokenUrl`, `grantType`, `clientId` and each persona's (`admin`, `parent`, `teacher`)
-`...Username`, `...Password` and `...Scope`. A pre-request script fetches the tokens, and nothing in the collection is
+`...Username` and `...Password` (the client id and passwords are not committed). A pre-request script fetches the tokens, and nothing in the collection is
 specific to one identity provider. To run the scenarios from a terminal:
 
 ```shell
-postman collection run "postman/collections/Lyra Members API" -i Scenarios -e postman/environments/local.environment.yaml
+postman collection run "postman/collections/Lyra Members API" -i Scenarios -e postman/environments/local.environment.yaml \
+    --env-var clientId=$AUTH0_TEST_CLIENT_ID --env-var adminPassword=$AUTH0_TEST_USER_PASSWORD \
+    --env-var parentPassword=$AUTH0_TEST_USER_PASSWORD --env-var teacherPassword=$AUTH0_TEST_USER_PASSWORD
 ```
 
 `PostmanCollectionIT` runs exactly that against the containerized deliverable on every build, so the collection cannot
@@ -234,7 +242,6 @@ Before formatting, it rejects hand edits to files that a tool owns:
 | Files                                                | Accepted only when                                          |
 |------------------------------------------------------|-------------------------------------------------------------|
 | `postman/collections/`, `src/test/k6/generated/`     | they match `./scripts/generate-api-artifacts.sh`            |
-| `src/test/resources/keycloak/lyra-realm.json`        | it matches `./scripts/generate-test-keycloak-realm.sh`      |
 | Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
@@ -290,13 +297,13 @@ commented out until it's needed; `workflow_dispatch` still lets you run it by ha
 
 `src/test/k6/generated/lyraMembersAPI.ts` is a typed client generated from the application's own OpenAPI
 description (see [Generated API artifacts](#generated-api-artifacts)), the same source of truth the committed Postman
-collection comes from - `support.ts` builds on it for the one scenario every script shares (authenticate, then list
+collection comes from - `support.ts` builds on it for the one scenario every script shares (list
 every domain resource), differing only in injection profile and thresholds. It is regenerated together with the
 Postman collection.
 
 The easiest way to run a script yourself is through its `*IT` wrapper, the same way CI does: `K6PerformanceSupport`
 runs k6 as its own container on the same Docker network as the (already-running, reused) Testcontainers
-environment, so you never have to know the API's current version segment or which port this run's Keycloak happens
+environment, so you never have to know the API's current version segment or which port this run's application happens
 to be on.
 
 ```shell
@@ -304,12 +311,12 @@ to be on.
 ./mvnw -Dit.test=NightlyPerformanceIT -Dperf.nightly=true verify  # load.ts / stress.ts / soak.ts
 ```
 
-`PERF_BASE_URL` and `PERF_TOKEN_URL` have no built-in default on purpose - hardcoding a version segment or a
-Keycloak port here would silently go stale the moment either changes. To point a script at some other,
+`PERF_BASE_URL` and `PERF_TOKEN` have no built-in default on purpose - hardcoding a version segment would silently go
+stale, and sharing one access token keeps a run within Auth0's login limits. To point a script at some other,
 already-running instance instead, supply both yourself:
 
 ```shell
 k6 run src/test/k6/smoke.ts \
     -e PERF_BASE_URL=http://localhost:8080/v0 \
-    -e PERF_TOKEN_URL=http://localhost:8180/realms/lyra/protocol/openid-connect/token
+    -e PERF_TOKEN=<access token>
 ```

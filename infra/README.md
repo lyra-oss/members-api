@@ -42,6 +42,10 @@ Roles and permissions are defined in [`security/access-model.yaml`](../security/
    `TF_API_TOKEN` (a team token, not a personal one).
 5. Run the *Terraform* workflow on `main`.
 
+6. Add the repository variable `AUTH0_TEST_CLIENT_ID` with the `test_client_id` output of that run, and the secret
+   `AUTH0_TEST_USER_PASSWORD` (also as a Dependabot secret) with the value of `TF_VAR_test_user_password`. The
+   integration tests need both.
+
 A secret is only sent again when `auth0_dev_secrets_version` is raised.
 
 ## Day to day
