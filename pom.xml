@@ -510,6 +510,8 @@
                         <exclude>.codegraph/**</exclude>
                         <exclude>.idea/**</exclude>
                         <exclude>**/node_modules/**</exclude>
+                        <!-- Providers and modules downloaded by terraform init -->
+                        <exclude>**/.terraform/**</exclude>
                     </excludes>
                 </configuration>
             </plugin>
