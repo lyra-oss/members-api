@@ -29,7 +29,7 @@ class ParentIT
     @Test
     void testAddAndRetrieveParent()
             throws IOException {
-        final String createToken = this.getToken(USERNAME, "parents.create");
+        final String createToken = this.getToken(USERNAME);
         final String body = this.json.writeValueAsString(
                 Map.of(NAME_KEY, NAME_VALUE, SURNAME_KEY, SURNAME_VALUE, MAIL_KEY, MAIL_VALUE));
         final Request postRequest =
@@ -41,7 +41,7 @@ class ParentIT
             location = response.header("Location");
             assertNotNull(location);
         }
-        final String readToken = this.getToken(USERNAME, "parents.read");
+        final String readToken = this.getToken(USERNAME);
         final Request getRequest =
                 new Request.Builder().url(location).addHeader("Authorization", "Bearer " + readToken).build();
         try(Response response = this.http.newCall(getRequest).execute()) {

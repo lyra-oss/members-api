@@ -1,9 +1,5 @@
 package edu.lyra.members.api.config.security;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,9 +9,7 @@ import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -61,16 +55,9 @@ class SpringSecurityConfiguration {
     }
 
     @Bean
-    JwtAuthenticationConverter jwtAuthenticationConverter(final List<IdentityProviderRoleStrategy> roleStrategies) {
-        final JwtGrantedAuthoritiesConverter scopeAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        final IdentityProviderRoleStrategyResolver roleAuthoritiesConverter =
-                new IdentityProviderRoleStrategyResolver(roleStrategies);
+    JwtAuthenticationConverter jwtAuthenticationConverter() {
         final JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-            final Collection<GrantedAuthority> authorities = new ArrayList<>(scopeAuthoritiesConverter.convert(jwt));
-            authorities.addAll(roleAuthoritiesConverter.convert(jwt));
-            return authorities;
-        });
+        converter.setJwtGrantedAuthoritiesConverter(new TokenAuthoritiesConverter());
         return converter;
     }
 

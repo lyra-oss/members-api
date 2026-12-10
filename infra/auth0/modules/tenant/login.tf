@@ -10,7 +10,7 @@ resource "auth0_connection" "users" {
   }
 }
 
-# Stands in for the Keycloak test client: a public client that exchanges a username and password for a token.
+# For the black-box tests only: a public client that exchanges a username and password for a token.
 resource "auth0_client" "test" {
   name            = "members-api-test"
   description     = "Automated tests only: password grant"

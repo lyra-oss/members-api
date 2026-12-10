@@ -40,7 +40,7 @@ class SpringSecurityReadScopesTest
     }
 
     @Test
-    void testListingParentsAlsoRequiresTheAdminRole()
+    void testListingParentsAlsoRequiresTheAdultsPermission()
             throws Exception {
         //@formatter:off
         this.perform(get(this.base() + "/parents")
@@ -48,6 +48,7 @@ class SpringSecurityReadScopesTest
            .andExpect(status().isForbidden());
         this.perform(get(this.base() + "/parents")
                 .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_parents.read"),
+                                        new SimpleGrantedAuthority("SCOPE_adults.read"),
                                         new SimpleGrantedAuthority("ROLE_admin"))))
            .andExpect(status().isOk());
         //@formatter:on

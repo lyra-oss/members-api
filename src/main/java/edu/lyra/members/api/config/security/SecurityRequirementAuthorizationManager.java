@@ -30,11 +30,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * declaring it on a controller method both enforces the rule here and - with no further wiring - makes springdoc
  * document that operation's required scopes in the generated OpenAPI description, so the two can never drift apart.
  * Every {@code scopes()} entry is required (an empty array requires no scope beyond authentication), each checked as a
- * {@code SCOPE_}-prefixed authority. OpenAPI's security model has no concept of an application-level "role" distinct
- * from an OAuth2 scope, so a realm-role requirement instead rides inside that same array as a
- * {@value #ROLE_SCOPE_PREFIX}-prefixed marker entry (see {@code OpenApiConfiguration}'s {@code role:admin}
- * {@code @OAuthScope}, which documents the convention); when one or more such entries are present, holding any one of
- * the named roles (as a {@code ROLE_}-prefixed authority) is also required.
+ * {@code SCOPE_}-prefixed authority. Who holds which one is the identity provider's business: it puts into the token
+ * the permissions of the person's roles.
  *
  * <p>A request whose path matches no handler, or matches one only under a different HTTP method, is let through here
  * (subject to a genuine, non-anonymous authentication) so Spring MVC's own dispatch produces the ordinary 404 or 405 —
@@ -47,13 +44,6 @@ class SecurityRequirementAuthorizationManager
         implements AuthorizationManager<RequestAuthorizationContext> {
 
     private static final String SCOPE_AUTHORITY_PREFIX = "SCOPE_";
-    private static final String ROLE_AUTHORITY_PREFIX = "ROLE_";
-
-    // Not a real OAuth2 scope: see this class's javadoc. OpenApiConfiguration's "role:admin" @OAuthScope documents
-    // the same "role:" literal for humans reading the generated spec; it can't reference this constant directly
-    // (different package, and this one stays package-private like every other class here), so keep both in sync
-    // by hand if this prefix ever changes.
-    private static final String ROLE_SCOPE_PREFIX = "role:";
 
     private final RequestMappingHandlerMapping handlerMapping;
     private final AuthenticationTrustResolver  trustResolver = new AuthenticationTrustResolverImpl();
@@ -71,19 +61,10 @@ class SecurityRequirementAuthorizationManager
         if(required == null) {
             return new AuthorizationDecision(true);
         }
-        //@formatter:off
         final boolean hasEveryScope =
-                Arrays.stream(required.scopes()).filter(entry -> ! entry.startsWith(ROLE_SCOPE_PREFIX))
+                Arrays.stream(required.scopes())
                       .allMatch(scope -> this.hasAuthority(principal, SCOPE_AUTHORITY_PREFIX + scope));
-        final String[] roles =
-                Arrays.stream(required.scopes()).filter(entry -> entry.startsWith(ROLE_SCOPE_PREFIX))
-                      .map(entry -> entry.substring(ROLE_SCOPE_PREFIX.length()))
-                      .toArray(String[]::new);
-        final boolean hasAnyRole = roles.length == 0 ||
-                                    Arrays.stream(roles)
-                                          .anyMatch(role -> this.hasAuthority(principal, ROLE_AUTHORITY_PREFIX + role));
-        //@formatter:on
-        return new AuthorizationDecision(hasEveryScope && hasAnyRole);
+        return new AuthorizationDecision(hasEveryScope);
     }
 
     private boolean isGenuinelyAuthenticated(final Authentication authentication) {

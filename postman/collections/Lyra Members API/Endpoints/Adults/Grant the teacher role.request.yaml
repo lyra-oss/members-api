@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Makes the adult a teacher, eligible to be assigned to a school. Admin only.
 
-  **Required scopes:** `teachers.create`, `role:admin`
+  **Required scope:** `adults.update`
 
   | Status | Meaning |
   | --- | --- |

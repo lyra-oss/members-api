@@ -37,7 +37,7 @@ class KidIT
 
     private void createParent()
             throws IOException {
-        final String token = this.getToken(USERNAME, "parents.create");
+        final String token = this.getToken(USERNAME);
         final String body  = this.json.writeValueAsString(Map.of("name", "Kid", "surname", "Parent", "mail", USERNAME));
         final Request request =
                 new Request.Builder().url(BASE_URL + "/parents").addHeader("Authorization", "Bearer " + token)
@@ -49,7 +49,7 @@ class KidIT
 
     private String createKid()
             throws IOException {
-        final String token = this.getToken(USERNAME, "kids.create");
+        final String token = this.getToken(USERNAME);
         final String body = this.json.writeValueAsString(
                 Map.of(NAME_KEY, NAME_VALUE, SURNAME_KEY, SURNAME_VALUE, BIRTHDATE_KEY, BIRTHDATE_VALUE));
         final Request request =
@@ -65,7 +65,7 @@ class KidIT
 
     private void retrieveAndVerifyKid(final String kidUrl)
             throws IOException {
-        final String token = this.getToken(USERNAME, "kids.read");
+        final String token = this.getToken(USERNAME);
         final Request request = new Request.Builder().url(kidUrl).addHeader("Authorization", "Bearer " + token).build();
         try(Response response = this.http.newCall(request).execute()) {
             assertEquals(200, response.code());
@@ -78,7 +78,7 @@ class KidIT
 
     private void verifyKidAppearsInParentScopedKidList()
             throws IOException {
-        final String token = this.getToken(USERNAME, "kids.read");
+        final String token = this.getToken(USERNAME);
         final Request request =
                 new Request.Builder().url(BASE_URL + "/kids").addHeader("Authorization", "Bearer " + token).build();
         try(Response response = this.http.newCall(request).execute()) {

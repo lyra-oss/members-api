@@ -24,9 +24,9 @@ class JwtMdcFilterCleanupTest
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .subject("user-123")
-                           .claim("preferred_username", "john")
-                           .claim("email", "john@example.com")
+                           .claim(TokenClaims.ID, "user-123")
+                           .claim("preferred_username", "ignored")
+                           .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
@@ -34,7 +34,6 @@ class JwtMdcFilterCleanupTest
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (_, _) -> {});
 
         assertNull(MDC.get("user.id"));
-        assertNull(MDC.get("user.name"));
         assertNull(MDC.get("user.email"));
     }
 
@@ -43,9 +42,9 @@ class JwtMdcFilterCleanupTest
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .subject("user-123")
-                           .claim("preferred_username", "john")
-                           .claim("email", "john@example.com")
+                           .claim(TokenClaims.ID, "user-123")
+                           .claim("preferred_username", "ignored")
+                           .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
@@ -56,7 +55,6 @@ class JwtMdcFilterCleanupTest
                      }));
 
         assertNull(MDC.get("user.id"));
-        assertNull(MDC.get("user.name"));
         assertNull(MDC.get("user.email"));
     }
 

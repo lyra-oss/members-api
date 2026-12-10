@@ -21,7 +21,6 @@ class JwtMdcFilter
         extends OncePerRequestFilter {
 
     private static final String USER_ID    = "user.id";
-    private static final String USER_NAME  = "user.name";
     private static final String USER_EMAIL = "user.email";
 
     @Override
@@ -34,15 +33,12 @@ class JwtMdcFilter
         try {
             if(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwtAuth) {
                 final Jwt token = jwtAuth.getToken();
-                ofNullable(token.getSubject()).ifPresent(subject -> put(USER_ID, subject));
-                ofNullable(token.getClaimAsString("preferred_username")).ifPresent(
-                        username -> put(USER_NAME, username));
-                ofNullable(token.getClaimAsString("email")).ifPresent(email -> put(USER_EMAIL, email));
+                ofNullable(token.getClaimAsString(TokenClaims.ID)).ifPresent(id -> put(USER_ID, id));
+                ofNullable(token.getClaimAsString(TokenClaims.EMAIL)).ifPresent(email -> put(USER_EMAIL, email));
             }
             filterChain.doFilter(request, response);
         } finally {
             remove(USER_ID);
-            remove(USER_NAME);
             remove(USER_EMAIL);
         }
     }

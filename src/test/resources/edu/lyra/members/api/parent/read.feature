@@ -12,7 +12,7 @@ Feature: Parents directory
             | Pablo   | Ruiz      | pablo.ruiz@example.com        |
             | Lucía   | Moreno    | lucia.moreno@example.com      |
             | Diego   | Torres    | diego.torres@example.com      |
-        And I am authenticated as an admin with "parents.read" scope
+        And I am authenticated as an admin with "parents.read,adults.read" scope
 
     Scenario: List parents
         When I request the list of parents

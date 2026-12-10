@@ -30,7 +30,7 @@ class AdultController {
 
     @Operation(summary = "List adults",
                description = "Returns a page of every adult. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "adults.read", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "adults.read")
     @GetMapping
     PagedModel<AdultModel> findAll(final Pageable pageable) {
         log.debug("Listing adults, page {}", pageable);
@@ -39,7 +39,7 @@ class AdultController {
 
     @Operation(summary = "Get an adult",
                description = "Returns one adult by id. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "adults.read", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "adults.read")
     @GetMapping("/{id}")
     ResponseEntity<AdultModel> get(final @PathVariable UUID id) {
         log.debug("Fetching adult {}", id);
@@ -48,7 +48,7 @@ class AdultController {
 
     @Operation(summary = "Grant the parent role",
                description = "Makes the adult a parent. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "parents.create", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @PutMapping("/{id}/parent")
     ResponseEntity<Void> grantParentRole(final @PathVariable UUID id) {
         log.debug("Granting the parent role to adult {}", id);
@@ -57,7 +57,7 @@ class AdultController {
 
     @Operation(summary = "Grant the teacher role",
                description = "Makes the adult a teacher, eligible to be assigned to a school. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "teachers.create", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @PutMapping("/{id}/teacher")
     ResponseEntity<Void> grantTeacherRole(final @PathVariable UUID id) {
         log.debug("Granting the teacher role to adult {}", id);
@@ -67,7 +67,7 @@ class AdultController {
     @Operation(summary = "Revoke the parent role",
                description = "Removes the adult's parent role. Admin only. Fails while they still have kids linked.")
     @ApiResponse(responseCode = "409", description = "The adult still has kids linked")
-    @SecurityRequirement(name = "oauth2", scopes = { "parents.delete", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @DeleteMapping("/{id}/parent")
     ResponseEntity<Void> revokeParentRole(final @PathVariable UUID id) {
         log.debug("Revoking the parent role from adult {}", id);
@@ -78,7 +78,7 @@ class AdultController {
                description = "Removes the adult's teacher role. Admin only. Fails while they are still assigned to " +
                              "a classroom or a school.")
     @ApiResponse(responseCode = "409", description = "The adult is still assigned to a classroom or a school")
-    @SecurityRequirement(name = "oauth2", scopes = { "teachers.delete", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @DeleteMapping("/{id}/teacher")
     ResponseEntity<Void> revokeTeacherRole(final @PathVariable UUID id) {
         log.debug("Revoking the teacher role from adult {}", id);

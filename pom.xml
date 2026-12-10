@@ -89,7 +89,7 @@
              only to the forked AOT process (spring-boot-maven-plugin's own ${spring-boot.aot.jvmArguments} hook)
              rather than into application.properties, so it's never part of the shipped configuration. -->
         <spring-boot.aot.jvmArguments>
-            -Dspring.security.oauth2.resourceserver.jwt.issuer-uri=https://placeholder.invalid/realms/members-api
+            -Dspring.security.oauth2.resourceserver.jwt.issuer-uri=https://placeholder.invalid/
         </spring-boot.aot.jvmArguments>
         <spring-modulith.version>2.2.0</spring-modulith.version>
     </properties>

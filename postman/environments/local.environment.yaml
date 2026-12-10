@@ -4,38 +4,33 @@ values:
     value: http://localhost:8080/v0
     enabled: true
   - key: tokenUrl
-    value: http://localhost:8180/realms/lyra/protocol/openid-connect/token
+    value: https://dev-ukjpr4q6tsnlrp5h.us.auth0.com/oauth/token
+    enabled: true
+  - key: audience
+    value: https://api.lyra.edu/members
     enabled: true
   - key: grantType
     value: password
     enabled: true
+  # The test client's id and the passwords are not committed: set them in Postman, or pass them with --env-var.
   - key: clientId
-    value: members-api-test
+    value: ''
     enabled: true
   - key: adminUsername
     value: school.admin@example.com
     enabled: true
   - key: adminPassword
-    value: password
-    enabled: true
-  - key: adminScope
-    value: classrooms.create classrooms.delete classrooms.read classrooms.update kids.create kids.delete kids.read kids.update parents.create parents.delete parents.read parents.update adults.read schools.create schools.delete schools.read schools.update teachers.create teachers.delete teachers.read teachers.update
+    value: ''
     enabled: true
   - key: parentUsername
     value: smoke.parent@example.com
     enabled: true
   - key: parentPassword
-    value: password
-    enabled: true
-  - key: parentScope
-    value: parents.create parents.read parents.update parents.delete kids.create kids.read kids.update kids.delete
+    value: ''
     enabled: true
   - key: teacherUsername
     value: smoke.teacher@example.com
     enabled: true
   - key: teacherPassword
-    value: password
-    enabled: true
-  - key: teacherScope
-    value: teachers.create teachers.read teachers.update teachers.delete classrooms.read kids.read
+    value: ''
     enabled: true

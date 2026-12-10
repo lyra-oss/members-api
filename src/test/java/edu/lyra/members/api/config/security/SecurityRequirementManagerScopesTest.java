@@ -51,24 +51,4 @@ class SecurityRequirementManagerScopesTest
         assertTrue(this.decide(() -> authentication, "multiScopeMethod").isGranted());
     }
 
-    @Test
-    void deniesWhenTheScopeIsPresentButNoRequiredRoleIs()
-            throws Exception {
-        //@formatter:off
-        final Authentication authentication =
-                new TestingAuthenticationToken("user", "n/a", new SimpleGrantedAuthority("SCOPE_parents.create"));
-        //@formatter:on
-        assertFalse(this.decide(() -> authentication, "scopedAndRoledMethod").isGranted());
-    }
-
-    @Test
-    void grantsWhenBothTheScopeAndTheRoleArePresent()
-            throws Exception {
-        //@formatter:off
-        final Authentication authentication = new TestingAuthenticationToken("user", "n/a",
-                new SimpleGrantedAuthority("SCOPE_parents.create"), new SimpleGrantedAuthority("ROLE_admin"));
-        //@formatter:on
-        assertTrue(this.decide(() -> authentication, "scopedAndRoledMethod").isGranted());
-    }
-
 }
