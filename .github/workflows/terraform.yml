@@ -29,7 +29,7 @@ jobs:
         run: terraform fmt -check -diff -recursive infra
       - name: Validate every root
         run: |
-          for root in infra/terraform-cloud infra/*/envs/*; do
+          for root in infra/*/envs/*; do
             echo "== $root"
             terraform -chdir="$root" init -backend=false
             terraform -chdir="$root" validate

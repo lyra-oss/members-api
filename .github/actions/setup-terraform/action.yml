@@ -1,5 +1,5 @@
 name: Set up Terraform
-description: Installs the Terraform CLI version the HCP Terraform workspaces run (see infra/terraform-cloud).
+description: Installs the Terraform CLI version the HCP Terraform workspaces run (see the README).
 
 runs:
   using: composite

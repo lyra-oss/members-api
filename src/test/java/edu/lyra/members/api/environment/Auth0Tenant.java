@@ -72,7 +72,7 @@ public final class Auth0Tenant {
         final String value = System.getenv(variable);
         if(value == null || value.isBlank()) {
             throw new IllegalStateException(
-                    "Set %s to run the tests that need Auth0 (see infra/README.md)".formatted(variable));
+                    "Set %s to run the tests that need Auth0 (see the README)".formatted(variable));
         }
         return value;
     }

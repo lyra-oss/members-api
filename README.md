@@ -23,7 +23,7 @@ The application requires a PostgreSQL database. Configure the connection with:
 ### OAuth2
 
 The application is an OAuth2 resource server for JWT access tokens issued by [Auth0](https://auth0.com/), whose tenant
-is defined in [`infra/auth0`](infra/README.md). Configure it with:
+is defined in `infra/auth0` (see [Infrastructure](#infrastructure)). Configure it with:
 
 | Property                                               | Description                                                              |
 |--------------------------------------------------------|--------------------------------------------------------------------------|
@@ -253,9 +253,31 @@ that change alone and give the reason in the message.
 
 ## Infrastructure
 
-What lives outside the application, starting with the Auth0 tenant, is defined with Terraform in
-[`infra/`](infra/README.md), and the roles and permissions it grants in
-[`security/access-model.yaml`](security/access-model.yaml).
+What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`
+(`modules/`, and one root per environment in `envs/`), and the roles and permissions it grants in
+[`security/access-model.yaml`](security/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow plans
+pull requests and applies `main`.
+
+Each root has a CLI-driven, remote-execution workspace, set up by hand. For the development tenant it is
+`lyra-auth0-dev`, with working directory `infra/auth0/envs/dev`, Terraform 1.17.3 and these variables:
+
+| Variable               | Category    | Sensitive | Value                                                       |
+|------------------------|-------------|-----------|-------------------------------------------------------------|
+| `AUTH0_DOMAIN`         | Environment | No        | The tenant's domain                                         |
+| `AUTH0_CLIENT_ID`      | Environment | No        | The machine-to-machine application for the Management API   |
+| `AUTH0_CLIENT_SECRET`  | Environment | Yes       | Its secret                                                  |
+| `management_client_id` | Terraform   | No        | The same as `AUTH0_CLIENT_ID`                               |
+| `test_user_password`   | Terraform   | Yes       | The password of the test users                              |
+
+GitHub Actions needs:
+
+| Name                       | Kind                        | Value                                    |
+|----------------------------|-----------------------------|------------------------------------------|
+| `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization           |
+| `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                |
+| `TF_API_TOKEN`             | Secret                      | A team token, not a personal one         |
+| `AUTH0_TEST_CLIENT_ID`     | Variable                    | The `test_client_id` output of the apply |
+| `AUTH0_TEST_USER_PASSWORD` | Secret, also for Dependabot | The same as `test_user_password`         |
 
 ## Testing
 
