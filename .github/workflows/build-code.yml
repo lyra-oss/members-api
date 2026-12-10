@@ -156,6 +156,9 @@ jobs:
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
         # PostmanCollectionIT (every scenario of the committed collection, against the real containers) is part of
         # this suite; it is also the only integration test that exercises every route end to end.
+        env: # The integration tests log in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ vars.AUTH0_TEST_CLIENT_ID }}
+          AUTH0_TEST_USER_PASSWORD: ${{ secrets.AUTH0_TEST_USER_PASSWORD }}
         run: ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} verify
       - name: Check coverage
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'

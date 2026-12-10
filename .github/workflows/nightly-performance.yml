@@ -33,6 +33,9 @@ jobs:
           echo "reference=ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate
           -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
       - name: Run the nightly performance suite
+        env: # The integration tests log in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ vars.AUTH0_TEST_CLIENT_ID }}
+          AUTH0_TEST_USER_PASSWORD: ${{ secrets.AUTH0_TEST_USER_PASSWORD }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dit.test=NightlyPerformanceIT
           -Dperf.nightly=true verify

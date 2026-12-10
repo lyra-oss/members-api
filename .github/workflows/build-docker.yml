@@ -97,6 +97,9 @@ jobs:
         # clean first: the native build just before this leaves target/spring-aot's generated bean-definition
         # classes on disk, which ArchUnit's architecture tests would otherwise misidentify as real REST classes.
         # PerformanceSmokeIT is excluded here and run as its own step below, so its result is reported separately.
+        env: # The integration tests log in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ vars.AUTH0_TEST_CLIENT_ID }}
+          AUTH0_TEST_USER_PASSWORD: ${{ secrets.AUTH0_TEST_USER_PASSWORD }}
         run: ./mvnw -B clean -Dit.image=${{ steps.image.outputs.reference }} '-Dit.test=!PerformanceSmokeIT' verify
       - name: Run performance smoke test
         if: inputs.run-verification
@@ -108,6 +111,9 @@ jobs:
         # (always-zero) exit status of tee, not of mvnw, so the PR-comment step below still runs and can report a
         # failure even when the smoke test itself fails its thresholds - the log is kept for debugging, but the
         # comment step reads target/k6/smoke-summary.json (handleSummary.ts's structured output), not this log.
+        env: # The integration tests log in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ vars.AUTH0_TEST_CLIENT_ID }}
+          AUTH0_TEST_USER_PASSWORD: ${{ secrets.AUTH0_TEST_USER_PASSWORD }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dit.test=PerformanceSmokeIT
           -Dperf.smoke.durationSeconds=${{ inputs.performance-test-duration-seconds }}
