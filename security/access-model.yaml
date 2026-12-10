@@ -1,0 +1,57 @@
+# Who may do what: the permissions of the Members API and the roles that grant them. Terraform provisions Auth0 from
+# this file, so it is the one place to change either. Permissions are named <resource>.<action>.
+#
+# A role gets a permission only if some application policy can let that role succeed where it is required; the
+# row-level rules ("only your own kid") stay in the application.
+permissions:
+  adults.read: Permission to look up adult records
+  adults.update: Permission to grant and revoke the parent and teacher roles of adults
+  classrooms.create: Permission to create classrooms
+  classrooms.delete: Permission to delete classrooms
+  classrooms.read: Permission to look up classroom records
+  classrooms.update: Permission to update classroom records
+  kids.create: Permission to register kids
+  kids.delete: Permission to delete kid records
+  kids.read: Permission to look up kid records
+  kids.update: Permission to update kid records
+  parents.create: Permission to create parent accounts
+  parents.delete: Permission to delete parent accounts
+  parents.read: Permission to look up parent records
+  parents.update: Permission to update parent accounts
+  schools.create: Permission to create schools
+  schools.delete: Permission to delete schools
+  schools.read: Permission to look up school records
+  schools.update: Permission to update school records
+  teachers.create: Permission to register teachers
+  teachers.delete: Permission to delete teacher accounts
+  teachers.read: Permission to look up teacher records
+  teachers.update: Permission to update teacher records
+
+roles:
+  admin:
+    description: An administrator, entitled to see every kid
+    permissions: [
+      adults.read, adults.update,
+      classrooms.create, classrooms.delete, classrooms.read, classrooms.update,
+      kids.create, kids.delete, kids.read, kids.update,
+      parents.create, parents.delete, parents.read, parents.update,
+      schools.create, schools.delete, schools.read, schools.update,
+      teachers.create, teachers.delete, teachers.read, teachers.update,
+    ]
+  parent:
+    description: A parent, entitled to see their own kids
+    permissions: [
+      classrooms.read,
+      kids.create, kids.delete, kids.read, kids.update,
+      parents.create, parents.delete, parents.read, parents.update,
+      schools.read,
+      teachers.read,
+    ]
+  teacher:
+    description: A teacher, entitled to see the kids in classrooms they teach or tutor
+    permissions: [
+      classrooms.create, classrooms.delete, classrooms.read, classrooms.update,
+      kids.read, kids.update,
+      schools.read,
+      teachers.create, teachers.delete, teachers.read, teachers.update,
+    ]

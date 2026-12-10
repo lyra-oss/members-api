@@ -25,3 +25,11 @@ snyk-findings.json
 /.factorypath
 /.project
 /.settings/
+
+### Terraform ###
+.terraform/
+*.tfstate*
+*.tfvars
+crash.log
+# Modules are locked by the roots that use them.
+infra/*/modules/*/.terraform.lock.hcl

@@ -238,10 +238,17 @@ Before formatting, it rejects hand edits to files that a tool owns:
 | Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
+| `infra/**/.terraform.lock.hcl`                       | a `.tf` file under `infra/` changes too                     |
 
-Both lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
+The lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
 that change alone and give the reason in the message.
+
+## Infrastructure
+
+What lives outside the application, starting with the Auth0 tenant, is defined with Terraform in
+[`infra/`](infra/README.md), and the roles and permissions it grants in
+[`security/access-model.yaml`](security/access-model.yaml).
 
 ## Testing
 

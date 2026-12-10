@@ -1,0 +1,11 @@
+# What HCP Terraform runs must not upload: the roots only need infra/ and security/.
+.git/
+.terraform/
+.idea/
+.claude/
+.codegraph/
+.agents/
+target/
+node_modules/
+*.tfstate*
+*.tfvars
