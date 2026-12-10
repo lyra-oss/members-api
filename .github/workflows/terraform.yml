@@ -1,0 +1,102 @@
+name: Terraform
+
+on:
+  pull_request:
+    branches: [ 'main' ]
+    paths: [ 'infra/**', 'security/access-model.yaml', '.terraformignore', '.github/workflows/terraform.yml' ]
+  push:
+    branches: [ 'main' ]
+    paths: [ 'infra/**', 'security/access-model.yaml', '.terraformignore', '.github/workflows/terraform.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+
+jobs:
+  check:
+    name: Check Terraform
+    runs-on: ubuntu-24.04-arm
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - name: Format
+        run: terraform fmt -check -diff -recursive infra
+      - name: Validate every root
+        run: |
+          for root in infra/terraform-cloud infra/*/envs/*; do
+            echo "== $root"
+            terraform -chdir="$root" init -backend=false
+            terraform -chdir="$root" validate
+          done
+      - name: Test the modules
+        run: |
+          for module in infra/*/modules/*; do
+            echo "== $module"
+            terraform -chdir="$module" init
+            terraform -chdir="$module" test
+          done
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: Lint
+        run: tflint --chdir=infra --recursive --config="$GITHUB_WORKSPACE/infra/.tflint.hcl"
+      - name: Scan with Snyk IaC
+        # Findings are reported in the log without failing the build (exit code 1); 2 or more is a real failure.
+        # Forks have no SNYK_TOKEN.
+        if: env.SNYK_TOKEN != ''
+        run: |
+          snyk=$(./scripts/install-snyk-cli.sh)
+          status=0
+          "$snyk" iac test infra || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+
+  # Runs in HCP Terraform, like a local `terraform plan`. Skipped until the TF_CLOUD_* repository variables exist, and
+  # where the TF_API_TOKEN secret is unavailable (forks, Dependabot).
+  plan:
+    name: Plan
+    needs: check
+    if: >-
+      github.event_name == 'pull_request' && vars.TF_CLOUD_ORGANIZATION != ''
+      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04-arm
+    # Every environment root: add new ones here.
+    strategy: &roots
+      matrix:
+        root: [ infra/auth0/envs/dev ]
+    env: &cloud
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - run: terraform -chdir="${{ matrix.root }}" init
+      - name: Plan
+        run: |
+          set -o pipefail
+          terraform -chdir="${{ matrix.root }}" plan -no-color | tee plan.txt
+          { echo '```'; tail -c 60000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    name: Apply
+    needs: check
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.TF_CLOUD_ORGANIZATION != ''
+    runs-on: ubuntu-24.04-arm
+    strategy: *roots
+    concurrency:
+      group: terraform-${{ matrix.root }}
+      cancel-in-progress: false
+    env: *cloud
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - run: terraform -chdir="${{ matrix.root }}" init
+      - run: terraform -chdir="${{ matrix.root }}" apply -auto-approve

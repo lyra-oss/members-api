@@ -7,6 +7,7 @@
 #   Vendored skills                 change only together with their skills-lock.json entry, and the other way round
 #   mvnw, mvnw.cmd                  change only together with .mvn/wrapper/maven-wrapper.properties
 #   k6 package-lock.json            changes only together with package.json
+#   Terraform lock files            change only together with a .tf file under infra/
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -90,6 +91,9 @@ if touched '^mvnw(\.cmd)?$' && ! touched '^\.mvn/wrapper/maven-wrapper\.properti
 fi
 if touched '^src/test/k6/package-lock\.json$' && ! touched '^src/test/k6/package\.json$'; then
   fail "src/test/k6/package-lock.json: written by npm; change package.json and run 'npm install'."
+fi
+if touched '^infra/.*/\.terraform\.lock\.hcl$' && ! touched '^infra/.*\.tf$'; then
+  fail "infra/**/.terraform.lock.hcl: written by Terraform; change the constraint and run 'terraform init -upgrade'."
 fi
 
 if [ "${#failures[@]}" -gt 0 ]; then

@@ -1,0 +1,20 @@
+terraform {
+  required_version = ">= 1.11"
+
+  # The organization and project come from TF_CLOUD_ORGANIZATION and TF_CLOUD_PROJECT.
+  cloud {
+    workspaces {
+      name = "lyra-auth0-dev"
+    }
+  }
+
+  required_providers {
+    auth0 = {
+      source  = "auth0/auth0"
+      version = "~> 1.64"
+    }
+  }
+}
+
+# AUTH0_DOMAIN, AUTH0_CLIENT_ID and AUTH0_CLIENT_SECRET come from the workspace's variable set.
+provider "auth0" {}
