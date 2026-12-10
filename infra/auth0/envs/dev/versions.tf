@@ -13,6 +13,10 @@ terraform {
       source  = "auth0/auth0"
       version = "~> 1.64"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
+    }
   }
 }
 

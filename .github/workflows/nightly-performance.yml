@@ -32,10 +32,17 @@ jobs:
         run: >
           echo "reference=ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate
           -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
+      - name: Read the Auth0 test credentials
+        id: auth0
+        uses: ./.github/actions/auth0-test-credentials
+        with:
+          organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
+          project: ${{ vars.TF_CLOUD_PROJECT }}
+          token: ${{ secrets.TF_API_TOKEN }}
       - name: Run the nightly performance suite
         env: # The integration tests log in to the Auth0 dev tenant.
-          AUTH0_TEST_CLIENT_ID: ${{ vars.AUTH0_TEST_CLIENT_ID }}
-          AUTH0_TEST_USER_PASSWORD: ${{ secrets.AUTH0_TEST_USER_PASSWORD }}
+          AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
+          AUTH0_TEST_USER_PASSWORD: ${{ steps.auth0.outputs.password }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dit.test=NightlyPerformanceIT
           -Dperf.nightly=true verify

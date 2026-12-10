@@ -13,8 +13,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The Auth0 development tenant the black-box tests authenticate against, as {@code infra/auth0} provisions it. Where it
- * is and what it is called are public and fixed here; the test client's id and the test users' password come from the
- * environment.
+ * is and what it is called are public and fixed here; the test client's id and the test users' password, both outputs of the
+ * tenant's Terraform workspace, come from the environment.
  */
 public final class Auth0Tenant {
 

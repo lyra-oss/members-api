@@ -35,8 +35,15 @@ is defined in `infra/auth0` (see [Infrastructure](#infrastructure)). Configure i
 > Testcontainers-managed container and accepts the development tenant's tokens — only a running Docker daemon is
 > needed.
 
-Tests that log in to the tenant need two environment variables: `AUTH0_TEST_CLIENT_ID` (the `test_client_id` output of
-`infra/auth0/envs/dev`) and `AUTH0_TEST_USER_PASSWORD`.
+Tests that log in to the tenant need two environment variables. Both are outputs of the tenant's Terraform workspace,
+which also generates the password; the workflows read them from there. To set them locally, after `terraform login` and
+with `TF_CLOUD_ORGANIZATION` and `TF_CLOUD_PROJECT` exported:
+
+```shell
+terraform -chdir=infra/auth0/envs/dev init
+export AUTH0_TEST_CLIENT_ID=$(terraform -chdir=infra/auth0/envs/dev output -raw test_client_id)
+export AUTH0_TEST_USER_PASSWORD=$(terraform -chdir=infra/auth0/envs/dev output -raw test_user_password)
+```
 
 #### Permissions and roles
 
@@ -267,7 +274,6 @@ Each root has a CLI-driven, remote-execution workspace, set up by hand. For the 
 | `AUTH0_CLIENT_ID`      | Environment | No        | The machine-to-machine application for the Management API   |
 | `AUTH0_CLIENT_SECRET`  | Environment | Yes       | Its secret                                                  |
 | `management_client_id` | Terraform   | No        | The same as `AUTH0_CLIENT_ID`                               |
-| `test_user_password`   | Terraform   | Yes       | The password of the test users                              |
 
 GitHub Actions needs:
 
@@ -275,9 +281,7 @@ GitHub Actions needs:
 |----------------------------|-----------------------------|------------------------------------------|
 | `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization           |
 | `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                |
-| `TF_API_TOKEN`             | Secret                      | A team token, not a personal one         |
-| `AUTH0_TEST_CLIENT_ID`     | Variable                    | The `test_client_id` output of the apply |
-| `AUTH0_TEST_USER_PASSWORD` | Secret, also for Dependabot | The same as `test_user_password`         |
+| `TF_API_TOKEN`             | Secret, also for Dependabot | A team token, not a personal one         |
 
 ## Testing
 
