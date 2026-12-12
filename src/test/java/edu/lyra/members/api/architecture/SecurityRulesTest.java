@@ -1,5 +1,6 @@
 package edu.lyra.members.api.architecture;
 
+import edu.lyra.members.api.AccessModel;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
@@ -36,7 +37,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 @AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
 class SecurityRulesTest {
 
-    private static final String ADMIN_SCOPE = "role:admin";
+    private static final Set<String> ADMIN_ONLY = AccessModel.load().adminOnly();
 
     private static final DescribedPredicate<CanBeAnnotated> IS_HTTP_MAPPED =
             annotatedWith(GetMapping.class).or(annotatedWith(PostMapping.class)).or(annotatedWith(PutMapping.class))
@@ -70,11 +71,12 @@ class SecurityRulesTest {
     //@formatter:on
 
     /**
-     * An endpoint declares {@code role:admin} exactly when its use case is for admins only. The declaration documents
-     * the rule in the OpenAPI description; the policy enforces it for every protocol, not just this one.
+     * An endpoint requires a permission only administrators hold (see {@code security/access-model.yaml}) exactly
+     * when its use case is for admins only. The identity provider refuses everyone else at the door; the policy
+     * enforces the rule for every protocol, not just this one.
      *
-     * <p>Compliant: {@code POST /schools} declares {@code role:admin} and {@code SchoolPolicy.authorizeCreate} asks
-     * for an admin
+     * <p>Compliant: {@code POST /schools} requires {@code schools.create}, which only {@code admin} holds, and
+     * {@code SchoolPolicy.authorizeCreate} asks for an admin
      *
      * <p>Violation: either of the two without the other
      */
@@ -83,13 +85,13 @@ class SecurityRulesTest {
             //@formatter:off
             methods().that(IS_HTTP_MAPPED).and().areDeclaredInClassesThat().resideInAPackage("..rest")
                      .and().areDeclaredInClassesThat().haveSimpleNameEndingWith("Controller")
-                     .should(new ArchCondition<>("declare role:admin if and only if only an admin passes the policy") {
+                     .should(new ArchCondition<>("require an admin permission if and only if only an admin may pass") {
                          @Override
                          public void check(final JavaMethod endpoint, final ConditionEvents events) {
-                             final boolean declared = scopesOf(endpoint).contains(ADMIN_SCOPE);
+                             final boolean declared = scopesOf(endpoint).stream().anyMatch(ADMIN_ONLY::contains);
                              final boolean enforced = isAdminOnly(endpoint);
                              events.add(new SimpleConditionEvent(endpoint, declared == enforced,
-                                     "%s declares role:admin: %s, but its policy is for admins only: %s"
+                                     "%s requires an admin permission: %s, but its policy is for admins only: %s"
                                              .formatted(endpoint.getFullName(), declared, enforced)));
                          }
                      });

@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Creates a school and returns it, with its URI in the Location header. Admin only.
 
-  **Required scopes:** `schools.create`, `role:admin`
+  **Required scope:** `schools.create`
 
   | Status | Meaning |
   | --- | --- |

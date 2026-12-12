@@ -1,9 +1,20 @@
+# Generated here so that nobody has to choose, copy or store it: the tests read it from the outputs.
+resource "random_password" "test_users" {
+  length = 32
+  # Only characters that need no quoting in a shell, and enough kinds for the connection's password policy.
+  override_special = "-_"
+  min_lower        = 1
+  min_upper        = 1
+  min_numeric      = 1
+  min_special      = 1
+}
+
 module "tenant" {
   source = "../../modules/tenant"
 
   access_model         = yamldecode(file("${path.module}/../../../../security/access-model.yaml"))
   management_client_id = var.management_client_id
-  test_user_password   = var.test_user_password
+  test_user_password   = random_password.test_users.result
 
   test_users = {
     "test.user@example.com"       = { given_name = "Test", family_name = "User", role = "parent" }

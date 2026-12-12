@@ -15,7 +15,7 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * The application under test, run as its own container on the same Docker network as PostgreSQL and Keycloak — the
+ * The application under test, run as its own container on the same Docker network as PostgreSQL — the
  * deliverable the integration tests exercise.
  *
  * <p>Two flavours: {@link #jvmJar} packages {@code target/*.jar} (a plain JRE base image plus that one file) for
@@ -86,10 +86,10 @@ public final class ApplicationContainer
     }
 
     /**
-     * Joins {@code network}, and wires PostgreSQL and Keycloak connection details to their network aliases plus the
+     * Joins {@code network}, and wires PostgreSQL connection details to its network alias, the token issuer, and the
      * schema-generation and metrics-export overrides the ITs need.
      *
-     * @param network           the network PostgreSQL and Keycloak are reachable on
+     * @param network           the network PostgreSQL is reachable on
      * @param networkAlias      the alias this container itself joins {@code network} under - reachable at
      *                          {@code http://<networkAlias>:8080} by any other container on it (e.g. the k6 container
      *                          {@code K6PerformanceSupport} runs)
@@ -97,7 +97,7 @@ public final class ApplicationContainer
      * @param postgresDatabase  the database name
      * @param postgresUsername  the database username
      * @param postgresPassword  the database password
-     * @param keycloakIssuerUri Keycloak's fixed issuer URI (see {@link KeycloakTestContainer#withFixedHostname})
+     * @param issuerUri         the issuer of the tokens the application accepts
      *
      * @return this container
      */
@@ -108,7 +108,7 @@ public final class ApplicationContainer
             final String postgresDatabase,
             final String postgresUsername,
             final String postgresPassword,
-            final String keycloakIssuerUri
+            final String issuerUri
     ) {
         //@formatter:off
         final Map<String, String> env = Map.of(
@@ -116,7 +116,7 @@ public final class ApplicationContainer
                         "jdbc:postgresql://%s:5432/%s".formatted(postgresAlias, postgresDatabase),
                 "SPRING_DATASOURCE_USERNAME", postgresUsername,
                 "SPRING_DATASOURCE_PASSWORD", postgresPassword,
-                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", keycloakIssuerUri,
+                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", issuerUri,
                 "MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED", "false",
                 // Pins the dialect and skips Hibernate's own eager JDBC-metadata connection at boot: this
                 // deliverable only ever talks to PostgreSQL, so there is nothing for that connection to

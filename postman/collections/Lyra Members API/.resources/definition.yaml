@@ -4,8 +4,8 @@ description: |-
 
   ## Try it
 
-  1. Pick the **local** environment and set the identity-provider variables (`tokenUrl`, `clientId`, and each
-     persona's `...Username` / `...Password`). Tokens are fetched automatically before every request.
+  1. Pick the **local** environment and set the identity-provider variables (`clientId` and each
+     persona's `...Password`). Tokens are fetched automatically before every request.
   2. Run a folder under **Scenarios** (right-click, *Run folder*): each is a complete, self-checking story through the
      API, creating its own data and cleaning up after itself.
   3. Browse **Endpoints** for the full reference of every operation, with its required scope, request body and every
@@ -30,6 +30,7 @@ description: |-
   - `parents.read` - Permission to look up parent records
   - `parents.update` - Permission to update parent accounts
   - `adults.read` - Permission to look up adult records
+  - `adults.update` - Permission to grant and revoke the parent and teacher roles of adults
   - `schools.create` - Permission to create schools
   - `schools.delete` - Permission to delete schools
   - `schools.read` - Permission to look up school records
@@ -38,7 +39,6 @@ description: |-
   - `teachers.delete` - Permission to delete teacher accounts
   - `teachers.read` - Permission to look up teacher records
   - `teachers.update` - Permission to update teacher records
-  - `role:admin` - Marker: requires the realm role 'admin', not a real OAuth2 scope
 
   ## Errors
 

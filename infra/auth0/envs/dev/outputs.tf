@@ -16,3 +16,8 @@ output "audience" {
 output "test_client_id" {
   value = module.tenant.test_client_id
 }
+
+output "test_user_password" {
+  value     = random_password.test_users.result
+  sensitive = true
+}

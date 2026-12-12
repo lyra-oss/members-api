@@ -62,9 +62,9 @@ public class AuthenticatedPrincipal {
     }
 
     /**
-     * Reads the authenticated principal's id from the current JWT's {@code sub} claim, if any.
+     * Reads the authenticated principal's id from the current JWT's {@link TokenClaims#ID} claim, if any.
      *
-     * @return the principal's id, or {@link Optional#empty()} when there is no JWT authentication, or its {@code sub}
+     * @return the principal's id, or {@link Optional#empty()} when there is no JWT authentication, or its id
      * claim is missing or is not a valid {@link UUID}
      */
     public Optional<UUID> currentId() {
@@ -80,22 +80,22 @@ public class AuthenticatedPrincipal {
         if(! (authentication instanceof JwtAuthenticationToken jwtAuth)) {
             return empty();
         }
-        return ofNullable(jwtAuth.getToken().getSubject());
+        return ofNullable(jwtAuth.getToken().getClaimAsString(TokenClaims.ID));
     }
 
     /**
-     * Returns the authenticated principal's id, read from the JWT's {@code sub} claim — the precondition every
-     * self-service write in the feature modules depends on.
+     * Returns the authenticated principal's id, read from the JWT's {@link TokenClaims#ID} claim — the precondition
+     * every self-service write in the feature modules depends on.
      *
      * @return the authenticated principal's id
      *
-     * @throws AccessDeniedException if the request carries no JWT bearing a {@code sub} claim that is a valid
+     * @throws AccessDeniedException if the request carries no JWT bearing an id that is a valid
      *                               {@link UUID}
      * @see #currentId()
      */
     public UUID requireCurrentId() {
         return AuthenticatedPrincipal.currentId().orElseThrow(
-                () -> new AccessDeniedException("JWT authentication with a valid \"sub\" claim is required"));
+                () -> new AccessDeniedException("JWT authentication with a valid user id claim is required"));
     }
 
 }

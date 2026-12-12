@@ -27,9 +27,9 @@ class JwtMdcFilterTest
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .subject("user-123")
-                           .claim("preferred_username", "john")
-                           .claim("email", "john@example.com")
+                           .claim(TokenClaims.ID, "user-123")
+                           .claim(TokenClaims.EMAIL, "john@example.com")
+                           .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
@@ -39,17 +39,16 @@ class JwtMdcFilterTest
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
 
         assertEquals("user-123", capturedMdc.get("user.id"));
-        assertEquals("john", capturedMdc.get("user.name"));
         assertEquals("john@example.com", capturedMdc.get("user.email"));
     }
 
     @Test
-    void populatesMdcWithSubjectOnlyWhenOptionalClaimsAbsent()
+    void populatesMdcWithTheIdOnlyWhenOptionalClaimsAbsent()
             throws ServletException, IOException {
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .subject("user-123")
+                           .claim(TokenClaims.ID, "user-123")
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
@@ -59,17 +58,16 @@ class JwtMdcFilterTest
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
 
         assertEquals("user-123", capturedMdc.get("user.id"));
-        assertNull(capturedMdc.get("user.name"));
         assertNull(capturedMdc.get("user.email"));
     }
 
     @Test
-    void doesNotSetUserIdWhenSubjectIsAbsent()
+    void doesNotSetUserIdWhenTheIdClaimIsAbsent()
             throws ServletException, IOException {
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .claim("preferred_username", "john")
+                           .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
@@ -84,7 +82,7 @@ class JwtMdcFilterTest
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
 
         assertNull(capturedMdc.get("user.id"));
-        assertEquals("john", capturedMdc.get("user.name"));
+        assertEquals("john@example.com", capturedMdc.get("user.email"));
     }
 
     @Test
@@ -101,7 +99,6 @@ class JwtMdcFilterTest
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
 
         assertNull(capturedMdc.get("user.id"));
-        assertNull(capturedMdc.get("user.name"));
         assertNull(capturedMdc.get("user.email"));
     }
 

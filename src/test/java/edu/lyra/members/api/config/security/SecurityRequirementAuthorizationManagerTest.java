@@ -41,20 +41,4 @@ class SecurityRequirementAuthorizationManagerTest
         assertTrue(this.decide(this::authenticatedWithNoAuthorities, "openMethod").isGranted());
     }
 
-    @Test
-    void grantsWhenAnyOneOfSeveralAcceptedRolesIsPresent()
-            throws Exception {
-        final Authentication authentication =
-                new TestingAuthenticationToken("user", "n/a", new SimpleGrantedAuthority("ROLE_teacher"));
-        assertTrue(this.decide(() -> authentication, "multiRoleMethod").isGranted());
-    }
-
-    @Test
-    void deniesWhenNoneOfSeveralAcceptedRolesIsPresent()
-            throws Exception {
-        final Authentication authentication =
-                new TestingAuthenticationToken("user", "n/a", new SimpleGrantedAuthority("ROLE_parent"));
-        assertFalse(this.decide(() -> authentication, "multiRoleMethod").isGranted());
-    }
-
 }

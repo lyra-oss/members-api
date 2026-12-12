@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import edu.lyra.members.api.environment.Auth0Tenant;
 import edu.lyra.members.api.environment.IntegrationTestEnvironment;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -22,10 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the truth.
  *
  * <p>The CLI runs on the host, not in a container: it has no official image, needs no login for a local collection,
- * and the host already reaches the application and Keycloak through the ports Testcontainers publishes (the tokens
- * Keycloak issues carry the fixed issuer {@code IntegrationTestEnvironment} configures, so the application accepts
- * them wherever they were fetched from). The collection's own pre-request script fetches the tokens, from the token
- * endpoint passed in below, exactly as it would against any other environment.
+ * and the host already reaches the application through the port Testcontainers publishes. The collection's own
+ * pre-request script fetches the tokens from the Auth0 development tenant, as it would against any other
+ * environment; the test client's id and the passwords are passed in here, never committed.
  *
  * <p>Skipped when the CLI isn't installed and the build isn't running in CI (where its absence is a failure to
  * report, not a reason to stay quiet).
@@ -50,7 +50,10 @@ class PostmanCollectionIT {
                 "-i", "Scenarios",
                 "--environment", ENVIRONMENT.toString(),
                 "--env-var", "baseUrl=" + IntegrationTestEnvironment.APPLICATION.baseUrl(),
-                "--env-var", "tokenUrl=" + IntegrationTestEnvironment.KEYCLOAK.tokenEndpoint());
+                "--env-var", "clientId=" + Auth0Tenant.clientId(),
+                "--env-var", "adminPassword=" + Auth0Tenant.password(),
+                "--env-var", "parentPassword=" + Auth0Tenant.password(),
+                "--env-var", "teacherPassword=" + Auth0Tenant.password());
         //@formatter:on
         Files.createDirectories(LOG.getParent());
         final Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(LOG.toFile())

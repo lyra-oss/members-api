@@ -1,0 +1,43 @@
+name: Read the Auth0 test credentials
+description: >-
+  Reads, from the outputs of the dev tenant's Terraform workspace, what the tests need to log in to it. The password is
+  masked in the logs.
+
+inputs:
+  organization:
+    description: The HCP Terraform organization.
+    required: true
+  project:
+    description: The HCP Terraform project.
+    required: true
+  token:
+    description: An HCP Terraform API token that can read the workspace's outputs.
+    required: true
+
+outputs:
+  client-id:
+    description: The client ID of the test client.
+    value: ${{ steps.read.outputs.client-id }}
+  password:
+    description: The password of the test users.
+    value: ${{ steps.read.outputs.password }}
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-terraform
+    - id: read
+      shell: bash
+      env:
+        TF_CLOUD_ORGANIZATION: ${{ inputs.organization }}
+        TF_CLOUD_PROJECT: ${{ inputs.project }}
+        TF_TOKEN_app_terraform_io: ${{ inputs.token }}
+        TF_IN_AUTOMATION: 'true'
+        TF_INPUT: 'false'
+      run: |
+        terraform -chdir=infra/auth0/envs/dev init
+        client_id=$(terraform -chdir=infra/auth0/envs/dev output -raw test_client_id)
+        password=$(terraform -chdir=infra/auth0/envs/dev output -raw test_user_password)
+        echo "::add-mask::$password"
+        echo "client-id=$client_id" >> "$GITHUB_OUTPUT"
+        echo "password=$password" >> "$GITHUB_OUTPUT"

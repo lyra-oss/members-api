@@ -20,7 +20,7 @@ final class PostmanTestSpec {
                           "responses": {"200": {"description": "OK", "content": {"*/*": {"schema":
                                           {"$ref": "#/components/schemas/SchoolModel"}}}},
                                         "404": {"description": "Not found"}},
-                          "security": [{"oauth2": ["schools.read", "role:admin"]}]},
+                          "security": [{"oauth2": ["schools.read", "adults.read"]}]},
                   "delete": {"tags": ["Schools"], "summary": "Delete a school", "operationId": "schoolDelete",
                              "responses": {"204": {"description": "No Content"},
                                            "409": {"description": "Still referenced", "content":
@@ -48,7 +48,7 @@ final class PostmanTestSpec {
                   "SchoolRequest": {"type": "object", "example": {"name": "Lyra", "tutor": "x", "school": "y"}}
                 },
                 "securitySchemes": {"oauth2": {"flows": {"password": {"scopes":
-                                      {"schools.read": "Read schools", "role:admin": "Admin marker"}}}}}
+                                      {"schools.read": "Read schools", "adults.read": "Admin marker"}}}}}
               }
             }
             """.formatted(SCHOOL);

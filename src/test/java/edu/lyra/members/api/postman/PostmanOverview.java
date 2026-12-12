@@ -26,8 +26,8 @@ final class PostmanOverview {
 
                 ## Try it
 
-                1. Pick the **local** environment and set the identity-provider variables (`tokenUrl`, `clientId`, and each
-                   persona's `...Username` / `...Password`). Tokens are fetched automatically before every request.
+                1. Pick the **local** environment and set the identity-provider variables (`clientId` and each
+                   persona's `...Password`). Tokens are fetched automatically before every request.
                 2. Run a folder under **Scenarios** (right-click, *Run folder*): each is a complete, self-checking story through the
                    API, creating its own data and cleaning up after itself.
                 3. Browse **Endpoints** for the full reference of every operation, with its required scope, request body and every

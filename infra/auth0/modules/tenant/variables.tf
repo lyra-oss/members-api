@@ -56,9 +56,3 @@ variable "test_user_password" {
     error_message = "test_user_password is required when there are test users."
   }
 }
-
-variable "test_user_password_version" {
-  description = "Raise it to send a changed test_user_password to Auth0."
-  type        = number
-  default     = 1
-}

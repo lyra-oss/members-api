@@ -1,5 +1,6 @@
 package edu.lyra.members.api.cucumber;
 
+import edu.lyra.members.api.config.security.TokenClaims;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -30,7 +31,7 @@ public class AuthenticationFeatures {
                 Stream.of(commaSeparatedScopes.split(",")).map(scope -> "SCOPE_" + scope.strip()),
                 Stream.of(roles).map(role -> "ROLE_" + role)
         ).map(SimpleGrantedAuthority::new).toArray(GrantedAuthority[]::new);
-        this.scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(subject)).authorities(authorities));
+        this.scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.claim(TokenClaims.ID, subject)).authorities(authorities));
     }
 
     @Given("I am authenticated as {string} with {string} scope")

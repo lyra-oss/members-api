@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Returns a page of every adult. Admin only.
 
-  **Required scopes:** `adults.read`, `role:admin`
+  **Required scope:** `adults.read`
 
   | Status | Meaning |
   | --- | --- |
