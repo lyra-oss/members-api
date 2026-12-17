@@ -266,7 +266,7 @@ What lives outside the application, starting with the Auth0 tenant, is defined w
 pull requests and applies `main`.
 
 Each root has a CLI-driven, remote-execution workspace, set up by hand. For the development tenant it is
-`lyra-auth0-dev`, with working directory `infra/auth0/envs/dev`, Terraform 1.17.3 and these variables:
+`auth0-dev`, with working directory `infra/auth0/envs/dev`, Terraform 1.17.3 and these variables:
 
 | Variable               | Category    | Sensitive | Value                                                       |
 |------------------------|-------------|-----------|-------------------------------------------------------------|
