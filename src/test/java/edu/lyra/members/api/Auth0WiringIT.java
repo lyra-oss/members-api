@@ -23,27 +23,28 @@ class Auth0WiringIT
     @Test
     void aRoleGrantsItsPermissions()
             throws IOException {
-        assertEquals(200, this.statusOf("/kids", this.getToken(PARENT)));
+        this.assertStatus(200, "/kids", this.getToken(PARENT));
     }
 
     @Test
     void aRoleGrantsNothingElse()
             throws IOException {
-        assertEquals(403, this.statusOf("/adults", this.getToken(PARENT)));
+        this.assertStatus(403, "/adults", this.getToken(PARENT));
     }
 
     @Test
     void aTokenFromAnywhereElseIsRejected()
             throws IOException {
-        assertEquals(401, this.statusOf("/kids", "not.a.token"));
+        this.assertStatus(401, "/kids", "not.a.token");
     }
 
-    private int statusOf(final String path, final String token)
+    // On failure, the header says why the token was turned away.
+    private void assertStatus(final int expected, final String path, final String token)
             throws IOException {
         final Request request =
                 new Request.Builder().url(BASE_URL + path).addHeader("Authorization", "Bearer " + token).build();
         try(Response response = this.http.newCall(request).execute()) {
-            return response.code();
+            assertEquals(expected, response.code(), "WWW-Authenticate: " + response.header("WWW-Authenticate"));
         }
     }
 
