@@ -2,6 +2,8 @@ package edu.lyra.members.api.environment;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -9,12 +11,13 @@ import okhttp3.FormBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The Auth0 development tenant the black-box tests authenticate against, as {@code infra/auth0} provisions it. Where it
- * is and what it is called are public and fixed here; the test client's id and the test users' password, both outputs of the
- * tenant's Terraform workspace, come from the environment.
+ * The Auth0 development tenant the black-box tests authenticate against, as {@code infra/auth0} provisions it. Where
+ * it is and what it is called are public and fixed here; the test client's id and the test users' password, both
+ * outputs of the tenant's Terraform workspace, come from the environment.
  */
 public final class Auth0Tenant {
 
@@ -22,10 +25,21 @@ public final class Auth0Tenant {
     public static final String TOKEN_URL = ISSUER + "oauth/token";
     public static final String AUDIENCE  = "https://api.lyra.edu/members";
 
-    // Auth0 limits how often a person may log in, so each one does it once per run.
-    private static final Map<String, String> TOKENS = new ConcurrentHashMap<>();
+    // A token is used again only while it has at least this long left, so one never expires mid-request.
+    private static final Duration MARGIN = Duration.ofMinutes(5);
+
+    // Auth0 limits how often a person may log in, so each one does it once per token, not once per call.
+    private static final Map<String, Token> TOKENS = new ConcurrentHashMap<>();
 
     private Auth0Tenant() {}
+
+    private record Token(String value, Instant expiresAt) {
+
+        boolean isUsableAt(final Instant now) {
+            return now.plus(MARGIN).isBefore(this.expiresAt);
+        }
+
+    }
 
     public static String clientId() {
         return required("AUTH0_TEST_CLIENT_ID");
@@ -40,13 +54,17 @@ public final class Auth0Tenant {
      *
      * @param username the user's e-mail address
      *
-     * @return the token
+     * @return the token, logging in again if the last one is about to expire
      */
     public static String tokenOf(final String username) {
-        return TOKENS.computeIfAbsent(username, Auth0Tenant::logIn);
+        return TOKENS.compute(username, (user, last) -> isUsable(last) ? last : logIn(user)).value();
     }
 
-    private static String logIn(final String username) {
+    private static boolean isUsable(final Token token) {
+        return token != null && token.isUsableAt(Instant.now());
+    }
+
+    private static Token logIn(final String username) {
         //@formatter:off
         final FormBody body = new FormBody.Builder().add("grant_type", "password")
                                                     .add("client_id", clientId())
@@ -62,7 +80,9 @@ public final class Auth0Tenant {
                 throw new IllegalStateException(
                         "Auth0 refused to log %s in (%d): %s".formatted(username, response.code(), answer));
             }
-            return new ObjectMapper().readTree(answer).get("access_token").asString();
+            final JsonNode token = new ObjectMapper().readTree(answer);
+            return new Token(token.get("access_token").asString(),
+                             Instant.now().plusSeconds(token.get("expires_in").asLong()));
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
         }

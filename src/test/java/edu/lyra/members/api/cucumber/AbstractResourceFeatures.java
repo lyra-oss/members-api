@@ -1,8 +1,8 @@
 package edu.lyra.members.api.cucumber;
 
-import edu.lyra.members.api.config.security.TokenClaims;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.security.TokenClaims;
 import edu.lyra.members.api.config.web.ApiBasePath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

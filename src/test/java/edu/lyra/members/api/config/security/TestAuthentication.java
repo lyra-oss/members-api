@@ -17,7 +17,8 @@ public final class TestAuthentication {
     private TestAuthentication() {}
 
     public static void authenticateAs(final UUID subject, final String... roles) {
-        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, subject.toString()).build();
+        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, subject.toString())
+                            .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(
                 jwt, Stream.of(roles).map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList()));
     }

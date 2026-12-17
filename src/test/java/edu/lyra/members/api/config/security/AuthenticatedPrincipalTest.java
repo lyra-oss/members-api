@@ -68,7 +68,8 @@ class AuthenticatedPrincipalTest {
     }
 
     private static void authenticateAsJwt(final UUID subject, final String... authorities) {
-        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, subject.toString()).build();
+        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, subject.toString())
+                            .build();
         final List<SimpleGrantedAuthority> granted =
                 Arrays.stream(authorities).map(SimpleGrantedAuthority::new).toList();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, granted));

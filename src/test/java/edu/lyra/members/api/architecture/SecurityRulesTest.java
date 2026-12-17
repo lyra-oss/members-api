@@ -1,6 +1,5 @@
 package edu.lyra.members.api.architecture;
 
-import edu.lyra.members.api.AccessModel;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
@@ -21,6 +20,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import edu.lyra.members.api.AccessModel;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.transaction.annotation.Transactional;

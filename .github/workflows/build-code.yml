@@ -154,7 +154,7 @@ jobs:
         uses: ./.github/actions/setup-postman-cli
       - name: Read the Auth0 test credentials
         id: auth0
-        if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
+        if: steps.scope.outputs.agent-only != 'true'
         uses: ./.github/actions/auth0-test-credentials
         with:
           organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
@@ -184,6 +184,9 @@ jobs:
         # generator and its tests, and the scenarios against the image) and no other test. JaCoCo is skipped because
         # its coverage thresholds only make sense for the whole suite; the build cache, because it can't tell this
         # test selection from another one and doesn't see the collection's files.
+        env: # PostmanCollectionIT logs in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
+          AUTH0_TEST_USER_PASSWORD: ${{ steps.auth0.outputs.password }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }}
           '-Dtest=OpenApiExportTest,PostmanCollection*Test' -Dsurefire.failIfNoSpecifiedTests=false
