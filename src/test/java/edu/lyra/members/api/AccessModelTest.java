@@ -32,7 +32,7 @@ class AccessModelTest {
     @Test
     void administratorsHoldEveryPermission() {
         final AccessModel model = AccessModel.load();
-        assertThat(model.roles().get("admin")).isEqualTo(model.permissions().keySet());
+        assertThat(model.roles()).containsEntry("admin", model.permissions().keySet());
     }
 
 }
