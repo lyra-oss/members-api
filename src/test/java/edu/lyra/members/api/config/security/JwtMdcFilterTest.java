@@ -28,7 +28,7 @@ class JwtMdcFilterTest
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
                            .claim(TokenClaims.ID, "user-123")
-                           .claim(TokenClaims.EMAIL, "john@example.com")
+                           .claim(TokenClaims.NAME, "John Doe")
                            .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
@@ -40,6 +40,7 @@ class JwtMdcFilterTest
 
         assertEquals("user-123", capturedMdc.get("user.id"));
         assertEquals("john@example.com", capturedMdc.get("user.email"));
+        assertEquals("John Doe", capturedMdc.get("user.name"));
     }
 
     @Test
@@ -59,6 +60,7 @@ class JwtMdcFilterTest
 
         assertEquals("user-123", capturedMdc.get("user.id"));
         assertNull(capturedMdc.get("user.email"));
+        assertNull(capturedMdc.get("user.name"));
     }
 
     @Test

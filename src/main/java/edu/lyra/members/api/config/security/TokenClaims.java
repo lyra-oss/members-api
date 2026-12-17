@@ -17,6 +17,9 @@ public final class TokenClaims {
     /** The person's e-mail address. */
     public static final String EMAIL = "https://lyra.edu/email";
 
+    /** The person's full name. */
+    public static final String NAME = "https://lyra.edu/name";
+
     /** The permissions the person's roles grant on this API. */
     public static final String PERMISSIONS = "permissions";
 

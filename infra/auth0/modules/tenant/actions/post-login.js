@@ -19,4 +19,5 @@ exports.onExecutePostLogin = async (event, api) => {
   api.accessToken.setCustomClaim(`${NAMESPACE}id`, id);
   api.accessToken.setCustomClaim(`${NAMESPACE}roles`, event.authorization?.roles ?? []);
   api.accessToken.setCustomClaim(`${NAMESPACE}email`, event.user.email);
+  api.accessToken.setCustomClaim(`${NAMESPACE}name`, event.user.name);
 };

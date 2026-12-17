@@ -22,6 +22,7 @@ class JwtMdcFilter
 
     private static final String USER_ID    = "user.id";
     private static final String USER_EMAIL = "user.email";
+    private static final String USER_NAME  = "user.name";
 
     @Override
     protected void doFilterInternal(
@@ -35,11 +36,13 @@ class JwtMdcFilter
                 final Jwt token = jwtAuth.getToken();
                 ofNullable(token.getClaimAsString(TokenClaims.ID)).ifPresent(id -> put(USER_ID, id));
                 ofNullable(token.getClaimAsString(TokenClaims.EMAIL)).ifPresent(email -> put(USER_EMAIL, email));
+                ofNullable(token.getClaimAsString(TokenClaims.NAME)).ifPresent(name -> put(USER_NAME, name));
             }
             filterChain.doFilter(request, response);
         } finally {
             remove(USER_ID);
             remove(USER_EMAIL);
+            remove(USER_NAME);
         }
     }
 

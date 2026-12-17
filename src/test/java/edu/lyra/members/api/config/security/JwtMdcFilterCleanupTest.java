@@ -25,7 +25,7 @@ class JwtMdcFilterCleanupTest
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
                            .claim(TokenClaims.ID, "user-123")
-                           .claim("preferred_username", "ignored")
+                           .claim(TokenClaims.NAME, "John Doe")
                            .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
@@ -35,6 +35,7 @@ class JwtMdcFilterCleanupTest
 
         assertNull(MDC.get("user.id"));
         assertNull(MDC.get("user.email"));
+        assertNull(MDC.get("user.name"));
     }
 
     @Test
@@ -43,7 +44,7 @@ class JwtMdcFilterCleanupTest
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
                            .claim(TokenClaims.ID, "user-123")
-                           .claim("preferred_username", "ignored")
+                           .claim(TokenClaims.NAME, "John Doe")
                            .claim(TokenClaims.EMAIL, "john@example.com")
                            .build();
         //@formatter:on
@@ -56,6 +57,7 @@ class JwtMdcFilterCleanupTest
 
         assertNull(MDC.get("user.id"));
         assertNull(MDC.get("user.email"));
+        assertNull(MDC.get("user.name"));
     }
 
 }
