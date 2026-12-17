@@ -4,7 +4,7 @@ mock_provider "auth0" {}
 variables {
   access_model         = yamldecode(file("../../../../security/access-model.yaml"))
   management_client_id = "management-client"
-  test_user_password   = "Not-a-real-password-1"
+  test_user_passwords  = { "parent@example.com" = "Not-a-real-password-1" }
   test_users = {
     "parent@example.com" = { given_name = "Test", family_name = "Parent", role = "parent" }
   }
@@ -52,8 +52,8 @@ run "refuses_test_users_without_a_password" {
   command = plan
 
   variables {
-    test_user_password = null
+    test_user_passwords = {}
   }
 
-  expect_failures = [var.test_user_password]
+  expect_failures = [var.test_user_passwords]
 }

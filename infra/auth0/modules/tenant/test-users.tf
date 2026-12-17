@@ -7,7 +7,7 @@ resource "auth0_user" "test" {
   given_name      = each.value.given_name
   family_name     = each.value.family_name
   name            = "${each.value.given_name} ${each.value.family_name}"
-  password        = var.test_user_password
+  password        = var.test_user_passwords[each.key]
   app_metadata    = jsonencode({ lyra_id = uuidv5("url", "mailto:${each.key}") })
 
   depends_on = [auth0_connection_clients.users]

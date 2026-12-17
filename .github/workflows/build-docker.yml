@@ -107,7 +107,7 @@ jobs:
         # PerformanceSmokeIT is excluded here and run as its own step below, so its result is reported separately.
         env: # The integration tests log in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
-          AUTH0_TEST_USER_PASSWORD: ${{ steps.auth0.outputs.password }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: ./mvnw -B clean -Dit.image=${{ steps.image.outputs.reference }} '-Dit.test=!PerformanceSmokeIT' verify
       - name: Run performance smoke test
         if: inputs.run-verification
@@ -121,7 +121,7 @@ jobs:
         # comment step reads target/k6/smoke-summary.json (handleSummary.ts's structured output), not this log.
         env: # The integration tests log in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
-          AUTH0_TEST_USER_PASSWORD: ${{ steps.auth0.outputs.password }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dit.test=PerformanceSmokeIT
           -Dperf.smoke.durationSeconds=${{ inputs.performance-test-duration-seconds }}

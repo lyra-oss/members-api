@@ -16,7 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The Auth0 development tenant the black-box tests authenticate against, as {@code infra/auth0} provisions it. Where
- * it is and what it is called are public and fixed here; the test client's id and the test users' password, both
+ * it is and what it is called are public and fixed here; the test client's id and the test users' passwords, both
  * outputs of the tenant's Terraform workspace, come from the environment.
  */
 public final class Auth0Tenant {
@@ -45,8 +45,20 @@ public final class Auth0Tenant {
         return required("AUTH0_TEST_CLIENT_ID");
     }
 
-    public static String password() {
-        return required("AUTH0_TEST_USER_PASSWORD");
+    /**
+     * The password of one of the tenant's test users, which each have their own.
+     *
+     * @param username the user's e-mail address
+     *
+     * @return the password
+     */
+    public static String password(final String username) {
+        final String   passwords = required("AUTH0_TEST_USER_PASSWORDS");
+        final JsonNode password  = new ObjectMapper().readTree(passwords).get(username);
+        if(password == null) {
+            throw new IllegalStateException("AUTH0_TEST_USER_PASSWORDS holds no password for " + username);
+        }
+        return password.asString();
     }
 
     /**
@@ -70,7 +82,7 @@ public final class Auth0Tenant {
                                                     .add("client_id", clientId())
                                                     .add("audience", AUDIENCE)
                                                     .add("username", username)
-                                                    .add("password", password())
+                                                    .add("password", password(username))
                                                     .build();
         //@formatter:on
         final Request request = new Request.Builder().url(TOKEN_URL).post(body).build();

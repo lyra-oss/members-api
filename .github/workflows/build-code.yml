@@ -166,7 +166,7 @@ jobs:
         # this suite; it is also the only integration test that exercises every route end to end.
         env: # The integration tests log in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
-          AUTH0_TEST_USER_PASSWORD: ${{ steps.auth0.outputs.password }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} verify
       - name: Check coverage
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
@@ -186,7 +186,7 @@ jobs:
         # test selection from another one and doesn't see the collection's files.
         env: # PostmanCollectionIT logs in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
-          AUTH0_TEST_USER_PASSWORD: ${{ steps.auth0.outputs.password }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }}
           '-Dtest=OpenApiExportTest,PostmanCollection*Test' -Dsurefire.failIfNoSpecifiedTests=false

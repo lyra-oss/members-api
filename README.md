@@ -35,14 +35,15 @@ is defined in `infra/auth0` (see [Infrastructure](#infrastructure)). Configure i
 > Testcontainers-managed container and accepts the development tenant's tokens — only a running Docker daemon is
 > needed.
 
-Tests that log in to the tenant need two environment variables. Both are outputs of the tenant's Terraform workspace,
-which also generates the password; the workflows read them from there. To set them locally, after `terraform login` and
-with `TF_CLOUD_ORGANIZATION` and `TF_CLOUD_PROJECT` exported:
+Tests that log in to the tenant need two environment variables: `AUTH0_TEST_CLIENT_ID` and `AUTH0_TEST_USER_PASSWORDS`,
+a JSON object with the password of each test user by e-mail address. Both are outputs of the tenant's Terraform
+workspace, which generates the passwords; the workflows read them from there. To set them locally, after
+`terraform login` and with `TF_CLOUD_ORGANIZATION` and `TF_CLOUD_PROJECT` exported:
 
 ```shell
 terraform -chdir=infra/auth0/envs/dev init
 export AUTH0_TEST_CLIENT_ID=$(terraform -chdir=infra/auth0/envs/dev output -raw test_client_id)
-export AUTH0_TEST_USER_PASSWORD=$(terraform -chdir=infra/auth0/envs/dev output -raw test_user_password)
+export AUTH0_TEST_USER_PASSWORDS=$(terraform -chdir=infra/auth0/envs/dev output -json test_user_passwords)
 ```
 
 #### Permissions and roles
@@ -188,8 +189,10 @@ specific to one identity provider. To run the scenarios from a terminal:
 
 ```shell
 postman collection run "postman/collections/Lyra Members API" -i Scenarios -e postman/environments/local.environment.yaml \
-    --env-var clientId=$AUTH0_TEST_CLIENT_ID --env-var adminPassword=$AUTH0_TEST_USER_PASSWORD \
-    --env-var parentPassword=$AUTH0_TEST_USER_PASSWORD --env-var teacherPassword=$AUTH0_TEST_USER_PASSWORD
+    --env-var clientId=$AUTH0_TEST_CLIENT_ID \
+    --env-var adminPassword=$(jq -r '.["school.admin@example.com"]' <<< "$AUTH0_TEST_USER_PASSWORDS") \
+    --env-var parentPassword=$(jq -r '.["smoke.parent@example.com"]' <<< "$AUTH0_TEST_USER_PASSWORDS") \
+    --env-var teacherPassword=$(jq -r '.["smoke.teacher@example.com"]' <<< "$AUTH0_TEST_USER_PASSWORDS")
 ```
 
 `PostmanCollectionIT` runs exactly that against the containerized deliverable on every build, so the collection cannot

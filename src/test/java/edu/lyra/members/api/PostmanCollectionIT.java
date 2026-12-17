@@ -38,6 +38,12 @@ class PostmanCollectionIT {
     private static final String CLI = "postman";
     private static final Path COLLECTION  = Path.of("postman", "collections", "Lyra Members API");
     private static final Path ENVIRONMENT = Path.of("postman", "environments", "local.environment.yaml");
+
+    // The personas of the environment file.
+    private static final String ADMIN   = "school.admin@example.com";
+    private static final String PARENT  = "smoke.parent@example.com";
+    private static final String TEACHER = "smoke.teacher@example.com";
+
     private static final Path LOG         = Path.of("target", "postman", "scenarios.log");
     private static final long TIMEOUT_MIN = 5;
 
@@ -51,9 +57,9 @@ class PostmanCollectionIT {
                 "--environment", ENVIRONMENT.toString(),
                 "--env-var", "baseUrl=" + IntegrationTestEnvironment.APPLICATION.baseUrl(),
                 "--env-var", "clientId=" + Auth0Tenant.clientId(),
-                "--env-var", "adminPassword=" + Auth0Tenant.password(),
-                "--env-var", "parentPassword=" + Auth0Tenant.password(),
-                "--env-var", "teacherPassword=" + Auth0Tenant.password());
+                "--env-var", "adminPassword=" + Auth0Tenant.password(ADMIN),
+                "--env-var", "parentPassword=" + Auth0Tenant.password(PARENT),
+                "--env-var", "teacherPassword=" + Auth0Tenant.password(TEACHER));
         //@formatter:on
         Files.createDirectories(LOG.getParent());
         final Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(LOG.toFile())
