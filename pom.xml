@@ -40,7 +40,7 @@
         <sonar.coverage.exclusions>**/MembersApiApplication.java,**/*MapperImpl.java,**/ProtobufRuntimeHints.java,**/HibernateRuntimeHints.java,**/HibernateValidatorRuntimeHints.java,**/SecurityRequirementRuntimeHints.java</sonar.coverage.exclusions>
         <!-- Dependency versions -->
         <cucumber.version>8.1.0</cucumber.version>
-        <json.version>20260814</json.version>
+        <json.version>20261213</json.version>
         <okhttp.version>5.5.1</okhttp.version>
         <archunit.version>1.5.1</archunit.version>
         <instancio.version>6.2.2</instancio.version>
