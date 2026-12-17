@@ -17,18 +17,8 @@
       ]
     },
     "auth0": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@auth0/auth0-mcp-server",
-        "run",
-        "--tools",
-        "*",
-        "--read-only"
-      ],
-      "env": {
-        "DEBUG": "auth0-mcp"
-      }
+      "type": "http",
+      "url": "https://mcp.auth0.com/mcp/management"
     }
   }
 }
