@@ -54,11 +54,4 @@ class SpringSecurityConfiguration {
         //@formatter:on
     }
 
-    @Bean
-    JwtAuthenticationConverter jwtAuthenticationConverter() {
-        final JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(new TokenAuthoritiesConverter());
-        return converter;
-    }
-
 }
