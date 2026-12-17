@@ -55,12 +55,4 @@ class KidBindingPolicyTest
         assertThrows(AccessDeniedException.class, () -> this.associations.authorizeBinding(kid, other));
     }
 
-    @Test
-    void aTeacherCannotBindAKid() {
-        final UUID id  = randomUUID();
-        final Kid  kid = aKidCreatedBy(id, null);
-        authenticateAs(id, "teacher");
-        assertThrows(AccessDeniedException.class, () -> this.associations.authorizeBinding(kid, id));
-    }
-
 }

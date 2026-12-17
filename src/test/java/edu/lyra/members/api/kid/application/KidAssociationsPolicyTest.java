@@ -2,7 +2,6 @@ package edu.lyra.members.api.kid.application;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.kid.domain.Kid;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -12,7 +11,6 @@ import static java.util.UUID.randomUUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 class KidAssociationsPolicyTest
@@ -55,18 +53,6 @@ class KidAssociationsPolicyTest
         assertThrows(AccessDeniedException.class, () -> this.associations.authorizeClassroomListing(classroom));
         authenticateAs(randomUUID(), "parent");
         assertThrows(AccessDeniedException.class, () -> this.associations.authorizeClassroomListing(classroom));
-    }
-
-    @Test
-    void aPlaceOnTheStaffCountsForNothingWithoutTheTeacherRole() {
-        final UUID staffId   = randomUUID();
-        final UUID classroom = this.aClassroomDirectedBy(staffId);
-        lenient().when(this.classroomDirectory.isTaughtOrTutoredBy(classroom, staffId)).thenReturn(true);
-        final Kid kid = aKid(randomUUID(), classroom);
-        authenticateAs(staffId, "parent");
-        assertThrows(AccessDeniedException.class, () -> this.associations.authorizeClassroomListing(classroom));
-        assertThrows(AccessDeniedException.class, () -> this.associations.authorizeUnenrolment(classroom));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(kid));
     }
 
     @Test

@@ -45,11 +45,6 @@ public class AuthenticationFeatures {
                                     .findFirst().orElseThrow().getId().toString();
     }
 
-    @Given("I am authenticated as {string} without any role, with {string} scope")
-    public void iAmAuthenticatedWithoutARole(final String email, final String scopes) {
-        this.authenticate(this.adultIdByMail(email), scopes);
-    }
-
     @Given("I am authenticated as teacher {string} with {string} scope")
     public void iAmAuthenticatedAsTeacherWithScope(final String teacherName, final String scopes) {
         this.authenticate(this.teacherId(teacherName), scopes, "teacher");

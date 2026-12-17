@@ -63,8 +63,8 @@ class SchoolPolicy {
     }
 
     private boolean isSelfOrDirector(final UUID teacherId, final School school) {
-        return AuthenticatedPrincipal.isSelf("teacher", teacherId) ||
-               AuthenticatedPrincipal.isSelf("teacher", school.getDirectorId());
+        return AuthenticatedPrincipal.isSelf(teacherId) ||
+               AuthenticatedPrincipal.isSelf(school.getDirectorId());
     }
 
     private void verifyFreeToLeave(final School school, final UUID teacherId) {

@@ -1,6 +1,5 @@
 package edu.lyra.members.api.kid.application;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
@@ -16,15 +15,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class KidRoles {
 
-    /** The token role of a parent. */
-    static final String PARENT = "parent";
-
-    private static final String TEACHER = "teacher";
-
     private final ClassroomDirectory classroomDirectory;
 
     boolean isOwnKid(final Kid kid) {
-        return AuthenticatedPrincipal.isSelf(PARENT, kid.getParentId());
+        return AuthenticatedPrincipal.isSelf(kid.getParentId());
     }
 
     boolean worksWith(final UUID classroomId) {
@@ -37,20 +31,19 @@ class KidRoles {
 
     boolean isTutorOf(final UUID classroomId) {
         return classroomId != null && this.classroomDirectory.tutorOf(classroomId)
-                .filter(tutorId -> AuthenticatedPrincipal.isSelf(TEACHER, tutorId)).isPresent();
+                .filter(AuthenticatedPrincipal::isSelf).isPresent();
     }
 
     private boolean isTeacherOf(final UUID classroomId) {
-        return currentTeacher().filter(id -> this.classroomDirectory.isTaughtOrTutoredBy(classroomId, id))
-                               .isPresent();
+        return AuthenticatedPrincipal.currentId()
+                                     .filter(id -> this.classroomDirectory.isTaughtOrTutoredBy(classroomId, id))
+                                     .isPresent();
     }
 
     private boolean isDirectorOf(final UUID classroomId) {
-        return currentTeacher().filter(id -> this.classroomDirectory.isDirectedBy(classroomId, id)).isPresent();
-    }
-
-    private static Optional<UUID> currentTeacher() {
-        return AuthenticatedPrincipal.currentId().filter(_ -> AuthenticatedPrincipal.hasRole(TEACHER));
+        return AuthenticatedPrincipal.currentId()
+                                     .filter(id -> this.classroomDirectory.isDirectedBy(classroomId, id))
+                                     .isPresent();
     }
 
 }

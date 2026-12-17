@@ -69,8 +69,11 @@ setting and removing the tutor), `parents.update` gates binding an existing kid 
 `teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`), and `adults.update`
 gates granting and revoking the parent and teacher roles. Listing parents takes `parents.read` and `adults.read`.
 
-Beyond permissions, the token's `https://lyra.edu/roles` claim (mapped to `ROLE_*` authorities) determines *which*
-records a caller may read or update:
+Beyond permissions, *which* records a caller may read or update depends on who they are. The policies read only one
+role from the token, `admin` (its `https://lyra.edu/roles` claim is mapped to `ROLE_*` authorities). Being a parent or a
+teacher is the application's own data, read through the caller's id, so no policy trusts the token for it. The Auth0
+roles `parent` and `teacher` exist to grant permissions; the sign-up work will keep them in step with the database
+(see `src/test/resources/planned/sign-up.feature`):
 
 | Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

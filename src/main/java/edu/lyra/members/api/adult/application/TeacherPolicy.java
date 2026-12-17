@@ -21,7 +21,7 @@ class TeacherPolicy {
     }
 
     private boolean isNotAdminNorSelf(final Adult teacher) {
-        return ! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf("teacher", teacher.getId()));
+        return ! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(teacher.getId()));
     }
 
     void authorizeDelete(final Adult teacher) {

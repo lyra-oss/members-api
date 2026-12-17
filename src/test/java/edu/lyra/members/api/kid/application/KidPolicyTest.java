@@ -12,34 +12,25 @@ import static java.util.UUID.randomUUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class KidPolicyTest
         extends KidPolicyFixture {
 
     @Test
-    void aRegisteredParentWithTheRoleRegistersKids() {
+    void aRegisteredParentRegistersKids() {
         final UUID subject = randomUUID();
         when(this.adultDirectory.lockIfParent(subject)).thenReturn(true);
-        authenticateAs(subject, "parent");
+        authenticateAs(subject);
         assertDoesNotThrow(() -> this.policy.authorizeCreate(subject));
     }
 
     @Test
-    void theParentRoleAloneDoesNotRegisterKids() {
+    void anAdultWhoIsNotAParentDoesNotRegisterKids() {
         final UUID subject = randomUUID();
         when(this.adultDirectory.lockIfParent(subject)).thenReturn(false);
-        authenticateAs(subject, "parent");
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
-    }
-
-    @Test
-    void aParentAccountWithoutTheRoleDoesNotRegisterKids() {
-        final UUID subject = randomUUID();
         authenticateAs(subject);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeCreate(subject));
-        verifyNoInteractions(this.adultDirectory);
     }
 
     @Test
