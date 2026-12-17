@@ -65,7 +65,7 @@ class SecurityContextRulesTest {
      * centralized check runs first and always answers with 403 (or 401), closing that gap.
      *
      * <p>Compliant: an access rule expressed as
-     * {@code @SecurityRequirement(name = "oauth2", scopes = {"parents.create", "role:admin"})} on
+     * {@code @SecurityRequirement(name = "oauth2", scopes = {"adults.read"})} on
      * {@code edu.lyra.members.api.adult.rest.AdultController#grantParentRole}
      *
      * <p>Violation: {@code @PreAuthorize("hasRole('admin')")} on any method

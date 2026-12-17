@@ -11,6 +11,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.LockSupport;
 
 import edu.lyra.members.api.environment.ApplicationContainer;
+import edu.lyra.members.api.environment.Auth0Tenant;
 import edu.lyra.members.api.environment.IntegrationTestEnvironment;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.output.WaitingConsumer;
@@ -19,7 +20,7 @@ import org.testcontainers.utility.MountableFile;
 
 /**
  * Runs one of this package's k6 scripts (see {@code src/test/k6}) as its own container on the same Docker network as
- * {@link IntegrationTestEnvironment}'s already-running Keycloak and application containers, the way
+ * {@link IntegrationTestEnvironment}'s already-running application container, the way
  * {@code PerformanceSmokeIT} and {@code NightlyPerformanceIT} are meant to be run.
  *
  * <p>k6 runs in its own container rather than embedded in this JVM (the way Gatling previously was) because k6
@@ -49,8 +50,8 @@ public final class K6PerformanceSupport {
     }
 
     /**
-     * Runs {@code <scenario>.ts} to completion against {@link IntegrationTestEnvironment}'s application and Keycloak
-     * containers, and copies back the JSON summary {@code handleSummary.ts} wrote.
+     * Runs {@code <scenario>.ts} to completion against {@link IntegrationTestEnvironment}'s application
+     * container, and copies back the JSON summary {@code handleSummary.ts} wrote.
      *
      * @param scenario    the script's base name, e.g. {@code "smoke"} for {@code src/test/k6/smoke.ts}
      * @param scriptVars  extra {@code __ENV} variables the script reads beyond the connection details this method
@@ -72,11 +73,8 @@ public final class K6PerformanceSupport {
                 .withTestScript(hostFile(scenario + ".ts"))
                 .withCmdOptions("--quiet", "--no-usage-report")
                 .withScriptVar("PERF_BASE_URL", ApplicationContainer.networkUrl(IntegrationTestEnvironment.APPLICATION_ALIAS))
-                .withScriptVar("PERF_TOKEN_URL", IntegrationTestEnvironment.KEYCLOAK.issuerUri() + "/protocol/openid-connect/token")
-                // Seeded by src/test/resources/keycloak-fixtures/test-fixtures.json, the same test-only Keycloak
-                // user BaseIT and the Postman collection run already authenticate as - not a real credential.
-                .withScriptVar("PERF_USERNAME", "school.admin@example.com") // NOSONAR
-                .withScriptVar("PERF_PASSWORD", "password")) { // NOSONAR
+                // One token for the whole run: this measures the application, not how fast Auth0 logs people in.
+                .withScriptVar("PERF_TOKEN", Auth0Tenant.tokenOf("school.admin@example.com"))) { // NOSONAR
             //@formatter:on
             scriptVars.forEach(container::withScriptVar);
             container.start();

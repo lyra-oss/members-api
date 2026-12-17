@@ -45,20 +45,14 @@ variable "test_users" {
   default = {}
 }
 
-variable "test_user_password" {
-  description = "Password shared by the test users."
-  type        = string
+variable "test_user_passwords" {
+  description = "Password of each test user, by email: one each, so that one leaking says nothing about the others."
+  type        = map(string)
   sensitive   = true
-  default     = null
+  default     = {}
 
   validation {
-    condition     = length(var.test_users) == 0 || var.test_user_password != null
-    error_message = "test_user_password is required when there are test users."
+    condition     = alltrue([for email in keys(var.test_users) : contains(keys(var.test_user_passwords), email)])
+    error_message = "Every test user needs a password in test_user_passwords."
   }
-}
-
-variable "test_user_password_version" {
-  description = "Raise it to send a changed test_user_password to Auth0."
-  type        = number
-  default     = 1
 }

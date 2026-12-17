@@ -16,3 +16,9 @@ output "audience" {
 output "test_client_id" {
   value = module.tenant.test_client_id
 }
+
+output "test_user_passwords" {
+  description = "Password of each test user, by email."
+  value       = { for email, password in random_password.test_users : email => password.result }
+  sensitive   = true
+}

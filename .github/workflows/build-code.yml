@@ -152,10 +152,21 @@ jobs:
         if: steps.scope.outputs.agent-only != 'true'
         # Postman's own GitHub Action, at the version pinned in scripts/generate-api-artifacts.sh.
         uses: ./.github/actions/setup-postman-cli
+      - name: Read the Auth0 test credentials
+        id: auth0
+        if: steps.scope.outputs.agent-only != 'true'
+        uses: ./.github/actions/auth0-test-credentials
+        with:
+          organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
+          project: ${{ vars.TF_CLOUD_PROJECT }}
+          token: ${{ secrets.TF_API_TOKEN }}
       - name: Verify against the JVM image
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
         # PostmanCollectionIT (every scenario of the committed collection, against the real containers) is part of
         # this suite; it is also the only integration test that exercises every route end to end.
+        env: # The integration tests log in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} verify
       - name: Check coverage
         if: steps.scope.outputs.agent-only != 'true' && steps.scope.outputs.postman-only != 'true'
@@ -173,6 +184,9 @@ jobs:
         # generator and its tests, and the scenarios against the image) and no other test. JaCoCo is skipped because
         # its coverage thresholds only make sense for the whole suite; the build cache, because it can't tell this
         # test selection from another one and doesn't see the collection's files.
+        env: # PostmanCollectionIT logs in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }}
           '-Dtest=OpenApiExportTest,PostmanCollection*Test' -Dsurefire.failIfNoSpecifiedTests=false

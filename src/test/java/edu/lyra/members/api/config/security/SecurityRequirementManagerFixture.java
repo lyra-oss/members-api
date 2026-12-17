@@ -87,16 +87,6 @@ abstract class SecurityRequirementManagerFixture {
             // never invoked - only a reflection target carrying this annotation, via handlerMethodFor
         }
 
-        @SecurityRequirement(name = "oauth2", scopes = { "parents.create", "role:admin" })
-        void scopedAndRoledMethod() {
-            // never invoked - only a reflection target carrying this annotation, via handlerMethodFor
-        }
-
-        @SecurityRequirement(name = "oauth2", scopes = { "role:admin", "role:teacher" })
-        void multiRoleMethod() {
-            // never invoked - only a reflection target carrying this annotation, via handlerMethodFor
-        }
-
     }
 
 }

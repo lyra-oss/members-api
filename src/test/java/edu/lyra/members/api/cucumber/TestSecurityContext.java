@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import edu.lyra.members.api.config.security.TokenClaims;
 import lombok.experimental.UtilityClass;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,7 +23,7 @@ public class TestSecurityContext {
         final Authentication previous = SecurityContextHolder.getContext().getAuthentication();
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "none")
-                           .subject(subject.toString())
+                           .claim(TokenClaims.ID, subject.toString())
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));

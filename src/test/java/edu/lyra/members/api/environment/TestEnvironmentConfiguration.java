@@ -12,12 +12,10 @@ import org.testcontainers.utility.DockerImageName;
  * {@code spring-boot-docker-compose} setup. Imported by {@link TestMembersApiApplication} for
  * {@code mvn spring-boot:test-run}.
  *
- * <p>Keycloak is deliberately not started here: unlike PostgreSQL's connection details, which are wired through a
- * bean ({@link ServiceConnection}, resolved by ordinary dependency injection), the JWT issuer URI is an environment
- * property that {@code OAuth2ResourceServerAutoConfiguration} needs already present when its
- * {@code @ConditionalOnProperty}-gated {@code JwtDecoder} bean is evaluated — before any bean in this configuration
- * class runs. {@link TestMembersApiApplication} starts Keycloak itself and passes that property on the command line,
- * which is early enough.
+ * <p>The JWT issuer URI is not set here: unlike PostgreSQL's connection details, which are wired through a bean
+ * ({@link ServiceConnection}, resolved by ordinary dependency injection), it is an environment property that
+ * {@code OAuth2ResourceServerAutoConfiguration} needs already present when its {@code @ConditionalOnProperty}-gated
+ * {@code JwtDecoder} bean is evaluated, so {@link TestMembersApiApplication} passes it on the command line.
  *
  * @author Esteban Cristóbal Rodríguez
  */

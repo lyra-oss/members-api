@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Configuration;
  * <p>The {@code oauth2} {@link SecurityScheme} declared here is what every controller method's
  * {@code @SecurityRequirement(name = "oauth2", ...)} refers to by name; springdoc resolves the two together when
  * rendering each operation's security section, so this is the one place the full scope catalog - which scope means what
- * - needs to be kept in sync with {@code keycloak/lyra-realm.json}'s {@code clientScopes} (that file isn't shipped with
+ * - needs to be kept in sync with {@code security/access-model.yaml} (that file isn't shipped with
  * the application artifact, so nothing re-derives this list from it automatically).
  *
  * @author Esteban Cristóbal Rodríguez
@@ -27,11 +27,10 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.OAUTH2,
         flows = @OAuthFlows(
                 password = @OAuthFlow(
-                        // Illustrative only: the real Keycloak host and realm are environment-specific and supplied
-                        // at deploy time (spring.security.oauth2.resourceserver.jwt.issuer-uri has no built-in
-                        // default - see SpringSecurityConfiguration); springdoc still requires some syntactically
-                        // valid URL here to render the scheme.
-                        tokenUrl = "https://placeholder.invalid/realms/lyra/protocol/openid-connect/token",
+                        // Illustrative only: the real tenant is environment-specific and supplied at deploy time
+                        // (spring.security.oauth2.resourceserver.jwt.issuer-uri has no built-in default); springdoc
+                        // still requires some syntactically valid URL here to render the scheme.
+                        tokenUrl = "https://placeholder.invalid/oauth/token",
                         scopes = {
                                 @OAuthScope(
                                         name = "classrooms.create",
@@ -73,6 +72,10 @@ import org.springframework.context.annotation.Configuration;
                                         name = "adults.read",
                                         description = "Permission to look up adult records"),
                                 @OAuthScope(
+                                        name = "adults.update",
+                                        description = "Permission to grant and revoke the parent and teacher " +
+                                                      "roles of adults"),
+                                @OAuthScope(
                                         name = "schools.create",
                                         description = "Permission to create schools"),
                                 @OAuthScope(
@@ -95,15 +98,7 @@ import org.springframework.context.annotation.Configuration;
                                         description = "Permission to look up teacher records"),
                                 @OAuthScope(
                                         name = "teachers.update",
-                                        description = "Permission to update teacher records"),
-                                // Not a real Keycloak client scope - see SecurityRequirementAuthorizationManager's
-                                // ROLE_SCOPE_PREFIX ("role:") handling, which reads this as a realm-role requirement
-                                // instead. OpenAPI's security model has no vocabulary of its own for "the caller's
-                                // realm role", so it rides inside the same scopes array as every real scope.
-                                @OAuthScope(
-                                        name = "role:admin",
-                                        description =
-                                                "Marker: requires the realm role 'admin', not a real OAuth2 scope")
+                                        description = "Permission to update teacher records")
                         }
                 )
         )

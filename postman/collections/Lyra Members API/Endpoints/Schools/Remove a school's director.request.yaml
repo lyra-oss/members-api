@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Leaves the school without a director. Admin only.
 
-  **Required scopes:** `schools.update`, `role:admin`
+  **Required scope:** `schools.update`
 
   | Status | Meaning |
   | --- | --- |

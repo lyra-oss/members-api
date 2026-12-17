@@ -31,7 +31,7 @@ class TeacherIT
     void testAddAndRetrieveTeacher()
             throws IOException {
         final String schoolLocation = this.createSchool();
-        final String createToken    = this.getToken(TEACHER_USERNAME, "teachers.create");
+        final String createToken    = this.getToken(TEACHER_USERNAME);
         final String body           = this.json.writeValueAsString(
                 Map.of(NAME_KEY, NAME_VALUE, SURNAME_KEY, SURNAME_VALUE, MAIL_KEY, MAIL_VALUE));
         final Request postRequest =
@@ -43,7 +43,7 @@ class TeacherIT
             location = response.header("Location");
             assertNotNull(location);
         }
-        final String readToken = this.getToken(TEACHER_USERNAME, "teachers.read");
+        final String readToken = this.getToken(TEACHER_USERNAME);
         final Request getRequest =
                 new Request.Builder().url(location).addHeader("Authorization", "Bearer " + readToken).build();
         try(Response response = this.http.newCall(getRequest).execute()) {
@@ -59,7 +59,7 @@ class TeacherIT
     private void joinSchoolAndCheckTheStaff(final String schoolLocation, final String teacherId)
             throws IOException {
         final String  staffUrl      = schoolLocation + "/teachers";
-        final String  updateToken   = this.getToken(TEACHER_USERNAME, "teachers.update");
+        final String  updateToken   = this.getToken(TEACHER_USERNAME);
         final Request assignRequest =
                 new Request.Builder().url(staffUrl + "/" + teacherId)
                                      .addHeader("Authorization", "Bearer " + updateToken)
@@ -67,7 +67,7 @@ class TeacherIT
         try(Response response = this.http.newCall(assignRequest).execute()) {
             assertEquals(204, response.code());
         }
-        final String  listToken   = this.getToken(TEACHER_USERNAME, "schools.read", "teachers.read");
+        final String  listToken   = this.getToken(TEACHER_USERNAME);
         final Request listRequest =
                 new Request.Builder().url(staffUrl).addHeader("Authorization", "Bearer " + listToken).build();
         try(Response response = this.http.newCall(listRequest).execute()) {
@@ -79,7 +79,7 @@ class TeacherIT
 
     private String createSchool()
             throws IOException {
-        final String token = this.getToken(SCHOOL_ADMIN_USERNAME, "schools.create");
+        final String token = this.getToken(SCHOOL_ADMIN_USERNAME);
         final String body  = this.json.writeValueAsString(Map.of("name", "Gloria Fuertes"));
         final Request request =
                 new Request.Builder().url(BASE_URL + "/schools").addHeader("Authorization", "Bearer " + token)

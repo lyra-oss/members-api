@@ -24,7 +24,7 @@ Feature: Roles across the whole application
         And the account of "Marta" "Ibáñez" still exists
 
     Scenario: The teacher role cannot be revoked from someone still assigned to a school
-        Given I am authenticated as an admin with "teachers.delete" scope
+        Given I am authenticated as an admin with "adults.update" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a conflict error
         And the problem is "teacher-assigned-to-school"
@@ -59,7 +59,7 @@ Feature: Roles across the whole application
 
     Scenario: Deleting a parent who is also a teacher only removes the parent role
         Given "Marta" "Ibáñez" has been made a parent
-        And I am authenticated as an admin with "parents.delete" scope
+        And I am authenticated as an admin with "adults.update" scope
         When I revoke "Marta" "Ibáñez"'s parent role
         Then I receive a confirmation that the role has been successfully revoked
         And "Marta" "Ibáñez" does not hold the parent role
@@ -69,7 +69,7 @@ Feature: Roles across the whole application
     Scenario: A revoked teacher no longer takes part in classrooms
         Given a classroom for course 3 group "A" exists at school "Gloria Fuertes"
         And "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
-        And I am authenticated as an admin with "teachers.delete" scope
+        And I am authenticated as an admin with "adults.update" scope
         When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a confirmation that the role has been successfully revoked
         Given I am authenticated as an admin with "classrooms.update" scope
@@ -135,6 +135,6 @@ Feature: Roles across the whole application
         Given "Marta" "Ibáñez" has been made a parent
         And I am authenticated as an admin with "teachers.update" scope
         And I update teacher "Marta" "Ibáñez"'s surname to "Ibáñez Soler"
-        And I am authenticated as an admin with "parents.read" scope
+        And I am authenticated as an admin with "parents.read,adults.read" scope
         When I request the list of parents
         Then the listing includes "Marta Ibáñez Soler"

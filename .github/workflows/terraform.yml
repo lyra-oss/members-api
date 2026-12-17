@@ -29,7 +29,7 @@ jobs:
         run: terraform fmt -check -diff -recursive infra
       - name: Validate every root
         run: |
-          for root in infra/terraform-cloud infra/*/envs/*; do
+          for root in infra/*/envs/*; do
             echo "== $root"
             terraform -chdir="$root" init -backend=false
             terraform -chdir="$root" validate
@@ -57,7 +57,7 @@ jobs:
           [ "$status" -le 1 ] || exit "$status"
 
   # Runs in HCP Terraform, like a local `terraform plan`. Skipped until the TF_CLOUD_* repository variables exist, and
-  # where the TF_API_TOKEN secret is unavailable (forks, Dependabot).
+  # for forks, which have no TF_API_TOKEN, and for Dependabot, which has it only so that the tests can read outputs.
   plan:
     name: Plan
     needs: check

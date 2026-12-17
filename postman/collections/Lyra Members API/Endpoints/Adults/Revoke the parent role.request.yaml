@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Removes the adult's parent role. Admin only. Fails while they still have kids linked.
 
-  **Required scopes:** `parents.delete`, `role:admin`
+  **Required scope:** `adults.update`
 
   | Status | Meaning |
   | --- | --- |

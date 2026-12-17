@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Makes the adult a parent. Admin only.
 
-  **Required scopes:** `parents.create`, `role:admin`
+  **Required scope:** `adults.update`
 
   | Status | Meaning |
   | --- | --- |

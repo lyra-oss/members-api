@@ -2,6 +2,7 @@ package edu.lyra.members.api.cucumber;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.config.security.TokenClaims;
 import edu.lyra.members.api.config.web.ApiBasePath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -45,7 +46,7 @@ public abstract class AbstractResourceFeatures {
     }
 
     protected static RequestPostProcessor adminJwt(final String scope) {
-        return jwt().jwt(builder -> builder.subject(UUID.randomUUID().toString()))
+        return jwt().jwt(builder -> builder.claim(TokenClaims.ID, UUID.randomUUID().toString()))
                     .authorities(new SimpleGrantedAuthority("SCOPE_" + scope),
                                  new SimpleGrantedAuthority("ROLE_admin"));
     }

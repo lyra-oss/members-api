@@ -23,11 +23,11 @@ class SecurityAuditorAwareTest {
     }
 
     @Test
-    void returnsJwtSubjectWhenAuthenticatedWithJwt() {
+    void returnsTheUserIdWhenAuthenticatedWithJwt() {
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .subject("user-123")
+                           .claim(TokenClaims.ID, "user-123")
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
@@ -36,7 +36,7 @@ class SecurityAuditorAwareTest {
     }
 
     @Test
-    void returnsEmptyWhenSubjectClaimIsAbsent() {
+    void returnsEmptyWhenTheIdClaimIsAbsent() {
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")

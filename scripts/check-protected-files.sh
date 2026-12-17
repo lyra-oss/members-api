@@ -3,7 +3,6 @@
 # SKIP_PROTECTED_FILES_CHECK=1 git commit.
 #
 #   Postman collection, k6 client   must match what generate-api-artifacts.sh produces
-#   Test Keycloak realm             must match the merge of the production realm and the test fixtures
 #   Vendored skills                 change only together with their skills-lock.json entry, and the other way round
 #   mvnw, mvnw.cmd                  change only together with .mvn/wrapper/maven-wrapper.properties
 #   k6 package-lock.json            changes only together with package.json
@@ -40,19 +39,6 @@ if touched '^(postman/collections/|src/test/k6/generated/)'; then
       tail -20 <<<"$log" >&2
       fail "postman/collections, src/test/k6/generated: run ./scripts/generate-api-artifacts.sh instead of editing."
     fi
-  fi
-fi
-
-# --- Test Keycloak realm ------------------------------------------------------------------------------------------
-realm=src/test/resources/keycloak/lyra-realm.json
-production=keycloak/lyra-realm.json
-fixtures=src/test/resources/keycloak-fixtures/test-fixtures.json
-if touched "^($realm|$production|$fixtures)\$"; then
-  need_jq
-  # The same merge as scripts/generate-test-keycloak-realm.sh, applied to what is staged.
-  expected=$(jq --indent 4 -s '.[0] * .[1]' <(git show ":$production") <(git show ":$fixtures"))
-  if [ "$expected" != "$(git show ":$realm")" ]; then
-    fail "$realm: run ./scripts/generate-test-keycloak-realm.sh and stage the result."
   fi
 fi
 

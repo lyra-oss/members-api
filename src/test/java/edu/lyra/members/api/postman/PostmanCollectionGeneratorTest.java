@@ -56,7 +56,7 @@ class PostmanCollectionGeneratorTest
         final JsonNode get = folder(folder(folder(generate(PostmanTestSpec.ALL_COVERED), "Endpoints"), "Schools"), "Get a school");
         final String   doc = get.path("request").path("description").asString();
         assertTrue(doc.startsWith("Returns one school."));
-        assertTrue(doc.contains("**Required scopes:** `schools.read`, `role:admin`"));
+        assertTrue(doc.contains("**Required scopes:** `schools.read`, `adults.read`"));
         assertTrue(doc.contains("| 404 | Not found |"));
     }
 

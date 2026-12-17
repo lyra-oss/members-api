@@ -25,7 +25,7 @@ class SchoolIT
     @Test
     void testAddAndRetrieveSchool()
             throws IOException {
-        final String createToken = this.getToken(USERNAME, "schools.create");
+        final String createToken = this.getToken(USERNAME);
         final String body = this.json.writeValueAsString(Map.of(NAME_KEY, NAME_VALUE));
         final Request postRequest =
                 new Request.Builder().url(BASE_URL + "/schools").addHeader("Authorization", "Bearer " + createToken)
@@ -36,7 +36,7 @@ class SchoolIT
             location = response.header("Location");
             assertNotNull(location);
         }
-        final String readToken = this.getToken(USERNAME, "schools.read");
+        final String readToken = this.getToken(USERNAME);
         final Request getRequest =
                 new Request.Builder().url(location).addHeader("Authorization", "Bearer " + readToken).build();
         try(Response response = this.http.newCall(getRequest).execute()) {
@@ -49,7 +49,7 @@ class SchoolIT
     @Test
     void testCreateAndDeleteSchool()
             throws IOException {
-        final String createToken = this.getToken(USERNAME, "schools.create");
+        final String createToken = this.getToken(USERNAME);
         final String body        = this.json.writeValueAsString(Map.of(NAME_KEY, "Montessori Norte"));
         final Request postRequest =
                 new Request.Builder().url(BASE_URL + "/schools").addHeader("Authorization", "Bearer " + createToken)
@@ -60,14 +60,14 @@ class SchoolIT
             location = response.header("Location");
             assertNotNull(location);
         }
-        final String deleteToken = this.getToken(USERNAME, "schools.delete");
+        final String deleteToken = this.getToken(USERNAME);
         final Request deleteRequest =
                 new Request.Builder().url(location).addHeader("Authorization", "Bearer " + deleteToken).delete()
                                      .build();
         try(Response response = this.http.newCall(deleteRequest).execute()) {
             assertEquals(204, response.code());
         }
-        final String readToken = this.getToken(USERNAME, "schools.read");
+        final String readToken = this.getToken(USERNAME);
         final Request getRequest =
                 new Request.Builder().url(location).addHeader("Authorization", "Bearer " + readToken).build();
         try(Response response = this.http.newCall(getRequest).execute()) {

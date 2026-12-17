@@ -70,7 +70,7 @@ class SchoolAssociationsController {
                description = "Makes a member of the school's staff its director, replacing the previous " +
                              "one. Admin only.")
     @ApiResponse(responseCode = "422", description = "The teacher does not work at the school")
-    @SecurityRequirement(name = "oauth2", scopes = { "schools.update", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "schools.update")
     @PutMapping("/schools/{id}/director/{teacherId}")
     ResponseEntity<Void> appointDirector(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
         log.debug("Appointing teacher {} director of school {}", teacherId, id);
@@ -79,7 +79,7 @@ class SchoolAssociationsController {
 
     @Operation(summary = "Remove a school's director",
                description = "Leaves the school without a director. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "schools.update", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "schools.update")
     @DeleteMapping("/schools/{id}/director")
     ResponseEntity<Void> removeDirector(final @PathVariable UUID id) {
         log.debug("Removing the director of school {}", id);

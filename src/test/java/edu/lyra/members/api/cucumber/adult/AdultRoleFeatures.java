@@ -78,7 +78,7 @@ public class AdultRoleFeatures
     @Given("{string} {string} has been made a parent")
     public void hasBeenMadeParent(final String name, final String surname)
             throws Exception {
-        this.performAsAdmin(put(this.adultLocation(name, surname) + "/parent"), "parents.create");
+        this.performAsAdmin(put(this.adultLocation(name, surname) + "/parent"), "adults.update");
         this.scenarioContext.putLocation("parent:" + name + " " + surname,
                                          "/v0/parents/" + this.idOf("adult:" + name + " " + surname));
     }
@@ -86,7 +86,7 @@ public class AdultRoleFeatures
     @Given("{string} {string} has been made a teacher")
     public void hasBeenMadeTeacher(final String name, final String surname)
             throws Exception {
-        this.performAsAdmin(put(this.adultLocation(name, surname) + "/teacher"), "teachers.create");
+        this.performAsAdmin(put(this.adultLocation(name, surname) + "/teacher"), "adults.update");
         this.scenarioContext.putLocation("teacher:" + name + " " + surname,
                                          "/v0/teachers/" + this.idOf("adult:" + name + " " + surname));
     }
