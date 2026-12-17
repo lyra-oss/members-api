@@ -73,7 +73,7 @@ Beyond permissions, *which* records a caller may read or update depends on who t
 role from the token, `admin` (its `https://lyra.edu/roles` claim is mapped to `ROLE_*` authorities). Being a parent or a
 teacher is the application's own data, read through the caller's id, so no policy trusts the token for it. The Auth0
 roles `parent` and `teacher` exist to grant permissions; the sign-up work will keep them in step with the database
-(see `src/test/resources/planned/sign-up.feature`):
+(see the `@planned` scenarios in `src/test/resources/edu/lyra/members/api/adult/sign-up.feature`):
 
 | Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
