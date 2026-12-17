@@ -25,7 +25,10 @@ resource "random_password" "test_users" {
 module "tenant" {
   source = "../../modules/tenant"
 
-  access_model         = yamldecode(file("${path.module}/../../../../security/access-model.yaml"))
+  access_model = {
+    permissions = jsondecode(file("${path.module}/../../../../security/permissions.json"))
+    roles       = yamldecode(file("${path.module}/../../access-model.yaml")).roles
+  }
   management_client_id = var.management_client_id
   test_users           = local.test_users
   test_user_passwords  = { for email, password in random_password.test_users : email => password.result }

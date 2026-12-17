@@ -71,7 +71,7 @@ class SecurityRulesTest {
     //@formatter:on
 
     /**
-     * An endpoint requires a permission only administrators hold (see {@code security/access-model.yaml}) exactly
+     * An endpoint requires a permission only administrators hold (see {@code infra/auth0/access-model.yaml}) exactly
      * when its use case is for admins only. The identity provider refuses everyone else at the door; the policy
      * enforces the rule for every protocol, not just this one.
      *

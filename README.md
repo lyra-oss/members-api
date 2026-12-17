@@ -48,8 +48,10 @@ export AUTH0_TEST_USER_PASSWORDS=$(terraform -chdir=infra/auth0/envs/dev output 
 
 #### Permissions and roles
 
-Which permissions exist, and which each role holds, is defined once in
-[`security/access-model.yaml`](security/access-model.yaml). The tenant is provisioned from it. A user's token carries
+The code owns the permissions: the `@OAuthScope` list of `OpenApiSecurityConfiguration` names and describes each one,
+and `scripts/generate-api-artifacts.sh` writes them to [`security/permissions.json`](security/permissions.json), which
+is protected like the other generated files. Which of them each role holds is in
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). The tenant is provisioned from both. A user's token carries
 the permissions of their roles in its `permissions` claim, whatever the client asks for, and each endpoint requires
 them as `SCOPE_*` authorities:
 
@@ -265,7 +267,7 @@ that change alone and give the reason in the message.
 
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`
 (`modules/`, and one root per environment in `envs/`), and the roles and permissions it grants in
-[`security/access-model.yaml`](security/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow plans
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow plans
 pull requests and applies `main`.
 
 Each root has a CLI-driven, remote-execution workspace, set up by hand. For the development tenant it is

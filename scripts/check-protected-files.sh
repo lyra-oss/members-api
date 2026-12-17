@@ -2,7 +2,8 @@
 # Rejects staged hand edits to files that a tool owns. Run by .githooks/pre-commit; skip with
 # SKIP_PROTECTED_FILES_CHECK=1 git commit.
 #
-#   Postman collection, k6 client   must match what generate-api-artifacts.sh produces
+#   Postman collection, k6 client,
+#   security/permissions.json       must match what generate-api-artifacts.sh produces
 #   Vendored skills                 change only together with their skills-lock.json entry, and the other way round
 #   mvnw, mvnw.cmd                  change only together with .mvn/wrapper/maven-wrapper.properties
 #   k6 package-lock.json            changes only together with package.json
@@ -28,16 +29,17 @@ need_jq() {
 }
 
 # --- API artifacts ------------------------------------------------------------------------------------------------
-if touched '^(postman/collections/|src/test/k6/generated/)'; then
+generated=(postman/collections src/test/k6/generated security/permissions.json)
+if touched '^(postman/collections/|src/test/k6/generated/|security/permissions\.json$)'; then
   # The check compares the working tree, so it must hold exactly what is being committed.
-  if ! git diff --quiet -- postman/collections src/test/k6/generated ||
-     [ -n "$(git ls-files --others --exclude-standard -- postman/collections src/test/k6/generated)" ]; then
-    fail "postman/collections, src/test/k6/generated: stage or discard all their changes, so they can be verified."
+  if ! git diff --quiet -- "${generated[@]}" ||
+     [ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]; then
+    fail "${generated[*]}: stage or discard all their changes, so they can be verified."
   else
     echo "pre-commit: verifying the generated Postman collection and k6 client..."
     if ! log=$(./scripts/generate-api-artifacts.sh --check 2>&1); then
       tail -20 <<<"$log" >&2
-      fail "postman/collections, src/test/k6/generated: run ./scripts/generate-api-artifacts.sh instead of editing."
+      fail "${generated[*]}: run ./scripts/generate-api-artifacts.sh instead of editing."
     fi
   fi
 fi

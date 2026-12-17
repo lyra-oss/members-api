@@ -4,6 +4,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AccessModelTest {
@@ -19,6 +20,19 @@ class AccessModelTest {
     @Test
     void onlyAdministratorsHoldAdminPermissions() {
         assertEquals(ADMIN_ONLY, AccessModel.load().adminOnly());
+    }
+
+    @Test
+    void everyPermissionOfARoleExists() {
+        final AccessModel model = AccessModel.load();
+        model.roles().forEach((role, permissions) ->
+                assertThat(model.permissions().keySet()).as("permissions of %s", role).containsAll(permissions));
+    }
+
+    @Test
+    void administratorsHoldEveryPermission() {
+        final AccessModel model = AccessModel.load();
+        assertThat(model.roles().get("admin")).isEqualTo(model.permissions().keySet());
     }
 
 }

@@ -1,0 +1,34 @@
+# The roles of the Members API and the permissions each one grants. The permissions themselves, with their
+# descriptions, are the application's: security/permissions.json, generated from the code. Terraform provisions Auth0
+# from both. Permissions are named <resource>.<action>.
+#
+# A role gets a permission only if some application policy can let that role succeed where it is required; the
+# row-level rules ("only your own kid") stay in the application.
+roles:
+  admin:
+    description: An administrator, entitled to see every kid
+    permissions: [
+      adults.read, adults.update,
+      classrooms.create, classrooms.delete, classrooms.read, classrooms.update,
+      kids.create, kids.delete, kids.read, kids.update,
+      parents.create, parents.delete, parents.read, parents.update,
+      schools.create, schools.delete, schools.read, schools.update,
+      teachers.create, teachers.delete, teachers.read, teachers.update,
+    ]
+  parent:
+    description: A parent, entitled to see their own kids
+    permissions: [
+      classrooms.read,
+      kids.create, kids.delete, kids.read, kids.update,
+      parents.create, parents.delete, parents.read, parents.update,
+      schools.read,
+      teachers.read,
+    ]
+  teacher:
+    description: A teacher, entitled to see the kids in classrooms they teach or tutor
+    permissions: [
+      classrooms.create, classrooms.delete, classrooms.read, classrooms.update,
+      kids.read, kids.update,
+      schools.read,
+      teachers.create, teachers.delete, teachers.read, teachers.update,
+    ]
