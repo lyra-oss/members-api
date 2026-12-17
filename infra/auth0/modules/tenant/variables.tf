@@ -1,5 +1,5 @@
 variable "access_model" {
-  description = "Permissions (name to description) and the roles granting them: security/access-model.yaml."
+  description = "Permissions (name to description, security/permissions.json) and the roles granting them (infra/auth0/access-model.yaml)."
   type = object({
     permissions = map(string)
     roles = map(object({

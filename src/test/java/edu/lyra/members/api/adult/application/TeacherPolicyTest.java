@@ -65,15 +65,6 @@ class TeacherPolicyTest {
     }
 
     @Test
-    void rejectsSomeoneWithTheSameIdButAnotherRole() {
-        final UUID id = UUID.randomUUID();
-        authenticateAs(id, "parent");
-        final Adult teacher = anAdult(id);
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(teacher));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(teacher));
-    }
-
-    @Test
     void rejectsAnUnauthenticatedCaller() {
         final Adult teacher = anAdult(UUID.randomUUID());
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeUpdate(teacher));

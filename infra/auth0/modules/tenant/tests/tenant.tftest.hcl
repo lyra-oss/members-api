@@ -2,7 +2,10 @@
 mock_provider "auth0" {}
 
 variables {
-  access_model         = yamldecode(file("../../../../security/access-model.yaml"))
+  access_model = {
+    permissions = jsondecode(file("../../../../security/permissions.json"))
+    roles       = yamldecode(file("../../access-model.yaml")).roles
+  }
   management_client_id = "management-client"
   test_user_passwords  = { "parent@example.com" = "Not-a-real-password-1" }
   test_users = {

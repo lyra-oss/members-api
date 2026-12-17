@@ -63,7 +63,6 @@ public class KidService {
             return this.kidRepository.findAll(pageable);
         }
         return AuthenticatedPrincipal.currentId()
-                .filter(_ -> AuthenticatedPrincipal.hasRole("parent"))
                 .map(parentId -> this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
                 .orElseGet(() -> Page.empty(pageable));
     }

@@ -32,7 +32,7 @@ class KidPolicy {
 
     void authorizeCreate(final UUID subject) {
         log.debug("Authorizing kid creation for subject {}", subject);
-        if(! (AuthenticatedPrincipal.hasRole(KidRoles.PARENT) && this.adultDirectory.lockIfParent(subject))) {
+        if(! this.adultDirectory.lockIfParent(subject)) {
             throw new AccessDeniedException("Authenticated user cannot register this kid");
         }
     }

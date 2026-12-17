@@ -30,13 +30,13 @@ class ClassroomPolicy {
     }
 
     private static boolean isAdminOrDirector(final School school) {
-        return AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf("teacher", school.getDirectorId());
+        return AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(school.getDirectorId());
     }
 
     void authorizeUpdate(final Classroom classroom) {
         log.debug("Authorizing update of classroom {}", classroom.getId());
         final boolean mayManage = isAdminOrDirector(classroom.getSchool()) ||
-                                  AuthenticatedPrincipal.isSelf("teacher", classroom.getTutorId());
+                                  AuthenticatedPrincipal.isSelf(classroom.getTutorId());
         if(! mayManage) {
             throw new AccessDeniedException("Authenticated user cannot update this classroom");
         }

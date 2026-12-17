@@ -48,8 +48,10 @@ export AUTH0_TEST_USER_PASSWORDS=$(terraform -chdir=infra/auth0/envs/dev output 
 
 #### Permissions and roles
 
-Which permissions exist, and which each role holds, is defined once in
-[`security/access-model.yaml`](security/access-model.yaml). The tenant is provisioned from it. A user's token carries
+The code owns the permissions: the `@OAuthScope` list of `OpenApiSecurityConfiguration` names and describes each one,
+and `scripts/generate-api-artifacts.sh` writes them to [`security/permissions.json`](security/permissions.json), which
+is protected like the other generated files. Which of them each role holds is in
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). The tenant is provisioned from both. A user's token carries
 the permissions of their roles in its `permissions` claim, whatever the client asks for, and each endpoint requires
 them as `SCOPE_*` authorities:
 
@@ -67,8 +69,11 @@ setting and removing the tutor), `parents.update` gates binding an existing kid 
 `teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`), and `adults.update`
 gates granting and revoking the parent and teacher roles. Listing parents takes `parents.read` and `adults.read`.
 
-Beyond permissions, the token's `https://lyra.edu/roles` claim (mapped to `ROLE_*` authorities) determines *which*
-records a caller may read or update:
+Beyond permissions, *which* records a caller may read or update depends on who they are. The policies read only one
+role from the token, `admin` (its `https://lyra.edu/roles` claim is mapped to `ROLE_*` authorities). Being a parent or a
+teacher is the application's own data, read through the caller's id, so no policy trusts the token for it. The Auth0
+roles `parent` and `teacher` exist to grant permissions; the sign-up work will keep them in step with the database
+(see the `@planned` scenarios in `src/test/resources/edu/lyra/members/api/adult/sign-up.feature`):
 
 | Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -265,7 +270,7 @@ that change alone and give the reason in the message.
 
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`
 (`modules/`, and one root per environment in `envs/`), and the roles and permissions it grants in
-[`security/access-model.yaml`](security/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow plans
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow plans
 pull requests and applies `main`.
 
 Each root has a CLI-driven, remote-execution workspace, set up by hand. For the development tenant it is

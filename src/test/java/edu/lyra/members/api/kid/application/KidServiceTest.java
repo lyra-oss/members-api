@@ -88,10 +88,8 @@ class KidServiceTest
     }
 
     @Test
-    void findAllReturnsNothingToAnyoneElse() {
+    void findAllReturnsNothingToAnUnauthenticatedCaller() {
         final Pageable pageable = PageRequest.of(0, 20);
-        assertTrue(this.service.findAll(pageable).isEmpty());
-        authenticateAs(UUID.randomUUID(), "teacher");
         assertTrue(this.service.findAll(pageable).isEmpty());
         verifyNoInteractions(this.kidRepository);
     }

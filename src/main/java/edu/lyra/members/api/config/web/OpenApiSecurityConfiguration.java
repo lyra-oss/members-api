@@ -14,9 +14,10 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p>The {@code oauth2} {@link SecurityScheme} declared here is what every controller method's
  * {@code @SecurityRequirement(name = "oauth2", ...)} refers to by name; springdoc resolves the two together when
- * rendering each operation's security section, so this is the one place the full scope catalog - which scope means what
- * - needs to be kept in sync with {@code security/access-model.yaml} (that file isn't shipped with
- * the application artifact, so nothing re-derives this list from it automatically).
+ * rendering each operation's security section. This is the one place that names the permissions and says what each
+ * means: {@code scripts/generate-api-artifacts.sh} writes them to {@code security/permissions.json}, from which
+ * Terraform provisions the identity provider, and the roles of {@code infra/auth0/access-model.yaml} refer to them
+ * by name.
  *
  * @author Esteban Cristóbal Rodríguez
  */
