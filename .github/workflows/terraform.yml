@@ -15,6 +15,9 @@ permissions:
 env:
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
+  # The two Terraform roots: the Auth0 Stack and the test users of the development tenant.
+  STACK: infra/auth0
+  TEST_USERS: infra/auth0/test-users
 
 jobs:
   check:
@@ -29,16 +32,16 @@ jobs:
         run: terraform fmt -check -diff -recursive infra
       - name: Format the Stack
         run: |
-          terraform -chdir=infra/auth0 stacks fmt
+          terraform -chdir="$STACK" stacks fmt
           git diff --exit-code -- infra
       - name: Validate the Stack
         run: |
-          terraform -chdir=infra/auth0 stacks init
-          terraform -chdir=infra/auth0 stacks validate
+          terraform -chdir="$STACK" stacks init
+          terraform -chdir="$STACK" stacks validate
       - name: Validate the test users root
         run: |
-          terraform -chdir=infra/auth0/test-users init -backend=false
-          terraform -chdir=infra/auth0/test-users validate
+          terraform -chdir="$TEST_USERS" init -backend=false
+          terraform -chdir="$TEST_USERS" validate
       - name: Test the modules
         run: |
           for module in infra/*/modules/*; do
@@ -82,14 +85,12 @@ jobs:
       - name: Plan
         run: |
           set -o pipefail
-          ./scripts/auth0-stack.sh plan | tee plan.txt
-          { echo '```'; tail -c 60000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Plan the test users
-        run: |
-          terraform -chdir=infra/auth0/test-users init
-          set -o pipefail
-          terraform -chdir=infra/auth0/test-users plan -no-color | tee test-users-plan.txt
-          { echo '```'; tail -c 60000 test-users-plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          summarize() { { echo "### $1"; echo '```'; tail -c 30000 "$2"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; }
+          ./scripts/auth0-stack.sh plan | tee stack-plan.txt
+          summarize 'The Auth0 Stack' stack-plan.txt
+          terraform -chdir="$TEST_USERS" init
+          terraform -chdir="$TEST_USERS" plan -no-color | tee test-users-plan.txt
+          summarize 'The test users' test-users-plan.txt
 
   apply:
     name: Apply
@@ -109,5 +110,5 @@ jobs:
       # After the Stack: the test users look up its connection and roles.
       - name: Apply the test users
         run: |
-          terraform -chdir=infra/auth0/test-users init
-          terraform -chdir=infra/auth0/test-users apply -auto-approve
+          terraform -chdir="$TEST_USERS" init
+          terraform -chdir="$TEST_USERS" apply -auto-approve

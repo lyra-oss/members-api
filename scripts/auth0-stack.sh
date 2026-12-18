@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Drives the Auth0 Stack (infra/auth0) in HCP Terraform.
 #
-#   auth0-stack.sh plan           speculative upload: prints what the deployments would change, changes nothing
-#   auth0-stack.sh apply          uploads, approves the rounds the Stack needs and waits until it has converged
+#   auth0-stack.sh plan    speculative upload: prints what the deployments would change, changes nothing
+#   auth0-stack.sh apply   uploads, approves the rounds the Stack needs and waits until it has converged
 #
 # Needs TF_CLOUD_ORGANIZATION, TF_CLOUD_PROJECT and TF_TOKEN_app_terraform_io (a token that can manage stacks), plus
 # terraform, curl and jq.
@@ -15,82 +15,55 @@ max_rounds=${MAX_ROUNDS:-12}   # plans a run may ask approval for: more means th
 cd "$(dirname "$0")/../infra/auth0"
 target=(-organization-name="$TF_CLOUD_ORGANIZATION" -project-name="$TF_CLOUD_PROJECT" -stack-name="$stack")
 
-auth=(-H "Authorization: Bearer $TF_TOKEN_app_terraform_io")
-get() { curl -fsS "${auth[@]}" "$api/$1"; }
-artifact() { curl -fsSL "${auth[@]}" "$api/stack-deployment-steps/$1/artifacts?name=$2"; }
 # What a plan changes, one line per resource.
-changes() {
-  jq -r '.resource_instances|map(select(.change.actions[0]!="no-op"))|map("  \(.change.actions|join("+")) \(.address)")|.[]'
+changes='.resource_instances | map(select(.change.actions[0] != "no-op"))
+         | map("  \(.change.actions | join("+")) \(.address)") | .[]'
+
+fail() { echo "::error::$*" >&2; exit 1; }
+# The token goes in a config read from a pipe, not in the arguments, where `ps` would show it.
+get() { curl -fsSL --config <(printf 'header = "Authorization: Bearer %s"\n' "$TF_TOKEN_app_terraform_io") "$api/$1"; }
+artifact() { get "stack-deployment-steps/$1/artifacts?name=$2"; }
+status_of() { get "$1" | jq -r .data.attributes.status; }
+steps() {
+  get "stack-deployment-runs/$1/stack-deployment-steps" |
+    jq -c '[.data[] | {id, type: .attributes["operation-type"], status: .attributes.status}]'
 }
-# One run per deployment of a configuration.
+# The newest run of each deployment group of a configuration, i.e. one per deployment.
 runs() {
   for group in $(get "stack-configurations/$1/stack-deployment-groups" | jq -r '.data[].id'); do
-    get "stack-deployment-groups/$group/stack-deployment-runs" | jq -r '.data|sort_by(.attributes["created-at"])|last.id'
+    get "stack-deployment-groups/$group/stack-deployment-runs" |
+      jq -r '.data | sort_by(.attributes["created-at"]) | last.id'
   done
 }
-steps() { get "stack-deployment-runs/$1/stack-deployment-steps" | jq -c '[.data[]|{id,type:.attributes["operation-type"],status:.attributes.status}]'; }
-fail() { echo "::error::$*" >&2; exit 1; }
 
+# Uploads the configuration, waits until HCP has read it and prints its id.
 upload() {
-  terraform stacks init > /dev/null
-  terraform stacks configuration upload "${target[@]}" -json "$@" | jq -r 'select(.data.configuration_id).data.configuration_id'
-}
-
-wait_for_configuration() {
-  until [[ $(get "stack-configurations/$1" | jq -r .data.attributes.status) =~ ^(completed|failed)$ ]]; do sleep 5; done
-  if [[ $(get "stack-configurations/$1" | jq -r .data.attributes.status) == failed ]]; then
-    terraform stacks diagnostics -id="$1" || true
-    fail "The configuration $1 is not valid."
+  local configuration
+  configuration=$(terraform stacks configuration upload "${target[@]}" -json "$@" |
+    jq -r 'select(.data.configuration_id).data.configuration_id')
+  until [[ $(status_of "stack-configurations/$configuration") =~ ^(completed|failed)$ ]]; do sleep 5; done
+  if [[ $(status_of "stack-configurations/$configuration") == failed ]]; then
+    terraform stacks diagnostics -id="$configuration" >&2 || true
+    fail "The configuration $configuration is not valid."
   fi
+  echo "$configuration"
 }
 
-# Waits for the first plan of a run, prints what it changes and fails if it could not be made.
+# Waits for the first plan of a run and prints what it changes.
 describe_plan() {
-  local plan step description
-  until step=$(steps "$1" | jq -c 'map(select(.type=="plan"))|first // {}') &&
+  local step description
+  until step=$(steps "$1" | jq -c 'map(select(.type == "plan")) | first // {}') &&
     [[ $(jq -r '.status // ""' <<< "$step") =~ ^(completed|pending-operator|failed)$ ]]; do sleep 5; done
-  plan=$(jq -r .id <<< "$step")
-  [[ $(jq -r .status <<< "$step") != failed ]] || { terraform stacks diagnostics -id="$plan" || true; fail "A plan failed."; }
-  description=$(artifact "$plan" plan-description)
-  jq -r '"\(.resource_instances|length) resources:"' <<< "$description"
-  changes <<< "$description"
+  if [[ $(jq -r .status <<< "$step") == failed ]]; then
+    terraform stacks diagnostics -id="$(jq -r .id <<< "$step")" || true
+    fail "A plan failed."
+  fi
+  description=$(artifact "$(jq -r .id <<< "$step")" plan-description)
+  jq -r '"\(.resource_instances | length) resources:"' <<< "$description"
+  jq -r "$changes" <<< "$description"
 }
 
-plan() {
-  local configuration run
-  configuration=$(upload -speculative)
-  wait_for_configuration "$configuration"
-  for run in $(runs "$configuration"); do describe_plan "$run"; done
-}
-
-# Approves the plans a run waits for, until it succeeds. A Stack plans again after what it deferred, and each round
-# asks for approval: one that keeps changing the same thing never ends, so after max_rounds it is cancelled.
-apply() {
-  local configuration run status step pending approved rounds
-  configuration=$(upload)
-  wait_for_configuration "$configuration"
-  for run in $(runs "$configuration"); do
-    approved='' rounds=0
-    while status=$(get "stack-deployment-runs/$run" | jq -r .data.attributes.status); do
-      case $status in
-        succeeded) break ;;
-        failed | abandoned | canceled)
-          step=$(steps "$run" | jq -r 'map(select(.status=="failed"))|first.id // empty')
-          [[ -z $step ]] || terraform stacks diagnostics -id="$step" || true
-          fail "The run $run ended as $status." ;;
-        *pending-operator)
-          pending=$(steps "$run" | jq -r 'map(select(.status=="pending-operator"))|first.id // empty')
-          if [[ -n $pending && $pending != "$approved" ]]; then
-            approve "$run" "$pending" $((++rounds))
-            approved=$pending
-          fi ;;
-      esac
-      sleep 10
-    done
-    echo "Run $run succeeded after $rounds round(s)."
-  done
-}
-
+# Approves the plan a run is waiting for, or cancels the run if it has asked for too many.
 approve() {
   local run=$1 step=$2 round=$3 group
   if ((round > max_rounds)); then
@@ -98,9 +71,42 @@ approve() {
     fail "The run $run still wants changes after $max_rounds rounds: it does not converge."
   fi
   echo "Round $round of $run:"
-  artifact "$step" plan-description | changes
+  artifact "$step" plan-description | jq -r "$changes"
   group=$(get "stack-deployment-runs/$run" | jq -r '.data.relationships["stack-deployment-group"].data.id')
   terraform stacks deployment-group approve-all-plans "${target[@]}" -deployment-group-id="$group" > /dev/null
+}
+
+# A Stack plans again after what it deferred, and each round asks for approval: a run that keeps changing the same
+# thing never ends, so `approve` cancels it after max_rounds.
+finish() {
+  local run=$1 status pending approved='' rounds=0
+  until [[ $(status_of "stack-deployment-runs/$run") == succeeded ]]; do
+    status=$(status_of "stack-deployment-runs/$run")
+    case $status in
+      failed | abandoned | canceled)
+        pending=$(steps "$run" | jq -r 'map(select(.status == "failed")) | first.id // empty')
+        [[ -z $pending ]] || terraform stacks diagnostics -id="$pending" || true
+        fail "The run $run ended as $status." ;;
+      *pending-operator)
+        pending=$(steps "$run" | jq -r 'map(select(.status == "pending-operator")) | first.id // empty')
+        if [[ -n $pending && $pending != "$approved" ]]; then
+          approve "$run" "$pending" $((++rounds))
+          approved=$pending
+        fi ;;
+    esac
+    sleep 10
+  done
+  echo "Run $run succeeded after $rounds round(s)."
+}
+
+plan() {
+  terraform stacks init > /dev/null
+  for run in $(runs "$(upload -speculative)"); do describe_plan "$run"; done
+}
+
+apply() {
+  terraform stacks init > /dev/null
+  for run in $(runs "$(upload)"); do finish "$run"; done
 }
 
 case ${1:-} in
