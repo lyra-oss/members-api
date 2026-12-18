@@ -3,10 +3,10 @@ name: Terraform
 on:
   pull_request:
     branches: [ 'main' ]
-    paths: [ 'infra/**', 'security/permissions.json', '.terraformignore', '.github/workflows/terraform.yml' ]
+    paths: [ 'infra/**', 'security/permissions.json', 'scripts/auth0-stack.sh', '.github/workflows/terraform.yml' ]
   push:
     branches: [ 'main' ]
-    paths: [ 'infra/**', 'security/permissions.json', '.terraformignore', '.github/workflows/terraform.yml' ]
+    paths: [ 'infra/**', 'security/permissions.json', 'scripts/auth0-stack.sh', '.github/workflows/terraform.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -27,13 +27,18 @@ jobs:
       - uses: ./.github/actions/setup-terraform
       - name: Format
         run: terraform fmt -check -diff -recursive infra
-      - name: Validate every root
+      - name: Format the Stack
         run: |
-          for root in infra/*/envs/*; do
-            echo "== $root"
-            terraform -chdir="$root" init -backend=false
-            terraform -chdir="$root" validate
-          done
+          terraform -chdir=infra/auth0 stacks fmt
+          git diff --exit-code -- infra
+      - name: Validate the Stack
+        run: |
+          terraform -chdir=infra/auth0 stacks init
+          terraform -chdir=infra/auth0 stacks validate
+      - name: Validate the test users root
+        run: |
+          terraform -chdir=infra/auth0/test-users init -backend=false
+          terraform -chdir=infra/auth0/test-users validate
       - name: Test the modules
         run: |
           for module in infra/*/modules/*; do
@@ -56,8 +61,9 @@ jobs:
           "$snyk" iac test infra || status=$?
           [ "$status" -le 1 ] || exit "$status"
 
-  # Runs in HCP Terraform, like a local `terraform plan`. Skipped until the TF_CLOUD_* repository variables exist, and
-  # for forks, which have no TF_API_TOKEN, and for Dependabot, which has it only so that the tests can read outputs.
+  # A speculative upload to HCP Terraform: it plans the Auth0 Stack and the test users, and changes nothing. Skipped
+  # until the TF_CLOUD_* repository variables exist, and for forks, which have no TF_API_TOKEN, and for Dependabot,
+  # which has it only so that the tests can read outputs.
   plan:
     name: Plan
     needs: check
@@ -66,10 +72,6 @@ jobs:
       && github.actor != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04-arm
-    # Every environment root: add new ones here.
-    strategy: &roots
-      matrix:
-        root: [ infra/auth0/envs/dev ]
     env: &cloud
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
       TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
@@ -77,12 +79,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-terraform
-      - run: terraform -chdir="${{ matrix.root }}" init
       - name: Plan
         run: |
           set -o pipefail
-          terraform -chdir="${{ matrix.root }}" plan -no-color | tee plan.txt
+          ./scripts/auth0-stack.sh plan | tee plan.txt
           { echo '```'; tail -c 60000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Plan the test users
+        run: |
+          terraform -chdir=infra/auth0/test-users init
+          set -o pipefail
+          terraform -chdir=infra/auth0/test-users plan -no-color | tee test-users-plan.txt
+          { echo '```'; tail -c 60000 test-users-plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   apply:
     name: Apply
@@ -90,13 +97,17 @@ jobs:
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.TF_CLOUD_ORGANIZATION != ''
     runs-on: ubuntu-24.04-arm
-    strategy: *roots
     concurrency:
-      group: terraform-${{ matrix.root }}
+      group: terraform-auth0
       cancel-in-progress: false
     env: *cloud
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-terraform
-      - run: terraform -chdir="${{ matrix.root }}" init
-      - run: terraform -chdir="${{ matrix.root }}" apply -auto-approve
+      - name: Apply the Stack
+        run: ./scripts/auth0-stack.sh apply
+      # After the Stack: the test users look up its connection and roles.
+      - name: Apply the test users
+        run: |
+          terraform -chdir=infra/auth0/test-users init
+          terraform -chdir=infra/auth0/test-users apply -auto-approve

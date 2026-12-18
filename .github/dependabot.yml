@@ -17,8 +17,8 @@ updates:
     open-pull-requests-limit: 20
   - package-ecosystem: "terraform"
     directories:
-      - "/infra/*/envs/*"
       - "/infra/*/modules/*"
+      - "/infra/*/test-users"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20
