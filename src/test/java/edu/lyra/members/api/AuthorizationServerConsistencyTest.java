@@ -19,7 +19,7 @@ class AuthorizationServerConsistencyTest extends InfrastructureFixture {
     @Test
     void theTestsExpectTheIssuerOfTheTenantTheStackSetsUp() {
         final String domain = valueIn("infra/auth0/deployments.tfdeploy.hcl", "auth0_domain\\s*=\\s*\"([^\"]+)\"");
-        assertThat(Auth0Tenant.ISSUER).isEqualTo("https://" + domain + "/");
+        assertThat("https://" + domain + "/").isEqualTo(Auth0Tenant.ISSUER);
     }
 
     @Test

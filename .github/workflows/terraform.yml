@@ -85,7 +85,10 @@ jobs:
       - name: Plan
         run: |
           set -o pipefail
-          summarize() { { echo "### $1"; echo '```'; tail -c 30000 "$2"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; }
+          summarize() {
+            local title="$1" file="$2"
+            { echo "### ${title}"; echo '```'; tail -c 30000 "${file}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          }
           ./scripts/auth0-stack.sh plan | tee stack-plan.txt
           summarize 'The Auth0 Stack' stack-plan.txt
           terraform -chdir="$TEST_USERS" init
