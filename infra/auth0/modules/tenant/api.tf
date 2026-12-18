@@ -23,17 +23,6 @@ resource "auth0_resource_server" "members" {
 resource "auth0_resource_server_scopes" "members" {
   resource_server_identifier = auth0_resource_server.members.identifier
 
-  lifecycle {
-    precondition {
-      condition = alltrue(flatten([
-        for role in local.access_model.roles : [
-          for permission in role.permissions : contains(keys(local.access_model.permissions), permission)
-        ]
-      ]))
-      error_message = "Every permission of a role must be declared in security/permissions.json."
-    }
-  }
-
   dynamic "scopes" {
     for_each = local.access_model.permissions
     content {

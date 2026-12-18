@@ -10,6 +10,13 @@ resource "auth0_role_permissions" "this" {
 
   role_id = auth0_role.this[each.key].id
 
+  lifecycle {
+    precondition {
+      condition     = length(setsubtract(toset(each.value.permissions), keys(local.access_model.permissions))) == 0
+      error_message = "The role ${each.key} grants a permission that security/permissions.json does not declare."
+    }
+  }
+
   dynamic "permissions" {
     for_each = toset(each.value.permissions)
     content {

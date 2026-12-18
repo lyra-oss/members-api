@@ -4,7 +4,7 @@ terraform {
   # The organization and project come from TF_CLOUD_ORGANIZATION and TF_CLOUD_PROJECT.
   cloud {
     workspaces {
-      name = "auth0-dev-test-users"
+      name = "auth0-dev"
     }
   }
 

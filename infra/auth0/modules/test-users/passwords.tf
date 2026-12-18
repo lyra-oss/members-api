@@ -1,5 +1,5 @@
-# Generated here so that nobody has to choose, copy or store them: the tests read them from the outputs. One per user, so
-# that one leaking says nothing about the others.
+# Generated here so that nobody has to choose, copy or store them: the tests read them from the outputs. One per
+# user, so that one leaking says nothing about the others.
 resource "random_password" "test" {
   for_each = var.test_users
 

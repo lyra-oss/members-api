@@ -40,7 +40,7 @@ run "creates_nothing_without_test_users" {
   }
 }
 
-run "enables_the_test_and_management_clients_without_taking_the_connection_over" {
+run "enables_the_management_client_on_the_connection" {
   command = plan
 
   assert {
