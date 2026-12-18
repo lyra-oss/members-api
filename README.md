@@ -289,11 +289,13 @@ is written once. It sets an environment up and nothing else: no accounts, no tes
 - `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
   up after 12 rounds). A Stack hides its sensitive values from HCP's API, so nothing secret is read back from it.
-- The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one.
+- The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one. What several
+  files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the connection name)
+  is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`: change them together.
 
 The development tenant's test accounts and the client the tests log in with are a separate root, `infra/auth0/test-users`
 (module `modules/test-users`), applied after the Stack because it finds the tenant's connection and roles by name. Its
-workspace, `auth0-dev-test-users`, is CLI-driven with remote execution, working directory `infra/auth0/test-users`,
+workspace, `auth0-dev`, is CLI-driven with remote execution, working directory `infra/auth0/test-users`,
 Terraform 1.17.3 and these variables, set by hand. It generates each user's password and outputs them, which is how the
 tests read them. A tenant holding real people must never get this root.
 
