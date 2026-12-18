@@ -99,13 +99,24 @@ finish() {
   echo "Run $run succeeded after $rounds round(s)."
 }
 
+# Downloads the providers from GitHub, which now and then times out: try a few times before giving up.
+init() {
+  local attempt
+  for attempt in 1 2 3 4; do
+    terraform stacks init > /dev/null && return
+    echo "terraform stacks init failed (attempt $attempt of 4)" >&2
+    sleep $((attempt * 15))
+  done
+  fail "terraform stacks init kept failing."
+}
+
 plan() {
-  terraform stacks init > /dev/null
+  init
   for run in $(runs "$(upload -speculative)"); do describe_plan "$run"; done
 }
 
 apply() {
-  terraform stacks init > /dev/null
+  init
   for run in $(runs "$(upload)"); do finish "$run"; done
 }
 
