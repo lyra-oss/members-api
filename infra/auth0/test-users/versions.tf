@@ -20,5 +20,5 @@ terraform {
   }
 }
 
-# AUTH0_DOMAIN, AUTH0_CLIENT_ID and AUTH0_CLIENT_SECRET come from the workspace's variable set.
+# AUTH0_DOMAIN, AUTH0_CLIENT_ID and AUTH0_CLIENT_SECRET come from the workspace's variables.
 provider "auth0" {}

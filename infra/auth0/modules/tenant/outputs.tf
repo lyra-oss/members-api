@@ -3,7 +3,12 @@ output "api_identifier" {
   value       = auth0_resource_server.members.identifier
 }
 
-output "test_client_id" {
-  description = "Client ID the tests request tokens with."
-  value       = auth0_client.test.client_id
+output "issuer" {
+  description = "Issuer of the tokens; the trailing slash is part of it."
+  value       = "https://${data.auth0_tenant.current.domain}/"
+}
+
+output "token_url" {
+  description = "Where to request tokens."
+  value       = "https://${data.auth0_tenant.current.domain}/oauth/token"
 }

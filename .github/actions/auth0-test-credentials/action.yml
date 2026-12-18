@@ -1,6 +1,6 @@
 name: Read the Auth0 test credentials
 description: >-
-  Reads, from the outputs of the dev tenant's Terraform workspace, what the tests need to log in to it. The passwords are
+  Reads, from the outputs of the Terraform workspace of the dev tenant's test users, what the tests need to log in to it. The passwords are
   masked in the logs.
 
 inputs:
@@ -35,9 +35,9 @@ runs:
         TF_IN_AUTOMATION: 'true'
         TF_INPUT: 'false'
       run: |
-        terraform -chdir=infra/auth0/envs/dev init
-        client_id=$(terraform -chdir=infra/auth0/envs/dev output -raw test_client_id)
-        passwords=$(terraform -chdir=infra/auth0/envs/dev output -json test_user_passwords)
+        terraform -chdir=infra/auth0/test-users init
+        client_id=$(terraform -chdir=infra/auth0/test-users output -raw test_client_id)
+        passwords=$(terraform -chdir=infra/auth0/test-users output -json test_user_passwords)
         jq -r '.[]' <<< "$passwords" | while read -r password; do echo "::add-mask::$password"; done
         echo "client-id=$client_id" >> "$GITHUB_OUTPUT"
         echo "passwords=$(jq -c . <<< "$passwords")" >> "$GITHUB_OUTPUT"

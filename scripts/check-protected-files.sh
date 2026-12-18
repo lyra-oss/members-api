@@ -80,8 +80,8 @@ fi
 if touched '^src/test/k6/package-lock\.json$' && ! touched '^src/test/k6/package\.json$'; then
   fail "src/test/k6/package-lock.json: written by npm; change package.json and run 'npm install'."
 fi
-if touched '^infra/.*/\.terraform\.lock\.hcl$' && ! touched '^infra/.*\.tf$'; then
-  fail "infra/**/.terraform.lock.hcl: written by Terraform; change the constraint and run 'terraform init -upgrade'."
+if touched '^infra/.*/\.terraform\.lock\.hcl$' && ! touched '^infra/.*(\.tf|\.tfcomponent\.hcl)$'; then
+  fail "infra/**/.terraform.lock.hcl: written by Terraform; change the constraint and run 'terraform [stacks] init -upgrade'."
 fi
 
 if [ "${#failures[@]}" -gt 0 ]; then

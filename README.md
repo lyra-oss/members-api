@@ -36,14 +36,14 @@ is defined in `infra/auth0` (see [Infrastructure](#infrastructure)). Configure i
 > needed.
 
 Tests that log in to the tenant need two environment variables: `AUTH0_TEST_CLIENT_ID` and `AUTH0_TEST_USER_PASSWORDS`,
-a JSON object with the password of each test user by e-mail address. Both are outputs of the tenant's Terraform
-workspace, which generates the passwords; the workflows read them from there. To set them locally, after
-`terraform login` and with `TF_CLOUD_ORGANIZATION` and `TF_CLOUD_PROJECT` exported:
+a JSON object with the password of each test user by e-mail address. Both are outputs of the Terraform workspace of the tenant's test users (`infra/auth0/test-users`), which generates the
+passwords; the workflows read them from there. To set them locally, after `terraform login` and with
+`TF_CLOUD_ORGANIZATION` and `TF_CLOUD_PROJECT` exported:
 
 ```shell
-terraform -chdir=infra/auth0/envs/dev init
-export AUTH0_TEST_CLIENT_ID=$(terraform -chdir=infra/auth0/envs/dev output -raw test_client_id)
-export AUTH0_TEST_USER_PASSWORDS=$(terraform -chdir=infra/auth0/envs/dev output -json test_user_passwords)
+terraform -chdir=infra/auth0/test-users init
+export AUTH0_TEST_CLIENT_ID=$(terraform -chdir=infra/auth0/test-users output -raw test_client_id)
+export AUTH0_TEST_USER_PASSWORDS=$(terraform -chdir=infra/auth0/test-users output -json test_user_passwords)
 ```
 
 #### Permissions and roles
@@ -260,7 +260,7 @@ Before formatting, it rejects hand edits to files that a tool owns:
 | Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
-| `infra/**/.terraform.lock.hcl`                       | a `.tf` file under `infra/` changes too                     |
+| `infra/**/.terraform.lock.hcl`                       | a `.tf` or `.tfcomponent.hcl` file under `infra/` changes too |
 
 The lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
@@ -268,13 +268,36 @@ that change alone and give the reason in the message.
 
 ## Infrastructure
 
-What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`
-(`modules/`, and one root per environment in `envs/`), and the roles and permissions it grants in
-[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow plans
-pull requests and applies `main`.
+What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:
+`modules/` holds what is provisioned, and the roles and permissions it grants are in
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow
+plans pull requests and applies `main`.
 
-Each root has a CLI-driven, remote-execution workspace, set up by hand. For the development tenant it is
-`auth0-dev`, with working directory `infra/auth0/envs/dev`, Terraform 1.17.3 and these variables:
+The Auth0 tenant is a [Terraform Stack](https://developer.hashicorp.com/terraform/language/stacks), `auth0`, in the
+organization's `members-api` project: `infra/auth0/*.tfcomponent.hcl` declare the one component (`modules/tenant`) and
+`deployments.tfdeploy.hcl` the tenants it is deployed to, so everything but a tenant's own inputs (its domain and client)
+is written once. It sets an environment up and nothing else: no accounts, no test client. To add a tenant, add a
+`deployment` there and give it its own variable set.
+
+- The module keeps its two inputs, `security/permissions.json` and `access-model.yaml`, linked into its folder, because
+  only what lives in a module is uploaded with the Stack.
+- The Auth0 client secret of each tenant is in an HCP variable set, never in the repository: for `dev`, `auth0-dev` in
+  the `members-api` project, with `AUTH0_CLIENT_SECRET` (environment variable, sensitive). Its domain and client ID are
+  in `deployments.tfdeploy.hcl`. The application is the tenant's machine-to-machine one for the Management API, with
+  the `read`, `create`, `update` and `delete` scopes of every resource the module manages (including
+  `connections_options` and `client_credentials`; a missing one shows up as a 403, or as a plan that never settles).
+- `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
+  `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
+  up after 12 rounds). A Stack hides its sensitive values from HCP's API, so nothing secret is read back from it.
+- The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one. What several
+  files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the connection name)
+  is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`: change them together.
+
+The development tenant's test accounts and the client the tests log in with are a separate root, `infra/auth0/test-users`
+(module `modules/test-users`), applied after the Stack because it finds the tenant's connection and roles by name. Its
+workspace, `auth0-dev`, is CLI-driven with remote execution, working directory `infra/auth0/test-users`,
+Terraform 1.17.3 and these variables, set by hand. It generates each user's password and outputs them, which is how the
+tests read them. A tenant holding real people must never get this root.
 
 | Variable               | Category    | Sensitive | Value                                                       |
 |------------------------|-------------|-----------|-------------------------------------------------------------|
@@ -285,11 +308,13 @@ Each root has a CLI-driven, remote-execution workspace, set up by hand. For the 
 
 GitHub Actions needs:
 
-| Name                       | Kind                        | Value                                    |
-|----------------------------|-----------------------------|------------------------------------------|
-| `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization           |
-| `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                |
-| `TF_API_TOKEN`             | Secret, also for Dependabot | A team token, not a personal one         |
+| Name                       | Kind                        | Value                                                   |
+|----------------------------|-----------------------------|---------------------------------------------------------|
+| `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization                          |
+| `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                               |
+| `TF_API_TOKEN`             | Secret, also for Dependabot | A team token that can manage stacks, not a personal one |
+
+The organization must have *Stacks* enabled (Settings, General).
 
 ## Testing
 

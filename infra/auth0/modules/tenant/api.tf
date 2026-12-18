@@ -24,7 +24,7 @@ resource "auth0_resource_server_scopes" "members" {
   resource_server_identifier = auth0_resource_server.members.identifier
 
   dynamic "scopes" {
-    for_each = var.access_model.permissions
+    for_each = local.access_model.permissions
     content {
       name        = scopes.key
       description = scopes.value
