@@ -1,12 +1,12 @@
 resource "auth0_role" "this" {
-  for_each = var.access_model.roles
+  for_each = local.access_model.roles
 
   name        = each.key
   description = each.value.description
 }
 
 resource "auth0_role_permissions" "this" {
-  for_each = var.access_model.roles
+  for_each = local.access_model.roles
 
   role_id = auth0_role.this[each.key].id
 

@@ -1,4 +1,4 @@
-# What HCP Terraform runs must not upload: the roots only need infra/ and security/.
+# What HCP Terraform runs must not upload: the test-users root only needs infra/ (the Stack is uploaded on its own).
 .git/
 .terraform/
 .idea/

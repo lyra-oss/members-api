@@ -1,18 +1,6 @@
 # Offline: the provider is mocked, so nothing here needs a tenant or credentials.
 mock_provider "auth0" {}
 
-variables {
-  access_model = {
-    permissions = jsondecode(file("../../../../security/permissions.json"))
-    roles       = yamldecode(file("../../access-model.yaml")).roles
-  }
-  management_client_id = "management-client"
-  test_user_passwords  = { "parent@example.com" = "Not-a-real-password-1" }
-  test_users = {
-    "parent@example.com" = { given_name = "Test", family_name = "Parent", role = "parent" }
-  }
-}
-
 run "grants_permissions_through_roles" {
   command = plan
 
@@ -21,7 +9,7 @@ run "grants_permissions_through_roles" {
     error_message = "RBAC must stay on, or tokens carry no permissions."
   }
   assert {
-    condition     = length(auth0_resource_server_scopes.members.scopes) == length(var.access_model.permissions)
+    condition     = length(auth0_resource_server_scopes.members.scopes) == length(jsondecode(file("../../../../security/permissions.json")))
     error_message = "Every permission of the access model must exist in the API."
   }
   assert {
@@ -42,6 +30,19 @@ run "grants_permissions_through_roles" {
   }
 }
 
+run "grants_only_declared_permissions" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for role in auth0_role_permissions.this : alltrue([
+        for p in role.permissions : contains([for s in auth0_resource_server_scopes.members.scopes : s.name], p.name)
+      ])
+    ])
+    error_message = "A role may only hold permissions the API declares."
+  }
+}
+
 run "keeps_sign_up_closed" {
   command = plan
 
@@ -49,14 +50,4 @@ run "keeps_sign_up_closed" {
     condition     = auth0_connection.users.options[0].disable_signup
     error_message = "People must not be able to register themselves."
   }
-}
-
-run "refuses_test_users_without_a_password" {
-  command = plan
-
-  variables {
-    test_user_passwords = {}
-  }
-
-  expect_failures = [var.test_user_passwords]
 }
