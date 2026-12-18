@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Makes a member of the school's staff its director, replacing the previous one. Admin only.
 
-  **Required scopes:** `schools.update`, `role:admin`
+  **Required scope:** `schools.update`
 
   | Status | Meaning |
   | --- | --- |

@@ -88,9 +88,6 @@ class ClassroomPolicyTest {
         authenticateAs(randomUUID(), "teacher");
         assertRefused(classroom);
         assertRefused(untutored);
-        // The right id without the teacher role is not the tutor.
-        authenticateAs(tutorId, "parent");
-        assertRefused(classroom);
     }
 
     private void assertRefused(final Classroom classroom) {

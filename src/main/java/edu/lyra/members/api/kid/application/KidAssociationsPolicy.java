@@ -42,7 +42,7 @@ class KidAssociationsPolicy {
             return;
         }
         final boolean claimable = kid.getParentId() == null || kid.getParentId().equals(parentId);
-        final boolean mayClaim  = AuthenticatedPrincipal.isSelf(KidRoles.PARENT, parentId) && claimable &&
+        final boolean mayClaim  = AuthenticatedPrincipal.isSelf(parentId) && claimable &&
                                   this.wasCreatedByCurrentPrincipal(kid);
         if(! mayClaim) {
             throw new AccessDeniedException("Authenticated user cannot bind this kid to this parent");
@@ -62,7 +62,7 @@ class KidAssociationsPolicy {
 
     void authorizeParentListing(final UUID parentId) {
         log.debug("Authorizing the listing of the kids of parent {}", parentId);
-        if(! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(KidRoles.PARENT, parentId))) {
+        if(! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(parentId))) {
             throw new AccessDeniedException("Authenticated user cannot list the kids of this parent");
         }
     }

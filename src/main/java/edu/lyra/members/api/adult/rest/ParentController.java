@@ -35,7 +35,7 @@ class ParentController {
 
     @Operation(summary = "List parents",
                description = "Returns a page of parents. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "parents.read", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = { "parents.read", "adults.read" })
     @GetMapping
     PagedModel<ParentModel> findAll(final Pageable pageable) {
         log.debug("Listing parents, page {}", pageable);

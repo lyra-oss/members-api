@@ -54,7 +54,7 @@ class SchoolController {
     @Operation(summary = "Create a school",
                description = "Creates a school and returns it, with its URI in the Location header. Admin " +
                              "only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "schools.create", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "schools.create")
     @PostMapping
     ResponseEntity<SchoolModel> create(final @Valid @RequestBody SchoolRequest request) {
         log.debug("Creating a school");
@@ -65,7 +65,7 @@ class SchoolController {
 
     @Operation(summary = "Update a school",
                description = "Updates the school's name. Admin only.")
-    @SecurityRequirement(name = "oauth2", scopes = { "schools.update", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "schools.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody SchoolRequest request) {
         log.debug("Updating school {}", id);
@@ -77,7 +77,7 @@ class SchoolController {
                description = "Deletes a school. Admin only. Fails while it still has classrooms or " +
                              "teachers.")
     @ApiResponse(responseCode = "409", description = "The school still has classrooms or teachers linked")
-    @SecurityRequirement(name = "oauth2", scopes = { "schools.delete", "role:admin" })
+    @SecurityRequirement(name = "oauth2", scopes = "schools.delete")
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting school {}", id);

@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Updates the school's name. Admin only.
 
-  **Required scopes:** `schools.update`, `role:admin`
+  **Required scope:** `schools.update`
 
   | Status | Meaning |
   | --- | --- |

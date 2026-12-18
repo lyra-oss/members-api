@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
+import edu.lyra.members.api.config.security.TokenClaims;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import io.cucumber.java.Before;
@@ -111,7 +112,7 @@ public class ParentCreationFeatures
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "none")
-                           .subject(subject.toString())
+                           .claim(TokenClaims.ID, subject.toString())
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));

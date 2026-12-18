@@ -24,47 +24,34 @@ import static java.util.Optional.ofNullable;
 public class AuthenticatedPrincipal {
 
     /**
-     * Checks whether the authenticated principal has been granted the {@code ROLE_admin} authority.
+     * Checks whether the authenticated principal has been granted the {@code ROLE_admin} authority. It is the only
+     * role the token carries: whether someone is a parent or a teacher is the application's data, which the policies
+     * ask for through the id.
      *
      * @return {@code true} if the current {@link Authentication} carries the {@code ROLE_admin} authority
      */
     public boolean isAdmin() {
-        return AuthenticatedPrincipal.hasRole("admin");
-    }
-
-    /**
-     * Checks whether the authenticated principal has been granted the given role.
-     *
-     * @param role the role to check, without the {@code ROLE_} prefix (e.g. {@code "admin"})
-     *
-     * @return {@code true} if the current {@link Authentication} carries a {@code ROLE_}-prefixed authority matching
-     * {@code role}, {@code false} otherwise (including when there is no authenticated principal)
-     */
-    public boolean hasRole(final String role) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.getAuthorities().stream().anyMatch(
-                granted -> Objects.equals(granted.getAuthority(), "ROLE_" + role));
+                granted -> Objects.equals(granted.getAuthority(), "ROLE_admin"));
     }
 
     /**
-     * Checks whether the authenticated principal holds the given role and its id matches {@code id} — the "is this the
-     * same adult as the one holding this role" check every ownership-based authorization decision in the feature
-     * modules boils down to.
+     * Checks whether the authenticated principal's id matches {@code id}: the "is this the same adult" check every
+     * ownership-based authorization decision in the feature modules boils down to.
      *
-     * @param role the role to check, without the {@code ROLE_} prefix (e.g. {@code "parent"})
-     * @param id   the id to match against the principal's id; may be {@code null} (never matches)
+     * @param id the id to match against the principal's id; may be {@code null} (never matches)
      *
-     * @return {@code true} if the principal has {@code role} and its id equals {@code id}
+     * @return {@code true} if the principal's id equals {@code id}
      */
-    public boolean isSelf(final String role, final UUID id) {
-        return AuthenticatedPrincipal.hasRole(role) &&
-               AuthenticatedPrincipal.currentId().map(current -> Objects.equals(current, id)).orElse(false);
+    public boolean isSelf(final UUID id) {
+        return AuthenticatedPrincipal.currentId().map(current -> Objects.equals(current, id)).orElse(false);
     }
 
     /**
-     * Reads the authenticated principal's id from the current JWT's {@code sub} claim, if any.
+     * Reads the authenticated principal's id from the current JWT's {@link TokenClaims#ID} claim, if any.
      *
-     * @return the principal's id, or {@link Optional#empty()} when there is no JWT authentication, or its {@code sub}
+     * @return the principal's id, or {@link Optional#empty()} when there is no JWT authentication, or its id
      * claim is missing or is not a valid {@link UUID}
      */
     public Optional<UUID> currentId() {
@@ -80,22 +67,22 @@ public class AuthenticatedPrincipal {
         if(! (authentication instanceof JwtAuthenticationToken jwtAuth)) {
             return empty();
         }
-        return ofNullable(jwtAuth.getToken().getSubject());
+        return ofNullable(jwtAuth.getToken().getClaimAsString(TokenClaims.ID));
     }
 
     /**
-     * Returns the authenticated principal's id, read from the JWT's {@code sub} claim — the precondition every
-     * self-service write in the feature modules depends on.
+     * Returns the authenticated principal's id, read from the JWT's {@link TokenClaims#ID} claim — the precondition
+     * every self-service write in the feature modules depends on.
      *
      * @return the authenticated principal's id
      *
-     * @throws AccessDeniedException if the request carries no JWT bearing a {@code sub} claim that is a valid
+     * @throws AccessDeniedException if the request carries no JWT bearing an id that is a valid
      *                               {@link UUID}
      * @see #currentId()
      */
     public UUID requireCurrentId() {
         return AuthenticatedPrincipal.currentId().orElseThrow(
-                () -> new AccessDeniedException("JWT authentication with a valid \"sub\" claim is required"));
+                () -> new AccessDeniedException("JWT authentication with a valid user id claim is required"));
     }
 
 }

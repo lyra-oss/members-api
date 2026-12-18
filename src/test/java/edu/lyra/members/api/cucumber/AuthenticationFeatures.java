@@ -4,6 +4,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import edu.lyra.members.api.adult.domain.AdultRepository;
+import edu.lyra.members.api.config.security.TokenClaims;
 import io.cucumber.java.en.Given;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -30,7 +31,8 @@ public class AuthenticationFeatures {
                 Stream.of(commaSeparatedScopes.split(",")).map(scope -> "SCOPE_" + scope.strip()),
                 Stream.of(roles).map(role -> "ROLE_" + role)
         ).map(SimpleGrantedAuthority::new).toArray(GrantedAuthority[]::new);
-        this.scenarioContext.setJwtProcessor(jwt().jwt(builder -> builder.subject(subject)).authorities(authorities));
+        this.scenarioContext.setJwtProcessor(
+                jwt().jwt(builder -> builder.claim(TokenClaims.ID, subject)).authorities(authorities));
     }
 
     @Given("I am authenticated as {string} with {string} scope")
@@ -41,11 +43,6 @@ public class AuthenticationFeatures {
     private String adultIdByMail(final String email) {
         return this.adultRepository.findAll(Sort.unsorted()).stream().filter(adult -> adult.getMail().equals(email))
                                     .findFirst().orElseThrow().getId().toString();
-    }
-
-    @Given("I am authenticated as {string} without any role, with {string} scope")
-    public void iAmAuthenticatedWithoutARole(final String email, final String scopes) {
-        this.authenticate(this.adultIdByMail(email), scopes);
     }
 
     @Given("I am authenticated as teacher {string} with {string} scope")

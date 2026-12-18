@@ -40,14 +40,14 @@
         <sonar.coverage.exclusions>**/MembersApiApplication.java,**/*MapperImpl.java,**/ProtobufRuntimeHints.java,**/HibernateRuntimeHints.java,**/HibernateValidatorRuntimeHints.java,**/SecurityRequirementRuntimeHints.java</sonar.coverage.exclusions>
         <!-- Dependency versions -->
         <cucumber.version>8.1.0</cucumber.version>
-        <json.version>20260814</json.version>
+        <json.version>20261213</json.version>
         <okhttp.version>5.5.1</okhttp.version>
         <archunit.version>1.5.1</archunit.version>
         <instancio.version>6.2.2</instancio.version>
         <datafaker.version>3.0.0</datafaker.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-        <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
+        <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
         <testcontainers-k6.version>2.0.5</testcontainers-k6.version>
         <k6.image>grafana/k6:2.3.0</k6.image>
         <!-- Dependency versions overridden due to vulnerabilities -->
@@ -62,7 +62,7 @@
         <snyk-maven-plugin.version>2.3.0</snyk-maven-plugin.version>
         <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
-        <pitest-maven-plugin.version>1.30.2</pitest-maven-plugin.version>
+        <pitest-maven-plugin.version>1.31.0</pitest-maven-plugin.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
@@ -89,7 +89,7 @@
              only to the forked AOT process (spring-boot-maven-plugin's own ${spring-boot.aot.jvmArguments} hook)
              rather than into application.properties, so it's never part of the shipped configuration. -->
         <spring-boot.aot.jvmArguments>
-            -Dspring.security.oauth2.resourceserver.jwt.issuer-uri=https://placeholder.invalid/realms/members-api
+            -Dspring.security.oauth2.resourceserver.jwt.issuer-uri=https://placeholder.invalid/
         </spring-boot.aot.jvmArguments>
         <spring-modulith.version>2.2.0</spring-modulith.version>
     </properties>
@@ -510,6 +510,8 @@
                         <exclude>.codegraph/**</exclude>
                         <exclude>.idea/**</exclude>
                         <exclude>**/node_modules/**</exclude>
+                        <!-- Providers and modules downloaded by terraform init -->
+                        <exclude>**/.terraform/**</exclude>
                     </excludes>
                 </configuration>
             </plugin>

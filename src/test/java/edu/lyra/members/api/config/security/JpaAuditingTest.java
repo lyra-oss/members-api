@@ -63,7 +63,7 @@ class JpaAuditingTest {
         //@formatter:off
         final Jwt jwt = Jwt.withTokenValue("token")
                            .header("alg", "RS256")
-                           .subject(subject)
+                           .claim(TokenClaims.ID, subject)
                            .build();
         //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));

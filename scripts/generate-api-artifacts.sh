@@ -4,6 +4,7 @@
 #
 #   * postman/collections/Lyra Members API   the Postman collection, in Postman's folder (v3) format
 #   * src/test/k6/generated/lyraMembersAPI.ts  the typed client the k6 performance scripts import
+#   * security/permissions.json              the permissions and their descriptions, which Terraform grants to roles
 #
 # The Postman collection is built by PostmanCollectionGenerator (test sources, unit-tested) from the OpenAPI
 # description plus src/test/resources/postman/scenarios.yaml (the hand-written stories), then converted to the folder
@@ -25,6 +26,7 @@ cd "$(dirname "$0")/.."
 collection_name="Lyra Members API"
 collection_dir="postman/collections/$collection_name"
 k6_client=src/test/k6/generated/lyraMembersAPI.ts
+permissions=security/permissions.json
 
 check=false
 [ "${1:-}" = "--check" ] && check=true
@@ -64,6 +66,11 @@ npx --yes @grafana/openapi-to-k6@0.4.1 target/openapi.json "$workdir/k6" --disab
 # imports and calls this client (src/test/k6/support.ts) is still fully type-checked as normal.
 { echo "// @ts-nocheck"; cat "$workdir/k6/lyraMembersAPI.ts"; } > "$workdir/k6-client.ts"
 
+# --- Permissions --------------------------------------------------------------------------------------------------
+# The permissions are the scopes of the OpenAPI description, so the code is the only place that names them.
+command -v jq >/dev/null || { echo "jq is needed to extract the permissions." >&2; exit 1; }
+jq -S '.components.securitySchemes.oauth2.flows.password.scopes' target/openapi.json > "$workdir/permissions.json"
+
 # --- Formatting ---------------------------------------------------------------------------------------------------
 # The same .editorconfig rules the pre-commit hook applies, so formatting a commit can never make these files stale.
 cp pom.xml .editorconfig "$workdir/"
@@ -73,16 +80,18 @@ if [ "$check" = true ]; then
   stale=false
   diff -ru "$collection_dir" "$workdir/collections/$collection_name" || stale=true
   diff -u "$k6_client" "$workdir/k6-client.ts" || stale=true
+  diff -u "$permissions" "$workdir/permissions.json" || stale=true
   if [ "$stale" = true ]; then
-    echo "The committed Postman collection and/or k6 client don't match the application's current API." >&2
+    echo "The committed Postman collection, k6 client and/or permissions don't match the application's current API." >&2
     echo "Run scripts/generate-api-artifacts.sh and commit the result." >&2
     exit 1
   fi
-  echo "The Postman collection and the k6 client are up to date."
+  echo "The Postman collection, the k6 client and the permissions are up to date."
 else
   rm -rf "$collection_dir"
   mkdir -p "$(dirname "$collection_dir")"
   cp -R "$workdir/collections/$collection_name" "$collection_dir"
   mv "$workdir/k6-client.ts" "$k6_client"
-  echo "Wrote $collection_dir and $k6_client"
+  mv "$workdir/permissions.json" "$permissions"
+  echo "Wrote $collection_dir, $k6_client and $permissions"
 fi

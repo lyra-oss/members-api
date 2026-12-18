@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Returns a page of parents. Admin only.
 
-  **Required scopes:** `parents.read`, `role:admin`
+  **Required scopes:** `parents.read`, `adults.read`
 
   | Status | Meaning |
   | --- | --- |

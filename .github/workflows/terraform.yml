@@ -1,0 +1,114 @@
+name: Terraform
+
+on:
+  pull_request:
+    branches: [ 'main' ]
+    paths: [ 'infra/**', 'security/permissions.json', 'scripts/auth0-stack.sh', '.terraformignore', '.github/workflows/terraform.yml' ]
+  push:
+    branches: [ 'main' ]
+    paths: [ 'infra/**', 'security/permissions.json', 'scripts/auth0-stack.sh', '.terraformignore', '.github/workflows/terraform.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  # The two Terraform roots: the Auth0 Stack and the test users of the development tenant.
+  STACK: infra/auth0
+  TEST_USERS: infra/auth0/test-users
+
+jobs:
+  check:
+    name: Check Terraform
+    runs-on: ubuntu-24.04-arm
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - name: Format
+        run: terraform fmt -check -diff -recursive infra
+      - name: Format the Stack
+        run: |
+          terraform -chdir="$STACK" stacks fmt
+          git diff --exit-code -- infra
+      - name: Validate the Stack
+        run: |
+          terraform -chdir="$STACK" stacks init
+          terraform -chdir="$STACK" stacks validate
+      - name: Validate the test users root
+        run: |
+          terraform -chdir="$TEST_USERS" init -backend=false
+          terraform -chdir="$TEST_USERS" validate
+      - name: Test the modules
+        run: |
+          for module in infra/*/modules/*; do
+            echo "== $module"
+            terraform -chdir="$module" init
+            terraform -chdir="$module" test
+          done
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: Lint
+        run: tflint --chdir=infra --recursive --config="$GITHUB_WORKSPACE/infra/.tflint.hcl"
+      - name: Scan with Snyk IaC
+        # Findings are reported in the log without failing the build (exit code 1); 2 or more is a real failure.
+        # Forks have no SNYK_TOKEN.
+        if: env.SNYK_TOKEN != ''
+        run: |
+          snyk=$(./scripts/install-snyk-cli.sh)
+          status=0
+          "$snyk" iac test infra || status=$?
+          [ "$status" -le 1 ] || exit "$status"
+
+  # A speculative upload to HCP Terraform: it plans the Auth0 Stack and the test users, and changes nothing. Skipped
+  # until the TF_CLOUD_* repository variables exist, and for forks, which have no TF_API_TOKEN, and for Dependabot,
+  # which has it only so that the tests can read outputs.
+  plan:
+    name: Plan
+    needs: check
+    if: >-
+      github.event_name == 'pull_request' && vars.TF_CLOUD_ORGANIZATION != ''
+      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04-arm
+    env: &cloud
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - name: Plan
+        run: |
+          set -o pipefail
+          summarize() { { echo "### $1"; echo '```'; tail -c 30000 "$2"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; }
+          ./scripts/auth0-stack.sh plan | tee stack-plan.txt
+          summarize 'The Auth0 Stack' stack-plan.txt
+          terraform -chdir="$TEST_USERS" init
+          terraform -chdir="$TEST_USERS" plan -no-color | tee test-users-plan.txt
+          summarize 'The test users' test-users-plan.txt
+
+  apply:
+    name: Apply
+    needs: check
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.TF_CLOUD_ORGANIZATION != ''
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: terraform-auth0
+      cancel-in-progress: false
+    env: *cloud
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - name: Apply the Stack
+        run: ./scripts/auth0-stack.sh apply
+      # After the Stack: the test users look up its connection and roles.
+      - name: Apply the test users
+        run: |
+          terraform -chdir="$TEST_USERS" init
+          terraform -chdir="$TEST_USERS" apply -auto-approve

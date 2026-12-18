@@ -15,3 +15,10 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20
+  - package-ecosystem: "terraform"
+    directories:
+      - "/infra/*/modules/*"
+      - "/infra/*/test-users"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 20

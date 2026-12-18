@@ -26,26 +26,14 @@ class AuthenticatedPrincipalTest {
     }
 
     @Test
-    void hasRoleReturnsFalseWhenUnauthenticated() {
-        assertFalse(AuthenticatedPrincipal.hasRole("admin"));
-    }
-
-    @Test
-    void hasRoleReturnsTrueWhenTheAuthorityIsGranted() {
-        authenticateWithAuthorities("ROLE_admin");
-        assertTrue(AuthenticatedPrincipal.hasRole("admin"));
+    void isAdminReturnsFalseWhenUnauthenticated() {
+        assertFalse(AuthenticatedPrincipal.isAdmin());
     }
 
     private static void authenticateWithAuthorities(final String... authorities) {
         final List<SimpleGrantedAuthority> granted =
                 Arrays.stream(authorities).map(SimpleGrantedAuthority::new).toList();
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "n/a", granted));
-    }
-
-    @Test
-    void hasRoleReturnsFalseWhenTheAuthorityIsNotGranted() {
-        authenticateWithAuthorities("ROLE_parent");
-        assertFalse(AuthenticatedPrincipal.hasRole("admin"));
     }
 
     @Test
@@ -61,34 +49,34 @@ class AuthenticatedPrincipalTest {
     }
 
     @Test
-    void isSelfReturnsTrueWhenRoleAndIdMatch() {
+    void isSelfReturnsTrueWhenTheIdMatches() {
         final UUID id = UUID.randomUUID();
-        authenticateAsJwt(id, "ROLE_parent");
-        assertTrue(AuthenticatedPrincipal.isSelf("parent", id));
+        authenticateAsJwt(id);
+        assertTrue(AuthenticatedPrincipal.isSelf(id));
     }
 
     private static void authenticateAsJwt(final UUID subject, final String... authorities) {
-        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject(subject.toString()).build();
+        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, subject.toString())
+                            .build();
         final List<SimpleGrantedAuthority> granted =
                 Arrays.stream(authorities).map(SimpleGrantedAuthority::new).toList();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, granted));
     }
 
     @Test
-    void isSelfReturnsFalseWhenRoleDoesNotMatch() {
-        final UUID id = UUID.randomUUID();
-        authenticateAsJwt(id, "ROLE_teacher");
-        assertFalse(AuthenticatedPrincipal.isSelf("parent", id));
+    void isSelfReturnsFalseWhenThereIsNoId() {
+        authenticateAsJwt(UUID.randomUUID());
+        assertFalse(AuthenticatedPrincipal.isSelf(null));
     }
 
     @Test
     void isSelfReturnsFalseWhenIdDoesNotMatch() {
-        authenticateAsJwt(UUID.randomUUID(), "ROLE_parent");
-        assertFalse(AuthenticatedPrincipal.isSelf("parent", UUID.randomUUID()));
+        authenticateAsJwt(UUID.randomUUID());
+        assertFalse(AuthenticatedPrincipal.isSelf(UUID.randomUUID()));
     }
 
     @Test
-    void requireCurrentIdReturnsTheSubjectClaim() {
+    void requireCurrentIdReturnsTheIdClaim() {
         final UUID id = UUID.randomUUID();
         authenticateAsJwt(id);
         assertEquals(id, AuthenticatedPrincipal.requireCurrentId());
@@ -100,8 +88,8 @@ class AuthenticatedPrincipalTest {
     }
 
     @Test
-    void currentIdReturnsEmptyWhenTheSubjectClaimIsNotAValidUuid() {
-        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").subject("not-a-uuid").build();
+    void currentIdReturnsEmptyWhenTheIdClaimIsNotAValidUuid() {
+        final Jwt jwt = Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, "not-a-uuid").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
         assertTrue(AuthenticatedPrincipal.currentId().isEmpty());
     }

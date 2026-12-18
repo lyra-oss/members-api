@@ -22,39 +22,58 @@ The application requires a PostgreSQL database. Configure the connection with:
 
 ### OAuth2
 
-The application acts as an OAuth2 resource server and validates JWT tokens issued by an authorization server (e.g.
-Keycloak). Configure it with:
+The application is an OAuth2 resource server for JWT access tokens issued by [Auth0](https://auth0.com/), whose tenant
+is defined in `infra/auth0` (see [Infrastructure](#infrastructure)). Configure it with:
 
-| Property                                               | Description                                                      |
-|--------------------------------------------------------|------------------------------------------------------------------|
-| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | URL of the JWT issuer (e.g. `http://localhost:8180/realms/lyra`) |
+| Property                                               | Description                                                              |
+|--------------------------------------------------------|--------------------------------------------------------------------------|
+| `spring.security.oauth2.resourceserver.jwt.issuer-uri` | The tenant (e.g. `https://dev-ukjpr4q6tsnlrp5h.us.auth0.com/`)           |
+| `spring.security.oauth2.resourceserver.jwt.audiences`  | The API's identifier; already set to `https://api.lyra.edu/members`      |
 
 > **Local development:** run `./mvnw spring-boot:test-run` instead of `spring-boot:run`. It starts the application
-> from the test classpath with `TestEnvironmentConfiguration` imported, which brings up PostgreSQL and Keycloak as
-> Testcontainers-managed containers (see `src/test/java/edu/lyra/members/api/environment`), so no manual
-> configuration or `docker compose` invocation is needed — only a running Docker daemon.
+> from the test classpath with `TestEnvironmentConfiguration` imported, which brings up PostgreSQL as a
+> Testcontainers-managed container and accepts the development tenant's tokens — only a running Docker daemon is
+> needed.
 
-#### Scopes
+Tests that log in to the tenant need two environment variables: `AUTH0_TEST_CLIENT_ID` and `AUTH0_TEST_USER_PASSWORDS`,
+a JSON object with the password of each test user by e-mail address. Both are outputs of the Terraform workspace of the tenant's test users (`infra/auth0/test-users`), which generates the
+passwords; the workflows read them from there. To set them locally, after `terraform login` and with
+`TF_CLOUD_ORGANIZATION` and `TF_CLOUD_PROJECT` exported:
 
-Every mutating or read endpoint requires the caller's access token to carry the matching OAuth2 scope, exposed as a
-`SCOPE_*` authority:
+```shell
+terraform -chdir=infra/auth0/test-users init
+export AUTH0_TEST_CLIENT_ID=$(terraform -chdir=infra/auth0/test-users output -raw test_client_id)
+export AUTH0_TEST_USER_PASSWORDS=$(terraform -chdir=infra/auth0/test-users output -json test_user_passwords)
+```
 
-| Resource   | Create scope        | Read scope        | Update scope        | Delete scope        |
+#### Permissions and roles
+
+The code owns the permissions: the `@OAuthScope` list of `OpenApiSecurityConfiguration` names and describes each one,
+and `scripts/generate-api-artifacts.sh` writes them to [`security/permissions.json`](security/permissions.json), which
+is protected like the other generated files. Which of them each role holds is in
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). The tenant is provisioned from both. A user's token carries
+the permissions of their roles in its `permissions` claim, whatever the client asks for, and each endpoint requires
+them as `SCOPE_*` authorities:
+
+| Resource   | Create              | Read              | Update              | Delete              |
 |------------|---------------------|-------------------|---------------------|---------------------|
 | Parents    | `parents.create`    | `parents.read`    | `parents.update`    | `parents.delete`    |
 | Kids       | `kids.create`       | `kids.read`       | `kids.update`       | `kids.delete`       |
 | Schools    | `schools.create`    | `schools.read`    | `schools.update`    | `schools.delete`    |
 | Teachers   | `teachers.create`   | `teachers.read`   | `teachers.update`   | `teachers.delete`   |
 | Classrooms | `classrooms.create` | `classrooms.read` | `classrooms.update` | `classrooms.delete` |
+| Adults     |                     | `adults.read`     | `adults.update`     |                     |
 
 `classrooms.update` also gates the classroom's teaching-staff and roster endpoints (adding and removing teachers and kids,
-setting and removing the tutor), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`), and
-`teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`).
+setting and removing the tutor), `parents.update` gates binding an existing kid to a parent (`PUT /parents/{id}/kids/{kidId}`),
+`teachers.update` gates a school's staff (`PUT` and `DELETE /schools/{id}/teachers/{teacherId}`), and `adults.update`
+gates granting and revoking the parent and teacher roles. Listing parents takes `parents.read` and `adults.read`.
 
-#### Roles
-
-Beyond scopes, the token's `realm_access.roles` claim (mapped to `ROLE_*` authorities) determines *which*
-records a caller may read or update, on top of holding the required scope:
+Beyond permissions, *which* records a caller may read or update depends on who they are. The policies read only one
+role from the token, `admin` (its `https://lyra.edu/roles` claim is mapped to `ROLE_*` authorities). Being a parent or a
+teacher is the application's own data, read through the caller's id, so no policy trusts the token for it. The Auth0
+roles `parent` and `teacher` exist to grant permissions; the sign-up work will keep them in step with the database
+(see the `@planned` scenarios in `src/test/resources/edu/lyra/members/api/adult/sign-up.feature`):
 
 | Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
 |-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -80,7 +99,7 @@ pupil from someone else's.
 
 ## People and their roles
 
-Everyone is an *adult*, identified by the subject of their token. Being a parent or a teacher is a flag on that adult,
+Everyone is an *adult*, identified by the `https://lyra.edu/id` claim of their token. Being a parent or a teacher is a flag on that adult,
 and one adult can be both. The flags decide what someone is eligible for: only a parent can have kids, and only a
 teacher can work at a school, tutor a classroom or teach in one. Which school a teacher works at (one at most) belongs
 to the school, not to the adult.
@@ -170,11 +189,15 @@ folder format under `postman/collections/Lyra Members API/` and is published to 
 
 To use it, select the `local` environment (`postman/environments/local.environment.yaml`) and set the
 identity-provider variables: `tokenUrl`, `grantType`, `clientId` and each persona's (`admin`, `parent`, `teacher`)
-`...Username`, `...Password` and `...Scope`. A pre-request script fetches the tokens, and nothing in the collection is
+`...Username` and `...Password` (the client id and passwords are not committed). A pre-request script fetches the tokens, and nothing in the collection is
 specific to one identity provider. To run the scenarios from a terminal:
 
 ```shell
-postman collection run "postman/collections/Lyra Members API" -i Scenarios -e postman/environments/local.environment.yaml
+postman collection run "postman/collections/Lyra Members API" -i Scenarios -e postman/environments/local.environment.yaml \
+    --env-var clientId=$AUTH0_TEST_CLIENT_ID \
+    --env-var adminPassword=$(jq -r '.["school.admin@example.com"]' <<< "$AUTH0_TEST_USER_PASSWORDS") \
+    --env-var parentPassword=$(jq -r '.["smoke.parent@example.com"]' <<< "$AUTH0_TEST_USER_PASSWORDS") \
+    --env-var teacherPassword=$(jq -r '.["smoke.teacher@example.com"]' <<< "$AUTH0_TEST_USER_PASSWORDS")
 ```
 
 `PostmanCollectionIT` runs exactly that against the containerized deliverable on every build, so the collection cannot
@@ -234,14 +257,64 @@ Before formatting, it rejects hand edits to files that a tool owns:
 | Files                                                | Accepted only when                                          |
 |------------------------------------------------------|-------------------------------------------------------------|
 | `postman/collections/`, `src/test/k6/generated/`     | they match `./scripts/generate-api-artifacts.sh`            |
-| `src/test/resources/keycloak/lyra-realm.json`        | it matches `./scripts/generate-test-keycloak-realm.sh`      |
 | Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
+| `infra/**/.terraform.lock.hcl`                       | a `.tf` or `.tfcomponent.hcl` file under `infra/` changes too |
 
-Both lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
+The lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
 that change alone and give the reason in the message.
+
+## Infrastructure
+
+What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:
+`modules/` holds what is provisioned, and the roles and permissions it grants are in
+[`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow
+plans pull requests and applies `main`.
+
+The Auth0 tenant is a [Terraform Stack](https://developer.hashicorp.com/terraform/language/stacks), `auth0`, in the
+organization's `members-api` project: `infra/auth0/*.tfcomponent.hcl` declare the one component (`modules/tenant`) and
+`deployments.tfdeploy.hcl` the tenants it is deployed to, so everything but a tenant's own inputs (its domain and client)
+is written once. It sets an environment up and nothing else: no accounts, no test client. To add a tenant, add a
+`deployment` there and give it its own variable set.
+
+- The module keeps its two inputs, `security/permissions.json` and `access-model.yaml`, linked into its folder, because
+  only what lives in a module is uploaded with the Stack.
+- The Auth0 client secret of each tenant is in an HCP variable set, never in the repository: for `dev`, `auth0-dev` in
+  the `members-api` project, with `AUTH0_CLIENT_SECRET` (environment variable, sensitive). Its domain and client ID are
+  in `deployments.tfdeploy.hcl`. The application is the tenant's machine-to-machine one for the Management API, with
+  the `read`, `create`, `update` and `delete` scopes of every resource the module manages (including
+  `connections_options` and `client_credentials`; a missing one shows up as a 403, or as a plan that never settles).
+- `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
+  `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
+  up after 12 rounds). A Stack hides its sensitive values from HCP's API, so nothing secret is read back from it.
+- The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one. What several
+  files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the connection name)
+  is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`: change them together.
+
+The development tenant's test accounts and the client the tests log in with are a separate root, `infra/auth0/test-users`
+(module `modules/test-users`), applied after the Stack because it finds the tenant's connection and roles by name. Its
+workspace, `auth0-dev`, is CLI-driven with remote execution, working directory `infra/auth0/test-users`,
+Terraform 1.17.3 and these variables, set by hand. It generates each user's password and outputs them, which is how the
+tests read them. A tenant holding real people must never get this root.
+
+| Variable               | Category    | Sensitive | Value                                                       |
+|------------------------|-------------|-----------|-------------------------------------------------------------|
+| `AUTH0_DOMAIN`         | Environment | No        | The tenant's domain                                         |
+| `AUTH0_CLIENT_ID`      | Environment | No        | The machine-to-machine application for the Management API   |
+| `AUTH0_CLIENT_SECRET`  | Environment | Yes       | Its secret                                                  |
+| `management_client_id` | Terraform   | No        | The same as `AUTH0_CLIENT_ID`                               |
+
+GitHub Actions needs:
+
+| Name                       | Kind                        | Value                                                   |
+|----------------------------|-----------------------------|---------------------------------------------------------|
+| `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization                          |
+| `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                               |
+| `TF_API_TOKEN`             | Secret, also for Dependabot | A team token that can manage stacks, not a personal one |
+
+The organization must have *Stacks* enabled (Settings, General).
 
 ## Testing
 
@@ -283,13 +356,13 @@ commented out until it's needed; `workflow_dispatch` still lets you run it by ha
 
 `src/test/k6/generated/lyraMembersAPI.ts` is a typed client generated from the application's own OpenAPI
 description (see [Generated API artifacts](#generated-api-artifacts)), the same source of truth the committed Postman
-collection comes from - `support.ts` builds on it for the one scenario every script shares (authenticate, then list
+collection comes from - `support.ts` builds on it for the one scenario every script shares (list
 every domain resource), differing only in injection profile and thresholds. It is regenerated together with the
 Postman collection.
 
 The easiest way to run a script yourself is through its `*IT` wrapper, the same way CI does: `K6PerformanceSupport`
 runs k6 as its own container on the same Docker network as the (already-running, reused) Testcontainers
-environment, so you never have to know the API's current version segment or which port this run's Keycloak happens
+environment, so you never have to know the API's current version segment or which port this run's application happens
 to be on.
 
 ```shell
@@ -297,12 +370,12 @@ to be on.
 ./mvnw -Dit.test=NightlyPerformanceIT -Dperf.nightly=true verify  # load.ts / stress.ts / soak.ts
 ```
 
-`PERF_BASE_URL` and `PERF_TOKEN_URL` have no built-in default on purpose - hardcoding a version segment or a
-Keycloak port here would silently go stale the moment either changes. To point a script at some other,
+`PERF_BASE_URL` and `PERF_TOKEN` have no built-in default on purpose - hardcoding a version segment would silently go
+stale, and sharing one access token keeps a run within Auth0's login limits. To point a script at some other,
 already-running instance instead, supply both yourself:
 
 ```shell
 k6 run src/test/k6/smoke.ts \
     -e PERF_BASE_URL=http://localhost:8080/v0 \
-    -e PERF_TOKEN_URL=http://localhost:8180/realms/lyra/protocol/openid-connect/token
+    -e PERF_TOKEN=<access token>
 ```

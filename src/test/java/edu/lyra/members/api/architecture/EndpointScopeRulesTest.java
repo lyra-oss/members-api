@@ -33,8 +33,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 @AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
 class EndpointScopeRulesTest {
 
-    private static final String ADMIN_SCOPE = "role:admin";
-
     private static final Map<Class<? extends Annotation>, Set<String>> ACTIONS =
             Map.of(GetMapping.class, Set.of("read"), PostMapping.class, Set.of("create"),
                    PutMapping.class, Set.of("create", "update"), PatchMapping.class, Set.of("update"),
@@ -80,7 +78,7 @@ class EndpointScopeRulesTest {
                              final Set<String> allowed = ACTIONS.entrySet().stream()
                                      .filter(entry -> endpoint.isAnnotatedWith(entry.getKey()))
                                      .flatMap(entry -> entry.getValue().stream()).collect(Collectors.toSet());
-                             scopesOf(endpoint).stream().filter(scope -> ! ADMIN_SCOPE.equals(scope)).forEach(
+                             scopesOf(endpoint).forEach(
                                      scope -> events.add(new SimpleConditionEvent(endpoint,
                                              allowed.contains(scope.substring(scope.lastIndexOf('.') + 1)),
                                              "%s requires %s".formatted(endpoint.getFullName(), scope))));
