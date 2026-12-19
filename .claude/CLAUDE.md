@@ -73,6 +73,9 @@ the usual one.
 - A new CI job goes in `ci.yml` (and in the `needs` of its `result` job), in `scripts/plan-ci.sh` and in
   `PlanCiScriptTest`: the one check the ruleset requires, `CI result`, is only as complete as that list. Skip a job
   with a job-level `if`, never a path filter on the trigger.
+- A job whose `if` has no status function (`!cancelled()`, `always()`) is skipped when any job upstream of it, however
+  far, was skipped. After a job that a change can skip (`terraform`), give it `!cancelled()` and test the `result` of
+  the jobs it needs; a path-only plan hides this, so check the run on `main` for a change that skips that job.
 - When something is read from outputs or a service that another run creates (Terraform apply, a deployed tenant), say
   in the pull request what runs first and what the first run does before it exists; do not assume the order.
 - A cached credential must expire: store its expiry and renew it before then.
