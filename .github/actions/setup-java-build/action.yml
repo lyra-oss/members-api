@@ -1,0 +1,14 @@
+name: Set up Java for the build
+description: >-
+  Installs the JDK the project builds with (GraalVM 25) and caches the Maven repository. Every job that runs Maven uses
+  it, so the version and the cache are set in one place. The native image itself is compiled inside the Paketo builder
+  image, so the runner needs no more than this.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+      with:
+        java-version: '25'
+        distribution: 'graalvm'
+        cache: 'maven'

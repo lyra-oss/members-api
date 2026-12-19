@@ -2,11 +2,15 @@ package edu.lyra.members.api;
 
 import java.util.Set;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+// Reads infra/auth0/access-model.yaml and security/permissions.json, so it is tagged for the Terraform-only run (see
+// InfrastructureFixture).
+@Tag("infra")
 class AccessModelTest {
 
     /**
