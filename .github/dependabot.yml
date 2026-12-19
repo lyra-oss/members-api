@@ -1,20 +1,41 @@
 version: 2
+# One pull request per ecosystem for the minor and patch updates, and none for a release younger than a week: each
+# pull request runs the whole pipeline (ci.yml), and a release that is pulled or patched in its first days costs a
+# second one. Security updates are not held back by the cooldown. A major update still gets a pull request of its own.
 updates:
   - package-ecosystem: "maven"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20
+    cooldown:
+      default-days: 7
+    groups:
+      maven-minor-and-patch:
+        update-types: [ "minor", "patch" ]
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # The composite actions under .github/actions use actions of their own (setup-terraform, setup-java).
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-and-patch:
+        update-types: [ "minor", "patch" ]
   - package-ecosystem: "npm"
     directory: "/src/test/k6"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: [ "minor", "patch" ]
   - package-ecosystem: "terraform"
     directories:
       - "/infra/*/modules/*"
@@ -22,3 +43,8 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20
+    cooldown:
+      default-days: 7
+    groups:
+      terraform-minor-and-patch:
+        update-types: [ "minor", "patch" ]

@@ -23,6 +23,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import edu.lyra.members.api.AccessModel;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.junit.jupiter.api.Tag;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +35,8 @@ import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 
+// Holds the endpoints to infra/auth0/access-model.yaml: tagged for the Terraform-only run (see InfrastructureFixture).
+@Tag("infra")
 @AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
 class SecurityRulesTest {
 

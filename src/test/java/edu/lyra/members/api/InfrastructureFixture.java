@@ -7,12 +7,18 @@ import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.junit.jupiter.api.Tag;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Reads the files that hold the same fact in more than one place (the audience, the tenant, a version), so a test can
  * hold them to each other. Tests run from the root of the repository.
+ *
+ * <p>Tagged {@code infra}: CI runs these tests alone when a change touches nothing but Terraform (scripts/plan-ci.sh),
+ * and the tag is inherited by every test that extends this class.
  */
+@Tag("infra")
 abstract class InfrastructureFixture {
 
     static String read(final String path) {

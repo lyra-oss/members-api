@@ -1,12 +1,9 @@
 name: Terraform
 
+# Called by ci.yml when a change touches infra/ or what only Terraform reads (scripts/plan-ci.sh): checks on every run,
+# a speculative plan on a pull request, and the apply on main. Also runnable by hand (workflow_dispatch).
 on:
-  pull_request:
-    branches: [ 'main' ]
-    paths: [ 'infra/**', 'security/permissions.json', 'scripts/auth0-stack.sh', '.terraformignore', '.github/workflows/terraform.yml' ]
-  push:
-    branches: [ 'main' ]
-    paths: [ 'infra/**', 'security/permissions.json', 'scripts/auth0-stack.sh', '.terraformignore', '.github/workflows/terraform.yml' ]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -55,14 +52,9 @@ jobs:
       - name: Lint
         run: tflint --chdir=infra --recursive --config="$GITHUB_WORKSPACE/infra/.tflint.hcl"
       - name: Scan with Snyk IaC
-        # Findings are reported in the log without failing the build (exit code 1); 2 or more is a real failure.
-        # Forks have no SNYK_TOKEN.
+        # Findings are reported in the log without failing the build (scripts/snyk-scan.sh). Forks have no SNYK_TOKEN.
         if: env.SNYK_TOKEN != ''
-        run: |
-          snyk=$(./scripts/install-snyk-cli.sh)
-          status=0
-          "$snyk" iac test infra || status=$?
-          [ "$status" -le 1 ] || exit "$status"
+        run: ./scripts/snyk-scan.sh run iac test infra
 
   # A speculative upload to HCP Terraform: it plans the Auth0 Stack and the test users, and changes nothing. Skipped
   # until the TF_CLOUD_* repository variables exist, and for forks, which have no TF_API_TOKEN, and for Dependabot,
