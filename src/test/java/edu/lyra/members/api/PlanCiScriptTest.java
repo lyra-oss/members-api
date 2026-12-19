@@ -23,6 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PlanCiScriptTest {
 
+    /** Absolute, so that no command is looked up on the PATH; the shebang of the script picks the interpreter. */
+    private static final Path SCRIPT = Path.of("scripts", "plan-ci.sh").toAbsolutePath();
     private static final Set<String> CODE = Set.of("java", "native", "analysis");
 
     @Test
@@ -129,7 +131,7 @@ class PlanCiScriptTest {
     }
 
     private static Set<String> plan(final String mode, final Map<String, String> environment, final String... files) {
-        final ProcessBuilder builder = new ProcessBuilder("bash", "scripts/plan-ci.sh");
+        final ProcessBuilder builder = new ProcessBuilder(SCRIPT.toString());
         builder.environment().keySet().removeIf(name -> name.startsWith("CI_"));
         builder.environment().put("CI_MODE", mode);
         builder.environment().putAll(environment);
