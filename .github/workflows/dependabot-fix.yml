@@ -14,6 +14,11 @@ name: Dependabot fix
 # longer matches the code (scripts/generate-api-artifacts.sh --check), it regenerates them deterministically and has
 # the Claude GitHub App commit and push the result, so the push re-runs "CI". No model decisions are involved -
 # the agent step is only the way to get a push that triggers workflows.
+#
+# The third job, write-migration, is here for the same reason too: when the schema checks (README, "Database schema")
+# fail on such a branch because the entities changed without their migration, Claude writes the migration. It may only
+# add files to src/main/resources/db/migration, a step checks that and re-runs the schema checks, and only then is
+# anything pushed (the push re-runs "CI"). Two attempts per pull request, counted with labels.
 on:
   workflow_run:
     workflows: ['CI']
@@ -255,6 +260,163 @@ jobs:
                `src/test/k6/generated/`. If anything else changed, stop and change nothing.
             2. `git add postman/collections src/test/k6/generated`, commit with the message
                `chore: regenerate API artifacts`, and push to the SAME branch:
+               `git push origin HEAD:${{ github.event.workflow_run.head_branch }}`.
+
+            Hard rules: never touch other branches, never edit any file, never force-push.
+
+  write-migration:
+    name: Write the migration the entities need
+    # The schema checks (MigrationsMatchEntitiesIT, MigrationDraftIT, MigrationsKeepDataIT, LegacyDatabasesIT) run in
+    # "native" with every other integration test. This job runs them again, on any other same-repository branch whose
+    # build failed, and only when one of them fails does it ask Claude to write the migration. Claude may only add
+    # files to src/main/resources/db/migration (checked below), and nothing is pushed unless the four checks then pass.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure'
+      && contains(fromJSON('["push","pull_request"]'), github.event.workflow_run.event)
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.head_branch != github.event.repository.default_branch
+      && !startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+      && !startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - name: Find the pull request and check this is the branch tip
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --jq .commit.sha)
+          if [ -z "$number" ] || [ "$tip" != "$HEAD_SHA" ]; then
+            echo "No open pull request, or the branch has moved on from $HEAD_SHA; skipping"
+            echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          { echo "proceed=true"; echo "number=$number"; echo "sha=$tip"; } >> "$GITHUB_OUTPUT"
+      - name: Checkout the pull request branch
+        if: steps.pr.outputs.proceed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-java-build
+        if: steps.pr.outputs.proceed == 'true'
+      - name: Run the schema checks
+        id: checks
+        if: steps.pr.outputs.proceed == 'true'
+        run: |
+          mkdir -p target
+          ./scripts/run-schema-checks.sh >target/schema-checks.log 2>&1 || true
+          if grep -lqE '<(failure|error)' target/failsafe-reports/TEST-edu.lyra.members.api.schema.*.xml 2>/dev/null; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The schema checks pass; the build failed for another reason"
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the attempt budget
+        id: budget
+        if: steps.checks.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          attempts=$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name | select(startswith("claude-migration-attempt-"))] | length')
+          if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
+            gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "🤖 The schema checks still fail after $attempts automated attempts to write the migration; leaving it to a person (README, \"Database schema\")."
+            echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          label="claude-migration-attempt-$((attempts + 1))"
+          gh label create "$label" --repo "$GITHUB_REPOSITORY" --color 5319e7 --force >/dev/null
+          gh pr edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "$label"
+          { echo "proceed=true"; echo "attempt=$((attempts + 1))"; } >> "$GITHUB_OUTPUT"
+      - name: Write the migration with Claude
+        if: steps.budget.outputs.proceed == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
+        with:
+          anthropic_federation_rule_id: fdrl_0176YYryFpth7MxerLqFvmmH
+          anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
+          anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
+          anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
+          # The job condition above already restricts this to same-repository, non-dependency-update branches.
+          allowed_bots: '*'
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./scripts/run-schema-checks.sh:*),Bash(java scripts/NewMigration.java:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*)"
+          prompt: |
+            Pull request #${{ steps.pr.outputs.number }} (branch `${{ github.event.workflow_run.head_branch }}`) changes
+            the JPA entities, and the schema checks fail because no migration matches the change (automated attempt
+            ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}). The output of the checks is in
+            `target/schema-checks.log`.
+
+            Write the migration. Read the section "Database schema" of README.md and of .claude/CLAUDE.md first, then:
+
+            1. See what changed in the entities: `git diff origin/${{ github.event.repository.default_branch }}...HEAD -- src/main/java`,
+               and read the pull request description with `gh pr view ${{ steps.pr.outputs.number }}`.
+            2. Run `java scripts/NewMigration.java "<what it does>"`: it saves Hibernate's draft as the next
+               `src/main/resources/db/migration/V<n>__<what_it_does>.sql`. Hibernate only adds; it never drops,
+               renames or copies data, so complete the file by hand where the change needs it: a column that is not
+               null needs a default or a step that fills it first; a new unique key needs the data to satisfy it.
+            3. The previous version of the application must keep working on the new schema: add first, and do not drop or
+               rename a column or table the code used to read in the same release. Where the change only makes sense
+               as a rename or a drop, keep the old column, say so in the file's first comment, and leave the contract
+               for a later migration. Never guess the intent behind a change to existing data: when the entities and
+               the description do not say, take the non-destructive reading.
+            4. Run `./scripts/run-schema-checks.sh` until it passes (it needs Docker, which is available).
+
+            Hard rules: only ADD files to `src/main/resources/db/migration`. Never edit, rename or delete an existing
+            migration, an entity, a test or anything under `.github/`. Do not commit or push; a later step does. If the
+            checks cannot be made to pass, write why into `target/migration-notes.txt`: it goes into the comment a
+            later step leaves on the pull request.
+      - name: Check what Claude changed, and that the schema checks now pass
+        id: gate
+        if: steps.budget.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          changes=$(git status --porcelain --untracked-files=all)
+          allowed='^\?\? src/main/resources/db/migration/V[0-9]+__[a-z0-9_]+\.sql$'
+          problem=""
+          if [ -z "$changes" ]; then problem="Claude wrote no migration."
+          elif grep -qvE "$allowed" <<<"$changes"; then problem="Claude changed more than new migrations:"$'\n'"$changes"
+          fi
+          if [ -z "$problem" ]; then
+            ./scripts/run-schema-checks.sh >target/schema-checks.log 2>&1 || problem="The schema checks still fail with the new migration."
+          fi
+          if [ -n "$problem" ]; then
+            notes=$(cat target/migration-notes.txt 2>/dev/null || true)
+            gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --body "🤖 I could not write the migration for this change. $problem ${notes:+Notes: $notes} The log is in the workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "push=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "push=true" >> "$GITHUB_OUTPUT"
+      - name: Commit and push the migration
+        if: steps.gate.outputs.push == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
+        with:
+          anthropic_federation_rule_id: fdrl_0176YYryFpth7MxerLqFvmmH
+          anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
+          anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
+          anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
+          allowed_bots: '*'
+          claude_args: >-
+            --max-turns 8
+            --allowedTools "Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
+          prompt: |
+            The working tree holds new migration files, checked by the previous steps, for branch
+            `${{ github.event.workflow_run.head_branch }}`. Do not edit anything.
+
+            1. Run `git status` and confirm every change is a new file `src/main/resources/db/migration/V<n>__<name>.sql`.
+               If anything else changed, stop and change nothing.
+            2. `git add src/main/resources/db/migration`, commit with the message
+               `feat(db): write the migration for the entity changes`, and push to the SAME branch:
                `git push origin HEAD:${{ github.event.workflow_run.head_branch }}`.
 
             Hard rules: never touch other branches, never edit any file, never force-push.

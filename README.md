@@ -129,6 +129,18 @@ setting that adds it at startup is ignored.
    integration tests migrate their database as a release does before they start the application.
 5. Release: run the migration step on the environment's database, then deploy the application of the same commit.
 
+When the schema checks fail on a branch of this repository because the entities changed without their migration, the
+job `write-migration` of `dependabot-fix.yml` (it is there because the federation rule that authenticates Claude is
+pinned to that file) runs them again and asks Claude to write the migration: Hibernate's draft from
+`scripts/NewMigration.java`, completed with what Hibernate cannot write. Claude may only add files to
+`src/main/resources/db/migration`; a step checks that, runs `scripts/run-schema-checks.sh` again, and only then is
+anything pushed. The push re-runs CI. It makes two attempts per pull request (labels `claude-migration-attempt-<n>`),
+then comments and leaves it to a person. The tests cannot tell whether a drop or a rename is what you meant:
+**review the generated migration like any other change** (a CODEOWNERS entry for
+`src/main/resources/db/migration/` can require it).
+It reads the pull request description, so say there when a field is renamed rather than replaced. The workflow runs from
+`main`, so a change to it only takes effect once merged.
+
 Rules a migration follows:
 
 - **The previous version keeps working.** Between the step and the deployment, and during a rolling update, the old

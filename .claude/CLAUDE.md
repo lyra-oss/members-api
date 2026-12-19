@@ -42,6 +42,7 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   never writes. Never edit a migration that is on `main`; the previous version of the application must keep working on
   the new schema (add first, drop in a later release).
 - Name every unique constraint and foreign key in the entities: Hibernate looks unique keys up by name when validating.
+- CI writes a missing migration itself (`write-migration` in `dependabot-fix.yml`); review it like any change.
 - When the release process exists, it must call `migrate-database.yml` before it deploys. README, "Database schema".
 
 ## Build and verify
