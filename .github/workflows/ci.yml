@@ -504,10 +504,21 @@ jobs:
           subject-name: ghcr.io/lyra-oss/members-api
           subject-digest: ${{ steps.promote.outputs.digest }}
           push-to-registry: true
+      - name: Clean up old Docker images
+        # Only the latest image stays. The setting counts package versions, not images, and one published image is
+        # three of them (seen in the registry): the image itself, and its attestation, which is an index tagged
+        # "sha256-<digest>" and the manifest behind it. The image is the oldest of the three, so "2" kept the two
+        # attestation versions and deleted the image. "3" keeps all three, and the image's digest is also ignored, so
+        # that a miscount can never delete it.
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
+        with:
+          package-name: 'members-api'
+          package-type: 'container'
+          min-versions-to-keep: 3
+          ignore-versions: '^${{ steps.promote.outputs.digest }}$'
       - name: List the package versions
-        # The cleanup is paused: with "min-versions-to-keep: 2" it deleted the image it had just published ("manifest
-        # unknown" on the next pull), so one image is not two package versions. This only lists what the registry
-        # holds (id, creation time, tags), so that the cleanup can be written to match it.
+        # What the registry holds after the cleanup (id, creation time, digest, tags), to check it against the above.
         if: steps.tip.outputs.current == 'true'
         continue-on-error: true
         run: >
