@@ -627,6 +627,8 @@
                     <excludedGroups>
                         <param>spring</param>
                     </excludedGroups>
+                    <!-- PIT uses one thread unless told otherwise; the mutants are independent, and the runners have 4. -->
+                    <threads>4</threads>
                     <parseSurefireConfig>false</parseSurefireConfig>
                 </configuration>
             </plugin>
