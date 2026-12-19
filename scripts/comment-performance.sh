@@ -12,7 +12,7 @@ run_url="${2:?Usage: $0 <pull request number> <workflow run URL>}"
 summary=target/k6/smoke-summary.json
 
 status="✅ Passed"
-if [ ! -s "$summary" ] || ! jq -e '[.metrics[].thresholds[]?.ok] | all' "$summary" > /dev/null 2>&1; then
+if [[ ! -s $summary ]] || ! jq -e '[.metrics[].thresholds[]?.ok] | all' "$summary" > /dev/null 2>&1; then
   status="❌ Failed"
 fi
 

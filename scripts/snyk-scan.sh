@@ -15,7 +15,7 @@ set -euo pipefail
 # rejects ("invalid security severity value, is not a number: null"), failing the whole upload.
 sanitize() {
   local file="$1"
-  [ -f "$file" ] || return 0
+  [[ -f $file ]] || return 0
   jq 'del(.runs[].tool.driver.rules[]?.properties["security-severity"]? | select(. == null or . == "null"))' \
     "$file" > "$file.sanitized"
   mv "$file.sanitized" "$file"
@@ -23,14 +23,17 @@ sanitize() {
 
 run() {
   local snyk="${SNYK_EXECUTABLE:-}" status=0 argument
-  [ -n "$snyk" ] || snyk=$("$(dirname "$0")/install-snyk-cli.sh")
+  [[ -n $snyk ]] || snyk=$("$(dirname "$0")/install-snyk-cli.sh")
   "$snyk" "$@" || status=$?
-  if [ "$status" -gt 1 ]; then
+  if [[ $status -gt 1 ]]; then
     echo "The Snyk CLI failed with exit code $status" >&2
     exit "$status"
   fi
   for argument in "$@"; do
-    case "$argument" in --sarif-file-output=*) sanitize "${argument#--sarif-file-output=}" ;; esac
+    case "$argument" in
+      --sarif-file-output=*) sanitize "${argument#--sarif-file-output=}" ;;
+      *) ;;
+    esac
   done
 }
 

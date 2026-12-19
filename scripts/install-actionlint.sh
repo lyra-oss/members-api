@@ -19,8 +19,8 @@ dest="${1:-$(mktemp -d)}"
 base="https://github.com/rhysd/actionlint/releases/download/v$version"
 archive="actionlint_${version}_$platform.tar.gz"
 mkdir -p "$dest"
-curl -fsSL --retry 3 -o "$dest/$archive" "$base/$archive"
-curl -fsSL --retry 3 -o "$dest/checksums.txt" "$base/actionlint_${version}_checksums.txt"
+curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$dest/$archive" "$base/$archive"
+curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$dest/checksums.txt" "$base/actionlint_${version}_checksums.txt"
 (cd "$dest" && grep -F " $archive" checksums.txt | shasum -a 256 -c - >&2)
 tar -xzf "$dest/$archive" -C "$dest" actionlint
 echo "$dest/actionlint"

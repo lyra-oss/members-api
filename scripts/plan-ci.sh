@@ -21,8 +21,8 @@ code=false infra=false api=false k6deps=false workflows=false
 mode=${CI_MODE:-full}
 seen=0
 
-while IFS= read -r file || [ -n "$file" ]; do
-  [ -n "$file" ] && seen=$((seen + 1))
+while IFS= read -r file || [[ -n $file ]]; do
+  [[ -n $file ]] && seen=$((seen + 1))
   case "$file" in
     '') ;;
     '*') code=true infra=true api=true k6deps=true workflows=true ;;
@@ -44,19 +44,19 @@ while IFS= read -r file || [ -n "$file" ]; do
 done
 
 # Nothing at all (an empty diff) is as unknown as a failed one.
-if [ "$seen" -eq 0 ]; then
+if [[ $seen -eq 0 ]]; then
   code=true infra=true api=true k6deps=true workflows=true
 fi
 
 # On main an infrastructure change is applied first, and the application is then tested against the tenant it made.
-if [ "${CI_MAIN_PUSH:-false}" = true ] && [ "$infra" = true ]; then code=true; fi
+if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true; fi
 
 # job: the condition for it to run.
-live=$([ "$mode" != skip ] && echo true || echo false)
-full=$([ "$mode" = full ] && echo true || echo false)
-not_dependency_update=$([ "${CI_DEPENDENCY_UPDATE:-false}" = true ] && echo false || echo true)
-both() { [ "$1" = true ] && [ "$2" = true ] && echo true || echo false; }
-without_code() { [ "$code" = false ] && echo "$1" || echo false; }
+live=$([[ $mode != skip ]] && echo true || echo false)
+full=$([[ $mode == full ]] && echo true || echo false)
+not_dependency_update=$([[ ${CI_DEPENDENCY_UPDATE:-false} == true ]] && echo false || echo true)
+both() { local first=$1 second=$2; [[ $first == true && $second == true ]] && echo true || echo false; }
+without_code() { local job=$1; [[ $code == false ]] && echo "$job" || echo false; }
 
 echo "lint=$(both "$live" "$workflows")"
 echo "dependency-scan=$full"
