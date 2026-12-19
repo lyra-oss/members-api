@@ -17,6 +17,9 @@ import org.testcontainers.utility.DockerImageName;
  * Testcontainers itself starts, the same way {@link TestEnvironmentConfiguration}
  * already relies on it for {@code spring-boot:test-run}.
  *
+ * <p>The database is migrated before the application starts, as the release does ({@link DatabaseMigrator}); the
+ * application itself only checks the schema, so every run also proves that check.
+ *
  * <p>Which deliverable is exercised is controlled by the {@code it.image} system property Failsafe is configured to
  * pass: {@code "jvm"} (the default) packages {@code target/*.jar}; any other value is treated as an already-built OCI
  * image reference.
@@ -50,6 +53,8 @@ public final class IntegrationTestEnvironment {
                 .withNetworkAliases(POSTGRES_ALIAS);
         //@formatter:on
         container.start();
+        // The release's step, before the application is deployed: the application only checks the schema.
+        DatabaseMigrator.migrate(container.getJdbcUrl(), POSTGRES_USERNAME, POSTGRES_PASSWORD);
         return container;
     }
 

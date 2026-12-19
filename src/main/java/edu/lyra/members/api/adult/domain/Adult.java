@@ -8,6 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,7 +31,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @NoArgsConstructor
 @Entity
 @EntityListeners(AuditingEntityListener.class)
-@Table(name = "ADULTS")
+@Table(name = "ADULTS", uniqueConstraints = @UniqueConstraint(name = "UK_ADULTS_EMAIL", columnNames = "EMAIL"))
 public class Adult
         extends Auditable {
 
@@ -48,7 +49,7 @@ public class Adult
     private String surname;
 
     @Setter
-    @Column(name = "EMAIL", length = 200, nullable = false, unique = true)
+    @Column(name = "EMAIL", length = 200, nullable = false)
     private String mail;
 
     @Setter

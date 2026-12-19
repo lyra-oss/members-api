@@ -2,7 +2,6 @@ package edu.lyra.members.api.environment;
 
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -31,12 +30,7 @@ public final class ApplicationContainer
     private static final String   CONTEXT_PATH     = "/v0";
     private static final Duration STARTUP_TIMEOUT  = Duration.ofMinutes(3);
 
-    // Properties needing exact, literal names — e.g. a JPA-native key such as
-    // "jakarta.persistence.schema-generation.database.action", whose "schema-generation" segment mixes a hyphen
-    // with dots that are themselves significant — can't be set through Spring's environment-variable relaxed
-    // binding: OS env var names can't distinguish a hyphen from a dot, so a Map<String, String> property (unlike a
-    // typed @ConfigurationProperties field) can't be reconstructed from one unambiguously. Passing them as
-    // command-line arguments instead sidesteps that.
+    // The command that starts the application; empty when the image's own entry point does.
     private final List<String> commandPrefix;
 
     private ApplicationContainer(final DockerImageName image, final List<String> commandPrefix) {
@@ -66,9 +60,7 @@ public final class ApplicationContainer
      * @return the container, not yet configured with the rest of the environment or started
      */
     public static ApplicationContainer preBuiltImage(final String imageReference) {
-        // No prefix: the image's own ENTRYPOINT (the buildpacks launcher) runs the application, and the property
-        // arguments withEnvironment sets as this container's command are passed to it as plain argv, the same way
-        // "docker run <image> --some.property=value" would.
+        // No command: the image's own ENTRYPOINT (the buildpacks launcher) runs the application.
         return new ApplicationContainer(DockerImageName.parse(imageReference), List.of());
     }
 
@@ -87,7 +79,7 @@ public final class ApplicationContainer
 
     /**
      * Joins {@code network}, and wires PostgreSQL connection details to its network alias, the token issuer, and the
-     * schema-generation and metrics-export overrides the ITs need.
+     * metrics-export override the ITs need. The schema is not touched: the database is migrated before this starts.
      *
      * @param network           the network PostgreSQL is reachable on
      * @param networkAlias      the alias this container itself joins {@code network} under - reachable at
@@ -123,17 +115,17 @@ public final class ApplicationContainer
                 // auto-detect, and skipping it removes a startup-ordering dependency on PostgreSQL's readiness.
                 "SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT", "org.hibernate.dialect.PostgreSQLDialect",
                 "SPRING_JPA_PROPERTIES_HIBERNATE_BOOT_ALLOW_JDBC_METADATA_ACCESS", "false");
-        final List<String> command = new ArrayList<>(this.commandPrefix);
-        command.add("--spring.jpa.properties.jakarta.persistence.schema-generation.database.action=create-drop");
-        return this.withNetwork(network)
+        final ApplicationContainer container = this.withNetwork(network)
                    .withNetworkAliases(networkAlias)
                    .withExposedPorts(APPLICATION_PORT)
                    .withEnv(env)
-                   .withCommand(command.toArray(new String[0]))
                    .withStartupTimeout(STARTUP_TIMEOUT)
                    .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(ApplicationContainer.class)))
                    .waitingFor(Wait.forHttp(CONTEXT_PATH + "/actuator/health").forStatusCode(200)
                                    .withStartupTimeout(STARTUP_TIMEOUT));
+        return this.commandPrefix.isEmpty()
+                ? container
+                : container.withCommand(this.commandPrefix.toArray(String[]::new));
         //@formatter:on
     }
 
