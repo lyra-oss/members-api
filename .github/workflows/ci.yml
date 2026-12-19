@@ -1,0 +1,529 @@
+name: CI
+
+# The one pipeline: every push and pull request, and the publication of the image from main.
+#
+# "changes" decides, from the files a change touches (scripts/plan-ci.sh, the only list of which files can affect which
+# job), which jobs run. Jobs are skipped with a job-level "if", never with a path filter on the trigger: GitHub
+# reports a skipped job as a success, but leaves the required check of a workflow that a path filter skipped "pending"
+# for ever.
+# "CI result" collects the jobs; it is the one check the branch ruleset requires.
+#
+# What runs for what (the mode is decided by "changes"):
+#   full   pull request to main, push to main, manual run: everything the files call for
+#   quick  push to a branch that has no pull request: the checks that need no secret (format, build, unit tests,
+#          coverage, API artifacts, Terraform fmt/validate/lint, workflow lint), to give feedback before a pull request
+#   skip   push to a branch that has a pull request: the pull request's own run does the work, once
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+    branches: [ 'main' ]
+  workflow_dispatch:
+
+# A pull request or a branch: a new push replaces the run in progress. Main: every commit gets its run (a group per
+# commit, because a pending run in a shared group is cancelled when a newer one arrives).
+concurrency:
+  group: >-
+    ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number)
+    || github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Plan the build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      dependency-update: ${{ steps.plan.outputs.dependency-update }}
+      lint: ${{ steps.plan.outputs.lint }}
+      dependency-scan: ${{ steps.plan.outputs.dependency-scan }}
+      java: ${{ steps.plan.outputs.java }}
+      analysis: ${{ steps.plan.outputs.analysis }}
+      native: ${{ steps.plan.outputs.native }}
+      terraform: ${{ steps.plan.outputs.terraform }}
+      infra-tests: ${{ steps.plan.outputs.infra-tests }}
+      api-artifacts: ${{ steps.plan.outputs.api-artifacts }}
+      k6: ${{ steps.plan.outputs.k6 }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Decide which jobs the change needs
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          main_push=false mode=full dependency_update=false
+          if [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then main_push=true; fi
+          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ] || [[ "$BRANCH" == snyk/fix-* ]]; then dependency_update=true; fi
+          if [ "$EVENT" = push ] && [ "$main_push" = false ]; then
+            # If GitHub can't say, assume there is none: a duplicate run is better than no run.
+            open=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=main \
+              -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq length) || open=0
+            if [ "$open" -gt 0 ]; then mode=skip; else mode=quick; fi
+          fi
+
+          # What the change touches. A range that can't be worked out (a force-push, a manual run) means everything.
+          case "$EVENT:$GITHUB_REF" in
+            pull_request:*) range="origin/$BASE_REF...HEAD" ;;
+            push:refs/heads/main)
+              # A force-push, or the first push, leaves BEFORE pointing at a commit that is not fetched.
+              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null
+              then range="$BEFORE..$GITHUB_SHA"; else range="$GITHUB_SHA~1..$GITHUB_SHA"; fi ;;
+            push:*) range="origin/main...$GITHUB_SHA" ;;
+            *) range="" ;;
+          esac
+          if [ -z "$range" ] || ! files=$(git diff --name-only "$range"); then files='*'; fi
+          echo "Mode: $mode. Changed files:"; echo "$files"
+
+          {
+            echo "mode=$mode"
+            echo "dependency-update=$dependency_update"
+            printf '%s\n' "$files" | CI_MODE="$mode" CI_MAIN_PUSH="$main_push" \
+              CI_DEPENDENCY_UPDATE="$dependency_update" ./scripts/plan-ci.sh
+          } | tee -a "$GITHUB_OUTPUT"
+
+  lint:
+    name: Lint the workflows and scripts
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    env:
+      # Built with "go install": the module checksum database pins what this version contains.
+      ACTIONLINT_VERSION: v1.7.12
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check the workflows and actions
+        # actionlint also runs shellcheck over every "run" script.
+        run: |
+          go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
+          "$(go env GOPATH)/bin/actionlint" -color
+      - name: Check the shell scripts
+        run: shellcheck scripts/*.sh .githooks/*
+
+  dependency-scan:
+    name: Scan the dependencies
+    needs: changes
+    if: needs.changes.outputs.dependency-scan == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      # Dependabot's token can't always write security events: its upload may fail without failing the build.
+      DEPENDENCY_UPDATE: ${{ needs.changes.outputs.dependency-update }}
+    steps:
+      # Runs for every change, whatever it touches: the ruleset's code scanning rule waits for a Snyk Open Source result
+      # on each pull request. GitHub blocks the merge on a new finding of high severity or more; the CLI's exit code,
+      # and so the build, does not (scripts/snyk-scan.sh).
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-java-build
+      - name: Install the Snyk CLI
+        # snyk/actions/setup downloads the x64 binary, which can't run on this ARM64 runner.
+        run: echo "SNYK_EXECUTABLE=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_ENV"
+      - name: Scan the npm dependencies (k6 scripts)
+        run: ./scripts/snyk-scan.sh run test --file=src/test/k6/package.json --sarif-file-output=snyk-npm-k6.sarif
+      - name: Upload the npm results to GitHub
+        if: always() && hashFiles('snyk-npm-k6.sarif') != ''
+        continue-on-error: ${{ env.DEPENDENCY_UPDATE == 'true' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: snyk-npm-k6.sarif
+          category: snyk-npm-k6
+      - name: Scan the Maven dependencies
+        id: maven
+        # The plugin's exit code is the CLI's: 1 means "vulnerabilities found", which is not a failure here.
+        continue-on-error: true
+        run: ./mvnw -B io.snyk:snyk-maven-plugin:test
+      - name: Fail if Snyk produced no Maven report
+        if: steps.maven.outcome == 'failure' && hashFiles('target/snyk.sarif') == ''
+        run: |
+          echo "::error::The Snyk Maven scan failed without a report (a bad token, or no network)"
+          exit 1
+      - name: Sanitize the Maven results
+        if: hashFiles('target/snyk.sarif') != ''
+        run: ./scripts/snyk-scan.sh sanitize target/snyk.sarif
+      - name: Upload the Maven results to GitHub
+        if: hashFiles('target/snyk.sarif') != ''
+        continue-on-error: ${{ env.DEPENDENCY_UPDATE == 'true' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: target/snyk.sarif
+          category: snyk-maven
+
+  java:
+    name: Build and test
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-java-build
+      - name: Cache SonarCloud packages
+        if: needs.changes.outputs.analysis == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+      - name: Cache npm packages
+        # Covers npx's on-demand download (@grafana/openapi-to-k6) and "npm ci"'s install of
+        # src/test/k6/package.json's type-checking devDependencies - both share the same ~/.npm cache.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.npm
+          key: >-
+            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
+            hashFiles('src/test/k6/package-lock.json') }}
+      - name: Check the formatting
+        run: ./mvnw -B editorconfig:check
+      - name: Build and run the unit tests
+        # Checkstyle, the architecture tests, the Cucumber and unit tests, the javadoc check. The integration tests run
+        # once, against the native image that is shipped ("native"), so nothing here repeats them.
+        run: ./mvnw -B verify -DskipITs
+      - name: Check coverage
+        # 90 % of lines and branches, overall and of what the change adds. SonarCloud's gate can't be this check: the
+        # built-in one asks for 80 % of new code only.
+        env:
+          # A pull request adds what its base lacks; a push to main, its one squashed commit; a branch, what main lacks.
+          BASE: >-
+            ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref)
+            || github.ref == 'refs/heads/main' && 'HEAD~1' || 'origin/main' }}
+        run: java scripts/CheckCoverage.java "$BASE"
+      - name: Set up the Postman CLI
+        uses: ./.github/actions/setup-postman-cli
+      - name: Check the generated API artifacts are up to date
+        # The Postman collection and the k6 client, both generated from the application's OpenAPI description.
+        run: ./scripts/generate-api-artifacts.sh --check
+      - name: Type-check the k6 performance scripts
+        # --ignore-scripts: neither devDependency (typescript, @types/k6) needs an install-time lifecycle script to
+        # function, so this removes the arbitrary-code-execution surface a compromised postinstall script would have.
+        working-directory: src/test/k6
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
+      - name: Run the mutation tests
+        # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for.
+        if: needs.changes.outputs.analysis == 'true'
+        run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
+      - name: Run the SonarCloud analysis
+        # Waits for the quality gate on a pull request, so that failing it fails this job (and "CI result"). After a
+        # merge it only reports.
+        if: needs.changes.outputs.analysis == 'true'
+        run: >
+          ./mvnw -B sonar:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=lyra-oss_members-api
+          -Dsonar.host.url=${{ vars.SONAR_HOST_URL }}
+          -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Install the Snyk CLI
+        if: needs.changes.outputs.analysis == 'true'
+        # The plugin's own auto-download picks the x64 binary, which can't run on this ARM64 runner, so the right build
+        # is installed where the plugin looks for it and reused as is.
+        run: echo "SNYK_EXECUTABLE=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_ENV"
+      - name: Run the Snyk Code analysis
+        if: needs.changes.outputs.analysis == 'true'
+        # Findings are reported through GitHub code scanning rather than failing the build.
+        continue-on-error: true
+        run: ./mvnw -B io.snyk:snyk-maven-plugin:code-test
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Sanitize the Snyk Code results
+        if: needs.changes.outputs.analysis == 'true' && hashFiles('target/snyk.sarif') != ''
+        run: ./scripts/snyk-scan.sh sanitize target/snyk.sarif
+      - name: Upload the Snyk Code results to GitHub
+        if: always() && needs.changes.outputs.analysis == 'true' && hashFiles('target/snyk.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: target/snyk.sarif
+          category: snyk-code
+
+  terraform:
+    name: Terraform
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/terraform.yml
+    secrets: inherit
+
+  infra-tests:
+    name: Test the infrastructure files
+    # The tests that read Terraform files and the access model. When the code changed, "java" runs them with the rest.
+    needs: changes
+    if: needs.changes.outputs.infra-tests == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-java-build
+      - name: Run the tests tagged "infra"
+        run: ./mvnw -B test -Dgroups=infra -Dmaven.build.cache.enabled=false
+
+  api-artifacts:
+    name: Check the API artifacts
+    # A change to nothing but the Postman collection or its publishing: the collection's own checks, and no other test.
+    needs: changes
+    if: needs.changes.outputs.api-artifacts == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-java-build
+      - name: Cache npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.npm
+          key: >-
+            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
+            hashFiles('src/test/k6/package-lock.json') }}
+      - name: Set up the Postman CLI
+        uses: ./.github/actions/setup-postman-cli
+      - name: Read the Auth0 test credentials
+        id: auth0
+        uses: ./.github/actions/auth0-test-credentials
+        with:
+          organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
+          project: ${{ vars.TF_CLOUD_PROJECT }}
+          token: ${{ secrets.TF_API_TOKEN }}
+      - name: Run the Postman collection
+        # Every Java class that deals with the collection (the OpenAPI export, the generator and its tests, and the
+        # scenarios against the application). JaCoCo is skipped because its figures only make sense for the whole suite;
+        # the build cache, because it can't tell this test selection from another one.
+        env: # PostmanCollectionIT logs in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
+        run: >
+          ./mvnw -B '-Dtest=OpenApiExportTest,PostmanCollection*Test' -Dsurefire.failIfNoSpecifiedTests=false
+          -Dit.test=PostmanCollectionIT -Djacoco.skip=true -Dmaven.build.cache.enabled=false verify
+      - name: Check the generated API artifacts are up to date
+        run: ./scripts/generate-api-artifacts.sh --check
+
+  k6:
+    name: Type-check the k6 scripts
+    # A change to nothing but k6's npm dependencies (Dependabot's npm updates).
+    needs: changes
+    if: needs.changes.outputs.k6 == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Type-check the k6 performance scripts
+        # --ignore-scripts: see the same step in "java".
+        working-directory: src/test/k6
+        run: |
+          npm ci --ignore-scripts
+          npm run typecheck
+
+  native:
+    name: Build and verify the native image
+    # After "terraform": on main the Auth0 tenant is changed first, and the tests then run against what it became.
+    needs: [ changes, terraform ]
+    if: ${{ !cancelled() && needs.changes.outputs.native == 'true' && needs.terraform.result != 'failure' }}
+    # A larger runner (a paid plan's) shortens the compile: set the repository variable NATIVE_RUNNER to its label.
+    runs-on: ${{ vars.NATIVE_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      security-events: write
+      packages: write
+      pull-requests: write
+    outputs:
+      reference: ${{ steps.image.outputs.reference }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-java-build
+      - name: Build the native image
+        # Without the tests: "java" runs them.
+        run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests
+      - name: Determine the image reference
+        id: image
+        run: >
+          echo "reference=ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate
+          -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
+      - name: Set up the Postman CLI
+        # PostmanCollectionIT runs the collection's scenarios against the image verified below.
+        uses: ./.github/actions/setup-postman-cli
+      - name: Read the Auth0 test credentials
+        id: auth0
+        uses: ./.github/actions/auth0-test-credentials
+        with:
+          organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
+          project: ${{ vars.TF_CLOUD_PROJECT }}
+          token: ${{ secrets.TF_API_TOKEN }}
+      - name: Verify the native image
+        # Every integration test, the k6 performance smoke test among them, in one run and with no unit test (-Dtest
+        # excludes them all). clean first: the native build leaves target/spring-aot's generated bean-definition classes
+        # on disk, which ArchUnit's architecture tests would otherwise misidentify as real REST classes. JaCoCo has no
+        # unit tests to report on; the build cache would restore a result of a differently-scoped run.
+        env: # The integration tests log in to the Auth0 dev tenant.
+          AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
+          AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
+        run: >
+          ./mvnw -B clean verify -Dit.image=${{ steps.image.outputs.reference }}
+          '-Dtest=!*' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true -Dmaven.build.cache.enabled=false
+      - name: Comment the performance results on the pull request
+        # Reads target/k6/smoke-summary.json, the summary k6's handleSummary.ts wrote; it is there even when a
+        # threshold failed, which is when the comment matters most.
+        if: always() && github.event_name == 'pull_request' && hashFiles('target/k6/smoke-summary.json') != ''
+        # Dependabot's token can't comment: the results are in the log.
+        continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          ./scripts/comment-performance.sh ${{ github.event.pull_request.number }}
+          "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: Install the Snyk CLI
+        # Not on Dependabot's builds: it can't write security events.
+        if: github.actor != 'dependabot[bot]'
+        run: echo "SNYK_EXECUTABLE=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_ENV"
+      - name: Run the Snyk container analysis
+        if: github.actor != 'dependabot[bot]'
+        run: >
+          ./scripts/snyk-scan.sh run container test ${{ steps.image.outputs.reference }}
+          --sarif-file-output=snyk-container.sarif
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      - name: Upload the Snyk container results to GitHub
+        if: always() && github.actor != 'dependabot[bot]' && hashFiles('snyk-container.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: snyk-container.sarif
+          category: snyk-container
+      - name: Log in to the Container registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the verified image under its commit
+        # Not yet as the version: "publish" gives it that once "java" has passed too, without building anything again.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REFERENCE: ${{ steps.image.outputs.reference }}
+        run: |
+          docker tag "$REFERENCE" "ghcr.io/lyra-oss/members-api:sha-$GITHUB_SHA"
+          docker push "ghcr.io/lyra-oss/members-api:sha-$GITHUB_SHA"
+
+  publish:
+    name: Publish the image
+    # Once the code and the image have both passed: the image that was tested is the one that is published.
+    needs: [ changes, java, native ]
+    if: needs.changes.outputs.publish == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/lyra-oss/members-api
+      REFERENCE: ${{ needs.native.outputs.reference }}
+    steps:
+      - name: Check this commit is still the tip of main
+        # A newer commit's run publishes its own image; an older run finishing late must not replace it.
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$tip" = "$GITHUB_SHA" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "main has moved on to $tip: nothing to publish for $GITHUB_SHA"
+          fi
+      - name: Checkout code
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Log in to the Container registry
+        if: steps.tip.outputs.current == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Give the image its version
+        # The same manifest under a second tag: the digest, and so what was tested and scanned, does not change.
+        id: promote
+        if: steps.tip.outputs.current == 'true'
+        run: |
+          docker buildx imagetools create --tag "$REFERENCE" "$IMAGE:sha-$GITHUB_SHA"
+          digest=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Attest build provenance
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-name: ghcr.io/lyra-oss/members-api
+          subject-digest: ${{ steps.promote.outputs.digest }}
+          push-to-registry: true
+      - name: Clean up old Docker images
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
+        with:
+          package-name: 'members-api'
+          package-type: 'container'
+          min-versions-to-keep: 15
+      - name: Monitor the published image in Snyk
+        # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
+        # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
+        if: steps.tip.outputs.current == 'true'
+        run: |
+          docker pull "$REFERENCE"
+          ./scripts/snyk-scan.sh run container monitor "$REFERENCE"
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+  result:
+    name: ${{ github.event_name == 'pull_request' && 'CI result' || 'CI result (branch)' }}
+    # The one check the branch ruleset requires: it passes when every job that was needed passed, and a job that
+    # wasn't needed (skipped) counts as passed. "always()", not "!cancelled()": a cancelled run has to fail it, because
+    # a skipped required check passes.
+    if: always()
+    needs: [ changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish ]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - name: Check the jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) echo "::error::A job ended with: $result"; exit 1 ;; esac
+          done

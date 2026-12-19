@@ -4,8 +4,9 @@ name: Snyk weekly fix
 # Claude agent (claude-code-action, authenticated through workload identity federation - no static API key) updates
 # pom.xml following .github/snyk-fix-instructions.md, pushes a snyk/fix-<date> branch and opens a pull request.
 #
-# From there the Dependabot pipeline takes over: "Build Code" runs on the branch (Snyk dependency scan as the gate),
-# dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs the branch if the build fails.
+# From there the Dependabot pipeline takes over: "CI" runs on the pull request (the Snyk scans report to code
+# scanning, which the ruleset gates on), dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs
+# the branch if the build fails.
 #
 # Runs from the default branch, which is what lets it use OIDC; the Anthropic federation rule is pinned to this file's
 # path on main. The pushes/PR are made with the Claude GitHub App's token (not GITHUB_TOKEN), so they trigger the

@@ -1,9 +1,8 @@
 name: Dependabot auto-merge
 
 # Enables auto-merge on Dependabot's Maven, npm and GitHub Actions PRs. GitHub then merges one only once the ruleset's
-# required checks pass ("Build source code / Check Maven artifact" is reported by branch-code.yml for Maven and GitHub
-# Actions updates and by dependabot-npm-yarn.yml for npm ones); a failing Maven one gets a fix attempt from
-# dependabot-fix.yml. The same applies to the weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, snyk/fix-*).
+# required checks pass (ci.yml's "CI result", which every one of them reports); a failing Maven one gets a fix attempt
+# from dependabot-fix.yml. The same applies to the weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, snyk/fix-*).
 #
 # A PR qualifies by its branch prefix together with the labels Dependabot gives that ecosystem.
 #
@@ -18,6 +17,11 @@ on:
 
 permissions:
   contents: read
+
+# Each label Dependabot adds starts a run: only the last one matters.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   auto-merge:

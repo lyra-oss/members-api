@@ -2,6 +2,10 @@ name: Nightly performance suite
 
 # Disabled for now: no automatic schedule until the team decides it's needed. Uncomment the schedule trigger below
 # to turn it on; workflow_dispatch is left in so it can still be run manually meanwhile.
+#
+# It tests the image the last run of ci.yml on main published (the one that is shipped), not a new build of the
+# checked-out code: a native image takes about ten minutes to compile, and the suite only needs to know how the
+# shipped one behaves. The k6 scripts and the tests come from the checked-out ref.
 on:
   # schedule:
   #   - cron: '0 3 * * *'
@@ -9,29 +13,29 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   performance:
     name: Load, stress and soak the native image
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-java-build
+      - name: Log in to the Container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
-          fetch-depth: 0
-      - name: Set-up GraalVM
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37
-        with:
-          java-version: '25'
-          distribution: 'graalvm'
-          cache: 'maven'
-      - name: Build native image
-        run: ./mvnw -B spring-boot:build-image -Pnative
-      - name: Determine image reference
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the published image
         id: image
-        run: >
-          echo "reference=ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate
-          -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
+        run: |
+          reference="ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
+          docker pull "$reference"
+          echo "reference=$reference" >> "$GITHUB_OUTPUT"
       - name: Read the Auth0 test credentials
         id: auth0
         uses: ./.github/actions/auth0-test-credentials
@@ -45,7 +49,7 @@ jobs:
           AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: >
           ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dit.test=NightlyPerformanceIT
-          -Dperf.nightly=true verify
+          -Dperf.nightly=true '-Dtest=!*' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true verify
       - name: Publish k6 results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
