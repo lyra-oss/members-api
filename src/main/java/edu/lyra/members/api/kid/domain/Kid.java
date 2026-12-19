@@ -32,7 +32,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "KIDS",
-        uniqueConstraints = @UniqueConstraint(columnNames = { "PARENT_ID", "NAME", "BIRTHDATE" }),
+        uniqueConstraints = @UniqueConstraint(name = "UK_KIDS_PARENT_NAME_BIRTHDATE",
+                                       columnNames = { "PARENT_ID", "NAME", "BIRTHDATE" }),
         indexes = @Index(name = "IDX_KIDS_CLASSROOM_ID", columnList = "CLASSROOM_ID")
 )
 public class Kid

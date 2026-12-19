@@ -8,6 +8,7 @@
 #   mvnw, mvnw.cmd                  change only together with .mvn/wrapper/maven-wrapper.properties
 #   k6 package-lock.json            changes only together with package.json
 #   Terraform lock files            change only together with a .tf file under infra/
+#   Migrations on origin/main       never change: a change is a new migration
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -82,6 +83,18 @@ if touched '^src/test/k6/package-lock\.json$' && ! touched '^src/test/k6/package
 fi
 if touched '^infra/.*/\.terraform\.lock\.hcl$' && ! touched '^infra/.*(\.tf|\.tfcomponent\.hcl)$'; then
   fail "infra/**/.terraform.lock.hcl: written by Terraform; change the constraint and run 'terraform [stacks] init -upgrade'."
+fi
+
+# --- Applied migrations -------------------------------------------------------------------------------------------
+# A migration on main has run, or will run, on a database: Flyway refuses one that changed (its checksum), so a change
+# is a new migration. Compared with origin/main, so a branch may still rework a migration that only it has.
+migrations=src/main/resources/db/migration
+if main=$(git rev-parse -q --verify origin/main); then
+  while IFS=$'\t' read -r status path; do
+    if [[ $status != A && $path == "$migrations"/* ]] && git cat-file -e "$main:$path" 2>/dev/null; then
+      fail "$path: already on main, so it has run; write a new migration instead of changing it."
+    fi
+  done < <(git diff --cached --name-status --no-renames)
 fi
 
 if [ "${#failures[@]}" -gt 0 ]; then

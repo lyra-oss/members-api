@@ -11,6 +11,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -43,7 +44,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "CLASSROOMS",
-        uniqueConstraints = @UniqueConstraint(columnNames = { "SCHOOL_ID", "COURSE", "GROUP_NAME" }),
+        uniqueConstraints = @UniqueConstraint(name = "UK_CLASSROOMS_SCHOOL_COURSE_GROUP",
+                                       columnNames = { "SCHOOL_ID", "COURSE", "GROUP_NAME" }),
         indexes = @Index(name = "IDX_CLASSROOMS_TUTOR_ID", columnList = "TUTOR_ID")
 )
 public class Classroom
@@ -65,6 +67,7 @@ public class Classroom
     @Setter
     @Exclude
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "SCHOOL_ID", foreignKey = @ForeignKey(name = "FK_CLASSROOMS_SCHOOL"))
     private School school;
 
     @Setter
@@ -75,7 +78,8 @@ public class Classroom
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "CLASSROOM_TEACHERS",
-            joinColumns = @JoinColumn(name = "CLASSROOM_ID"),
+            joinColumns = @JoinColumn(name = "CLASSROOM_ID",
+                                      foreignKey = @ForeignKey(name = "FK_CLASSROOM_TEACHERS_CLASSROOM")),
             indexes = @Index(name = "IDX_CLASSROOM_TEACHERS_TEACHER_ID", columnList = "TEACHER_ID")
     )
     @Column(name = "TEACHER_ID", nullable = false)

@@ -198,6 +198,13 @@ jobs:
           key: >-
             ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
             hashFiles('src/test/k6/package-lock.json') }}
+      - name: Check that no applied migration changed
+        # A change may only add files to src/main/resources/db/migration (see the script).
+        # Not on main, where the change has been merged already.
+        if: github.ref != 'refs/heads/main'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'origin/main' }}
+        run: ./scripts/check-applied-migrations.sh "$BASE"
       - name: Check the formatting
         run: ./mvnw -B editorconfig:check
       - name: Build and run the unit tests

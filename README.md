@@ -16,9 +16,8 @@ The application requires a PostgreSQL database. Configure the connection with:
 | `spring.datasource.username` | Database username                                                                  |
 | `spring.datasource.password` | Database password                                                                  |
 
-> **Schema changes:** the project has no migration scripts yet. A database created before parents and teachers became
-> role flags on `ADULTS` (it still has `PARENTS` and `TEACHERS` tables) must be recreated. So must one where `KIDS`
-> still has a foreign key to `CLASSROOMS`, or deletes keep being constrained by it.
+The application never changes the schema (it needs no right to): the release migrates it first, and at startup the
+application only checks the result. See [Database schema](#database-schema).
 
 ### OAuth2
 
@@ -96,6 +95,84 @@ edit or delete a kid, move a teacher from another school, or change the school i
 
 Moving a kid who is already in a classroom takes those rights over both classrooms, so nobody but an admin can take a
 pupil from someone else's.
+
+## Database schema
+
+The schema is changed by the migrations in `src/main/resources/db/migration` ([Flyway](https://flywaydb.org/), the
+open-source edition), and it is built differently where it runs:
+
+| Where                                   | The schema comes from                                | At startup                                         |
+|-----------------------------------------|------------------------------------------------------|----------------------------------------------------|
+| The jar and the native image (releases) | the migration step of the release, before deployment | Flyway checks it, then Hibernate validates it      |
+| Local runs and tests                    | Hibernate, from the entities (`create-drop`)         | nothing to check; no migration is needed to try a change |
+
+The application never migrates itself, so it can run with an account that owns nothing. It checks that the database has
+every migration it knows, and that none changed (`SchemaValidationConfiguration`); a database that is ahead of it passes, as one is
+during a rolling update or after a rollback. Then Hibernate validates tables, columns, types, unique keys and indexes.
+Without its migrations the application does not start.
+
+Local runs and tests are set apart by `src/test/resources/config/application.properties`, which is not in the jar. Don't
+switch this with a profile or a variable instead: the native image fixes Flyway's presence when it is built, so a
+setting that adds it at startup is ignored.
+
+### Releasing a schema change
+
+1. Change the entities. Everything local keeps working.
+2. Run `java scripts/NewMigration.java "<what it does>"` (it needs Docker). It asks Hibernate for the statements that
+   bring the migrated schema up to the entities, and saves them as the next `V<n>__<what_it_does>.sql`.
+3. Read the file. Hibernate adds tables, columns, indexes and constraints, and changes column types; it never drops,
+   renames or copies data, so write those by hand. A new `not null` column needs a default, or a step that fills it
+   first, or the migration fails on a table with rows.
+4. Push. CI tells whether the migrations give the schema of the entities (`MigrationsMatchEntitiesIT`), whether the
+   entities need statements no migration runs (`MigrationDraftIT`), whether every migration works on tables that have
+   rows (`MigrationsKeepDataIT`) and whether a database Hibernate built is adopted (`LegacyDatabasesIT`). The
+   integration tests migrate their database as a release does before they start the application.
+5. Release: run the migration step on the environment's database, then deploy the application of the same commit.
+
+When the schema checks fail on a branch of this repository because the entities changed without their migration, the
+job `write-migration` of `dependabot-fix.yml` (it is there because the federation rule that authenticates Claude is
+pinned to that file) runs them again and asks Claude to write the migration: Hibernate's draft from
+`scripts/NewMigration.java`, completed with what Hibernate cannot write. Claude may only add files to
+`src/main/resources/db/migration`; a step checks that, runs `scripts/run-schema-checks.sh` again, and only then is
+anything pushed. The push re-runs CI. It makes two attempts per pull request (labels `claude-migration-attempt-<n>`),
+then comments and leaves it to a person. The tests cannot tell whether a drop or a rename is what you meant:
+**review the generated migration like any other change** (a CODEOWNERS entry for
+`src/main/resources/db/migration/` can require it).
+It reads the pull request description, so say there when a field is renamed rather than replaced. The workflow runs from
+`main`, so a change to it only takes effect once merged.
+
+Rules a migration follows:
+
+- **The previous version keeps working.** Between the step and the deployment, and during a rolling update, the old
+  application runs on the new schema. Add first (a column, nullable or with a default), change the code, and drop in a
+  later release.
+- **A migration that reached `main` never changes.** Flyway stores its checksum and refuses a changed one; the
+  pre-commit hook and the `java` job of CI (`scripts/check-applied-migrations.sh`) refuse the edit. Write a new
+  migration.
+- **There is no undo** (it is a paid Flyway feature). To go back, write a migration that does.
+- **`CREATE INDEX CONCURRENTLY` goes in a migration of its own**, since it cannot run in a transaction. Each other
+  migration runs in one, and is rolled back whole if it fails.
+- **Two branches with the same version number** make Flyway stop: renumber the later one.
+
+### The migration step
+
+`./mvnw flyway:migrate` migrates the database that `FLYWAY_URL` (`jdbc:postgresql://<host>:<port>/<database>`),
+`FLYWAY_USER` and `FLYWAY_PASSWORD` name; its settings are in the pom, and the Flyway version is the application's. The
+user must own the tables, since only an owner changes one. Give the application its own account, with `select`,
+`insert`, `update` and `delete` on them, once the migration account exists. Several runs at once wait for each other's
+lock.
+
+A database that Hibernate built before the migrations existed is adopted by the first run: Flyway finds tables and no
+history, takes the schema as version 1, and `V2` names the unique keys and foreign keys as the entities do (Hibernate
+looks unique keys up by name). It finds each one by its columns, so the names the database has don't matter, and it
+stops, changing nothing, where one is missing. A database from before parents and teachers became role flags on `ADULTS`
+(it still has `PARENTS` and `TEACHERS` tables), or where `KIDS` still has a foreign key to `CLASSROOMS`, is not adopted:
+recreate it.
+
+The workflow `migrate-database.yml` runs the step for a GitHub environment (`staging`, `production`...) at a commit. The
+environment holds the three secrets, and can require a reviewer's approval, which is how to protect production. The
+workflow has no automatic trigger yet: **when the release process exists, it must call this workflow before it deploys**
+(add `workflow_call` to the workflow, with the same inputs, and pass the commit of the image about to be deployed).
 
 ## People and their roles
 
@@ -261,6 +338,7 @@ Before formatting, it rejects hand edits to files that a tool owns:
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
 | `infra/**/.terraform.lock.hcl`                       | a `.tf` or `.tfcomponent.hcl` file under `infra/` changes too |
+| `src/main/resources/db/migration/` (files on `origin/main`) | never: a change is a new migration                    |
 
 The lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
