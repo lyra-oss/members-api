@@ -504,16 +504,17 @@ jobs:
           subject-name: ghcr.io/lyra-oss/members-api
           subject-digest: ${{ steps.promote.outputs.digest }}
           push-to-registry: true
-      - name: Clean up old Docker images
+      - name: List the package versions
+        # The cleanup is paused: with "min-versions-to-keep: 2" it deleted the image it had just published ("manifest
+        # unknown" on the next pull), so one image is not two package versions. This only lists what the registry
+        # holds (id, creation time, tags), so that the cleanup can be written to match it.
         if: steps.tip.outputs.current == 'true'
-        # Only the latest image stays. The setting counts package versions, not images, and one published image leaves
-        # two: the tested one (it carries both tags) and its attestation. The next step pulls the version tag, so a
-        # cleanup that broke the image would fail this run.
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
-        with:
-          package-name: 'members-api'
-          package-type: 'container'
-          min-versions-to-keep: 2
+        continue-on-error: true
+        run: >
+          gh api --paginate "orgs/$GITHUB_REPOSITORY_OWNER/packages/container/members-api/versions?per_page=100"
+          --jq '.[] | [.id, .created_at, .name, (.metadata.container.tags | join(","))] | @tsv'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Monitor the published image in Snyk
         # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
         # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
