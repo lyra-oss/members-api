@@ -477,12 +477,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Give the image its version
-        # The same manifest under a second tag: the digest, and so what was tested and scanned, does not change.
+        # The same manifest under a second tag: the digest, and so what was tested and scanned, does not change, and
+        # the tested image is the only one stored. With one source, the command would otherwise wrap it in a new image
+        # index: another digest, and another version to keep.
         id: promote
         if: steps.tip.outputs.current == 'true'
         run: |
-          docker buildx imagetools create --tag "$REFERENCE" "$IMAGE:sha-$GITHUB_SHA"
+          source="$IMAGE:sha-$GITHUB_SHA"
+          docker buildx imagetools create --prefer-index=false --tag "$REFERENCE" "$source"
           digest=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' | jq -r .digest)
+          tested=$(docker buildx imagetools inspect "$source" --format '{{json .Manifest}}' | jq -r .digest)
+          if [[ $digest != "$tested" ]]; then
+            echo "The version tag points to $digest, not to the tested image $tested" >&2
+            exit 1
+          fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Attest build provenance
         if: steps.tip.outputs.current == 'true'
@@ -494,13 +502,13 @@ jobs:
       - name: Clean up old Docker images
         if: steps.tip.outputs.current == 'true'
         # Only the latest image stays. The setting counts package versions, not images, and one published image leaves
-        # three: the tested one, the promoted one (the version tag) and its attestation. The next step pulls the version
-        # tag, so a cleanup that broke the image would fail this run.
+        # two: the tested one (it carries both tags) and its attestation. The next step pulls the version tag, so a
+        # cleanup that broke the image would fail this run.
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
         with:
           package-name: 'members-api'
           package-type: 'container'
-          min-versions-to-keep: 3
+          min-versions-to-keep: 2
       - name: Monitor the published image in Snyk
         # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
         # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
