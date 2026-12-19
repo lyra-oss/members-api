@@ -442,7 +442,12 @@ jobs:
     name: Publish the image
     # Once the code and the image have both passed: the image that was tested is the one that is published.
     needs: [ changes, java, native ]
-    if: needs.changes.outputs.publish == 'true'
+    # Not just "needs.changes.outputs.publish == 'true'": an "if" with no status function also needs every job
+    # upstream, "terraform" through "native" included, to have succeeded, and "terraform" is skipped whenever no
+    # infrastructure file changed. That kept this job from running on a merge of code alone.
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.publish == 'true'
+      && needs.java.result == 'success' && needs.native.result == 'success' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
