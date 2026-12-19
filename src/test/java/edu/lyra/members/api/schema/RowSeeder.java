@@ -46,7 +46,8 @@ final class RowSeeder {
             try(var rows = statement.executeQuery(REFERENCES)) {
                 while(rows.next()) {
                     values.put(rows.getString(1) + "." + rows.getString(2),
-                               "(select %s from %s limit 1)".formatted(rows.getString(4), rows.getString(3)));
+                               "(select %s from %s limit 1)".formatted(quote(rows.getString(4)),
+                                                                         quote(rows.getString(3))));
                 }
             }
             final List<String> done = new ArrayList<>();
@@ -75,10 +76,16 @@ final class RowSeeder {
     }
 
     private static String insert(final String table, final List<String[]> columns, final Map<String, String> values) {
-        final List<String> names  = columns.stream().map(column -> column[0]).toList();
+        final List<String> names  = columns.stream().map(column -> quote(column[0])).toList();
         final List<String> things = columns.stream().map(column -> values.getOrDefault(table + "." + column[0],
                                                                                          column[1])).toList();
-        return "insert into %s (%s) values (%s)".formatted(table, String.join(", ", names), String.join(", ", things));
+        return "insert into %s (%s) values (%s)".formatted(quote(table), String.join(", ", names),
+                                                                           String.join(", ", things));
+    }
+
+    /** The catalog's names, quoted as identifiers: they are never taken as SQL. */
+    private static String quote(final String identifier) {
+        return '"' + identifier.replace("\"", "\"\"") + '"';
     }
 
     private static String valueOf(final String type, final String table) {
