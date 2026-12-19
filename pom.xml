@@ -36,6 +36,13 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Sonar settings -->
+        <!-- Beyond the application: the shell scripts, the Terraform files and the k6 scripts (as test code). The
+             workflows and actions are picked up by the scanner itself. Generated code and the single-file Java
+             launcher are left out. -->
+        <sonar.sources>src/main/java,pom.xml,scripts,infra</sonar.sources>
+        <sonar.tests>src/test/java,src/test/k6</sonar.tests>
+        <sonar.exclusions>scripts/*.java,infra/**/.terraform/**</sonar.exclusions>
+        <sonar.test.exclusions>src/test/k6/generated/**,src/test/k6/node_modules/**</sonar.test.exclusions>
         <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
         <sonar.coverage.exclusions>**/MembersApiApplication.java,**/*MapperImpl.java,**/ProtobufRuntimeHints.java,**/HibernateRuntimeHints.java,**/HibernateValidatorRuntimeHints.java,**/SecurityRequirementRuntimeHints.java</sonar.coverage.exclusions>
         <!-- Dependency versions -->

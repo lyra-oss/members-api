@@ -380,6 +380,11 @@ java scripts/CheckCoverage.java   # new code since origin/main; pass another rev
 Generated code is left out as SonarCloud leaves it out: the files in the pom's `sonar.coverage.exclusions`, and
 whatever has no source line, such as the methods Hibernate adds to entities.
 
+SonarCloud analyses the application, the shell scripts, the Terraform files, the workflows and actions, and the `pom.xml`;
+the k6 scripts count as test code (the pom's `sonar.sources`, `sonar.tests` and exclusions say which). A pull request
+that changes only `infra/` is not analysed by it (the `terraform` job runs `tflint` and Snyk IaC there); the merge
+commit is.
+
 CI also requires a mutation score of 90:
 
 ```shell
