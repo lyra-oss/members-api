@@ -337,7 +337,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `infra-tests`     | `infra/` alone                            | the tests tagged `infra`, which read the Terraform files              |
 | `api-artifacts`   | `postman/` alone                          | the collection's own tests, against the application                   |
 | `k6`              | k6's npm files alone                      | the type check                                                        |
-| `publish`         | code, on `main`                           | gives the tested image its version, attests it, cleans up old ones    |
+| `publish`         | code, on `main`                           | gives the tested image its version, attests it, keeps 5 versions      |
 | `CI result`       | always                                    | passes when every job that was needed passed                          |
 
 The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does

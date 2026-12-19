@@ -450,6 +450,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     env:
       IMAGE: ghcr.io/lyra-oss/members-api
       REFERENCE: ${{ needs.native.outputs.reference }}
@@ -492,11 +493,13 @@ jobs:
           push-to-registry: true
       - name: Clean up old Docker images
         if: steps.tip.outputs.current == 'true'
+        # Counts package versions, not images: every published image leaves several (the tested one, the promoted one
+        # and its attestation), so five versions are about the latest image.
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
         with:
           package-name: 'members-api'
           package-type: 'container'
-          min-versions-to-keep: 15
+          min-versions-to-keep: 5
       - name: Monitor the published image in Snyk
         # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
         # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
