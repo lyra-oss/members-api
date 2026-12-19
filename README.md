@@ -135,7 +135,8 @@ Rules a migration follows:
   application runs on the new schema. Add first (a column, nullable or with a default), change the code, and drop in a
   later release.
 - **A migration that reached `main` never changes.** Flyway stores its checksum and refuses a changed one; the
-  pre-commit hook refuses the edit. Write a new migration.
+  pre-commit hook and the `java` job of CI (`scripts/check-applied-migrations.sh`) refuse the edit. Write a new
+  migration.
 - **There is no undo** (it is a paid Flyway feature). To go back, write a migration that does.
 - **`CREATE INDEX CONCURRENTLY` goes in a migration of its own**, since it cannot run in a transaction. Each other
   migration runs in one, and is rolled back whole if it fails.
