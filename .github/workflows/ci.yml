@@ -114,7 +114,8 @@ jobs:
           go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT_VERSION"
           "$(go env GOPATH)/bin/actionlint" -color
       - name: Check the shell scripts
-        run: shellcheck scripts/*.sh .githooks/*
+        # Warnings and errors only: the style notes (SC2015 on "a && b || continue", for one) differ between versions.
+        run: shellcheck --severity=warning scripts/*.sh .githooks/*
 
   dependency-scan:
     name: Scan the dependencies
