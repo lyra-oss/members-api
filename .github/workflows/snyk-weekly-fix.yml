@@ -98,6 +98,7 @@ jobs:
           anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
           anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
           claude_args: >-
+            --model claude-sonnet-5-5
             --max-turns 60
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(jq:*),Bash(git status:*),Bash(git diff:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*)"
           prompt: |
