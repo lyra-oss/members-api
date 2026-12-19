@@ -67,8 +67,12 @@ Before finishing a change, and always before committing it:
 A new or changed credential, environment variable, service or step has to work on every path that runs it, not just
 the usual one.
 
-- In a workflow, list every job and every condition that reaches a step needing it (`agent-only`, `postman-only`, forks,
-  Dependabot, `workflow_dispatch`, a push to `main`) and make sure each has it, or skips the step on purpose.
+- In a workflow, list every job and every condition that reaches a step needing it (the modes and jobs of
+  `scripts/plan-ci.sh`: a pull request, a push to a branch with or without one, forks, Dependabot, `workflow_dispatch`,
+  a push to `main`) and make sure each has it, or skips the step on purpose.
+- A new CI job goes in `ci.yml` (and in the `needs` of its `result` job), in `scripts/plan-ci.sh` and in
+  `PlanCiScriptTest`: the one check the ruleset requires, `CI result`, is only as complete as that list. Skip a job
+  with a job-level `if`, never a path filter on the trigger.
 - When something is read from outputs or a service that another run creates (Terraform apply, a deployed tenant), say
   in the pull request what runs first and what the first run does before it exists; do not assume the order.
 - A cached credential must expire: store its expiry and renew it before then.

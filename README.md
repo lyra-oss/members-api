@@ -271,7 +271,7 @@ that change alone and give the reason in the message.
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:
 `modules/` holds what is provisioned, and the roles and permissions it grants are in
 [`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow
-plans pull requests and applies `main`.
+(called by `ci.yml`) plans pull requests and applies `main`.
 
 The Auth0 tenant is a [Terraform Stack](https://developer.hashicorp.com/terraform/language/stacks), `auth0`, in the
 organization's `members-api` project: `infra/auth0/*.tfcomponent.hcl` declare the one component (`modules/tenant`) and
@@ -316,10 +316,59 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
+## Continuous integration
+
+One workflow, [`ci.yml`](.github/workflows/ci.yml), runs for every push and pull request. Its first job, `changes`,
+decides from the files a change touches which of the others run; the list is
+[`scripts/plan-ci.sh`](scripts/plan-ci.sh), and `PlanCiScriptTest` holds it to what the jobs read. A file that script
+does not know runs everything. Try it on your own change:
+
+```shell
+git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
+```
+
+| Job               | Runs for                                  | What it does                                                          |
+|-------------------|-------------------------------------------|-----------------------------------------------------------------------|
+| `lint`            | workflows, actions, scripts, hooks        | actionlint (with shellcheck) and shellcheck                           |
+| `dependency-scan` | every pull request and push to `main`     | Snyk Open Source on Maven and on the k6 npm project, to code scanning |
+| `java`            | code                                      | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
+| `native`          | code                                      | builds the native image, then every integration test and the k6 smoke test against it |
+| `terraform`       | `infra/` and what only Terraform reads    | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main` |
+| `infra-tests`     | `infra/` alone                            | the tests tagged `infra`, which read the Terraform files              |
+| `api-artifacts`   | `postman/` alone                          | the collection's own tests, against the application                   |
+| `k6`              | k6's npm files alone                      | the type check                                                        |
+| `publish`         | code, on `main`                           | gives the tested image its version, attests it, cleans up old ones    |
+| `CI result`       | always                                    | passes when every job that was needed passed                          |
+
+The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does
+not need is skipped, and GitHub counts a skipped job as passed; a path filter on the trigger would leave the required
+check pending for ever, so there is none. When you add a job, add it to `needs` of `CI result` and to `plan-ci.sh`.
+
+What runs depends on the event:
+
+- **Pull request, push to `main`, manual run:** everything the files call for. A new push to a pull request replaces
+  its run in progress.
+- **Push to a branch with no pull request:** the checks that need no secret (format, build, unit tests, coverage, the
+  API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
+- **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
+- **Dependabot and Snyk fix branches:** the same pipeline, without the mutation tests, Sonar and Snyk Code.
+
+On `main`, `native` pushes the verified image as `sha-<commit>`; once `java` has passed too, `publish` adds the version
+tag to that same image, so what is published is what was tested. It does nothing when a newer commit has reached
+`main`. An infrastructure change on `main` is applied before `native` runs against the tenant it produced.
+
+The integration tests run once, against the native image. A GitHub-hosted runner for public repositories is free; to
+compile on a larger one, set the repository variable `NATIVE_RUNNER` to its label.
+
+Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release.
+`dependabot-fix.yml` repairs a failing Maven or Snyk update, and regenerates stale API artifacts on a branch.
+
 ## Testing
 
 `./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
-needs Docker.
+needs Docker. The tests that read the Terraform files and the access model carry `@Tag("infra")` (inherited from
+`InfrastructureFixture`), so `./mvnw test -Dgroups=infra` runs just those, as CI does for a change to nothing but
+Terraform.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 
@@ -348,8 +397,8 @@ a test class is split by behaviour into one class per behaviour (`ClassroomTutor
 ## Performance testing
 
 [k6](https://k6.io/) scripts live under `src/test/k6`. `smoke.ts` runs automatically against every native image
-build on a pull request or `main` (`PerformanceSmokeIT`), gating the push to the registry; it's skipped when the
-deliverable under test is the plain-JRE jar used for fast per-push feedback, since JVM performance figures don't
+build on a pull request or `main` (`PerformanceSmokeIT`), gating the publication of the image; it's skipped when the
+integration tests run against the plain-JRE jar (the default of `./mvnw verify`), since JVM performance figures don't
 reflect the native image actually shipped. `load.ts`, `stress.ts` and `soak.ts` back a nightly suite
 (`NightlyPerformanceIT`, `nightly-performance.yml`) that isn't scheduled yet - the workflow's schedule trigger is
 commented out until it's needed; `workflow_dispatch` still lets you run it by hand.
