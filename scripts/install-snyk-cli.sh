@@ -20,10 +20,10 @@ esac
 
 base=https://downloads.snyk.io/cli/stable
 mkdir -p "$dest"
-curl -fsSL --retry 3 -o "$dest/$binary" "$base/$binary"
-expected=$(curl -fsSL --retry 3 "$base/$binary.sha256" | awk '{print $1}')
+curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 -o "$dest/$binary" "$base/$binary"
+expected=$(curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 "$base/$binary.sha256" | awk '{print $1}')
 actual=$(shasum -a 256 "$dest/$binary" | awk '{print $1}')
-if [ "$expected" != "$actual" ]; then
+if [[ $expected != "$actual" ]]; then
   echo "Checksum mismatch for $binary: expected $expected, got $actual" >&2
   exit 1
 fi

@@ -21,16 +21,28 @@ changes='.resource_instances | map(select(.change.actions[0] != "no-op"))
 
 fail() { echo "::error::$*" >&2; exit 1; }
 # The token goes in a config read from a pipe, not in the arguments, where `ps` would show it.
-get() { curl -fsSL --config <(printf 'header = "Authorization: Bearer %s"\n' "$TF_TOKEN_app_terraform_io") "$api/$1"; }
-artifact() { get "stack-deployment-steps/$1/artifacts?name=$2"; }
-status_of() { get "$1" | jq -r .data.attributes.status; }
+get() {
+  local path=$1
+  curl -fsSL --proto '=https' --proto-redir '=https' \
+    --config <(printf 'header = "Authorization: Bearer %s"\n' "$TF_TOKEN_app_terraform_io") "$api/$path"
+}
+artifact() {
+  local step=$1 name=$2
+  get "stack-deployment-steps/$step/artifacts?name=$name"
+}
+status_of() {
+  local path=$1
+  get "$path" | jq -r .data.attributes.status
+}
 steps() {
-  get "stack-deployment-runs/$1/stack-deployment-steps" |
+  local run=$1
+  get "stack-deployment-runs/$run/stack-deployment-steps" |
     jq -c '[.data[] | {id, type: .attributes["operation-type"], status: .attributes.status}]'
 }
 # The newest run of each deployment group of a configuration, i.e. one per deployment.
 runs() {
-  for group in $(get "stack-configurations/$1/stack-deployment-groups" | jq -r '.data[].id'); do
+  local configuration=$1 group
+  for group in $(get "stack-configurations/$configuration/stack-deployment-groups" | jq -r '.data[].id'); do
     get "stack-deployment-groups/$group/stack-deployment-runs" |
       jq -r '.data | sort_by(.attributes["created-at"]) | last.id'
   done
@@ -93,6 +105,7 @@ finish() {
           approve "$run" "$pending" $((++rounds))
           approved=$pending
         fi ;;
+      *) ;;
     esac
     sleep 10
   done

@@ -14,11 +14,12 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 staged=$(git diff --cached --name-only --no-renames)
-[ -n "$staged" ] || exit 0
+[[ -n "$staged" ]] || exit 0
 failures=()
 
 touched() {
-  grep -qE "$1" <<<"$staged"
+  local pattern=$1
+  grep -qE "$pattern" <<<"$staged"
 }
 
 fail() {
@@ -34,7 +35,7 @@ generated=(postman/collections src/test/k6/generated security/permissions.json)
 if touched '^(postman/collections/|src/test/k6/generated/|security/permissions\.json$)'; then
   # The check compares the working tree, so it must hold exactly what is being committed.
   if ! git diff --quiet -- "${generated[@]}" ||
-     [ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]; then
+     [[ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]]; then
     fail "${generated[*]}: stage or discard all their changes, so they can be verified."
   else
     echo "pre-commit: verifying the generated Postman collection and k6 client..."
@@ -48,8 +49,9 @@ fi
 # --- Vendored skills ----------------------------------------------------------------------------------------------
 # The lock entry of a skill in a revision ("HEAD" or "" for the index), keys sorted so that reordering isn't a change.
 entry() {
-  git cat-file -e "$1:skills-lock.json" 2>/dev/null || return 0
-  git show "$1:skills-lock.json" | jq -cS --arg name "$2" '.skills[$name] // empty'
+  local revision=$1 name=$2
+  git cat-file -e "$revision:skills-lock.json" 2>/dev/null || return 0
+  git show "$revision:skills-lock.json" | jq -cS --arg name "$name" '.skills[$name] // empty'
 }
 
 if touched '^(\.agents/skills/|skills-lock\.json$)'; then
@@ -63,12 +65,12 @@ if touched '^(\.agents/skills/|skills-lock\.json$)'; then
   while IFS= read -r name; do
     before=$(entry HEAD "$name")
     after=$(entry "" "$name")
-    [ -n "$before$after" ] || continue # one of this project's own skills
+    [[ -n "$before$after" ]] || continue # one of this project's own skills
     files=false
     touched "^\.agents/skills/$name/" && files=true
-    if [ "$files" = true ] && [ "$before" = "$after" ]; then
+    if [[ $files == true && $before == "$after" ]]; then
       fail ".agents/skills/$name: external content, don't edit it; update it with 'npx skills update'."
-    elif [ "$files" = false ] && [ "$before" != "$after" ]; then
+    elif [[ $files == false && $before != "$after" ]]; then
       fail "skills-lock.json ($name): managed by 'npx skills', but none of the skill's files change."
     fi
   done <<<"$names"
@@ -97,7 +99,7 @@ if main=$(git rev-parse -q --verify origin/main); then
   done < <(git diff --cached --name-status --no-renames)
 fi
 
-if [ "${#failures[@]}" -gt 0 ]; then
+if [[ "${#failures[@]}" -gt 0 ]]; then
   echo "pre-commit: these files aren't meant to be edited by hand:" >&2
   printf '  %s\n' "${failures[@]}" >&2
   echo "If the change is legitimate, skip this check with SKIP_PROTECTED_FILES_CHECK=1 git commit." >&2
