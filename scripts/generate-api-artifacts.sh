@@ -29,7 +29,7 @@ k6_client=src/test/k6/generated/lyraMembersAPI.ts
 permissions=security/permissions.json
 
 check=false
-[ "${1:-}" = "--check" ] && check=true
+[[ ${1:-} == "--check" ]] && check=true
 
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
@@ -38,9 +38,9 @@ trap 'rm -rf "$workdir"' EXIT
 # (target/postman/collection.json), unless both are already newer than everything that can change them (CI has just
 # produced them by running the whole test suite). The build cache is off because it skips the executions that set the
 # test JVM's arguments, which makes the forked JVM fail to start.
-if [ ! -f target/openapi.json ] || [ ! -f target/postman/collection.json ] ||
-   [ -n "$(find src/main src/test/java/edu/lyra/members/api/postman src/test/resources/postman pom.xml \
-                -newer target/postman/collection.json -print -quit)" ]; then
+if [[ ! -f target/openapi.json || ! -f target/postman/collection.json ]] ||
+   [[ -n "$(find src/main src/test/java/edu/lyra/members/api/postman src/test/resources/postman pom.xml \
+                -newer target/postman/collection.json -print -quit)" ]]; then
   ./mvnw -q -Dmaven.build.cache.enabled=false -Dcheckstyle.skip=true \
       -Dtest=OpenApiExportTest,PostmanCollectionExportTest test
 fi
@@ -76,12 +76,12 @@ jq -S '.components.securitySchemes.oauth2.flows.password.scopes' target/openapi.
 cp pom.xml .editorconfig "$workdir/"
 ./mvnw -B -q -f "$workdir/pom.xml" editorconfig:format -Deditorconfig.includes='collections/**,k6-client.ts'
 
-if [ "$check" = true ]; then
+if [[ $check == true ]]; then
   stale=false
   diff -ru "$collection_dir" "$workdir/collections/$collection_name" || stale=true
   diff -u "$k6_client" "$workdir/k6-client.ts" || stale=true
   diff -u "$permissions" "$workdir/permissions.json" || stale=true
-  if [ "$stale" = true ]; then
+  if [[ $stale == true ]]; then
     echo "The committed Postman collection, k6 client and/or permissions don't match the application's current API." >&2
     echo "Run scripts/generate-api-artifacts.sh and commit the result." >&2
     exit 1
