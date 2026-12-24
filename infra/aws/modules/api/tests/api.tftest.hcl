@@ -5,6 +5,11 @@ mock_provider "aws" {
       arn = "arn:aws:iam::123456789012:role/members-api"
     }
   }
+  mock_resource "aws_cloudwatch_log_group" {
+    defaults = {
+      arn = "arn:aws:logs:eu-west-1:123456789012:log-group:members-api"
+    }
+  }
   mock_resource "aws_apigatewayv2_api" {
     defaults = {
       execution_arn = "arn:aws:execute-api:eu-west-1:123456789012:api"
