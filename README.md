@@ -395,9 +395,30 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
-[`infra/aws/modules/api`](infra/aws/modules/api) runs the application on AWS: a Lambda function made from its container
-image, and an API Gateway HTTP API that sends it every request. Nothing applies it to a real account yet; the
-integration tests apply it to an emulator (see [Testing](#testing)), so a change to it runs them.
+[`infra/aws/modules/api`](infra/aws/modules/api) is everything the application needs on AWS:
+
+| File                        | What it creates                                                          |
+|-----------------------------|--------------------------------------------------------------------------|
+| `function.tf`               | a Lambda function made from the container image, and the role it runs as |
+| `gateway.tf`                | an API Gateway HTTP API that sends the function every request            |
+| `database.tf`               | a PostgreSQL database in RDS, encrypted, with a week of backups          |
+| `network.tf`, `firewall.tf` | the network around both: only the function reaches the database          |
+
+Nobody handles a password:
+
+- **The application** logs in to the database as `members_api` with IAM. The function's role signs a token that RDS takes
+  as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
+  `SPRING_DATASOURCE_PASSWORD` is not.
+- **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
+  changes it every week; the output `database_secret_arn` says where. The application's role cannot read it.
+
+The function reads the token issuer's keys from the internet, which takes a NAT gateway from inside a network: AWS bills
+it by the hour, also when nobody uses the API.
+
+Nothing applies the module to a real account yet; the integration tests apply it to an emulator (see
+[Testing](#testing)), so a change to it runs them. Before something does, the
+[migration step](#the-migration-step) needs a way to the database and its password: a runner of GitHub is outside the
+network.
 
 ## Container image
 
