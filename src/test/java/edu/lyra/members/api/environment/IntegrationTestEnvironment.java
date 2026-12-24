@@ -8,10 +8,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * The multi-container environment the {@code *IT} suite runs against: PostgreSQL and the application itself,
- * all on one Docker network — replacing {@code spring-boot-maven-plugin}'s {@code start}/{@code stop} goals (a forked
- * JVM process reading {@code compose.yml}-provisioned services by a hardcoded port) with the deliverable actually under
- * test.
+ * The environment the {@code *IT} suite runs against: the deliverable under test and the PostgreSQL it uses, in
+ * containers of their own.
  *
  * <p>Started once per JVM, on first use, and left running for every {@code *IT} class in the same Failsafe fork to
  * share — the well-known Testcontainers "singleton container" pattern. Cleanup is left to the Ryuk reaper
@@ -23,12 +21,15 @@ import org.testcontainers.utility.DockerImageName;
  *
  * <p>Which deliverable is exercised is controlled by the {@code it.image} system property Failsafe is configured to
  * pass: {@code "jvm"} (the default) packages {@code target/*.jar}; any other value is treated as an already-built OCI
- * image reference. Where it runs is the {@code it.platform} property: a container that serves HTTP itself, or, with
- * {@code "lambda"}, a Lambda function in an emulator of AWS ({@link LambdaApplication}).
+ * image reference. Where it runs is the {@code it.platform} property: a container that serves HTTP itself, next to one
+ * of PostgreSQL, or, with {@code "lambda"}, everything Terraform creates on AWS, in an emulator of it
+ * ({@link LambdaApplication}).
  *
  * @author Esteban Cristóbal Rodríguez
  */
 public final class IntegrationTestEnvironment {
+
+    static final String POSTGRES_IMAGE = "postgres:18.1";
 
     private static final String POSTGRES_ALIAS    = "postgres";
     private static final String POSTGRES_DATABASE = "members";
@@ -36,26 +37,10 @@ public final class IntegrationTestEnvironment {
     private static final String POSTGRES_PASSWORD = "members";
     private static final String JVM               = "jvm";
 
-    public static final Network              NETWORK     = Network.newNetwork();
-    public static final PostgreSQLContainer  POSTGRES    = startPostgres();
-    public static final DeployedApplication  APPLICATION = startApplication();
+    public static final Network             NETWORK     = Network.newNetwork();
+    public static final DeployedApplication APPLICATION = startApplication();
 
     private IntegrationTestEnvironment() {
-    }
-
-    private static PostgreSQLContainer startPostgres() {
-        //@formatter:off
-        final PostgreSQLContainer container = new PostgreSQLContainer(DockerImageName.parse("postgres:18.1"))
-                .withDatabaseName(POSTGRES_DATABASE)
-                .withUsername(POSTGRES_USERNAME)
-                .withPassword(POSTGRES_PASSWORD)
-                .withNetwork(NETWORK)
-                .withNetworkAliases(POSTGRES_ALIAS);
-        //@formatter:on
-        container.start();
-        // The release's step, before the application is deployed: the application only checks the schema.
-        DatabaseMigrator.migrate(container.getJdbcUrl(), POSTGRES_USERNAME, POSTGRES_PASSWORD);
-        return container;
     }
 
     private static DeployedApplication startApplication() {
@@ -66,22 +51,40 @@ public final class IntegrationTestEnvironment {
             }
             return LambdaApplication.deploy(NETWORK, image, configuration());
         }
+        startPostgres();
         //@formatter:off
         final ApplicationContainer container = JVM.equals(image)
                 ? ApplicationContainer.jvmJar(Path.of(System.getProperty("it.jarFile")))
                 : ApplicationContainer.preBuiltImage(image);
+        container.withEnvironment(NETWORK, configuration())
+                 .withEnv(Map.of(
+                     "SPRING_DATASOURCE_URL",
+                     "jdbc:postgresql://%s:5432/%s".formatted(POSTGRES_ALIAS, POSTGRES_DATABASE),
+                     "SPRING_DATASOURCE_USERNAME", POSTGRES_USERNAME,
+                     "SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD))
+                 .start();
         //@formatter:on
-        container.withEnvironment(NETWORK, configuration()).start();
         return container;
     }
 
-    /** What every deployment of the application is told: its database and who issues its tokens. */
+    private static void startPostgres() {
+        //@formatter:off
+        final PostgreSQLContainer container = new PostgreSQLContainer(DockerImageName.parse(POSTGRES_IMAGE))
+                .withDatabaseName(POSTGRES_DATABASE)
+                .withUsername(POSTGRES_USERNAME)
+                .withPassword(POSTGRES_PASSWORD)
+                .withNetwork(NETWORK)
+                .withNetworkAliases(POSTGRES_ALIAS);
+        //@formatter:on
+        container.start();
+        // The release's step, before the application is deployed: the application only checks the schema.
+        DatabaseMigrator.migrate(container.getJdbcUrl(), POSTGRES_USERNAME, POSTGRES_PASSWORD);
+    }
+
+    /** What every deployment of the application is told. */
     private static Map<String, String> configuration() {
         //@formatter:off
         return Map.of(
-                "SPRING_DATASOURCE_URL", "jdbc:postgresql://%s:5432/%s".formatted(POSTGRES_ALIAS, POSTGRES_DATABASE),
-                "SPRING_DATASOURCE_USERNAME", POSTGRES_USERNAME,
-                "SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD,
                 "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", Auth0Tenant.ISSUER,
                 // Pins the dialect and skips Hibernate's own eager JDBC-metadata connection at boot: this
                 // deliverable only ever talks to PostgreSQL, so there is nothing for that connection to

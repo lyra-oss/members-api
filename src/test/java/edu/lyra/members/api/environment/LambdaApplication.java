@@ -5,53 +5,45 @@ import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
-import org.slf4j.LoggerFactory;
-import org.testcontainers.DockerClientFactory;
-import org.testcontainers.containers.BindMode;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
-import org.testcontainers.containers.output.Slf4jLogConsumer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The application under test, run as it is on AWS: a Lambda function behind an API Gateway HTTP API, both created by
- * the Terraform module that creates them there ({@code infra/aws/modules/api}), in
- * <a href="https://floci.io">Floci</a>, an emulator of AWS.
+ * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
+ * Gateway HTTP API, with its database in RDS and a network around both. The Terraform module that creates them there
+ * creates them here, {@code infra/aws/modules/api}.
  */
 public final class LambdaApplication
         implements DeployedApplication {
 
-    private static final DockerImageName IMAGE        = DockerImageName.parse("floci/floci:2.7.0");
-    private static final int             PORT         = 4566;
-    private static final String          ALIAS        = "floci";
-    private static final String          CONTEXT_PATH = "/v0";
-    private static final Path            MODULE       = Path.of("infra", "aws", "modules", "api");
+    private static final String   CONTEXT_PATH = "/v0";
+    private static final int      API_PORT     = URI.create(Floci.URL).getPort();
+    private static final Path     MODULE       = Path.of("infra", "aws", "modules", "api");
     // The first request starts the application, and API Gateway waits this long for it.
-    private static final Duration        COLD_START   = Duration.ofSeconds(30);
+    private static final Duration COLD_START   = Duration.ofSeconds(30);
 
-    private final GenericContainer<?> floci;
-    private final Network             network;
+    private final Floci   floci;
+    private final Network network;
     // Floci tells the APIs it serves apart by the host name of the request, as API Gateway does.
-    private final String              host;
+    private final String  host;
 
-    private LambdaApplication(final GenericContainer<?> floci, final Network network, final String host) {
+    private LambdaApplication(final Floci floci, final Network network, final String host) {
         this.floci   = floci;
         this.network = network;
         this.host    = host;
     }
 
     /**
-     * Starts Floci and deploys the application to it.
+     * Starts the emulator and releases the application to it.
      *
-     * @param network     the network PostgreSQL is reachable on
+     * @param network     the network the emulator is reachable on
      * @param image       the application's image, as loaded into the local Docker daemon
      * @param environment the application's configuration, on top of what the module sets
      *
@@ -62,44 +54,22 @@ public final class LambdaApplication
             final String image,
             final Map<String, String> environment
     ) {
-        final GenericContainer<?> floci = startFloci(network);
-        final String endpoint = TerraformModule.apply(MODULE, network, "http://%s:%d".formatted(ALIAS, PORT), Map.of(
-                "image_uri", image, "environment", new ObjectMapper().writeValueAsString(environment)), "endpoint");
+        final Floci floci = new Floci(network);
+        floci.start();
+        final JsonNode outputs = TerraformModule.apply(MODULE, network, Floci.URL, Map.of(
+                "image_uri", image, "environment", new ObjectMapper().writeValueAsString(environment)));
+        migrate(floci, outputs.at("/database_secret_arn/value").asString());
+        final String endpoint = outputs.at("/endpoint/value").asString();
         final LambdaApplication application = new LambdaApplication(floci, network, URI.create(endpoint).getHost());
         application.checkItAnswers();
         return application;
     }
 
-    private static GenericContainer<?> startFloci(final Network network) {
-        //@formatter:off
-        final GenericContainer<?> floci = new GenericContainer<>(IMAGE)
-                .withNetwork(network)
-                .withNetworkAliases(ALIAS)
-                .withExposedPorts(PORT)
-                // It runs the function as a container of its own, next to PostgreSQL.
-                .withFileSystemBind(DockerClientFactory.instance().getRemoteDockerUnixSocketPath(),
-                                    "/var/run/docker.sock", BindMode.READ_WRITE)
-                .withEnv("FLOCI_SERVICES_DOCKER_NETWORK", network.getId())
-                // The function's log too.
-                .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(LambdaApplication.class)))
-                .waitingFor(Wait.forHttp("/_floci/health"));
-        //@formatter:on
-        labels().forEach(floci::withEnv);
-        floci.start();
-        return floci;
-    }
-
-    /** Has Floci label the function's containers as Testcontainers labels its own, to remove them after the tests. */
-    private static Map<String, String> labels() {
-        final Map<String, String> labels = new HashMap<>(DockerClientFactory.DEFAULT_LABELS);
-        labels.put(DockerClientFactory.TESTCONTAINERS_SESSION_ID_LABEL, DockerClientFactory.SESSION_ID);
-        final Map<String, String> variables = new HashMap<>();
-        labels.forEach((key, value) -> {
-            final String prefix = "FLOCI_DOCKER_EXTRA_LABELS_%d__".formatted(variables.size() / 2);
-            variables.put(prefix + "KEY", key);
-            variables.put(prefix + "VALUE", value);
-        });
-        return variables;
+    /** The release's step: the owner of the tables changes them, whose password only Secrets Manager knows. */
+    private static void migrate(final Floci floci, final String secretArn) {
+        final JsonNode owner = floci.secret(secretArn);
+        DatabaseMigrator.migrate(floci.databaseUrl(owner.get("dbname").asString()),
+                                 owner.get("username").asString(), owner.get("password").asString());
     }
 
     private void checkItAnswers() {
@@ -117,7 +87,7 @@ public final class LambdaApplication
 
     @Override
     public String baseUrl() {
-        return "http://%s:%d%s".formatted(this.host, this.floci.getMappedPort(PORT), CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(this.host, this.floci.apiPort(), CONTEXT_PATH);
     }
 
     @Override
@@ -128,7 +98,7 @@ public final class LambdaApplication
                 .findFirst().orElseThrow().getIpAddress();
         //@formatter:on
         client.withExtraHost(this.host, address);
-        return "http://%s:%d%s".formatted(this.host, PORT, CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(this.host, API_PORT, CONTEXT_PATH);
     }
 
 }

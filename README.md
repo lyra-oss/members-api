@@ -498,18 +498,19 @@ Two properties say what the integration tests run against:
 | `it.platform` | `docker` | `docker`, a container that serves HTTP, or `lambda`, a Lambda function (`it.image` must be an image) |
 
 With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and run Terraform in a container
-to deploy the image to it with `infra/aws/modules/api`. Every request then goes through API Gateway and Lambda. The
-database stays a plain PostgreSQL container, as the application only knows its URL. It needs no AWS account and no
-credentials. Terraform downloads its AWS provider on each run, and the API's host name, under `localhost.floci.io`, has
-to resolve: it is a public name for `127.0.0.1`.
+to create everything in `infra/aws/modules/api` there. They migrate the database with the login in Secrets Manager, as a
+release does, and every request goes through API Gateway and Lambda to an application that logs in with IAM. It needs no
+AWS account and no credentials. Starting takes about two minutes, most of it the database: the AWS provider waits a
+minute before it first looks whether one is ready. Terraform downloads that provider on each run, and the API's host
+name, under `localhost.floci.io`, has to resolve: it is a public name for `127.0.0.1`.
 
 ```shell
 ./mvnw spring-boot:build-image -Pnative -DskipTests
 ./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
 ```
 
-An emulator does not prove everything: IAM permissions, the limits and start-up times of Lambda, and the database's
-network only show on AWS.
+An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the function
+reaches the token issuer and the database only shows on AWS, as do the limits and start-up times of Lambda.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 
