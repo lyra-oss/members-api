@@ -32,6 +32,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     # Nothing the build, the tests or the application read.
     *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json | .github/dependabot.yml) ;;
     postman/* | .postman/*) api=true ;;
+    infra/aws/*) infra=true code=true ;; # The integration tests deploy the image with it.
     # Read by the tests that hold the Terraform files to the code (they run in the "infra" group), or by nothing.
     infra/* | .terraformignore) infra=true ;;
     scripts/auth0-stack.sh | .github/workflows/terraform.yml) infra=true workflows=true ;;

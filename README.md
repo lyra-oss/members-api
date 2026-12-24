@@ -429,10 +429,10 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 |-------------------|-------------------------------------------|-----------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                      |
 | `dependency-scan` | every pull request and push to `main`     | Snyk Open Source on Maven and on the k6 npm project, to code scanning |
-| `java`            | code                                      | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
-| `native`          | code                                      | builds the native image, then every integration test and the k6 smoke test against it |
+| `java`            | code, `infra/aws/`                        | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
+| `native`          | code, `infra/aws/`                        | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
 | `terraform`       | `infra/` and what only Terraform reads    | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main` |
-| `infra-tests`     | `infra/` alone                            | the tests tagged `infra`, which read the Terraform files              |
+| `infra-tests`     | `infra/auth0/` alone                      | the tests tagged `infra`, which read the Terraform files              |
 | `api-artifacts`   | `postman/` alone                          | the collection's own tests, against the application                   |
 | `k6`              | k6's npm files alone                      | the type check                                                        |
 | `publish`         | code, on `main`                           | gives the tested image its version, attests it, keeps only the latest |

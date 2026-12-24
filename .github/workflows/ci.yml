@@ -395,11 +395,12 @@ jobs:
         # excludes them all). clean first: the native build leaves target/spring-aot's generated bean-definition classes
         # on disk, which ArchUnit's architecture tests would otherwise misidentify as real REST classes. JaCoCo has no
         # unit tests to report on; the build cache would restore a result of a differently-scoped run.
+        # it.platform: the image runs as a Lambda function behind API Gateway, in Floci (an emulator of AWS).
         env: # The integration tests log in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
           AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
         run: >
-          ./mvnw -B clean verify -Dit.image=${{ steps.image.outputs.reference }}
+          ./mvnw -B clean verify -Dit.image=${{ steps.image.outputs.reference }} -Dit.platform=lambda
           '-Dtest=!*' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true -Dmaven.build.cache.enabled=false
       - name: Comment the performance results on the pull request
         # Reads target/k6/smoke-summary.json, the summary k6's handleSummary.ts wrote; it is there even when a

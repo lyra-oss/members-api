@@ -1,13 +1,8 @@
 package edu.lyra.members.api;
 
 import java.io.IOException;
-import java.io.OutputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -19,12 +14,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Which jobs of ci.yml scripts/plan-ci.sh runs for which files: the one place that ties the pipeline's jobs to the
  * files they depend on. A file the script does not know must run everything, and a file that only some tests read
- * must run those tests. Tests run from the root of the repository.
+ * must run those tests.
  */
-class PlanCiScriptTest {
+class PlanCiScriptTest extends PlanCiFixture {
 
-    /** Absolute, so that no command is looked up on the PATH; the shebang of the script picks the interpreter. */
-    private static final Path SCRIPT = Path.of("scripts", "plan-ci.sh").toAbsolutePath();
     private static final Set<String> CODE = Set.of("java", "native", "analysis");
 
     @Test
@@ -38,6 +31,12 @@ class PlanCiScriptTest {
     void terraformFilesRunTheTerraformJobAndTheTestsThatReadThem() {
         assertThat(plan("full", "infra/auth0/main.tf", ".terraformignore"))
                 .containsExactlyInAnyOrder("dependency-scan", "terraform", "infra-tests");
+    }
+
+    @Test
+    void theModuleTheIntegrationTestsDeployWithRunsThemToo() {
+        assertThat(plan("full", "infra/aws/modules/api/function.tf"))
+                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis");
     }
 
     @Test
@@ -88,29 +87,6 @@ class PlanCiScriptTest {
     }
 
     @Test
-    void aPushToMainAppliesTheInfrastructureThenTestsTheCodeAndPublishes() {
-        assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), "infra/auth0/main.tf"))
-                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "publish");
-    }
-
-    @Test
-    void aPushToABranchWithoutAPullRequestRunsOnlyTheChecksThatNeedNoSecret() {
-        assertThat(plan("quick", "src/main/java/A.java", "infra/auth0/main.tf", ".github/workflows/ci.yml"))
-                .containsExactlyInAnyOrder("java", "terraform", "lint");
-    }
-
-    @Test
-    void aPushToABranchWithAPullRequestRunsNothing() {
-        assertThat(plan("skip", "src/main/java/A.java", "infra/auth0/main.tf")).isEmpty();
-    }
-
-    @Test
-    void aDependencyUpdateSkipsTheAnalysesButNotTheBuild() {
-        assertThat(plan("full", Map.of("CI_DEPENDENCY_UPDATE", "true"), "pom.xml"))
-                .containsExactlyInAnyOrder("dependency-scan", "java", "native");
-    }
-
-    @Test
     void everyTerraformFileRunsTheTerraformJob() throws IOException {
         try(Stream<Path> files = Files.walk(Path.of("infra"))) {
             final String[] paths = files.filter(Files::isRegularFile).map(Path::toString).toArray(String[]::new);
@@ -130,33 +106,6 @@ class PlanCiScriptTest {
 
     private static boolean isOutsideThePipeline(final String workflow) {
         return ! workflow.endsWith("/ci.yml") && ! workflow.endsWith("/terraform.yml");
-    }
-
-    private static Set<String> plan(final String mode, final String... files) {
-        return plan(mode, Map.of(), files);
-    }
-
-    private static Set<String> plan(final String mode, final Map<String, String> environment, final String... files) {
-        final ProcessBuilder builder = new ProcessBuilder(SCRIPT.toString());
-        builder.environment().keySet().removeIf(name -> name.startsWith("CI_"));
-        builder.environment().put("CI_MODE", mode);
-        builder.environment().putAll(environment);
-        builder.redirectError(ProcessBuilder.Redirect.INHERIT);
-        try {
-            final Process process = builder.start();
-            try(OutputStream input = process.getOutputStream()) {
-                input.write(String.join("\n", files).getBytes(StandardCharsets.UTF_8));
-            }
-            final String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            assertThat(process.waitFor()).as("exit code of plan-ci.sh for %s", Arrays.toString(files)).isZero();
-            return output.lines().filter(line -> line.endsWith("=true")).map(line -> line.split("=")[0])
-                         .collect(Collectors.toSet());
-        } catch(final IOException e) {
-            throw new UncheckedIOException(e);
-        } catch(final InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
     }
 
 }
