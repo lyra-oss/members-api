@@ -158,9 +158,10 @@ Rules a migration follows:
 
 `./mvnw flyway:migrate` migrates the database that `FLYWAY_URL` (`jdbc:postgresql://<host>:<port>/<database>`),
 `FLYWAY_USER` and `FLYWAY_PASSWORD` name; its settings are in the pom, and the Flyway version is the application's. The
-user must own the tables, since only an owner changes one. Give the application its own account, with `select`,
-`insert`, `update` and `delete` on them, once the migration account exists. Several runs at once wait for each other's
-lock.
+user must own the tables, since only an owner changes one, and may create roles: `V3` creates `members_api`, the account
+of the application, which can `select`, `insert`, `update` and `delete` rows and change no table. It has no password. On
+AWS it logs in with IAM (see [Infrastructure](#infrastructure)); anywhere else, give it one to use it. Several runs at
+once wait for each other's lock.
 
 A database that Hibernate built before the migrations existed is adopted by the first run: Flyway finds tables and no
 history, takes the schema as version 1, and `V2` names the unique keys and foreign keys as the entities do (Hibernate
