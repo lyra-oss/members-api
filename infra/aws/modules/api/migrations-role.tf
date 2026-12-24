@@ -40,15 +40,31 @@ resource "aws_iam_role_policy" "migrations" {
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "${aws_cloudwatch_log_group.migrations.arn}:*"
       },
-      # The two below are the policy AWS documents for a project that runs in a network.
+      # The rest is what AWS documents for a project that runs in a network, limited to this one.
       {
-        Sid    = "HaveAnAddressInTheNetwork"
+        Sid    = "LookAtTheNetwork"
         Effect = "Allow"
         Action = [
-          "ec2:CreateNetworkInterface", "ec2:DeleteNetworkInterface", "ec2:DescribeDhcpOptions",
-          "ec2:DescribeNetworkInterfaces", "ec2:DescribeSecurityGroups", "ec2:DescribeSubnets", "ec2:DescribeVpcs"
+          "ec2:DescribeDhcpOptions", "ec2:DescribeNetworkInterfaces", "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSubnets", "ec2:DescribeVpcs"
         ]
-        Resource = "*"
+        Resource = "*" # EC2 cannot limit what these show to some resources.
+      },
+      {
+        Sid    = "TakeAnAddressInTheNetwork"
+        Effect = "Allow"
+        Action = "ec2:CreateNetworkInterface"
+        Resource = concat(
+          [for subnet in aws_subnet.private : "${local.ec2_arn}:subnet/${subnet.id}"],
+          ["${local.ec2_arn}:security-group/${aws_security_group.migrations.id}"],
+          ["${local.ec2_arn}:network-interface/*"]
+        )
+      },
+      {
+        Sid      = "GiveTheAddressBack"
+        Effect   = "Allow"
+        Action   = "ec2:DeleteNetworkInterface"
+        Resource = "${local.ec2_arn}:network-interface/*"
       },
       {
         Sid      = "LendThatAddressToCodeBuild"

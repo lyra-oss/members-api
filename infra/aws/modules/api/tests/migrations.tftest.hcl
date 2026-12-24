@@ -31,6 +31,17 @@ run "lets_the_migrations_read_no_other_secret" {
   }
 }
 
+run "lets_the_migrations_only_look_beyond_what_is_theirs" {
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(aws_iam_role_policy.migrations.policy).Statement :
+      alltrue([for action in flatten([statement.Action]) : startswith(action, "ec2:Describe")])
+      if statement.Resource == "*"
+    ])
+    error_message = "The migrations can change something that belongs to another application."
+  }
+}
+
 run "refuses_what_can_change_its_meaning" {
   command = plan
 
