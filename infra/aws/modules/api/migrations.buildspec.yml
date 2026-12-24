@@ -1,0 +1,7 @@
+# What CodeBuild runs to migrate the database (migrations.tf): the release's migration step, from the release's commit.
+version: 0.2
+phases:
+  build:
+    commands:
+      - curl -fsSL "https://github.com/lyra-oss/members-api/archive/$COMMIT.tar.gz" | tar xz --strip-components=1
+      - ./mvnw -B -ntp -Dmaven.build.cache.enabled=false flyway:migrate

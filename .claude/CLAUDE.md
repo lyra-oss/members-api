@@ -33,17 +33,18 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 
 ## Database schema
 
-- The release migrates the schema (`./mvnw flyway:migrate`, `.github/workflows/migrate-database.yml`); the application
-  only checks it at startup and never changes it. Locally and in tests Hibernate builds it from the entities
-  (`src/test/resources/config`). Don't make this depend on a profile or a variable: the native image fixes it at build
-  time.
+- The release migrates the schema (`./mvnw flyway:migrate`, on AWS started by Terraform:
+  `infra/aws/modules/api/migrations.tf`); the application only checks it at startup and never changes it. Locally and in
+  tests Hibernate builds it from the entities (`src/test/resources/config`). Don't make this depend on a profile or a
+  variable: the native image fixes it at build time.
 - A change to an entity or to a constraint needs its migration in `src/main/resources/db/migration`: write the draft
   with `java scripts/NewMigration.java "<what it does>"`, then add the drops, renames and data changes Hibernate
   never writes. Never edit a migration that is on `main`; the previous version of the application must keep working on
   the new schema (add first, drop in a later release).
 - Name every unique constraint and foreign key in the entities: Hibernate looks unique keys up by name when validating.
 - CI writes a missing migration itself (`write-migration` in `dependabot-fix.yml`); review it like any change.
-- When the release process exists, it must call `migrate-database.yml` before it deploys. README, "Database schema".
+- Whatever releases the application migrates the database first, at the same commit. On AWS, `terraform_data.schema`
+  does that: what runs the application must depend on it. README, "Database schema".
 
 ## Build and verify
 

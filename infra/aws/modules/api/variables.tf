@@ -9,6 +9,16 @@ variable "image_uri" {
   type        = string
 }
 
+variable "commit" {
+  description = "The commit the image was built from. The database is migrated to it before the function changes."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.commit))
+    error_message = "A branch or a short hash can mean something else tomorrow: give the full hash of the commit."
+  }
+}
+
 variable "architecture" {
   description = "Processor architecture the image was built for."
   type        = string

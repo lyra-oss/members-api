@@ -28,20 +28,25 @@ final class TerraformModule {
     private static final Duration TIMEOUT = Duration.ofMinutes(10);
     private static final String   WORKDIR = "/module";
 
-    private TerraformModule() {}
+    private final List<Path> directories;
+
+    /**
+     * @param directories the module's directory, and any whose files are added to it for the emulator
+     */
+    TerraformModule(final Path... directories) {
+        this.directories = List.of(directories);
+    }
 
     /**
      * Runs Terraform in a container of its own, which takes the state with it when it ends.
      *
-     * @param module    the module's directory
      * @param network   the network the emulator is reachable on
      * @param endpoint  the emulator's URL on that network
      * @param variables the module's variables
      *
      * @return the module's outputs, each an object with its {@code value}
      */
-    static JsonNode apply(
-            final Path module,
+    JsonNode apply(
             final Network network,
             final String endpoint,
             final Map<String, String> variables
@@ -61,17 +66,18 @@ final class TerraformModule {
                 .withStartupCheckStrategy(new OneShotStartupCheckStrategy().withTimeout(TIMEOUT))) {
             //@formatter:on
             variables.forEach((name, value) -> terraform.withEnv("TF_VAR_" + name, value));
-            filesOf(module).forEach(file -> terraform.withCopyFileToContainer(
-                    MountableFile.forHostPath(file), WORKDIR + "/" + file.getFileName()));
+            this.directories.stream().flatMap(directory -> filesOf(directory).stream()).forEach(
+                    file -> terraform.withCopyFileToContainer(
+                            MountableFile.forHostPath(file), WORKDIR + "/" + file.getFileName()));
             terraform.start();
             return new ObjectMapper().readTree(terraform.getLogs(OutputFrame.OutputType.STDOUT));
         }
     }
 
     /** Not what a run of Terraform on this machine may have left there: providers are built for one platform. */
-    private static List<Path> filesOf(final Path module) {
-        try(Stream<Path> files = Files.list(module)) {
-            return files.filter(file -> file.toString().endsWith(".tf")).toList();
+    private static List<Path> filesOf(final Path directory) {
+        try(Stream<Path> files = Files.list(directory)) {
+            return files.filter(file -> file.toString().matches(".*\\.(tf|yml)")).toList();
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
         }
