@@ -174,10 +174,9 @@ recreate it.
 On AWS the database has no address outside its network, so CodeBuild runs the step inside it, and Terraform starts it as
 part of a release (`infra/aws/modules/api/migrations.tf`). The build downloads the release's commit from GitHub.
 
-For a database that a runner of GitHub can reach, the workflow `migrate-database.yml` runs the step for a GitHub
-environment (`staging`, `production`...) at a commit. It only starts by hand. The environment holds the three secrets,
-and can require a reviewer's approval, which is how to protect production. **A release to such a database must run it
-before it deploys.**
+No workflow of GitHub holds the login of a database or migrates one itself. For a database that is not on AWS, run the
+step from a machine that reaches it, at the commit to release. **A release to such a database must run it before it
+deploys.**
 
 ## People and their roles
 
