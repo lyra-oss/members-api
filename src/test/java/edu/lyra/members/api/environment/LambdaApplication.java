@@ -13,18 +13,22 @@ import okhttp3.Request;
 import okhttp3.Response;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
+import org.testcontainers.lifecycle.Startables;
 
 /**
  * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
  * Gateway HTTP API, with its database in RDS and a network around both. The Terraform root that creates them there
  * creates them here, {@code infra/aws}, with the permissions it has there and in the order of a first release: the
  * registry, the image in it, and then the rest, which migrates the database before it creates the function.
+ *
+ * <p>Two properties say how many milliseconds the network adds to an answer, as a number or a range to choose from each
+ * time ({@link Latency}): {@code it.latency.database}, on the way from the database to the function, and
+ * {@code it.latency.client}, from API Gateway to who made the request.
  */
 public final class LambdaApplication
         implements DeployedApplication {
 
     private static final String   CONTEXT_PATH = "/v0";
-    private static final int      API_PORT     = URI.create(Floci.URL).getPort();
     private static final Path     AWS          = Path.of("infra", "aws");
     // What differs on the emulator, laid over it.
     private static final Path     AWS_ON_FLOCI = Path.of("src", "test", "resources", "floci", "aws");
@@ -32,15 +36,18 @@ public final class LambdaApplication
     // The first request starts the application, and API Gateway waits this long for it.
     private static final Duration COLD_START   = Duration.ofSeconds(30);
 
-    private final Floci   floci;
-    private final Network network;
-    // Floci tells the APIs it serves apart by the host name of the request, as API Gateway does.
-    private final String  host;
+    // On AWS a round trip takes some 0.3 to 0.6 ms inside a zone and 0.4 to 1.5 ms between two. The database is in one
+    // zone, and the function runs in two.
+    private static final Latency DATABASE_LATENCY = Latency.parse(System.getProperty("it.latency.database", "0-1"));
+    private static final Latency CLIENT_LATENCY   = Latency.parse(System.getProperty("it.latency.client", "0"));
 
-    private LambdaApplication(final Floci floci, final Network network, final String host) {
-        this.floci   = floci;
-        this.network = network;
-        this.host    = host;
+    private final SlowedConnection connection;
+    // Floci tells the APIs it serves apart by the host name of the request, as API Gateway does.
+    private final String           host;
+
+    private LambdaApplication(final SlowedConnection connection, final String host) {
+        this.connection = connection;
+        this.host       = host;
     }
 
     /**
@@ -54,14 +61,19 @@ public final class LambdaApplication
     public static LambdaApplication deploy(final Network network, final String image) {
         final Floci floci = new Floci(network);
         floci.start();
-        final String endpoint = release(network, image, commit());
-        final LambdaApplication application = new LambdaApplication(floci, network, URI.create(endpoint).getHost());
+        final Release release = release(network, image, commit());
+        // Before the first request, which has the function connect to the database.
+        final SlowedConnection toDatabase = floci.toDatabase(release.databaseHost(), DATABASE_LATENCY);
+        final SlowedConnection toApi      = floci.toApis(CLIENT_LATENCY);
+        Startables.deepStart(toDatabase, toApi).join();
+        final LambdaApplication application = new LambdaApplication(toApi, URI.create(release.endpoint()).getHost());
         application.checkItAnswers();
+        toDatabase.checkItIsUsed();
         return application;
     }
 
     /** What {@code scripts/aws-release.sh} does for the first release, in an account that has just got its trust. */
-    private static String release(final Network network, final String image, final String commit) {
+    private static Release release(final Network network, final String image, final String commit) {
         try(TerraformRoot trust = new TerraformRoot(network, Floci.URL, TRUST);
             TerraformRoot root = new TerraformRoot(network, Floci.URL, AWS, AWS_ON_FLOCI)) {
             trust.with(AWS.resolve("trust.yml")).start();
@@ -70,7 +82,7 @@ public final class LambdaApplication
             root.apply("-target=module.registry");
             Floci.push(image, root.output("repository_url"), "sha-" + commit);
             root.apply();
-            return root.output("endpoint");
+            return new Release(root.output("endpoint"), root.output("database_host"));
         }
     }
 
@@ -90,8 +102,9 @@ public final class LambdaApplication
         final OkHttpClient http = new OkHttpClient.Builder().readTimeout(COLD_START).build();
         try(Response response = http.newCall(request).execute()) {
             if(! response.isSuccessful()) {
-                throw new IllegalStateException("The function answered %d: %s%n%s".formatted(
-                        response.code(), response.body().string(), this.floci.getLogs()));
+                // Why is in the emulator's log, which has the function's too (Floci).
+                throw new IllegalStateException("The function answered %d: %s".formatted(
+                        response.code(), response.body().string()));
             }
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
@@ -100,18 +113,17 @@ public final class LambdaApplication
 
     @Override
     public String baseUrl() {
-        return "http://%s:%d%s".formatted(this.host, this.floci.apiPort(), CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(this.host, this.connection.mappedPort(), CONTEXT_PATH);
+    }
+
+    private record Release(String endpoint, String databaseHost) {
+
     }
 
     @Override
     public String openTo(final GenericContainer<?> client) {
-        //@formatter:off
-        final String address = this.floci.getContainerInfo().getNetworkSettings().getNetworks().values().stream()
-                .filter(attached -> this.network.getId().equals(attached.getNetworkID()))
-                .findFirst().orElseThrow().getIpAddress();
-        //@formatter:on
-        client.withExtraHost(this.host, address);
-        return "http://%s:%d%s".formatted(this.host, API_PORT, CONTEXT_PATH);
+        client.withExtraHost(this.host, this.connection.address());
+        return "http://%s:%d%s".formatted(this.host, Floci.API_PORT, CONTEXT_PATH);
     }
 
 }

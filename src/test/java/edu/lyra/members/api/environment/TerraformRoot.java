@@ -75,29 +75,13 @@ final class TerraformRoot
      * @param arguments what to add to the command
      */
     void apply(final String... arguments) {
-        this.exec("sh", "-c", LOGGED, "sh", "init");
-        this.exec(Stream.concat(Stream.of("sh", "-c", LOGGED, "sh", "apply", "-auto-approve"),
+        ContainerCommands.run(this, "sh", "-c", LOGGED, "sh", "init");
+        ContainerCommands.run(this, Stream.concat(Stream.of("sh", "-c", LOGGED, "sh", "apply", "-auto-approve"),
                                 Stream.of(arguments)).toArray(String[]::new));
     }
 
     String output(final String name) {
-        return this.exec("terraform", "output", "-raw", name);
-    }
-
-    private String exec(final String... command) {
-        try {
-            final ExecResult result = this.execInContainer(command);
-            if(result.getExitCode() != 0) {
-                throw new IllegalStateException("%s failed: %s%n%s".formatted(
-                        String.join(" ", command), result.getStderr(), this.getLogs()));
-            }
-            return result.getStdout();
-        } catch(final IOException e) {
-            throw new UncheckedIOException(e);
-        } catch(final InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while Terraform was running", e);
-        }
+        return ContainerCommands.run(this, "terraform", "output", "-raw", name);
     }
 
 }
