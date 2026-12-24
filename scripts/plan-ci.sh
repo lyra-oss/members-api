@@ -27,6 +27,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     '') ;;
     '*') code=true infra=true api=true k6deps=true workflows=true ;;
     src/test/k6/package.json | src/test/k6/package-lock.json) k6deps=true ;;
+    src/buildpacks/*) code=true workflows=true ;; # Shell scripts, which "lint" checks.
     src/*) code=true ;;
     # Nothing the build, the tests or the application read.
     *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json | .github/dependabot.yml) ;;

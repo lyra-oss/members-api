@@ -112,7 +112,7 @@ jobs:
           "$actionlint" -color
       - name: Check the shell scripts
         # Warnings and errors only: the style notes (SC2015 on "a && b || continue", for one) differ between versions.
-        run: shellcheck --severity=warning scripts/*.sh .githooks/*
+        run: shellcheck --severity=warning scripts/*.sh .githooks/* src/buildpacks/*/bin/*
 
   dependency-scan:
     name: Scan the dependencies

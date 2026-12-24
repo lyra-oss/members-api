@@ -71,6 +71,12 @@ class PlanCiScriptTest {
     }
 
     @Test
+    void aBuildpackIsLintedAndTheImageBuiltWithIt() {
+        assertThat(plan("full", "src/buildpacks/lambda-web-adapter/bin/build"))
+                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis");
+    }
+
+    @Test
     void aFileNobodyThoughtOfRunsTheWholeBuild() {
         assertThat(plan("full", "pom.xml", "some/new/file.txt")).containsAll(CODE).doesNotContain("lint", "terraform");
     }

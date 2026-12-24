@@ -423,7 +423,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 
 | Job               | Runs for                                  | What it does                                                          |
 |-------------------|-------------------------------------------|-----------------------------------------------------------------------|
-| `lint`            | workflows, actions, scripts, hooks        | actionlint (with shellcheck) and shellcheck                           |
+| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                      |
 | `dependency-scan` | every pull request and push to `main`     | Snyk Open Source on Maven and on the k6 npm project, to code scanning |
 | `java`            | code                                      | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
 | `native`          | code                                      | builds the native image, then every integration test and the k6 smoke test against it |
