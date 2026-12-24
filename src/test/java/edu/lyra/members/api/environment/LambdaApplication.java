@@ -1,31 +1,36 @@
 package edu.lyra.members.api.environment;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Properties;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
- * Gateway HTTP API, with its database in RDS and a network around both. The Terraform module that creates them there
- * creates them here, {@code infra/aws/modules/api}.
+ * Gateway HTTP API, with its database in RDS and a network around both. The Terraform modules that create them there
+ * create them here, {@code infra/aws/modules}, in the order of a first release: the registry, the image in it, and then
+ * the rest, which migrates the database before it creates the function.
  */
 public final class LambdaApplication
         implements DeployedApplication {
 
     private static final String   CONTEXT_PATH = "/v0";
     private static final int      API_PORT     = URI.create(Floci.URL).getPort();
-    private static final Path     MODULE       = Path.of("infra", "aws", "modules", "api");
+    private static final Path     REGISTRY     = Path.of("infra", "aws", "modules", "registry");
+    private static final Path     API          = Path.of("infra", "aws", "modules", "api");
+    // What the emulator lacks and the module needs.
+    private static final Path     API_ON_FLOCI = Path.of("src", "test", "resources", "floci", "api");
     // The first request starts the application, and API Gateway waits this long for it.
     private static final Duration COLD_START   = Duration.ofSeconds(30);
 
@@ -56,20 +61,28 @@ public final class LambdaApplication
     ) {
         final Floci floci = new Floci(network);
         floci.start();
-        final JsonNode outputs = TerraformModule.apply(MODULE, network, Floci.URL, Map.of(
-                "image_uri", image, "environment", new ObjectMapper().writeValueAsString(environment)));
-        migrate(floci, outputs.at("/database_secret_arn/value").asString());
-        final String endpoint = outputs.at("/endpoint/value").asString();
+        final String commit = commit();
+        final String tag = "sha-" + commit;
+        final String repository = new TerraformModule(REGISTRY)
+                .apply(network, Floci.URL, Map.of()).at("/repository_url/value").asString();
+        Floci.push(image, repository, tag);
+        final String endpoint = new TerraformModule(API, API_ON_FLOCI).apply(network, Floci.URL, Map.of(
+                "image_uri", repository + ":" + tag, "commit", commit,
+                "environment", new ObjectMapper().writeValueAsString(environment))).at("/endpoint/value").asString();
         final LambdaApplication application = new LambdaApplication(floci, network, URI.create(endpoint).getHost());
         application.checkItAnswers();
         return application;
     }
 
-    /** The release's step: the owner of the tables changes them, whose password only Secrets Manager knows. */
-    private static void migrate(final Floci floci, final String secretArn) {
-        final JsonNode owner = floci.secret(secretArn);
-        DatabaseMigrator.migrate(floci.databaseUrl(owner.get("dbname").asString()),
-                                 owner.get("username").asString(), owner.get("password").asString());
+    /** The commit under test. The migrations come from it, on GitHub, so it has to be pushed. */
+    private static String commit() {
+        try(InputStream git = LambdaApplication.class.getResourceAsStream("/git.properties")) {
+            final Properties properties = new Properties();
+            properties.load(git);
+            return properties.getProperty("git.commit.id");
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void checkItAnswers() {

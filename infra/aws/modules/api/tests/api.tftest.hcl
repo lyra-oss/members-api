@@ -5,6 +5,7 @@ mock_provider "aws" {
 
 variables {
   image_uri = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/members-api:1"
+  commit    = "0123456789abcdef0123456789abcdef01234567"
 }
 
 run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {

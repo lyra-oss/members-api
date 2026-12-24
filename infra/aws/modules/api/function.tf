@@ -8,9 +8,7 @@ locals {
     # An instance of the function serves one request at a time, and each has a pool of its own.
     SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"
     # Without a password the application logs in with IAM (IamDatabaseLogin), which needs TLS.
-    SPRING_DATASOURCE_URL = join("", [
-      "jdbc:postgresql://", aws_db_instance.this.endpoint, "/", aws_db_instance.this.db_name, "?sslmode=require"
-    ])
+    SPRING_DATASOURCE_URL      = local.database_url
     SPRING_DATASOURCE_USERNAME = local.database_user
   }
 }
@@ -75,6 +73,11 @@ resource "aws_lambda_function" "api" {
     variables = merge(local.lambda_environment, var.environment)
   }
 
-  # Also when it is destroyed: Lambda needs the permission to give the addresses back.
-  depends_on = [aws_iam_role_policy_attachment.network, aws_cloudwatch_log_group.api]
+  depends_on = [
+    # Also when it is destroyed: Lambda needs the permission to give the addresses back.
+    aws_iam_role_policy_attachment.network,
+    aws_cloudwatch_log_group.api,
+    # The application only checks the schema, and does not start on an older one.
+    terraform_data.schema,
+  ]
 }

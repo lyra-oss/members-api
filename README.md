@@ -127,7 +127,8 @@ setting that adds it at startup is ignored.
    entities need statements no migration runs (`MigrationDraftIT`), whether every migration works on tables that have
    rows (`MigrationsKeepDataIT`) and whether a database Hibernate built is adopted (`LegacyDatabasesIT`). The
    integration tests migrate their database as a release does before they start the application.
-5. Release: run the migration step on the environment's database, then deploy the application of the same commit.
+5. Release: the migration step runs on the environment's database, and then the application of the same commit is
+   deployed. On AWS, Terraform does both, in that order.
 
 When the schema checks fail on a branch of this repository because the entities changed without their migration, the
 job `write-migration` of `dependabot-fix.yml` (it is there because the federation rule that authenticates Claude is
@@ -170,10 +171,13 @@ stops, changing nothing, where one is missing. A database from before parents an
 (it still has `PARENTS` and `TEACHERS` tables), or where `KIDS` still has a foreign key to `CLASSROOMS`, is not adopted:
 recreate it.
 
-The workflow `migrate-database.yml` runs the step for a GitHub environment (`staging`, `production`...) at a commit. The
-environment holds the three secrets, and can require a reviewer's approval, which is how to protect production. The
-workflow has no automatic trigger yet: **when the release process exists, it must call this workflow before it deploys**
-(add `workflow_call` to the workflow, with the same inputs, and pass the commit of the image about to be deployed).
+On AWS the database has no address outside its network, so CodeBuild runs the step inside it, and Terraform starts it as
+part of a release (`infra/aws/modules/api/migrations.tf`). The build downloads the release's commit from GitHub.
+
+For a database that a runner of GitHub can reach, the workflow `migrate-database.yml` runs the step for a GitHub
+environment (`staging`, `production`...) at a commit. It only starts by hand. The environment holds the three secrets,
+and can require a reviewer's approval, which is how to protect production. **A release to such a database must run it
+before it deploys.**
 
 ## People and their roles
 
@@ -395,14 +399,21 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
-[`infra/aws/modules/api`](infra/aws/modules/api) is everything the application needs on AWS:
+On AWS there are two modules. [`infra/aws/modules/registry`](infra/aws/modules/registry) is the ECR repository of the
+images, since Lambda only runs an image from a registry of its own Region. It comes first, and its output
+`repository_url` says where to push. [`infra/aws/modules/api`](infra/aws/modules/api) is the rest:
 
-| File                        | What it creates                                                          |
-|-----------------------------|--------------------------------------------------------------------------|
-| `function.tf`               | a Lambda function made from the container image, and the role it runs as |
-| `gateway.tf`                | an API Gateway HTTP API that sends the function every request            |
-| `database.tf`               | a PostgreSQL database in RDS, encrypted, with a week of backups          |
-| `network.tf`, `firewall.tf` | the network around both: only the function reaches the database          |
+| File                                  | What it creates                                                                  |
+|---------------------------------------|----------------------------------------------------------------------------------|
+| `function.tf`                         | a Lambda function made from the container image, and the role it runs as         |
+| `gateway.tf`                          | an API Gateway HTTP API that sends the function every request                    |
+| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups                  |
+| `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as          |
+| `network.tf`, `firewall.tf`           | the network around them: only the function and the migrations reach the database |
+
+A release is a new `image_uri` with the `commit` it was built from. Terraform starts the [migration
+step](#the-migration-step) of that commit inside the network, waits for it, and only then changes the function. If a
+migration fails, the run stops there: the function stays as it was, and the next run tries again.
 
 Nobody handles a password:
 
@@ -410,15 +421,13 @@ Nobody handles a password:
   as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
   `SPRING_DATASOURCE_PASSWORD` is not.
 - **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
-  changes it every week; the output `database_secret_arn` says where. The application's role cannot read it.
+  changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
 
-The function reads the token issuer's keys from the internet, which takes a NAT gateway from inside a network: AWS bills
-it by the hour, also when nobody uses the API.
+The function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
+from inside a network: AWS bills it by the hour, also when nobody uses the API.
 
-Nothing applies the module to a real account yet; the integration tests apply it to an emulator (see
-[Testing](#testing)), so a change to it runs them. Before something does, the
-[migration step](#the-migration-step) needs a way to the database and its password: a runner of GitHub is outside the
-network.
+Nothing applies the modules to a real account yet; the integration tests apply them to an emulator (see
+[Testing](#testing)), so a change to them runs those.
 
 ## Container image
 
@@ -497,20 +506,27 @@ Two properties say what the integration tests run against:
 | `it.image`    | `jvm`    | `jvm`, the jar on a plain JRE, or the name of an image in the local Docker daemon            |
 | `it.platform` | `docker` | `docker`, a container that serves HTTP, or `lambda`, a Lambda function (`it.image` must be an image) |
 
-With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and run Terraform in a container
-to create everything in `infra/aws/modules/api` there. They migrate the database with the login in Secrets Manager, as a
-release does, and every request goes through API Gateway and Lambda to an application that logs in with IAM. It needs no
-AWS account and no credentials. Starting takes about two minutes, most of it the database: the AWS provider waits a
-minute before it first looks whether one is ready. Terraform downloads that provider on each run, and the API's host
-name, under `localhost.floci.io`, has to resolve: it is a public name for `127.0.0.1`.
+With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and do there what a first
+release does: Terraform, in a container, creates the registry, the image is pushed to it, and Terraform creates the
+rest, for which it migrates the database in CodeBuild. Every request then goes through API Gateway and Lambda to an
+application that logs in with IAM. It needs no AWS account and no credentials. Starting takes a few minutes, most of it
+the database: the AWS provider waits a minute before it first looks whether one is ready. Terraform downloads that
+provider on each run, and the API's host name, under `localhost.floci.io`, has to resolve: it is a public name for
+`127.0.0.1`. Each run leaves a tag of the image in Docker, `localhost:<port>/000000000000/eu-west-1/members-api`, which
+keeps an old image from being pruned until you remove it.
+
+**Push your commit first.** The build in CodeBuild downloads the migrations of the current commit from GitHub, so it
+does not find one that is only on your machine, and it does not see changes you have not committed.
 
 ```shell
 ./mvnw spring-boot:build-image -Pnative -DskipTests
 ./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
 ```
 
-An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the function
-reaches the token issuer and the database only shows on AWS, as do the limits and start-up times of Lambda.
+An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the
+function and the migrations reach what they need only shows on AWS, as do the limits and start-up times of Lambda. It
+also does not read a secret for a build, as CodeBuild does: the files in `src/test/resources/floci/api` do it with
+Terraform instead, so the first release to AWS is the first to prove that step.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 

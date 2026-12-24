@@ -5,6 +5,7 @@ mock_provider "aws" {
 
 variables {
   image_uri = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/members-api:1"
+  commit    = "0123456789abcdef0123456789abcdef01234567"
 }
 
 run "lets_the_function_log_in_as_the_application_only" {
@@ -31,8 +32,10 @@ run "keeps_the_database_out_of_reach" {
     condition = (
       aws_vpc_security_group_ingress_rule.database_from_function.referenced_security_group_id
       == aws_security_group.function.id
+      && aws_vpc_security_group_ingress_rule.database_from_migrations.referenced_security_group_id
+      == aws_security_group.migrations.id
     )
-    error_message = "Something other than the function reaches the database."
+    error_message = "Something other than the function and the migrations reaches the database."
   }
 }
 

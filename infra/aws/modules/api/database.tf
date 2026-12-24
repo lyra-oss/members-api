@@ -1,6 +1,7 @@
 locals {
   # Who the application logs in as. A migration creates it (V3), and it owns nothing.
   database_user = "members_api"
+  database_url  = "jdbc:postgresql://${aws_db_instance.this.endpoint}/${aws_db_instance.this.db_name}?sslmode=require"
 }
 
 resource "aws_db_subnet_group" "this" {
