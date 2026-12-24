@@ -10,7 +10,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.LockSupport;
 
-import edu.lyra.members.api.environment.ApplicationContainer;
 import edu.lyra.members.api.environment.Auth0Tenant;
 import edu.lyra.members.api.environment.IntegrationTestEnvironment;
 import org.testcontainers.DockerClientFactory;
@@ -72,10 +71,10 @@ public final class K6PerformanceSupport {
                         CONTAINER_WORKDIR + "/generated/lyraMembersAPI.ts")
                 .withTestScript(hostFile(scenario + ".ts"))
                 .withCmdOptions("--quiet", "--no-usage-report")
-                .withScriptVar("PERF_BASE_URL", ApplicationContainer.networkUrl(IntegrationTestEnvironment.APPLICATION_ALIAS))
                 // One token for the whole run: this measures the application, not how fast Auth0 logs people in.
                 .withScriptVar("PERF_TOKEN", Auth0Tenant.tokenOf("school.admin@example.com"))) { // NOSONAR
             //@formatter:on
+            container.withScriptVar("PERF_BASE_URL", IntegrationTestEnvironment.APPLICATION.openTo(container));
             scriptVars.forEach(container::withScriptVar);
             container.start();
             awaitCompletion(container, waitTimeout);

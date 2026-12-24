@@ -78,6 +78,9 @@
         <!-- Which deliverable the *IT suite exercises: "jvm" packages target/*.jar into a plain JRE
              container; any other value is treated as an already-built OCI image reference. -->
         <it.image>jvm</it.image>
+        <!-- Where the *IT suite runs that deliverable: "docker", as a container that serves HTTP, or "lambda", as a
+             function behind API Gateway in Floci, an emulator of AWS (images only). -->
+        <it.platform>docker</it.platform>
         <!-- How long smoke.ts ramps its (fixed) 3 users over, in seconds - see build-docker.yml's
              performance-test-duration-seconds input, which overrides this for a real run. -->
         <perf.smoke.durationSeconds>1</perf.smoke.durationSeconds>
@@ -404,6 +407,7 @@
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
                     <systemPropertyVariables>
                         <it.image>${it.image}</it.image>
+                        <it.platform>${it.platform}</it.platform>
                         <it.jarFile>${project.build.directory}/${project.build.finalName}.jar</it.jarFile>
                         <perf.smoke.durationSeconds>${perf.smoke.durationSeconds}</perf.smoke.durationSeconds>
                         <k6.image>${k6.image}</k6.image>

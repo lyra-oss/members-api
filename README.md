@@ -466,7 +466,28 @@ Dependabot proposes the minor and patch updates of an ecosystem together, and wa
 `./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
 needs Docker. The tests that read the Terraform files and the access model carry `@Tag("infra")` (inherited from
 `InfrastructureFixture`), so `./mvnw test -Dgroups=infra` runs just those, as CI does for a change to nothing but
-Terraform.
+Auth0's Terraform.
+
+Two properties say what the integration tests run against:
+
+| Property      | Default  | Value                                                                                      |
+|---------------|----------|--------------------------------------------------------------------------------------------|
+| `it.image`    | `jvm`    | `jvm`, the jar on a plain JRE, or the name of an image in the local Docker daemon            |
+| `it.platform` | `docker` | `docker`, a container that serves HTTP, or `lambda`, a Lambda function (`it.image` must be an image) |
+
+With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and run Terraform in a container
+to deploy the image to it with `infra/aws/modules/api`. Every request then goes through API Gateway and Lambda. The
+database stays a plain PostgreSQL container, as the application only knows its URL. It needs no AWS account and no
+credentials. Terraform downloads its AWS provider on each run, and the API's host name, under `localhost.floci.io`, has
+to resolve: it is a public name for `127.0.0.1`.
+
+```shell
+./mvnw spring-boot:build-image -Pnative -DskipTests
+./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
+```
+
+An emulator does not prove everything: IAM permissions, the limits and start-up times of Lambda, and the database's
+network only show on AWS.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 
