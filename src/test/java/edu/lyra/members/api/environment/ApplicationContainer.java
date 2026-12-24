@@ -24,10 +24,12 @@ import org.testcontainers.utility.MountableFile;
  * @author Esteban Cristóbal Rodríguez
  */
 public final class ApplicationContainer
-        extends GenericContainer<ApplicationContainer> {
+        extends GenericContainer<ApplicationContainer>
+        implements DeployedApplication {
 
     private static final int      APPLICATION_PORT = 8080;
     private static final String   CONTEXT_PATH     = "/v0";
+    private static final String   ALIAS            = "application";
     private static final Duration STARTUP_TIMEOUT  = Duration.ofMinutes(3);
 
     // The command that starts the application; empty when the image's own entry point does.
@@ -65,60 +67,21 @@ public final class ApplicationContainer
     }
 
     /**
-     * The base URL a caller on the same Docker network (e.g. the k6 container {@code K6PerformanceSupport} runs) can
-     * reach this container's API through, by the alias {@link #withEnvironment} joined it under - distinct from
-     * {@link #baseUrl()}, which instead uses the randomly assigned host port a caller outside Docker needs.
+     * Joins {@code network} and configures the application. The schema is not touched: the database is migrated before
+     * this starts.
      *
-     * @param networkAlias the alias {@link #withEnvironment} was given
-     *
-     * @return the {@code http://<networkAlias>:8080<context path>} base URL
-     */
-    public static String networkUrl(final String networkAlias) {
-        return "http://%s:%d%s".formatted(networkAlias, APPLICATION_PORT, CONTEXT_PATH);
-    }
-
-    /**
-     * Joins {@code network}, and wires PostgreSQL connection details to its network alias, the token issuer, and the
-     * metrics-export override the ITs need. The schema is not touched: the database is migrated before this starts.
-     *
-     * @param network           the network PostgreSQL is reachable on
-     * @param networkAlias      the alias this container itself joins {@code network} under - reachable at
-     *                          {@code http://<networkAlias>:8080} by any other container on it (e.g. the k6 container
-     *                          {@code K6PerformanceSupport} runs)
-     * @param postgresAlias     PostgreSQL's network alias
-     * @param postgresDatabase  the database name
-     * @param postgresUsername  the database username
-     * @param postgresPassword  the database password
-     * @param issuerUri         the issuer of the tokens the application accepts
+     * @param network      the network PostgreSQL is reachable on
+     * @param environment  the application's configuration
      *
      * @return this container
      */
-    public ApplicationContainer withEnvironment(
-            final Network network,
-            final String networkAlias,
-            final String postgresAlias,
-            final String postgresDatabase,
-            final String postgresUsername,
-            final String postgresPassword,
-            final String issuerUri
-    ) {
+    public ApplicationContainer withEnvironment(final Network network, final Map<String, String> environment) {
         //@formatter:off
-        final Map<String, String> env = Map.of(
-                "SPRING_DATASOURCE_URL",
-                        "jdbc:postgresql://%s:5432/%s".formatted(postgresAlias, postgresDatabase),
-                "SPRING_DATASOURCE_USERNAME", postgresUsername,
-                "SPRING_DATASOURCE_PASSWORD", postgresPassword,
-                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", issuerUri,
-                "MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED", "false",
-                // Pins the dialect and skips Hibernate's own eager JDBC-metadata connection at boot: this
-                // deliverable only ever talks to PostgreSQL, so there is nothing for that connection to
-                // auto-detect, and skipping it removes a startup-ordering dependency on PostgreSQL's readiness.
-                "SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT", "org.hibernate.dialect.PostgreSQLDialect",
-                "SPRING_JPA_PROPERTIES_HIBERNATE_BOOT_ALLOW_JDBC_METADATA_ACCESS", "false");
         final ApplicationContainer container = this.withNetwork(network)
-                   .withNetworkAliases(networkAlias)
+                   .withNetworkAliases(ALIAS)
                    .withExposedPorts(APPLICATION_PORT)
-                   .withEnv(env)
+                   .withEnv(environment)
+                   .withEnv("MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED", "false")
                    .withStartupTimeout(STARTUP_TIMEOUT)
                    .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(ApplicationContainer.class)))
                    .waitingFor(Wait.forHttp(CONTEXT_PATH + "/actuator/health").forStatusCode(200)
@@ -129,13 +92,14 @@ public final class ApplicationContainer
         //@formatter:on
     }
 
-    /**
-     * The base URL the test JVM (outside Docker) can reach this container's API through.
-     *
-     * @return the {@code http://<host>:<mapped port><context path>} base URL
-     */
+    @Override
     public String baseUrl() {
         return "http://%s:%d%s".formatted(this.getHost(), this.getMappedPort(APPLICATION_PORT), CONTEXT_PATH);
+    }
+
+    @Override
+    public String openTo(final GenericContainer<?> client) {
+        return "http://%s:%d%s".formatted(ALIAS, APPLICATION_PORT, CONTEXT_PATH);
     }
 
 }

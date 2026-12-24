@@ -1,0 +1,88 @@
+package edu.lyra.members.api.environment;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import org.slf4j.LoggerFactory;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
+import org.testcontainers.containers.output.OutputFrame;
+import org.testcontainers.containers.output.Slf4jLogConsumer;
+import org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
+
+/** Applies one of the Terraform modules under {@code infra/aws} to an emulator of AWS. */
+final class TerraformModule {
+
+    // The version everything under infra/ is written for.
+    private static final Path     VERSION = Path.of("infra", "auth0", ".terraform-version");
+    private static final Duration TIMEOUT = Duration.ofMinutes(5);
+    private static final String   WORKDIR = "/module";
+
+    private TerraformModule() {}
+
+    /**
+     * Runs Terraform in a container of its own, which takes the state with it when it ends.
+     *
+     * @param module    the module's directory
+     * @param network   the network the emulator is reachable on
+     * @param endpoint  the emulator's URL on that network
+     * @param variables the module's variables
+     * @param output    the name of the output to return
+     *
+     * @return the value of that output
+     */
+    static String apply(
+            final Path module,
+            final Network network,
+            final String endpoint,
+            final Map<String, String> variables,
+            final String output
+    ) {
+        // Only the output goes to standard output.
+        final String script = "{ terraform init -no-color && terraform apply -no-color -auto-approve; } >&2 " +
+                              "&& terraform output -raw " + output;
+        //@formatter:off
+        try(GenericContainer<?> terraform = new GenericContainer<>(image())
+                .withNetwork(network)
+                .withWorkingDirectory(WORKDIR)
+                .withEnv(Map.of("AWS_ENDPOINT_URL", endpoint, "AWS_REGION", "eu-west-1",
+                                "AWS_ACCESS_KEY_ID", "test", "AWS_SECRET_ACCESS_KEY", "test", "TF_INPUT", "false"))
+                .withCreateContainerCmdModifier(command -> command.withEntrypoint("sh"))
+                .withCommand("-c", script)
+                .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(TerraformModule.class)))
+                .withStartupCheckStrategy(new OneShotStartupCheckStrategy().withTimeout(TIMEOUT))) {
+            //@formatter:on
+            variables.forEach((name, value) -> terraform.withEnv("TF_VAR_" + name, value));
+            filesOf(module).forEach(file -> terraform.withCopyFileToContainer(
+                    MountableFile.forHostPath(file), WORKDIR + "/" + file.getFileName()));
+            terraform.start();
+            return terraform.getLogs(OutputFrame.OutputType.STDOUT).strip();
+        }
+    }
+
+    /** Not what a run of Terraform on this machine may have left there: providers are built for one platform. */
+    private static List<Path> filesOf(final Path module) {
+        try(Stream<Path> files = Files.list(module)) {
+            return files.filter(file -> file.toString().endsWith(".tf")).toList();
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static DockerImageName image() {
+        try {
+            return DockerImageName.parse("hashicorp/terraform").withTag(Files.readString(VERSION).strip());
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+}

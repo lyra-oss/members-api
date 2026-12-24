@@ -1,0 +1,35 @@
+package edu.lyra.members.api;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Which of the jobs that a change calls for scripts/plan-ci.sh runs on each event of ci.yml. */
+class PlanCiEventsTest extends PlanCiFixture {
+
+    @Test
+    void aPushToMainAppliesTheInfrastructureThenTestsTheCodeAndPublishes() {
+        assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), "infra/auth0/main.tf"))
+                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "publish");
+    }
+
+    @Test
+    void aPushToABranchWithoutAPullRequestRunsOnlyTheChecksThatNeedNoSecret() {
+        assertThat(plan("quick", "src/main/java/A.java", "infra/auth0/main.tf", ".github/workflows/ci.yml"))
+                .containsExactlyInAnyOrder("java", "terraform", "lint");
+    }
+
+    @Test
+    void aPushToABranchWithAPullRequestRunsNothing() {
+        assertThat(plan("skip", "src/main/java/A.java", "infra/auth0/main.tf")).isEmpty();
+    }
+
+    @Test
+    void aDependencyUpdateSkipsTheAnalysesButNotTheBuild() {
+        assertThat(plan("full", Map.of("CI_DEPENDENCY_UPDATE", "true"), "pom.xml"))
+                .containsExactlyInAnyOrder("dependency-scan", "java", "native");
+    }
+
+}

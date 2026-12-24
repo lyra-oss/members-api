@@ -394,6 +394,26 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
+[`infra/aws/modules/api`](infra/aws/modules/api) runs the application on AWS: a Lambda function made from its container
+image, and an API Gateway HTTP API that sends it every request. Nothing applies it to a real account yet; the
+integration tests apply it to an emulator (see [Testing](#testing)), so a change to it runs them.
+
+## Container image
+
+`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. The same image is a
+plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
+[AWS Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter) starts next to the application and turns each
+event into an HTTP request. Its `AWS_LWA_*` environment variables configure it.
+
+The adapter comes from a small buildpack of our own, [`src/buildpacks/lambda-web-adapter`](src/buildpacks), which the
+`native` profile adds to Paketo's. To update it, change the version in its `buildpack.toml` and the two digests in its
+`bin/build` together; Dependabot does not know about them. Each digest is the one layer of that architecture's image:
+
+```shell
+docker buildx imagetools inspect public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 --format '{{json .Manifest.Manifests}}'
+docker buildx imagetools inspect --raw public.ecr.aws/awsguru/aws-lambda-adapter@<digest of an architecture>
+```
+
 ## Continuous integration
 
 One workflow, [`ci.yml`](.github/workflows/ci.yml), runs for every push and pull request. Its first job, `changes`,
@@ -407,12 +427,12 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 
 | Job               | Runs for                                  | What it does                                                          |
 |-------------------|-------------------------------------------|-----------------------------------------------------------------------|
-| `lint`            | workflows, actions, scripts, hooks        | actionlint (with shellcheck) and shellcheck                           |
+| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                      |
 | `dependency-scan` | every pull request and push to `main`     | Snyk Open Source on Maven and on the k6 npm project, to code scanning |
-| `java`            | code                                      | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
-| `native`          | code                                      | builds the native image, then every integration test and the k6 smoke test against it |
+| `java`            | code, `infra/aws/`                        | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
+| `native`          | code, `infra/aws/`                        | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
 | `terraform`       | `infra/` and what only Terraform reads    | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main` |
-| `infra-tests`     | `infra/` alone                            | the tests tagged `infra`, which read the Terraform files              |
+| `infra-tests`     | `infra/auth0/` alone                      | the tests tagged `infra`, which read the Terraform files              |
 | `api-artifacts`   | `postman/` alone                          | the collection's own tests, against the application                   |
 | `k6`              | k6's npm files alone                      | the type check                                                        |
 | `publish`         | code, on `main`                           | gives the tested image its version, attests it, keeps only the latest |
@@ -446,7 +466,28 @@ Dependabot proposes the minor and patch updates of an ecosystem together, and wa
 `./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
 needs Docker. The tests that read the Terraform files and the access model carry `@Tag("infra")` (inherited from
 `InfrastructureFixture`), so `./mvnw test -Dgroups=infra` runs just those, as CI does for a change to nothing but
-Terraform.
+Auth0's Terraform.
+
+Two properties say what the integration tests run against:
+
+| Property      | Default  | Value                                                                                      |
+|---------------|----------|--------------------------------------------------------------------------------------------|
+| `it.image`    | `jvm`    | `jvm`, the jar on a plain JRE, or the name of an image in the local Docker daemon            |
+| `it.platform` | `docker` | `docker`, a container that serves HTTP, or `lambda`, a Lambda function (`it.image` must be an image) |
+
+With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and run Terraform in a container
+to deploy the image to it with `infra/aws/modules/api`. Every request then goes through API Gateway and Lambda. The
+database stays a plain PostgreSQL container, as the application only knows its URL. It needs no AWS account and no
+credentials. Terraform downloads its AWS provider on each run, and the API's host name, under `localhost.floci.io`, has
+to resolve: it is a public name for `127.0.0.1`.
+
+```shell
+./mvnw spring-boot:build-image -Pnative -DskipTests
+./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
+```
+
+An emulator does not prove everything: IAM permissions, the limits and start-up times of Lambda, and the database's
+network only show on AWS.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 

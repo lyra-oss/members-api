@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Adds the AWS Lambda Web Adapter to the image and starts it next to the application, but only on Lambda: everywhere
+# else the image is a plain HTTP server.
+#
+# AWS's instructions copy the adapter to /opt/extensions, where Lambda starts it. A buildpack can only write to its own
+# layers, so the image starts it instead, as what Lambda calls an internal extension.
+set -euo pipefail
+
+# AWS publishes the adapter as an image with one layer per architecture. These are the layers of the version in
+# buildpack.toml: change them together.
+case "$CNB_TARGET_ARCH" in
+  arm64) digest=107e4e41c1bbf7a6bbb34d30053fb3b22dd1570fe8e9bdb2cb1d5bd7be0c9061 ;;
+  amd64) digest=45cfe16bb50b82d89af31d6bba8e06b8286d4b30b7a36b5d93ff95dd075f05ee ;;
+  *) echo "There is no Lambda Web Adapter for $CNB_TARGET_ARCH." >&2; exit 1 ;;
+esac
+
+registry=https://public.ecr.aws
+repository=awsguru/aws-lambda-adapter
+layer=$CNB_LAYERS_DIR/adapter
+archive=$(mktemp)
+mkdir -p "$layer/bin" "$layer/exec.d"
+
+token=$(curl -fsS --retry 3 "$registry/token/?service=public.ecr.aws&scope=repository:$repository:pull" | jq -r .token)
+curl -fsSL --retry 3 -H "Authorization: Bearer $token" -o "$archive" "$registry/v2/$repository/blobs/sha256:$digest"
+echo "$digest  $archive" | sha256sum --check --quiet
+tar -xzf "$archive" -C "$layer/bin" lambda-adapter
+
+# The launcher runs what is in exec.d before the application, and waits for it to end and to close file descriptor 3:
+# the adapter has to go to the background without it. That takes a shell, and the run image has none.
+cp /usr/bin/dash "$layer/bin/dash"
+cat >"$layer/exec.d/lambda-adapter" <<SCRIPT
+#!$layer/bin/dash
+if [ -n "\${AWS_LAMBDA_RUNTIME_API:-}" ]; then
+  $layer/bin/lambda-adapter 3>&- &
+fi
+SCRIPT
+chmod 755 "$layer/exec.d/lambda-adapter"
+
+printf '[types]\nlaunch = true\n' >"$CNB_LAYERS_DIR/adapter.toml"
