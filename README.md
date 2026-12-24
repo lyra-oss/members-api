@@ -158,9 +158,10 @@ Rules a migration follows:
 
 `./mvnw flyway:migrate` migrates the database that `FLYWAY_URL` (`jdbc:postgresql://<host>:<port>/<database>`),
 `FLYWAY_USER` and `FLYWAY_PASSWORD` name; its settings are in the pom, and the Flyway version is the application's. The
-user must own the tables, since only an owner changes one. Give the application its own account, with `select`,
-`insert`, `update` and `delete` on them, once the migration account exists. Several runs at once wait for each other's
-lock.
+user must own the tables, since only an owner changes one, and may create roles: `V3` creates `members_api`, the account
+of the application, which can `select`, `insert`, `update` and `delete` rows and change no table. It has no password. On
+AWS it logs in with IAM (see [Infrastructure](#infrastructure)); anywhere else, give it one to use it. Several runs at
+once wait for each other's lock.
 
 A database that Hibernate built before the migrations existed is adopted by the first run: Flyway finds tables and no
 history, takes the schema as version 1, and `V2` names the unique keys and foreign keys as the entities do (Hibernate
@@ -394,9 +395,30 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
-[`infra/aws/modules/api`](infra/aws/modules/api) runs the application on AWS: a Lambda function made from its container
-image, and an API Gateway HTTP API that sends it every request. Nothing applies it to a real account yet; the
-integration tests apply it to an emulator (see [Testing](#testing)), so a change to it runs them.
+[`infra/aws/modules/api`](infra/aws/modules/api) is everything the application needs on AWS:
+
+| File                        | What it creates                                                          |
+|-----------------------------|--------------------------------------------------------------------------|
+| `function.tf`               | a Lambda function made from the container image, and the role it runs as |
+| `gateway.tf`                | an API Gateway HTTP API that sends the function every request            |
+| `database.tf`               | a PostgreSQL database in RDS, encrypted, with a week of backups          |
+| `network.tf`, `firewall.tf` | the network around both: only the function reaches the database          |
+
+Nobody handles a password:
+
+- **The application** logs in to the database as `members_api` with IAM. The function's role signs a token that RDS takes
+  as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
+  `SPRING_DATASOURCE_PASSWORD` is not.
+- **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
+  changes it every week; the output `database_secret_arn` says where. The application's role cannot read it.
+
+The function reads the token issuer's keys from the internet, which takes a NAT gateway from inside a network: AWS bills
+it by the hour, also when nobody uses the API.
+
+Nothing applies the module to a real account yet; the integration tests apply it to an emulator (see
+[Testing](#testing)), so a change to it runs them. Before something does, the
+[migration step](#the-migration-step) needs a way to the database and its password: a runner of GitHub is outside the
+network.
 
 ## Container image
 
@@ -476,18 +498,19 @@ Two properties say what the integration tests run against:
 | `it.platform` | `docker` | `docker`, a container that serves HTTP, or `lambda`, a Lambda function (`it.image` must be an image) |
 
 With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and run Terraform in a container
-to deploy the image to it with `infra/aws/modules/api`. Every request then goes through API Gateway and Lambda. The
-database stays a plain PostgreSQL container, as the application only knows its URL. It needs no AWS account and no
-credentials. Terraform downloads its AWS provider on each run, and the API's host name, under `localhost.floci.io`, has
-to resolve: it is a public name for `127.0.0.1`.
+to create everything in `infra/aws/modules/api` there. They migrate the database with the login in Secrets Manager, as a
+release does, and every request goes through API Gateway and Lambda to an application that logs in with IAM. It needs no
+AWS account and no credentials. Starting takes about two minutes, most of it the database: the AWS provider waits a
+minute before it first looks whether one is ready. Terraform downloads that provider on each run, and the API's host
+name, under `localhost.floci.io`, has to resolve: it is a public name for `127.0.0.1`.
 
 ```shell
 ./mvnw spring-boot:build-image -Pnative -DskipTests
 ./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
 ```
 
-An emulator does not prove everything: IAM permissions, the limits and start-up times of Lambda, and the database's
-network only show on AWS.
+An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the function
+reaches the token issuer and the database only shows on AWS, as do the limits and start-up times of Lambda.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 

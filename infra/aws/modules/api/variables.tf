@@ -27,3 +27,21 @@ variable "environment" {
   default     = {}
   sensitive   = true
 }
+
+variable "database_instance_class" {
+  description = "Size of the database. IAM logins take up to 1 GB of its memory, so a micro instance is too small."
+  type        = string
+  default     = "db.t4g.small"
+}
+
+variable "database_multi_az" {
+  description = "Keeps a second copy of the database in another zone, ready to take over."
+  type        = bool
+  default     = false
+}
+
+variable "database_deletion_protection" {
+  description = "Refuses to delete the database, and takes a last snapshot if that protection is lifted first."
+  type        = bool
+  default     = true
+}

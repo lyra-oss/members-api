@@ -7,6 +7,11 @@ locals {
     SERVER_FORWARD_HEADERS_STRATEGY = "native"
     # An instance of the function serves one request at a time, and each has a pool of its own.
     SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"
+    # Without a password the application logs in with IAM (IamDatabaseLogin), which needs TLS.
+    SPRING_DATASOURCE_URL = join("", [
+      "jdbc:postgresql://", aws_db_instance.this.endpoint, "/", aws_db_instance.this.db_name, "?sslmode=require"
+    ])
+    SPRING_DATASOURCE_USERNAME = local.database_user
   }
 }
 
@@ -27,15 +32,27 @@ resource "aws_iam_role" "api" {
   })
 }
 
-resource "aws_iam_role_policy" "logs" {
-  name = "logs"
+# Lets the function write its log and have an address in the network.
+resource "aws_iam_role_policy_attachment" "network" {
+  role       = aws_iam_role.api.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
+resource "aws_iam_role_policy" "database" {
+  name = "database"
   role = aws_iam_role.api.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-      Resource = "${aws_cloudwatch_log_group.api.arn}:*"
+      Effect = "Allow"
+      Action = "rds-db:connect"
+      Resource = join(":", [
+        "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
+        "${aws_db_instance.this.resource_id}/${local.database_user}"
+      ])
     }]
   })
 }
@@ -49,9 +66,15 @@ resource "aws_lambda_function" "api" {
   memory_size   = var.memory_size
   timeout       = 30 # An HTTP API does not wait longer for an answer.
 
+  vpc_config {
+    subnet_ids         = [for subnet in aws_subnet.private : subnet.id]
+    security_group_ids = [aws_security_group.function.id]
+  }
+
   environment {
     variables = merge(local.lambda_environment, var.environment)
   }
 
-  depends_on = [aws_iam_role_policy.logs]
+  # Also when it is destroyed: Lambda needs the permission to give the addresses back.
+  depends_on = [aws_iam_role_policy_attachment.network, aws_cloudwatch_log_group.api]
 }

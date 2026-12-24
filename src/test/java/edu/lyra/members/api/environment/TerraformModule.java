@@ -17,13 +17,15 @@ import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** Applies one of the Terraform modules under {@code infra/aws} to an emulator of AWS. */
 final class TerraformModule {
 
     // The version everything under infra/ is written for.
     private static final Path     VERSION = Path.of("infra", "auth0", ".terraform-version");
-    private static final Duration TIMEOUT = Duration.ofMinutes(5);
+    private static final Duration TIMEOUT = Duration.ofMinutes(10);
     private static final String   WORKDIR = "/module";
 
     private TerraformModule() {}
@@ -35,20 +37,18 @@ final class TerraformModule {
      * @param network   the network the emulator is reachable on
      * @param endpoint  the emulator's URL on that network
      * @param variables the module's variables
-     * @param output    the name of the output to return
      *
-     * @return the value of that output
+     * @return the module's outputs, each an object with its {@code value}
      */
-    static String apply(
+    static JsonNode apply(
             final Path module,
             final Network network,
             final String endpoint,
-            final Map<String, String> variables,
-            final String output
+            final Map<String, String> variables
     ) {
-        // Only the output goes to standard output.
+        // Only the outputs go to standard output.
         final String script = "{ terraform init -no-color && terraform apply -no-color -auto-approve; } >&2 " +
-                              "&& terraform output -raw " + output;
+                              "&& terraform output -json";
         //@formatter:off
         try(GenericContainer<?> terraform = new GenericContainer<>(image())
                 .withNetwork(network)
@@ -64,7 +64,7 @@ final class TerraformModule {
             filesOf(module).forEach(file -> terraform.withCopyFileToContainer(
                     MountableFile.forHostPath(file), WORKDIR + "/" + file.getFileName()));
             terraform.start();
-            return terraform.getLogs(OutputFrame.OutputType.STDOUT).strip();
+            return new ObjectMapper().readTree(terraform.getLogs(OutputFrame.OutputType.STDOUT));
         }
     }
 
