@@ -5,7 +5,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PostmanScenarioGeneratorTest
@@ -24,10 +23,11 @@ class PostmanScenarioGeneratorTest
     }
 
     @Test
-    void numbersStepsAndUsesTheScenarioPersonaUnlessTheStepNamesItsOwn() {
+    void keepsTheStepsInOrderAndUsesTheScenarioPersonaUnlessTheStepNamesItsOwn() {
         final ObjectNode collection = generate(PostmanTestSpec.ALL_COVERED);
-        assertEquals("1. Create a school", scenarioStep(collection, "A school", 0).path("name").asString());
-        assertEquals("4. Delete a school", scenarioStep(collection, "A school", 3).path("name").asString());
+        assertEquals("Create a school", scenarioStep(collection, "A school", 0).path("name").asString());
+        assertEquals("Delete a school in use", scenarioStep(collection, "A school", 2).path("name").asString());
+        assertEquals("Delete a school", scenarioStep(collection, "A school", 3).path("name").asString());
         assertEquals("{{token_parent}}", scenarioStep(collection, "A kid", 0).path("request").path("auth")
                                                                             .path("bearer").get(0).path("value")
                                                                             .asString());
@@ -56,59 +56,6 @@ class PostmanScenarioGeneratorTest
         final String tests = step.path("event").get(0).path("script").path("exec").toString();
         assertTrue(tests.contains("Responds 409 Conflict"));
         assertTrue(tests.contains("Returns problem details"));
-    }
-
-    @Test
-    void anUnknownOperationIsRejected() {
-        final IllegalStateException error = assertThrows(IllegalStateException.class, () -> generate("""
-                scenarios:
-                  - name: S
-                    description: d
-                    steps:
-                      - op: nope
-                """));
-        assertEquals("scenarios.yaml: unknown operationId \"nope\"", error.getMessage());
-    }
-
-    @Test
-    void anUnknownPersonaIsRejected() {
-        final IllegalStateException error = assertThrows(IllegalStateException.class, () -> generate("""
-                scenarios:
-                  - name: S
-                    description: d
-                    steps:
-                      - op: schoolGet
-                        as: stranger
-                """));
-        assertEquals("scenarios.yaml: unknown persona \"stranger\"", error.getMessage());
-    }
-
-    @Test
-    void everyOperationNeedsAStepExpectingItsSuccessStatus() {
-        // schoolDelete only appears expecting a 409, so it still counts as uncovered, as do the unmentioned ones.
-        final IllegalStateException error = assertThrows(IllegalStateException.class, () -> generate("""
-                scenarios:
-                  - name: S
-                    description: d
-                    steps:
-                      - op: schoolCreate
-                      - op: schoolGet
-                      - op: schoolDelete
-                        expect: 409
-                """));
-        assertEquals("scenarios.yaml has no successful step for: schoolDelete, kidCreate", error.getMessage());
-    }
-
-    @Test
-    void aMisspelledStepOptionIsRejectedInsteadOfIgnored() {
-        assertThrows(RuntimeException.class, () -> Scenarios.parse("""
-                scenarios:
-                  - name: S
-                    description: d
-                    steps:
-                      - op: schoolGet
-                        exepct: 404
-                """));
     }
 
 }

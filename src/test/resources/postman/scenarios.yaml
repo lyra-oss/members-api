@@ -4,7 +4,8 @@
 #
 # A step names an operation by its operationId (see target/openapi.json) and may set:
 #   as:      persona calling it - admin (default), parent or teacher
-#   label:   request name, instead of the operation's summary
+#   label:   request name, instead of the operation's summary. Names are unique in a scenario, so a repeated operation
+#            needs one; they carry no number, because Postman runs the steps in the order they have here
 #   note:    extra text shown above the request's documentation
 #   params:  path parameters; by default {id} and {xId} resolve to the {{...Id}} variable of the entity they name
 #   body:    fields overriding the request body's example; a field set to null is left out. A body field naming
@@ -126,6 +127,7 @@ scenarios:
       - op: kidAssociationsUnenroll
         params: { id: "{{classroomId}}" }
       - op: kidAssociationsEnroll
+        label: Enroll a kid in a classroom again
         params: { id: "{{classroomId}}" }
       - op: parentDelete
         label: Delete a parent that still has kids

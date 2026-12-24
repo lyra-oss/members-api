@@ -61,6 +61,7 @@ final class PostmanTestSpec {
                   - op: schoolCreate
                   - op: schoolGet
                   - op: schoolDelete
+                    label: Delete a school in use
                     expect: 409
                   - op: schoolDelete
               - name: A kid
