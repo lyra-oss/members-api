@@ -134,14 +134,15 @@ their `*IT` wrappers (see the README); ask before installing or building tools.
 - Check the latest version of a dependency or action before pinning it.
 - No personal access tokens in workflows.
 
-## API artifacts (Postman collection and k6 client)
+## API artifacts (Postman files and k6 client)
 
-The Postman collection (`postman/collections/`) and the k6 client (`src/test/k6/generated/`) are generated from the
-application's OpenAPI description - never edit them by hand. **Any change to an endpoint, a request/response record or
-model, a validation rule, a security requirement or scope, an error response, or `OpenApiConfiguration` must be
-documented with the OpenAPI annotations, covered in `src/test/resources/postman/scenarios.yaml`, and followed by
-`./scripts/generate-api-artifacts.sh`, committing the regenerated files with the change.** Follow the `api-artifacts`
-skill for the full procedure, and run `./scripts/generate-api-artifacts.sh --check` before finishing.
+The Postman collection, specification and mock (`postman/collections/`, `postman/specs/`, `postman/mocks/`) and the k6
+client (`src/test/k6/generated/`) are generated from the application's OpenAPI description - never edit them by hand.
+**Any change to an endpoint, a request/response record or model, a validation rule, a security requirement or scope, an
+error response, or `OpenApiConfiguration` must be documented with the OpenAPI annotations, covered in
+`src/test/resources/postman/scenarios.yaml`, and followed by `./scripts/generate-api-artifacts.sh`, committing the
+regenerated files with the change.** Follow the `api-artifacts` skill for the full procedure, and run
+`./scripts/generate-api-artifacts.sh --check` before finishing.
 
 ## Commits
 

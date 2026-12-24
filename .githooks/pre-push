@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails the push when the committed Postman collection or k6 client no longer match the code being pushed, so a
+# Fails the push when the committed Postman files or k6 client no longer match the code being pushed, so a
 # forgotten regeneration is caught in seconds instead of in CI. It only checks - it never rewrites anything - and only
 # when the pushed commits touch something that can change the generated files. CI re-runs the same check, so skipping
 # this hook (SKIP_API_ARTIFACTS_CHECK=1 git push, or --no-verify) never lets a stale file through.
@@ -29,7 +29,7 @@ done
 
 if [ "$needs_check" = true ]; then
   # --check compares the working tree, so uncommitted generated files would pass it without being pushed.
-  uncommitted=$(git status --porcelain -- postman/collections src/test/k6/generated)
+  uncommitted=$(git status --porcelain -- postman/collections postman/specs postman/mocks src/test/k6/generated)
   if [ -n "$uncommitted" ]; then
     echo "$uncommitted" >&2
     echo "pre-push: commit or discard these changes to the generated files and push again." >&2
@@ -37,7 +37,7 @@ if [ "$needs_check" = true ]; then
   fi
   log=$(mktemp)
   trap 'rm -f "$log"' EXIT
-  echo "pre-push: checking the generated Postman collection and k6 client are up to date..."
+  echo "pre-push: checking the generated Postman files and k6 client are up to date..."
   if ! ./scripts/generate-api-artifacts.sh --check >"$log" 2>&1; then
     tail -40 "$log" >&2
     echo >&2

@@ -2,7 +2,8 @@ name: Postman sync
 on:
   push:
     branches: ["main"]
-    # Only what the workspace actually shows: the collection, its environments and the workspace registration.
+    # Only what the workspace actually shows: the collection, its environments, the specification, the mock and the
+    # workspace registration.
     paths:
       - 'postman/**'
       - '.postman/**'
