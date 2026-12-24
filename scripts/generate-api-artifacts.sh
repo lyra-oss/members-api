@@ -4,7 +4,6 @@
 #
 #   * postman/collections/Lyra Members API   the Postman collection, in Postman's folder (v3) format
 #   * postman/specs/Lyra Members API         the OpenAPI description itself, for Postman's Spec Hub
-#   * postman/mocks/Lyra Members API         a stateful mock of the API, generated from that description
 #   * src/test/k6/generated/lyraMembersAPI.ts  the typed client the k6 performance scripts import
 #   * security/permissions.json              the permissions and their descriptions, which Terraform grants to roles
 #
@@ -28,7 +27,6 @@ cd "$(dirname "$0")/.."
 collection_name="Lyra Members API"
 collection_dir="postman/collections/$collection_name"
 spec_dir="postman/specs/$collection_name"
-mock_dir="postman/mocks/$collection_name"
 k6_client=src/test/k6/generated/lyraMembersAPI.ts
 permissions=security/permissions.json
 
@@ -63,28 +61,10 @@ postman=postman
 "$postman" collection lint "$workdir/collections/$collection_name" >/dev/null
 
 # --- Specification ------------------------------------------------------------------------------------------------
-# Laid out as in the repository, because the mock records the relative path of the description it comes from.
-mkdir -p "$workdir/$spec_dir" "$workdir/$mock_dir"
+mkdir -p "$workdir/$spec_dir"
 jq . target/openapi.json > "$workdir/$spec_dir/index.json"
 # Only the syntax: the governance rules need a login and an Enterprise plan.
 "$postman" spec lint "$workdir/$spec_dir/index.json" --issueType syntax --report-events=false >/dev/null
-
-# --- Mock ---------------------------------------------------------------------------------------------------------
-# A new mock gets a random id, so the committed one is updated, which keeps its id. --force replaces its handler even if
-# it was edited by hand, so --check reports the edit.
-mock_options=(--mode stateful)
-if [[ -f "$mock_dir/config.yaml" ]]; then
-  cp "$mock_dir"/* "$workdir/$mock_dir/"
-  mock_options+=(--update "$workdir/$mock_dir" --force)
-else
-  mock_options+=(--name "$collection_name" --output "$workdir/$mock_dir")
-fi
-# The log holds a warning for each resource without a "create" operation, which the mock answers with its example.
-"$postman" mock generate "$workdir/$spec_dir/index.json" "${mock_options[@]}" >"$workdir/mock.log" 2>&1 ||
-  { cat "$workdir/mock.log" >&2; exit 1; }
-# Without the CLI's version, which would make the file stale on every release of the CLI.
-grep -v '^    version: ' "$workdir/$mock_dir/config.yaml" > "$workdir/mock-config.yaml"
-mv "$workdir/mock-config.yaml" "$workdir/$mock_dir/config.yaml"
 
 # --- k6 client ----------------------------------------------------------------------------------------------------
 # The output directory must not already exist - openapi-to-k6 silently generates nothing (exit 0) otherwise - so it's
@@ -109,7 +89,6 @@ if [[ $check == true ]]; then
   stale=false
   diff -ru "$collection_dir" "$workdir/collections/$collection_name" || stale=true
   diff -ru "$spec_dir" "$workdir/$spec_dir" || stale=true
-  diff -ru "$mock_dir" "$workdir/$mock_dir" || stale=true
   diff -u "$k6_client" "$workdir/k6-client.ts" || stale=true
   diff -u "$permissions" "$workdir/permissions.json" || stale=true
   if [[ $stale == true ]]; then
@@ -117,14 +96,13 @@ if [[ $check == true ]]; then
     echo "Run scripts/generate-api-artifacts.sh and commit the result." >&2
     exit 1
   fi
-  echo "The Postman collection, specification and mock, the k6 client and the permissions are up to date."
+  echo "The Postman collection and specification, the k6 client and the permissions are up to date."
 else
-  rm -rf "$collection_dir" "$spec_dir" "$mock_dir"
-  mkdir -p "$(dirname "$collection_dir")" "$(dirname "$spec_dir")" "$(dirname "$mock_dir")"
+  rm -rf "$collection_dir" "$spec_dir"
+  mkdir -p "$(dirname "$collection_dir")" "$(dirname "$spec_dir")"
   cp -R "$workdir/collections/$collection_name" "$collection_dir"
   cp -R "$workdir/$spec_dir" "$spec_dir"
-  cp -R "$workdir/$mock_dir" "$mock_dir"
   mv "$workdir/k6-client.ts" "$k6_client"
   mv "$workdir/permissions.json" "$permissions"
-  echo "Wrote $collection_dir, $spec_dir, $mock_dir, $k6_client and $permissions"
+  echo "Wrote $collection_dir, $spec_dir, $k6_client and $permissions"
 fi

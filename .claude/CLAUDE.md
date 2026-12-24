@@ -136,8 +136,8 @@ their `*IT` wrappers (see the README); ask before installing or building tools.
 
 ## API artifacts (Postman files and k6 client)
 
-The Postman collection, specification and mock (`postman/collections/`, `postman/specs/`, `postman/mocks/`) and the k6
-client (`src/test/k6/generated/`) are generated from the application's OpenAPI description - never edit them by hand.
+The Postman collection and specification (`postman/collections/`, `postman/specs/`) and the k6 client
+(`src/test/k6/generated/`) are generated from the application's OpenAPI description - never edit them by hand.
 **Any change to an endpoint, a request/response record or model, a validation rule, a security requirement or scope, an
 error response, or `OpenApiConfiguration` must be documented with the OpenAPI annotations, covered in
 `src/test/resources/postman/scenarios.yaml`, and followed by `./scripts/generate-api-artifacts.sh`, committing the

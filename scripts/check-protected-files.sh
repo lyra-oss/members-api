@@ -2,7 +2,7 @@
 # Rejects staged hand edits to files that a tool owns. Run by .githooks/pre-commit; skip with
 # SKIP_PROTECTED_FILES_CHECK=1 git commit.
 #
-#   Postman collection, spec, mock,
+#   Postman collection and spec,
 #   k6 client,
 #   security/permissions.json       must match what generate-api-artifacts.sh produces
 #   Vendored skills                 change only together with their skills-lock.json entry, and the other way round
@@ -32,8 +32,8 @@ need_jq() {
 }
 
 # --- API artifacts ------------------------------------------------------------------------------------------------
-generated=(postman/collections postman/specs postman/mocks src/test/k6/generated security/permissions.json)
-if touched '^(postman/(collections|specs|mocks)/|src/test/k6/generated/|security/permissions\.json$)'; then
+generated=(postman/collections postman/specs src/test/k6/generated security/permissions.json)
+if touched '^(postman/(collections|specs)/|src/test/k6/generated/|security/permissions\.json$)'; then
   # The check compares the working tree, so it must hold exactly what is being committed.
   if ! git diff --quiet -- "${generated[@]}" ||
      [[ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]]; then

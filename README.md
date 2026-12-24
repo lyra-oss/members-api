@@ -285,15 +285,16 @@ postman collection run "postman/collections/Lyra Members API" -i Scenarios -e po
 silently drift from the API.
 
 The workspace also gets the API's OpenAPI description (`postman/specs/Lyra Members API/index.json`) and a mock of the
-API.
+API, which `postman-sync.yml` generates from that description.
 
 ### Working against a mock
 
-`postman/mocks/Lyra Members API` stands in for the API without Docker, a database or an identity provider. It needs only
-the [Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-installation/):
+A mock stands in for the API without Docker, a database or an identity provider. It needs only the
+[Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-installation/), and is not committed:
 
 ```shell
-postman mock run "postman/mocks/Lyra Members API/config.yaml"      # http://localhost:4500/v0
+postman mock generate "postman/specs/Lyra Members API/index.json" --mode stateful --output target/mock --force
+postman mock run target/mock/config.yaml                           # http://localhost:4500/v0
 curl -H "Authorization: Bearer anything" http://localhost:4500/v0/schools
 ```
 
@@ -301,11 +302,11 @@ It keeps what it is sent until it stops, checks each request against the OpenAPI
 an `Authorization` header. It knows nothing that the description doesn't say: it accepts any token, ignores scopes and
 roles, and lets you delete a parent who still has kids. To get a documented error, ask for it with a header such as
 `x-mock-response-code: 409`. So it is for developing a client, never for testing the API: `PostmanCollectionIT` does
-that.
+that. It answers on every network interface while it runs, so never send it a real token.
 
 ## Generated API artifacts
 
-The collection, the specification, the mock and the k6 client below are **generated** from the application's own OpenAPI
+The collection, the specification and the k6 client below are **generated** from the application's own OpenAPI
 description (springdoc, exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never defined twice.
 Never edit them by hand (edits made in the Postman app are overwritten): document the API with the OpenAPI annotations,
 cover it in `src/test/resources/postman/scenarios.yaml`, and regenerate after any API change:
@@ -356,7 +357,7 @@ Before formatting, it rejects hand edits to files that a tool owns:
 
 | Files                                                | Accepted only when                                          |
 |------------------------------------------------------|-------------------------------------------------------------|
-| `postman/collections/`, `postman/specs/`, `postman/mocks/`, `src/test/k6/generated/` | they match `./scripts/generate-api-artifacts.sh` |
+| `postman/collections/`, `postman/specs/`, `src/test/k6/generated/` | they match `./scripts/generate-api-artifacts.sh` |
 | Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |

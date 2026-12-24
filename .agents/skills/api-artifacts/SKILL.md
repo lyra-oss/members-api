@@ -1,18 +1,17 @@
 ---
 name: api-artifacts
-description: Keep the committed Postman collection, specification and mock and the k6 client in sync with the API. Use whenever you add, remove or change an endpoint, a request/response record or model, a validation rule, a security requirement or scope, an error response, or OpenApiConfiguration; whenever you touch the Postman generator (src/test/java/.../postman/, scenarios.yaml) or anything under postman/; and before pushing any such change.
+description: Keep the committed Postman collection and specification and the k6 client in sync with the API. Use whenever you add, remove or change an endpoint, a request/response record or model, a validation rule, a security requirement or scope, an error response, or OpenApiConfiguration; whenever you touch the Postman generator (src/test/java/.../postman/, scenarios.yaml) or anything under postman/; and before pushing any such change.
 ---
 
 # API artifacts: the Postman files and the k6 client
 
-Four committed outputs are **generated** from the application's own OpenAPI description (springdoc, exported by
+Three committed outputs are **generated** from the application's own OpenAPI description (springdoc, exported by
 `OpenApiExportTest` to `target/openapi.json`) - never edit them by hand, and never define the API twice:
 
 | Output | Where | Built from |
 | --- | --- | --- |
 | Postman collection (folder format) | `postman/collections/Lyra Members API/` | OpenAPI + `src/test/resources/postman/scenarios.yaml`, by `PostmanCollectionGenerator` (test sources, unit-tested), converted by the Postman CLI |
 | Specification | `postman/specs/Lyra Members API/index.json` | OpenAPI, as it is |
-| Mock | `postman/mocks/Lyra Members API/` | the specification, by `postman mock generate --mode stateful` |
 | k6 client | `src/test/k6/generated/lyraMembersAPI.ts` | OpenAPI |
 
 `postman/environments/local.environment.yaml` is hand-written (identity-provider variables, personas).
@@ -46,8 +45,8 @@ edits made in the Postman app are overwritten the next time the collection is re
 
 - The mock knows only what the OpenAPI description says, so it doesn't follow the business rules (most `409`s) and must
   never replace a test against the application. When it accepts something the API rejects, correct the description.
-- `postman mock generate` gives a new mock a random id, so the script updates the committed one, which keeps it. Don't
-  delete `config.yaml` to regenerate it.
+- Don't commit a generated mock: CodeQL and Snyk report the code the Postman CLI writes, which nobody here can correct.
+  `postman-sync.yml` generates it from the specification before it publishes the workspace.
 - Generation must stay deterministic (same input, same bytes): no random ids, timestamps or `Map.of` with several
   entries in anything that reaches the OpenAPI description or the generator - `--check` is a plain diff.
 - The Postman CLI's version is deliberately not pinned (its output has been identical across releases): CI installs the
