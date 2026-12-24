@@ -223,7 +223,7 @@ jobs:
       - name: Set up the Postman CLI
         uses: ./.github/actions/setup-postman-cli
       - name: Check the generated API artifacts are up to date
-        # The Postman collection and the k6 client, both generated from the application's OpenAPI description.
+        # The Postman collection and specification and the k6 client, generated from the OpenAPI description.
         run: ./scripts/generate-api-artifacts.sh --check
       - name: Type-check the k6 performance scripts
         # --ignore-scripts: neither devDependency (typescript, @types/k6) needs an install-time lifecycle script to
@@ -296,7 +296,7 @@ jobs:
 
   api-artifacts:
     name: Check the API artifacts
-    # A change to nothing but the Postman collection or its publishing: the collection's own checks, and no other test.
+    # A change to nothing but the Postman files or their publishing: the collection's own checks, and no other test.
     needs: changes
     if: needs.changes.outputs.api-artifacts == 'true'
     runs-on: ubuntu-24.04-arm

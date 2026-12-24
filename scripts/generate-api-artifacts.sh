@@ -3,6 +3,7 @@
 # by OpenApiExportTest) - the single source of truth, so the API is never defined twice:
 #
 #   * postman/collections/Lyra Members API   the Postman collection, in Postman's folder (v3) format
+#   * postman/specs/Lyra Members API         the OpenAPI description itself, for Postman's Spec Hub
 #   * src/test/k6/generated/lyraMembersAPI.ts  the typed client the k6 performance scripts import
 #   * security/permissions.json              the permissions and their descriptions, which Terraform grants to roles
 #
@@ -25,6 +26,7 @@ cd "$(dirname "$0")/.."
 
 collection_name="Lyra Members API"
 collection_dir="postman/collections/$collection_name"
+spec_dir="postman/specs/$collection_name"
 k6_client=src/test/k6/generated/lyraMembersAPI.ts
 permissions=security/permissions.json
 
@@ -45,6 +47,8 @@ if [[ ! -f target/openapi.json || ! -f target/postman/collection.json ]] ||
       -Dtest=OpenApiExportTest,PostmanCollectionExportTest test
 fi
 
+command -v jq >/dev/null || { echo "jq is needed to extract the specification and the permissions." >&2; exit 1; }
+
 # --- Postman collection -------------------------------------------------------------------------------------------
 postman=postman
 # No version is pinned: the collection has been byte-identical across CLI releases. CI installs the latest through
@@ -55,6 +59,12 @@ postman=postman
 }
 "$postman" collection migrate target/postman/collection.json -o "$workdir/collections/$collection_name" >/dev/null
 "$postman" collection lint "$workdir/collections/$collection_name" >/dev/null
+
+# --- Specification ------------------------------------------------------------------------------------------------
+mkdir -p "$workdir/$spec_dir"
+jq . target/openapi.json > "$workdir/$spec_dir/index.json"
+# Only the syntax: the governance rules need a login and an Enterprise plan.
+"$postman" spec lint "$workdir/$spec_dir/index.json" --issueType syntax --report-events=false >/dev/null
 
 # --- k6 client ----------------------------------------------------------------------------------------------------
 # The output directory must not already exist - openapi-to-k6 silently generates nothing (exit 0) otherwise - so it's
@@ -68,7 +78,6 @@ npx --yes @grafana/openapi-to-k6@0.4.1 target/openapi.json "$workdir/k6" --disab
 
 # --- Permissions --------------------------------------------------------------------------------------------------
 # The permissions are the scopes of the OpenAPI description, so the code is the only place that names them.
-command -v jq >/dev/null || { echo "jq is needed to extract the permissions." >&2; exit 1; }
 jq -S '.components.securitySchemes.oauth2.flows.password.scopes' target/openapi.json > "$workdir/permissions.json"
 
 # --- Formatting ---------------------------------------------------------------------------------------------------
@@ -79,19 +88,21 @@ cp pom.xml .editorconfig "$workdir/"
 if [[ $check == true ]]; then
   stale=false
   diff -ru "$collection_dir" "$workdir/collections/$collection_name" || stale=true
+  diff -ru "$spec_dir" "$workdir/$spec_dir" || stale=true
   diff -u "$k6_client" "$workdir/k6-client.ts" || stale=true
   diff -u "$permissions" "$workdir/permissions.json" || stale=true
   if [[ $stale == true ]]; then
-    echo "The committed Postman collection, k6 client and/or permissions don't match the application's current API." >&2
+    echo "The committed Postman files, k6 client and/or permissions don't match the application's current API." >&2
     echo "Run scripts/generate-api-artifacts.sh and commit the result." >&2
     exit 1
   fi
-  echo "The Postman collection, the k6 client and the permissions are up to date."
+  echo "The Postman collection and specification, the k6 client and the permissions are up to date."
 else
-  rm -rf "$collection_dir"
-  mkdir -p "$(dirname "$collection_dir")"
+  rm -rf "$collection_dir" "$spec_dir"
+  mkdir -p "$(dirname "$collection_dir")" "$(dirname "$spec_dir")"
   cp -R "$workdir/collections/$collection_name" "$collection_dir"
+  cp -R "$workdir/$spec_dir" "$spec_dir"
   mv "$workdir/k6-client.ts" "$k6_client"
   mv "$workdir/permissions.json" "$permissions"
-  echo "Wrote $collection_dir, $k6_client and $permissions"
+  echo "Wrote $collection_dir, $spec_dir, $k6_client and $permissions"
 fi

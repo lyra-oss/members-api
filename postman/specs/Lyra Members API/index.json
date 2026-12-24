@@ -1,0 +1,4526 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lyra Members API",
+    "description": "Service to manage Lyra users",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost/v0",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Root",
+      "description": "Entry point listing links to every collection"
+    },
+    {
+      "name": "Schools",
+      "description": "Schools that group classrooms and teachers"
+    },
+    {
+      "name": "Teachers",
+      "description": "Teachers, each belonging to one school"
+    },
+    {
+      "name": "Parents",
+      "description": "Parents, linked to the kids they look after"
+    },
+    {
+      "name": "Kids",
+      "description": "Kids, linked to a parent and enrolled in a classroom; a caller only sees the kids their role allows"
+    },
+    {
+      "name": "Classrooms",
+      "description": "Classrooms of a school, with their teachers, tutor and enrolled kids"
+    },
+    {
+      "name": "Adults",
+      "description": "People known to the system, and the parent and teacher roles an admin can grant or revoke"
+    }
+  ],
+  "paths": {
+    "/schools/{id}/teachers/{teacherId}": {
+      "put": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Assign a teacher to a school",
+        "description": "Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.",
+        "operationId": "schoolAssociationsAssignTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The teacher still has a classroom elsewhere",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.update"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Remove a teacher from a school",
+        "description": "Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.",
+        "operationId": "schoolAssociationsUnassignTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The teacher directs the school or is in a classroom",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/schools/{id}/director/{teacherId}": {
+      "put": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Appoint a school's director",
+        "description": "Makes a member of the school's staff its director, replacing the previous one. Admin only.",
+        "operationId": "schoolAssociationsAppointDirector",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "422": {
+            "description": "The teacher does not work at the school",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/parents/{id}/kids/{kidId}": {
+      "put": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Link a kid to a parent",
+        "description": "Makes the parent the kid's parent. A parent can only claim a kid they registered, and not from another parent.",
+        "operationId": "kidAssociationsBindParent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kidId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{id}/tutor/{teacherId}": {
+      "put": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Set a classroom's tutor",
+        "description": "Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.",
+        "operationId": "classroomAssociationsSetTutor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "422": {
+            "description": "The teacher does not belong to the classroom's school",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{id}/teachers/{teacherId}": {
+      "put": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Add a teacher to a classroom",
+        "description": "Assigns a teacher to the classroom. The teacher must belong to the classroom's school.",
+        "operationId": "classroomAssociationsAddTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "422": {
+            "description": "The teacher does not belong to the classroom's school",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Remove a teacher from a classroom",
+        "description": "Takes the teacher off the classroom's teaching staff. Does not change its tutor.",
+        "operationId": "classroomAssociationsRemoveTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{id}/kids/{kidId}": {
+      "put": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Enroll a kid in a classroom",
+        "description": "Enrolls the kid in the classroom, for an admin, its tutor or the school's director. Moving a kid also takes those rights over their current classroom.",
+        "operationId": "kidAssociationsEnroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kidId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Take a kid out of a classroom",
+        "description": "Leaves the kid enrolled in no classroom, for an admin, its tutor or the school's director.",
+        "operationId": "kidAssociationsUnenroll",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kidId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/adults/{id}/teacher": {
+      "put": {
+        "tags": [
+          "Adults"
+        ],
+        "summary": "Grant the teacher role",
+        "description": "Makes the adult a teacher, eligible to be assigned to a school. Admin only.",
+        "operationId": "adultGrantTeacherRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "adults.update"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Adults"
+        ],
+        "summary": "Revoke the teacher role",
+        "description": "Removes the adult's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.",
+        "operationId": "adultRevokeTeacherRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The adult is still assigned to a classroom or a school",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "adults.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/adults/{id}/parent": {
+      "put": {
+        "tags": [
+          "Adults"
+        ],
+        "summary": "Grant the parent role",
+        "description": "Makes the adult a parent. Admin only.",
+        "operationId": "adultGrantParentRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "adults.update"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Adults"
+        ],
+        "summary": "Revoke the parent role",
+        "description": "Removes the adult's parent role. Admin only. Fails while they still have kids linked.",
+        "operationId": "adultRevokeParentRole",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The adult still has kids linked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "adults.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/teachers": {
+      "get": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "List teachers",
+        "description": "Returns a page of teachers.",
+        "operationId": "teacherFindAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTeacherModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.read"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "Register a teacher",
+        "description": "Registers the caller as a teacher and returns it, with its URI in the Location header.",
+        "operationId": "teacherCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "409": {
+            "description": "Already registered, or the e-mail address is taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.create"
+            ]
+          }
+        ]
+      }
+    },
+    "/schools": {
+      "get": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "List schools",
+        "description": "Returns a page of schools.",
+        "operationId": "schoolFindAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelSchoolModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.read"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Create a school",
+        "description": "Creates a school and returns it, with its URI in the Location header. Admin only.",
+        "operationId": "schoolCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.create"
+            ]
+          }
+        ]
+      }
+    },
+    "/parents": {
+      "get": {
+        "tags": [
+          "Parents"
+        ],
+        "summary": "List parents",
+        "description": "Returns a page of parents. Admin only.",
+        "operationId": "parentFindAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelParentModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.read",
+              "adults.read"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Parents"
+        ],
+        "summary": "Register a parent",
+        "description": "Registers the caller as a parent and returns it, with its URI in the Location header.",
+        "operationId": "parentCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "409": {
+            "description": "Already registered, or the e-mail address is taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.create"
+            ]
+          }
+        ]
+      }
+    },
+    "/kids": {
+      "get": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "List kids",
+        "description": "Returns a page of the caller's own children, or of every kid for an admin.",
+        "operationId": "kidFindAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelKidModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "kids.read"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Register a kid",
+        "description": "Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent and hold the parent role.",
+        "operationId": "kidCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "kids.create"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms": {
+      "get": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "List classrooms",
+        "description": "Returns a page of classrooms.",
+        "operationId": "classroomFindAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelClassroomModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.read"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Create a classroom",
+        "description": "Creates a classroom in a school, optionally with a tutor from that same school, and returns it with its URI in the Location header. For an admin or the school's director.",
+        "operationId": "classroomCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassroomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the created resource",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The tutor does not belong to the classroom's school",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.create"
+            ]
+          }
+        ]
+      }
+    },
+    "/teachers/{id}": {
+      "get": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "Get a teacher",
+        "description": "Returns one teacher by id.",
+        "operationId": "teacherGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.read"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "Delete a teacher",
+        "description": "Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.",
+        "operationId": "teacherDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The teacher is still assigned to a classroom or a school",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.delete"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "Update a teacher",
+        "description": "Partially updates a teacher; fields left out are unchanged.",
+        "operationId": "teacherUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/schools/{id}": {
+      "get": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Get a school",
+        "description": "Returns one school by id.",
+        "operationId": "schoolGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.read"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Delete a school",
+        "description": "Deletes a school. Admin only. Fails while it still has classrooms or teachers.",
+        "operationId": "schoolDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The school still has classrooms or teachers linked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.delete"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Update a school",
+        "description": "Updates the school's name. Admin only.",
+        "operationId": "schoolUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/parents/{id}": {
+      "get": {
+        "tags": [
+          "Parents"
+        ],
+        "summary": "Get a parent",
+        "description": "Returns one parent by id.",
+        "operationId": "parentGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.read"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Parents"
+        ],
+        "summary": "Delete a parent",
+        "description": "Removes the parent role; the adult is kept. Fails while they still have kids linked.",
+        "operationId": "parentDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The parent still has kids linked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.delete"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Parents"
+        ],
+        "summary": "Update a parent",
+        "description": "Partially updates a parent; fields left out are unchanged.",
+        "operationId": "parentUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/kids/{id}": {
+      "get": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Get a kid",
+        "description": "Returns one kid by id, if visible to the caller.",
+        "operationId": "kidGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KidModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "kids.read"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Delete a kid",
+        "description": "Deletes a kid, for an admin or their parent.",
+        "operationId": "kidDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "kids.delete"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "Update a kid",
+        "description": "Partially updates a kid; fields left out are unchanged. Can also relink the kid to another parent or classroom.",
+        "operationId": "kidUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KidPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "kids.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{id}": {
+      "get": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Get a classroom",
+        "description": "Returns one classroom by id.",
+        "operationId": "classroomGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassroomModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.read"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Delete a classroom",
+        "description": "Deletes a classroom, for an admin or the school's director. Fails while kids are still enrolled.",
+        "operationId": "classroomDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "The classroom still has kids enrolled",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.delete"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Update a classroom",
+        "description": "Partially updates a classroom's course and group.",
+        "operationId": "classroomUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassroomPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "https://lyra.sagittec.com/problems/validation-error",
+                      "title": "Validation failed",
+                      "status": 400,
+                      "timestamp": "2026-01-15T10:30:00Z",
+                      "errors": [
+                        {
+                          "entity": "schoolRequest",
+                          "property": "name",
+                          "message": "must not be blank"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "A resource with the same unique values already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/teachers/{teacherId}/school": {
+      "get": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Get a teacher's school",
+        "description": "Returns the school the teacher belongs to.",
+        "operationId": "schoolAssociationsFindByTeacher",
+        "parameters": [
+          {
+            "name": "teacherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "teachers.read",
+              "schools.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/schools/{schoolId}/teachers": {
+      "get": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "List a school's teachers",
+        "description": "Returns a page of the teachers of one school.",
+        "operationId": "teacherAssociationsFindBySchool",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTeacherSummaryModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.read",
+              "teachers.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/schools/{schoolId}/classrooms": {
+      "get": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "List a school's classrooms",
+        "description": "Returns a page of the classrooms of one school.",
+        "operationId": "classroomAssociationsFindBySchool",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelClassroomModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.read",
+              "classrooms.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/schools/{schoolId}/classrooms/{classroomId}/kids": {
+      "get": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "List a classroom's kids",
+        "description": "Returns a page of the kids enrolled in one of a school's classrooms, for an admin, the school's director, or the classroom's tutor and teaching staff.",
+        "operationId": "kidAssociationsFindByClassroom",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+          },
+          {
+            "name": "classroomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelKidModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.read",
+              "kids.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/parents/{parentId}/kids": {
+      "get": {
+        "tags": [
+          "Kids"
+        ],
+        "summary": "List a parent's kids",
+        "description": "Returns a page of the kids linked to one parent.",
+        "operationId": "kidAssociationsFindByParent",
+        "parameters": [
+          {
+            "name": "parentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelKidModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "parents.read",
+              "kids.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{classroomId}/teachers": {
+      "get": {
+        "tags": [
+          "Teachers"
+        ],
+        "summary": "List a classroom's teachers",
+        "description": "Returns a page of the teachers assigned to one classroom.",
+        "operationId": "teacherAssociationsFindByClassroom",
+        "parameters": [
+          {
+            "name": "classroomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTeacherSummaryModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.read",
+              "teachers.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{classroomId}/school": {
+      "get": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Get a classroom's school",
+        "description": "Returns the school the classroom belongs to.",
+        "operationId": "schoolAssociationsFindByClassroom",
+        "parameters": [
+          {
+            "name": "classroomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.read",
+              "schools.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/adults": {
+      "get": {
+        "tags": [
+          "Adults"
+        ],
+        "summary": "List adults",
+        "description": "Returns a page of every adult. Admin only.",
+        "operationId": "adultFindAll",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelAdultModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "adults.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/adults/{id}": {
+      "get": {
+        "tags": [
+          "Adults"
+        ],
+        "summary": "Get an adult",
+        "description": "Returns one adult by id. Admin only.",
+        "operationId": "adultGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdultModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "adults.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "Root"
+        ],
+        "summary": "API entry point",
+        "description": "Returns links to every collection of the API.",
+        "operationId": "rootIndex",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RootModel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          }
+        },
+        "security": [
+          {
+            "oauth2": []
+          }
+        ]
+      }
+    },
+    "/schools/{id}/director": {
+      "delete": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "Remove a school's director",
+        "description": "Leaves the school without a director. Admin only.",
+        "operationId": "schoolAssociationsRemoveDirector",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "schools.update"
+            ]
+          }
+        ]
+      }
+    },
+    "/classrooms/{id}/tutor": {
+      "delete": {
+        "tags": [
+          "Classrooms"
+        ],
+        "summary": "Remove a classroom's tutor",
+        "description": "Leaves the classroom without a tutor.",
+        "operationId": "classroomAssociationsRemoveTutor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The access token is missing or invalid"
+          },
+          "403": {
+            "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "404": {
+            "description": "No resource exists with the given id"
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "classrooms.update"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TeacherRequest": {
+        "type": "object",
+        "example": {
+          "name": "Lucia",
+          "surname": "Fernandez",
+          "mail": "lucia.fernandez@example.com"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Lucia",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Fernandez",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "mail": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address; unique across all adults",
+            "example": "lucia.fernandez@example.com",
+            "maxLength": 200,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "mail",
+          "name",
+          "surname"
+        ]
+      },
+      "TeacherModel": {
+        "type": "object",
+        "example": {
+          "id": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31",
+          "name": "Lucia",
+          "surname": "Fernandez",
+          "mail": "lucia.fernandez@example.com",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/teachers/9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the teacher",
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          },
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Lucia"
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Fernandez"
+          },
+          "mail": {
+            "type": "string",
+            "description": "Email address",
+            "example": "lucia.fernandez@example.com"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "SchoolRequest": {
+        "type": "object",
+        "example": {
+          "name": "Lyra International School"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the school",
+            "example": "Lyra International School",
+            "maxLength": 100,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "SchoolModel": {
+        "type": "object",
+        "description": "A school, linked to its `director` when it has one.",
+        "example": {
+          "id": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+          "name": "Lyra International School",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/schools/3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the school",
+            "example": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the school",
+            "example": "Lyra International School"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "ParentRequest": {
+        "type": "object",
+        "example": {
+          "name": "Maria",
+          "surname": "Garcia",
+          "mail": "maria.garcia@example.com"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Maria",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Garcia",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "mail": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address; unique across all adults",
+            "example": "maria.garcia@example.com",
+            "maxLength": 200,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "mail",
+          "name",
+          "surname"
+        ]
+      },
+      "ParentModel": {
+        "type": "object",
+        "example": {
+          "id": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+          "name": "Maria",
+          "surname": "Garcia",
+          "mail": "maria.garcia@example.com",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/parents/c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the parent",
+            "example": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+          },
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Maria"
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Garcia"
+          },
+          "mail": {
+            "type": "string",
+            "description": "Email address",
+            "example": "maria.garcia@example.com"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "KidRequest": {
+        "type": "object",
+        "example": {
+          "name": "Pablo",
+          "surname": "Garcia",
+          "birthdate": "2019-04-12"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Pablo",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Garcia",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "birthdate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of birth, in the past",
+            "example": "2019-04-12"
+          }
+        },
+        "required": [
+          "birthdate",
+          "name",
+          "surname"
+        ]
+      },
+      "KidModel": {
+        "type": "object",
+        "description": "A kid, linked to their `parent` and, once enrolled, to their `classroom`.",
+        "example": {
+          "id": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24",
+          "name": "Pablo",
+          "surname": "Garcia",
+          "birthdate": "2019-04-12",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/kids/e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the kid",
+            "example": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+          },
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Pablo"
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Garcia"
+          },
+          "birthdate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of birth",
+            "example": "2019-04-12"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "ClassroomRequest": {
+        "type": "object",
+        "example": {
+          "course": 3,
+          "group": "B",
+          "school": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+          "tutor": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+        },
+        "properties": {
+          "course": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Course number, from 1 to 6",
+            "example": 3,
+            "exclusiveMinimum": 0,
+            "maximum": 6
+          },
+          "group": {
+            "type": "string",
+            "description": "Group letter, A to Z",
+            "example": "B",
+            "pattern": "^[A-Z]$"
+          },
+          "school": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the school the classroom belongs to",
+            "example": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+          },
+          "tutor": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the tutor teacher, who must belong to the same school; optional",
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          }
+        },
+        "required": [
+          "group",
+          "school"
+        ]
+      },
+      "ClassroomModel": {
+        "type": "object",
+        "description": "A classroom, linked to its `tutor` when it has one.",
+        "example": {
+          "id": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90",
+          "course": 3,
+          "group": "B",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/classrooms/5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the classroom",
+            "example": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+          },
+          "course": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Course number",
+            "example": 3
+          },
+          "group": {
+            "type": "string",
+            "description": "Group letter",
+            "example": "B"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "TeacherPatchRequest": {
+        "type": "object",
+        "example": {
+          "name": "Lucia",
+          "surname": "Fernandez",
+          "mail": "lucia.fernandez@example.com"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New given name; omit to keep it",
+            "example": "Lucia",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          },
+          "surname": {
+            "type": "string",
+            "description": "New family name; omit to keep it",
+            "example": "Fernandez",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          },
+          "mail": {
+            "type": "string",
+            "format": "email",
+            "description": "New email address; omit to keep it",
+            "example": "lucia.fernandez@example.com",
+            "maxLength": 200,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          }
+        }
+      },
+      "ParentPatchRequest": {
+        "type": "object",
+        "example": {
+          "name": "Maria",
+          "surname": "Garcia",
+          "mail": "maria.garcia@example.com"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New given name; omit to keep it",
+            "example": "Maria",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          },
+          "surname": {
+            "type": "string",
+            "description": "New family name; omit to keep it",
+            "example": "Garcia",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          },
+          "mail": {
+            "type": "string",
+            "format": "email",
+            "description": "New email address; omit to keep it",
+            "example": "maria.garcia@example.com",
+            "maxLength": 200,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          }
+        }
+      },
+      "KidPatchRequest": {
+        "type": "object",
+        "example": {
+          "name": "Pablo",
+          "surname": "Garcia",
+          "birthdate": "2019-04-12",
+          "parent": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+          "classroom": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+        },
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New given name; omit to keep it",
+            "example": "Pablo",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          },
+          "surname": {
+            "type": "string",
+            "description": "New family name; omit to keep it",
+            "example": "Garcia",
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "\\s*\\S.*"
+          },
+          "birthdate": {
+            "type": "string",
+            "format": "date",
+            "description": "New date of birth, in the past; omit to keep it",
+            "example": "2019-04-12"
+          },
+          "parent": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the parent to relink the kid to; omit to keep it",
+            "example": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+          },
+          "classroom": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the classroom to enroll the kid in; omit to keep it",
+            "example": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+          }
+        }
+      },
+      "ClassroomPatchRequest": {
+        "type": "object",
+        "example": {
+          "course": 3,
+          "group": "B"
+        },
+        "properties": {
+          "course": {
+            "type": "integer",
+            "format": "int32",
+            "description": "New course number, from 1 to 6; omit to keep it",
+            "example": 3,
+            "exclusiveMinimum": 0,
+            "maximum": 6
+          },
+          "group": {
+            "type": "string",
+            "description": "New group letter, A to Z; omit to keep it",
+            "example": "B",
+            "pattern": "^[A-Z]$"
+          }
+        }
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PagedModelTeacherModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "teachers": [
+              {
+                "id": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31",
+                "name": "Lucia",
+                "surname": "Fernandez",
+                "mail": "lucia.fernandez@example.com",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/teachers/9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/teachers?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelSchoolModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "schools": [
+              {
+                "id": "3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10",
+                "name": "Lyra International School",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/schools/3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/schools?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "schools": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelTeacherSummaryModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "teachers": [
+              {
+                "id": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31",
+                "name": "Lucia",
+                "surname": "Fernandez",
+                "mail": "lucia.fernandez@example.com",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/teachers/9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/teachers?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherSummaryModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "TeacherSummaryModel": {
+        "type": "object",
+        "example": {
+          "id": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31",
+          "name": "Lucia",
+          "surname": "Fernandez",
+          "mail": "lucia.fernandez@example.com",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/teachers/9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the teacher",
+            "example": "9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31"
+          },
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Lucia"
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Fernandez"
+          },
+          "mail": {
+            "type": "string",
+            "description": "Email address",
+            "example": "lucia.fernandez@example.com"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "PagedModelClassroomModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "classrooms": [
+              {
+                "id": "5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90",
+                "course": 3,
+                "group": "B",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/classrooms/5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/classrooms?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "classrooms": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ClassroomModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelKidModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "kids": [
+              {
+                "id": "e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24",
+                "name": "Pablo",
+                "surname": "Garcia",
+                "birthdate": "2019-04-12",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/kids/e7105b3a-2f94-4c6d-a8b0-1d5e3c9f7a24"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/kids?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "kids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/KidModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PagedModelParentModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "parents": [
+              {
+                "id": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+                "name": "Maria",
+                "surname": "Garcia",
+                "mail": "maria.garcia@example.com",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/parents/c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/parents?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "parents": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ParentModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "AdultModel": {
+        "type": "object",
+        "example": {
+          "id": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+          "name": "Maria",
+          "surname": "Garcia",
+          "mail": "maria.garcia@example.com",
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/adults/c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the adult",
+            "example": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+          },
+          "name": {
+            "type": "string",
+            "description": "Given name",
+            "example": "Maria"
+          },
+          "surname": {
+            "type": "string",
+            "description": "Family name",
+            "example": "Garcia"
+          },
+          "mail": {
+            "type": "string",
+            "description": "Email address",
+            "example": "maria.garcia@example.com"
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "PagedModelAdultModel": {
+        "type": "object",
+        "example": {
+          "_embedded": {
+            "adults": [
+              {
+                "id": "c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62",
+                "name": "Maria",
+                "surname": "Garcia",
+                "mail": "maria.garcia@example.com",
+                "_links": {
+                  "self": {
+                    "href": "http://localhost/v0/adults/c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62"
+                  }
+                }
+              }
+            ]
+          },
+          "_links": {
+            "self": {
+              "href": "http://localhost/v0/adults?page=0&size=20"
+            }
+          },
+          "page": {
+            "size": 20,
+            "totalElements": 1,
+            "totalPages": 1,
+            "number": 0
+          }
+        },
+        "properties": {
+          "_embedded": {
+            "type": "object",
+            "properties": {
+              "adults": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AdultModel"
+                }
+              }
+            }
+          },
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "RootModel": {
+        "type": "object",
+        "example": {
+          "_links": {
+            "adults": {
+              "href": "http://localhost/v0/adults"
+            },
+            "classrooms": {
+              "href": "http://localhost/v0/classrooms"
+            },
+            "kids": {
+              "href": "http://localhost/v0/kids"
+            },
+            "parents": {
+              "href": "http://localhost/v0/parents"
+            },
+            "schools": {
+              "href": "http://localhost/v0/schools"
+            },
+            "teachers": {
+              "href": "http://localhost/v0/teachers"
+            }
+          }
+        },
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details describing why a request failed",
+        "example": {
+          "type": "https://lyra.sagittec.com/problems/validation-error",
+          "title": "Validation failed",
+          "status": 400
+        },
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://lyra.sagittec.com/problems/validation-error"
+          },
+          "title": {
+            "type": "string",
+            "example": "Validation failed"
+          },
+          "status": {
+            "example": 400
+          },
+          "detail": {
+            "type": "string",
+            "description": "Human-readable explanation, when there is one"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errors": {
+            "type": "array",
+            "description": "Per-field validation errors or conflict codes",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "deprecation": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "templated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Links": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/Link"
+        }
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "tokenUrl": "https://placeholder.invalid/oauth/token",
+            "scopes": {
+              "classrooms.create": "Permission to create classrooms",
+              "classrooms.delete": "Permission to delete classrooms",
+              "classrooms.read": "Permission to look up classroom records",
+              "classrooms.update": "Permission to update classroom records",
+              "kids.create": "Permission to register kids",
+              "kids.delete": "Permission to delete kid records",
+              "kids.read": "Permission to look up kid records",
+              "kids.update": "Permission to update kid records",
+              "parents.create": "Permission to create parent accounts",
+              "parents.delete": "Permission to delete parent accounts",
+              "parents.read": "Permission to look up parent records",
+              "parents.update": "Permission to update parent accounts",
+              "adults.read": "Permission to look up adult records",
+              "adults.update": "Permission to grant and revoke the parent and teacher roles of adults",
+              "schools.create": "Permission to create schools",
+              "schools.delete": "Permission to delete schools",
+              "schools.read": "Permission to look up school records",
+              "schools.update": "Permission to update school records",
+              "teachers.create": "Permission to register teachers",
+              "teachers.delete": "Permission to delete teacher accounts",
+              "teachers.read": "Permission to look up teacher records",
+              "teachers.update": "Permission to update teacher records"
+            }
+          }
+        }
+      }
+    }
+  }
+}

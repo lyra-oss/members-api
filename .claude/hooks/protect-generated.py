@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-GENERATED = ("postman/collections/", "src/test/k6/generated/")
+GENERATED = ("postman/collections/", "postman/specs/", "src/test/k6/generated/")
 
 
 def main():

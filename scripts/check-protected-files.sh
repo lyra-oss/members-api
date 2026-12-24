@@ -2,7 +2,8 @@
 # Rejects staged hand edits to files that a tool owns. Run by .githooks/pre-commit; skip with
 # SKIP_PROTECTED_FILES_CHECK=1 git commit.
 #
-#   Postman collection, k6 client,
+#   Postman collection and spec,
+#   k6 client,
 #   security/permissions.json       must match what generate-api-artifacts.sh produces
 #   Vendored skills                 change only together with their skills-lock.json entry, and the other way round
 #   mvnw, mvnw.cmd                  change only together with .mvn/wrapper/maven-wrapper.properties
@@ -31,14 +32,14 @@ need_jq() {
 }
 
 # --- API artifacts ------------------------------------------------------------------------------------------------
-generated=(postman/collections src/test/k6/generated security/permissions.json)
-if touched '^(postman/collections/|src/test/k6/generated/|security/permissions\.json$)'; then
+generated=(postman/collections postman/specs src/test/k6/generated security/permissions.json)
+if touched '^(postman/(collections|specs)/|src/test/k6/generated/|security/permissions\.json$)'; then
   # The check compares the working tree, so it must hold exactly what is being committed.
   if ! git diff --quiet -- "${generated[@]}" ||
      [[ -n "$(git ls-files --others --exclude-standard -- "${generated[@]}")" ]]; then
     fail "${generated[*]}: stage or discard all their changes, so they can be verified."
   else
-    echo "pre-commit: verifying the generated Postman collection and k6 client..."
+    echo "pre-commit: verifying the generated Postman files and k6 client..."
     if ! log=$(./scripts/generate-api-artifacts.sh --check 2>&1); then
       tail -20 <<<"$log" >&2
       fail "${generated[*]}: run ./scripts/generate-api-artifacts.sh instead of editing."
