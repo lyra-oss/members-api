@@ -399,9 +399,10 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
-On AWS there are two modules. [`infra/aws/modules/registry`](infra/aws/modules/registry) is the ECR repository of the
-images, since Lambda only runs an image from a registry of its own Region. It comes first, and its output
-`repository_url` says where to push. [`infra/aws/modules/api`](infra/aws/modules/api) is the rest:
+[`infra/aws`](infra/aws) is everything on AWS, in two modules.
+[`infra/aws/modules/registry`](infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs
+an image from a registry of its own Region, and the role with which CI pushes to it.
+[`infra/aws/modules/api`](infra/aws/modules/api) is the rest:
 
 | File                                  | What it creates                                                                  |
 |---------------------------------------|----------------------------------------------------------------------------------|
@@ -411,9 +412,9 @@ images, since Lambda only runs an image from a registry of its own Region. It co
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as          |
 | `network.tf`, `firewall.tf`           | the network around them: only the function and the migrations reach the database |
 
-A release is a new `image_uri` with the `commit` it was built from. Terraform starts the [migration
-step](#the-migration-step) of that commit inside the network, waits for it, and only then changes the function. If a
-migration fails, the run stops there: the function stays as it was, and the next run tries again.
+A release is `infra/aws` applied with the `commit` to run, once its image is in the registry. Terraform starts the
+[migration step](#the-migration-step) of that commit inside the network, waits for it, and only then changes the
+function. If a migration fails, the run stops there: the function stays as it was, and the next run tries again.
 
 Nobody handles a password:
 
@@ -426,8 +427,38 @@ Nobody handles a password:
 The function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
 
-Nothing applies the modules to a real account yet; the integration tests apply them to an emulator (see
-[Testing](#testing)), so a change to them runs those.
+### Releasing to AWS
+
+There is no AWS account yet. Until then the integration tests apply all of this to an emulator (see
+[Testing](#testing)). When there is one, preferably for this application alone, do this once:
+
+1. **Let HCP Terraform and GitHub into the account.** Nothing can log in before that, so a person has to do it. Open
+   CloudShell in the AWS console, as an administrator, and run this with the organization and project of HCP Terraform.
+   It creates no key: AWS trusts the tokens the two make for each run and job (`infra/aws/trust.yml`).
+
+   ```shell
+   curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml
+   aws cloudformation deploy --stack-name hcp-terraform --template-file trust.yml \
+     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...'
+   aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
+   ```
+
+2. **Create the workspace** `members-api-aws` in that project: CLI-driven, with Terraform 1.17.3 and these environment
+   variables. The last command above prints the two roles.
+
+   | Variable                 | Value                                                                           |
+   |--------------------------|---------------------------------------------------------------------------------|
+   | `TFC_AWS_PROVIDER_AUTH`  | `true`                                                                          |
+   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: a plan also runs for a pull request            |
+   | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`, which manages everything but identities other than `members-api*` |
+
+3. **Switch CI over**, in one pull request. The steps and the job that release to AWS are in `ci.yml`, commented out,
+   and say what they replace; the plan of a pull request is in `terraform.yml`. `nightly-performance.yml` pulls the
+   image from GitHub, where no new one arrives after this.
+
+From then on each merge to `main` is a release (`scripts/aws-release.sh`): CI pushes the image it has tested to the
+address in the output `repository_url`, and then applies the root with its commit. The first one also creates the
+registry, before the image, and everything else after it.
 
 ## Container image
 
@@ -507,13 +538,13 @@ Two properties say what the integration tests run against:
 | `it.platform` | `docker` | `docker`, a container that serves HTTP, or `lambda`, a Lambda function (`it.image` must be an image) |
 
 With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and do there what a first
-release does: Terraform, in a container, creates the registry, the image is pushed to it, and Terraform creates the
-rest, for which it migrates the database in CodeBuild. Every request then goes through API Gateway and Lambda to an
-application that logs in with IAM. It needs no AWS account and no credentials. Starting takes a few minutes, most of it
-the database: the AWS provider waits a minute before it first looks whether one is ready. Terraform downloads that
-provider on each run, and the API's host name, under `localhost.floci.io`, has to resolve: it is a public name for
-`127.0.0.1`. Each run leaves a tag of the image in Docker, `localhost:<port>/000000000000/eu-west-1/members-api`, which
-keeps an old image from being pruned until you remove it.
+release does: Terraform, in a container and with the permissions `trust.yml` gives it, creates the registry, the image
+is pushed to it, and Terraform creates the rest, for which it migrates the database in CodeBuild. Every request then
+goes through API Gateway and Lambda to an application that logs in with IAM. It needs no AWS account and no credentials.
+Starting takes a few minutes, most of it the database: the AWS provider waits a minute before it first looks whether one
+is ready. Terraform downloads that provider on each run, and the API's host name, under `localhost.floci.io`, has to
+resolve: it is a public name for `127.0.0.1`. Each run leaves a tag of the image in Docker,
+`localhost:<port>/000000000000/eu-west-1/members-api`, which keeps an old image from being pruned until you remove it.
 
 **Push your commit first.** The build in CodeBuild downloads the migrations of the current commit from GitHub, so it
 does not find one that is only on your machine, and it does not see changes you have not committed.
@@ -525,8 +556,9 @@ does not find one that is only on your machine, and it does not see changes you 
 
 An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the
 function and the migrations reach what they need only shows on AWS, as do the limits and start-up times of Lambda. It
-also does not read a secret for a build, as CodeBuild does: the files in `src/test/resources/floci/api` do it with
-Terraform instead, so the first release to AWS is the first to prove that step.
+also does not read a secret for a build, as CodeBuild does, and only HCP Terraform and GitHub can sign the tokens AWS
+trusts. The files in `src/test/resources/floci` stand in for that, so the first release to AWS is the first to prove
+those logins.
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 

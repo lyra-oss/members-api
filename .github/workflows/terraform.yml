@@ -12,9 +12,10 @@ permissions:
 env:
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
-  # The two Terraform roots: the Auth0 Stack and the test users of the development tenant.
+  # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS.
   STACK: infra/auth0
   TEST_USERS: infra/auth0/test-users
+  AWS: infra/aws
 
 jobs:
   check:
@@ -39,6 +40,10 @@ jobs:
         run: |
           terraform -chdir="$TEST_USERS" init -backend=false
           terraform -chdir="$TEST_USERS" validate
+      - name: Validate the AWS root
+        run: |
+          terraform -chdir="$AWS" init -backend=false
+          terraform -chdir="$AWS" validate
       - name: Test the modules
         run: |
           for module in infra/*/modules/*; do
@@ -86,6 +91,12 @@ jobs:
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" plan -no-color | tee test-users-plan.txt
           summarize 'The test users' test-users-plan.txt
+          # Once there is an AWS account (README, "Releasing to AWS"). It plans the commit that runs, to show only what
+          # the change does to the infrastructure. There is nothing to apply below: a release does that (ci.yml).
+          # terraform -chdir="$AWS" init
+          # commit=$(terraform -chdir="$AWS" output -json | jq -r '.commit.value // empty') # None before the first one.
+          # terraform -chdir="$AWS" plan -no-color -var "commit=${commit:-$GITHUB_SHA}" | tee aws-plan.txt
+          # summarize 'The application on AWS' aws-plan.txt
 
   apply:
     name: Apply
