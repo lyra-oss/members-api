@@ -107,7 +107,7 @@ public final class LambdaApplication
         final OkHttpClient http = new OkHttpClient.Builder().readTimeout(COLD_START).build();
         try(Response response = http.newCall(request).execute()) {
             if(! response.isSuccessful()) {
-                throw new IllegalStateException("The function answered %d: %s\n%s".formatted(
+                throw new IllegalStateException("The function answered %d: %s%n%s".formatted(
                         response.code(), response.body().string(), this.floci.getLogs()));
             }
         } catch(final IOException e) {
