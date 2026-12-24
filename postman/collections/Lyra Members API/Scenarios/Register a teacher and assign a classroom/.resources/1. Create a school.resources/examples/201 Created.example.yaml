@@ -19,7 +19,7 @@ response:
   statusCode: 201
   statusText: Created
   headers:
-    Content-Type: "*/*"
+    Content-Type: application/json
     Location: "{{baseUrl}}/schools/{{newId}}"
   body:
     type: json
