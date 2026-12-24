@@ -40,6 +40,7 @@ updates:
     directories:
       - "/infra/*/modules/*"
       - "/infra/*/test-users"
+      - "/infra/aws"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20

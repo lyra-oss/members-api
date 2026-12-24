@@ -19,6 +19,7 @@ class TerraformPinsConsistencyTest extends InfrastructureFixture {
                                                              "infra/auth0/modules/tenant/versions.tf",
                                                              "infra/auth0/modules/test-users/versions.tf",
                                                              "infra/auth0/test-users/versions.tf",
+                                                             "infra/aws/versions.tf",
                                                              "infra/aws/modules/api/versions.tf",
                                                              "infra/aws/modules/registry/versions.tf");
 
