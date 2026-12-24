@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Always takes part in the build: whether the adapter starts is decided when the image does (see "build").
+exit 0

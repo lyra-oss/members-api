@@ -733,4 +733,28 @@
         </plugins>
     </build>
 
+    <profiles>
+        <profile>
+            <!-- Adds to the profile of the same name in spring-boot-starter-parent. -->
+            <id>native</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <configuration>
+                            <image>
+                                <!-- A list replaces the builder's own choice, so its native buildpack is named too. -->
+                                <buildpacks>
+                                    <buildpack>paketo-buildpacks/java-native-image</buildpack>
+                                    <buildpack>file://${project.basedir}/src/buildpacks/lambda-web-adapter</buildpack>
+                                </buildpacks>
+                            </image>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>

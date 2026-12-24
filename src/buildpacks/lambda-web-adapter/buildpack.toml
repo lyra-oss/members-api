@@ -1,0 +1,19 @@
+api = "0.10"
+
+[buildpack]
+id = "lyra/lambda-web-adapter"
+version = "1.1.0"
+name = "AWS Lambda Web Adapter"
+homepage = "https://github.com/aws/aws-lambda-web-adapter"
+
+# Deprecated in favour of "targets", but Spring Boot's Maven plugin rejects a buildpack without it.
+[[stacks]]
+id = "*"
+
+[[targets]]
+os = "linux"
+arch = "arm64"
+
+[[targets]]
+os = "linux"
+arch = "amd64"

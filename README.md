@@ -394,6 +394,22 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
+## Container image
+
+`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. The same image is a
+plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
+[AWS Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter) starts next to the application and turns each
+event into an HTTP request. Its `AWS_LWA_*` environment variables configure it.
+
+The adapter comes from a small buildpack of our own, [`src/buildpacks/lambda-web-adapter`](src/buildpacks), which the
+`native` profile adds to Paketo's. To update it, change the version in its `buildpack.toml` and the two digests in its
+`bin/build` together; Dependabot does not know about them. Each digest is the one layer of that architecture's image:
+
+```shell
+docker buildx imagetools inspect public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 --format '{{json .Manifest.Manifests}}'
+docker buildx imagetools inspect --raw public.ecr.aws/awsguru/aws-lambda-adapter@<digest of an architecture>
+```
+
 ## Continuous integration
 
 One workflow, [`ci.yml`](.github/workflows/ci.yml), runs for every push and pull request. Its first job, `changes`,
