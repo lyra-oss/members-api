@@ -550,12 +550,26 @@ is ready. Terraform downloads that provider on each run, and the API's host name
 resolve: it is a public name for `127.0.0.1`. Each run leaves a tag of the image in Docker,
 `localhost:<port>/000000000000/eu-west-1/members-api`, which keeps an old image from being pruned until you remove it.
 
+The emulator has everything on one machine, where the network takes no time. So
+[Toxiproxy](https://github.com/Shopify/toxiproxy) stands in two places and adds some to each answer, in whole
+milliseconds: a number (`5`), or a range (`20-80`) from which it chooses at random each time.
+
+| Property              | Default | Adds the delay between                                                             |
+|-----------------------|---------|------------------------------------------------------------------------------------|
+| `it.latency.database` | `0-1`   | the function and its database (the default is about what the network takes on AWS) |
+| `it.latency.client`   | `0`     | who makes a request (the tests, k6) and API Gateway                                |
+
+A request that asks the database too often then gets slower here too, and the k6 smoke test measures it.
+
 **Push your commit first.** The build in CodeBuild downloads the migrations of the current commit from GitHub, so it
 does not find one that is only on your machine, and it does not see changes you have not committed.
 
 ```shell
 ./mvnw spring-boot:build-image -Pnative -DskipTests
 ./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
+# The same, with slow networks
+./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda \
+  -Dit.latency.database=5 -Dit.latency.client=20-80
 ```
 
 An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the

@@ -1,8 +1,10 @@
 package edu.lyra.members.api.environment;
 
+import java.util.List;
 import java.util.Map;
 
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.model.ContainerNetwork;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.BindMode;
@@ -20,9 +22,11 @@ import org.testcontainers.utility.ResourceReaper;
 final class Floci
         extends GenericContainer<Floci> {
 
-    static final String URL = "http://floci:4566";
+    static final int    API_PORT = 4566;
+    static final String URL      = "http://floci:" + API_PORT;
 
-    private static final int API_PORT = 4566;
+    private static final String HOST          = "floci";
+    private static final int    POSTGRES_PORT = 5432;
 
     /**
      * @param network the network the emulator is reachable on, at {@link #URL}
@@ -30,7 +34,7 @@ final class Floci
     Floci(final Network network) {
         super(DockerImageName.parse("floci/floci:2.7.0"));
         this.withNetwork(network);
-        this.withNetworkAliases("floci");
+        this.withNetworkAliases(HOST);
         this.withExposedPorts(API_PORT);
         this.withFileSystemBind(DockerClientFactory.instance().getRemoteDockerUnixSocketPath(), "/var/run/docker.sock",
                                 BindMode.READ_WRITE);
@@ -50,8 +54,33 @@ final class Floci
         this.waitingFor(Wait.forHttp("/_floci/health").forPort(API_PORT));
     }
 
-    int apiPort() {
-        return this.getMappedPort(API_PORT);
+    /**
+     * Puts a real network in front of the APIs of the emulated API Gateway, which are told apart by the host name of
+     * the request.
+     *
+     * @param latency what it adds to each answer
+     */
+    SlowedConnection toApis(final Latency latency) {
+        return new SlowedConnection(this.getNetwork().getId(), "apis", HOST, API_PORT, latency);
+    }
+
+    /**
+     * Puts a real network between what runs in a VPC and the database in it. Docker looks for a name among the
+     * containers of a network before it asks the emulator, so this takes the place of the database.
+     *
+     * @param host    the name RDS gave the database
+     * @param latency what it adds to each answer
+     */
+    SlowedConnection toDatabase(final String host, final Latency latency) {
+        //@formatter:off
+        // The emulator has a container with the database's address in each network the database is reachable on.
+        final ContainerNetwork vpc = DockerClientFactory.instance().client().listContainersCmd()
+                .withNameFilter(List.of(DockerClientFactory.SESSION_ID + "-rds-endpoint")).exec().stream()
+                .flatMap(container -> container.getNetworkSettings().getNetworks().values().stream())
+                .filter(attached -> ! this.getNetwork().getId().equals(attached.getNetworkID()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("The emulator has no database in a VPC"));
+        //@formatter:on
+        return new SlowedConnection(vpc.getNetworkID(), host, vpc.getIpAddress(), POSTGRES_PORT, latency);
     }
 
     /**
