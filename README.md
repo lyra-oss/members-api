@@ -394,6 +394,10 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
+[`infra/aws/modules/api`](infra/aws/modules/api) runs the application on AWS: a Lambda function made from its container
+image, and an API Gateway HTTP API that sends it every request. Nothing applies it to a real account yet; the
+integration tests apply it to an emulator (see [Testing](#testing)), so a change to it runs them.
+
 ## Container image
 
 `./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. The same image is a
