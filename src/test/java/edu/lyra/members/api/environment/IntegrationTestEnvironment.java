@@ -49,7 +49,7 @@ public final class IntegrationTestEnvironment {
             if(JVM.equals(image)) {
                 throw new IllegalStateException("Only an image runs on Lambda: set it.image too");
             }
-            return LambdaApplication.deploy(NETWORK, image, configuration());
+            return LambdaApplication.deploy(NETWORK, image);
         }
         startPostgres();
         //@formatter:off
@@ -81,7 +81,7 @@ public final class IntegrationTestEnvironment {
         DatabaseMigrator.migrate(container.getJdbcUrl(), POSTGRES_USERNAME, POSTGRES_PASSWORD);
     }
 
-    /** What every deployment of the application is told. */
+    /** What Terraform tells the application on AWS, and nothing else tells it here. */
     private static Map<String, String> configuration() {
         //@formatter:off
         return Map.of(

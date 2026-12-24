@@ -1,0 +1,85 @@
+# Whom the AWS account trusts. Terraform cannot create this, because it needs it to log in, so it is deployed once, by
+# hand, with AWS CloudFormation (README, "Releasing to AWS"). No key is made: HCP Terraform shows AWS a token that says
+# which workspace and phase a run is for, GitHub one that says which repository and branch a job is for, and each gets a
+# login that soon ends.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Lets HCP Terraform manage members-api in this account, and GitHub push its images
+
+Parameters:
+  Organization:
+    Type: String
+    Description: The HCP Terraform organization
+  Project:
+    Type: String
+    Description: The HCP Terraform project of the workspace
+  Workspace:
+    Type: String
+    Default: members-api-aws
+    Description: The workspace in infra/aws/versions.tf
+
+Resources:
+  HcpTerraform:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://app.terraform.io
+      ClientIdList: [ aws.workload.identity ]
+
+  # What a job may do is up to the roles that trust it: infra/aws/modules/registry/push.tf.
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [ sts.amazonaws.com ]
+
+  # A plan also runs for a pull request, whose code nobody has approved: it can look, and change nothing.
+  Plan:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: hcp-terraform-plan
+      ManagedPolicyArns: [ 'arn:aws:iam::aws:policy/ReadOnlyAccess' ]
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal: { Federated: !Ref HcpTerraform }
+            Condition:
+              StringEquals:
+                app.terraform.io:aud: aws.workload.identity
+                app.terraform.io:sub:
+                  !Sub 'organization:${Organization}:project:${Project}:workspace:${Workspace}:run_phase:plan'
+
+  # Everything but the account's identities, of which it manages those of the application. It can give those any
+  # permission, so treat it as an administrator, and give the application an account of its own.
+  Apply:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: hcp-terraform-apply
+      ManagedPolicyArns: [ 'arn:aws:iam::aws:policy/PowerUserAccess' ]
+      Policies:
+        - PolicyName: identities-of-the-application
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: iam:*
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/members-api*'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal: { Federated: !Ref HcpTerraform }
+            Condition:
+              StringEquals:
+                app.terraform.io:aud: aws.workload.identity
+                app.terraform.io:sub:
+                  !Sub 'organization:${Organization}:project:${Project}:workspace:${Workspace}:run_phase:apply'
+
+Outputs:
+  PlanRole:
+    Description: Value of TFC_AWS_PLAN_ROLE_ARN
+    Value: !GetAtt Plan.Arn
+  ApplyRole:
+    Description: Value of TFC_AWS_APPLY_ROLE_ARN
+    Value: !GetAtt Apply.Arn
