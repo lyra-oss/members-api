@@ -1,6 +1,9 @@
 locals {
   # What running on Lambda asks of the application, whatever the environment.
   lambda_environment = {
+    # One line of JSON per entry, stack trace included. CloudWatch finds the fields in it, and only this format prints
+    # who made the request (JwtMdcFilter).
+    LOGGING_STRUCTURED_FORMAT_CONSOLE = "ecs"
     # Lambda freezes the process between requests, so nothing can be sent periodically.
     MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED = "false"
     # API Gateway terminates TLS. Without this the links in the answers start with http.

@@ -15,6 +15,7 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
 
   assert {
     condition = nonsensitive(aws_lambda_function.api.environment[0].variables) == tomap({
+      LOGGING_STRUCTURED_FORMAT_CONSOLE          = "ecs"
       MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED     = "false"
       SERVER_FORWARD_HEADERS_STRATEGY            = "native"
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"
