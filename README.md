@@ -423,6 +423,11 @@ Nobody handles a password:
 - **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
   changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
 
+The function writes its log to CloudWatch (`/aws/lambda/members-api`, kept for 30 days), one line of JSON per entry in
+the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
+made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text, unless
+`LOGGING_STRUCTURED_FORMAT_CONSOLE` is `ecs`.
+
 The function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
 
