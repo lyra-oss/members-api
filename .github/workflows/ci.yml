@@ -235,6 +235,10 @@ jobs:
         env:
           BASE: ${{ needs.changes.outputs.base }}
         run: ./scripts/check-applied-migrations.sh "$BASE"
+      - name: Check that no earlier release's migration is missing
+        # On a release branch, before the candidate job tags the commit (see the script).
+        if: needs.changes.outputs.candidate == 'true'
+        run: java scripts/CheckReleaseMigrations.java
       - name: Check the formatting
         run: ./mvnw -B editorconfig:check
       - name: Build and run the unit tests

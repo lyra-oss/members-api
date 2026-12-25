@@ -162,6 +162,10 @@ Rules a migration follows:
   that rule.
 - **A release never drops a migration it had.** Flyway no longer reports one that is missing, since a version does not
   know those of the others: `scripts/check-applied-migrations.sh` is what refuses the removal or the rename.
+- **A release has the migrations of the releases before it, candidates included.** The releases that run share one
+  database, so the migration of a fix on an older line is copied to a newer line before the next release of that one:
+  `scripts/CheckReleaseMigrations.java` stops the cut of a release branch, a candidate and a final version until then. A
+  patch of an older line needs none of the newer ones.
 
 ### The migration step
 

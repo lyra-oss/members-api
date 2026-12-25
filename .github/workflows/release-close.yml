@@ -30,6 +30,9 @@ jobs:
       - name: Read the versions
         id: versions
         run: java scripts/Release.java final >> "$GITHUB_OUTPUT"
+      - name: Check that no earlier release's migration is missing
+        # Again: an earlier line may have released a fix since the last candidate, and a tag never moves.
+        run: java scripts/CheckReleaseMigrations.java
       - name: Tag the final version
         uses: ./.github/actions/push-release-tag
         with:
