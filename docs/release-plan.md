@@ -64,7 +64,8 @@ person who has the database owner's password.
   Terraform and not in the package. It needs no GitHub token in AWS: the release carries the attestation too.
 - Deny overriding the CodeBuild buildspec in IAM.
 - Stop if the database has a migration that neither a tagged version, candidates included, nor `main` has.
-- At each release, check that every migration of each live version is on the released branch, unchanged.
+- At each release, check that every migration of each earlier release, candidates included, is on the released branch,
+  unchanged. Those of a newer line are not required: nothing copies them back.
 
 ## Phases
 

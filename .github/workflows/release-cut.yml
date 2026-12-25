@@ -30,6 +30,9 @@ jobs:
       - name: Read the versions
         id: versions
         run: java scripts/Release.java cut >> "$GITHUB_OUTPUT"
+      - name: Check that no earlier release's migration is missing
+        # Before the branch exists: its candidates would be refused for it.
+        run: java scripts/CheckReleaseMigrations.java
       - name: Move the pom to the next version
         env:
           NEXT: ${{ steps.versions.outputs.next }}
