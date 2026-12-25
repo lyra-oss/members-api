@@ -1,7 +1,32 @@
-# What CodeBuild runs to migrate the database (migrations.tf): the release's migration step, from the release's commit.
+# What CodeBuild runs to migrate the database (migrations.tf). It is one command: what fails stops all that follows.
 version: 0.2
+env:
+  shell: bash
 phases:
   build:
     commands:
-      - curl -fsSL "https://github.com/lyra-oss/members-api/archive/$COMMIT.tar.gz" | tar xz --strip-components=1
-      - ./mvnw -B -ntp -Dmaven.build.cache.enabled=false flyway:migrate
+      - |
+        set -euo pipefail
+        ${indent(8, trimspace(fetch))}
+        # Stops if the database has a migration that neither a release, candidates included, nor main has: somebody
+        # migrated it with other files.
+        git clone --quiet --bare https://github.com/lyra-oss/members-api /tmp/repository
+        mkdir -p /tmp/history/src/main/resources/db/migration
+        cp -r pom.xml mvnw .mvn /tmp/history/
+        tags=$(git -C /tmp/repository tag --list 'v*')
+        # Migrations only, as plain files: a check would run the SQL callbacks of a tag, which anyone who can push one
+        # would choose.
+        for ref in main $tags; do
+          git -C /tmp/repository ls-tree -r "$ref" -- src/main/resources/db/migration |
+            while read -r mode _ blob path; do
+              name=$(basename "$path")
+              if [[ $mode == 100* && $name =~ ^[VR][A-Za-z0-9_.-]*\.sql$ ]]; then
+                git -C /tmp/repository cat-file blob "$blob" > "/tmp/history/src/main/resources/db/migration/$name"
+              fi
+            done
+        done
+        # Where two of them differ, what this release has counts.
+        cp src/main/resources/db/migration/* /tmp/history/src/main/resources/db/migration/
+        (cd /tmp/history && ./mvnw -B -ntp -Dmaven.build.cache.enabled=false flyway:validate \
+          '-Dflyway.ignoreMigrationPatterns=*:pending')
+        ./mvnw -B -ntp -Dmaven.build.cache.enabled=false flyway:migrate

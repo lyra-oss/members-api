@@ -15,6 +15,6 @@ variable "image_repository" {
 
 # No default on purpose: a run that does not say what runs must stop, not remove or release something.
 variable "services" {
-  description = "The live versions, one for each major version: for \"v0\", the commit to run. Its image is in ECR."
-  type        = map(object({ commit = string }))
+  description = "The live versions, one for each major version: for \"v0\", the release to run and its commit."
+  type        = map(object({ release = string, commit = string }))
 }

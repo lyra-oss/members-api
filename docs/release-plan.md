@@ -62,7 +62,7 @@ person who has the database owner's password.
 
 - Attest one package with all that the step runs: the migrations, the pom and the Maven wrapper.
 - Verify it before migrating (`gh attestation verify` with the signer workflow, commit and ref), with commands held in
-  Terraform and not in the package. To find out first: whether that needs a GitHub token in AWS.
+  Terraform and not in the package. It needs no GitHub token in AWS: the release carries the attestation too.
 - Deny overriding the CodeBuild buildspec in IAM.
 - Stop if the database has a migration that neither a tagged version, candidates included, nor `main` has.
 - At each release, check that every migration of each live version is on the released branch, unchanged.
@@ -80,7 +80,7 @@ person who has the database owner's password.
 | 5c    | Workflow: copy of a fix                                                                                       | Done  |
 | 5d    | Workflow: retirement of a version. `0.1.0` waits for the release app                                          | Done  |
 | 6a    | AWS code as registry, platform and service, tested on Floci, not applied                                      | Done  |
-| 6b    | Verification of the migration package before migrating, and the database history check                        | To do |
+| 6b    | Verification of the migration package before migrating, and the database history check                        | Done  |
 | 6c    | Workflows: deploy and roll back, and the AWS side of retirement                                               | To do |
 | 7     | Staging                                                                                                       | To do |
 | 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version                | To do |

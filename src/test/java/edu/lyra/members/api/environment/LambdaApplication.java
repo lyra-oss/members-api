@@ -88,7 +88,9 @@ public final class LambdaApplication
             environment.in("environment")
                        .withEnv("TF_VAR_environment", "staging")
                        .withEnv("TF_VAR_image_repository", repository)
-                       .withEnv("TF_VAR_services", "{\"%s\":{\"commit\":\"%s\"}}".formatted(MAJOR, commit))
+                       // Floci's migration step takes the files from the commit, so the release is only a name.
+                       .withEnv("TF_VAR_services",
+                                "{\"%s\":{\"release\":\"0.1.0\",\"commit\":\"%s\"}}".formatted(MAJOR, commit))
                        .start();
             environment.apply();
             return new Release(environment.output("endpoint"), environment.output("database_host"));

@@ -19,8 +19,21 @@ variable "image_uri" {
   type        = string
 }
 
+variable "release" {
+  description = "The version of the release, such as \"0.1.0\" or \"0.1.0-RC1\". Its tag is \"v\" and this."
+  type        = string
+
+  validation {
+    condition = (
+      can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-RC[0-9]+)?$", var.release))
+      && startswith("v${var.release}", "${var.major}.")
+    )
+    error_message = "A release is X.Y.Z or X.Y.Z-RCn, and X is the major version of the live version."
+  }
+}
+
 variable "commit" {
-  description = "The commit the image was built from. The database is migrated to it before the function changes."
+  description = "The commit of the release. The database is migrated to it before the function changes."
   type        = string
 
   validation {

@@ -5,6 +5,7 @@ mock_provider "aws" {
 
 variables {
   major              = "v0"
+  release            = "0.1.0-RC1"
   image_uri          = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/members-api:1"
   commit             = "0123456789abcdef0123456789abcdef01234567"
   migrations_project = "members-api-migrations"
@@ -58,7 +59,8 @@ run "lets_only_this_api_call_the_function" {
 
 run "gives_each_version_its_own_function_and_path" {
   variables {
-    major = "v1"
+    major   = "v1"
+    release = "1.0.0"
   }
 
   assert {
@@ -89,4 +91,24 @@ run "refuses_what_can_change_its_meaning" {
   }
 
   expect_failures = [var.commit]
+}
+
+run "refuses_a_release_of_another_major_version" {
+  command = plan
+
+  variables {
+    release = "1.0.0"
+  }
+
+  expect_failures = [var.release]
+}
+
+run "refuses_what_is_no_release" {
+  command = plan
+
+  variables {
+    release = "0.1.0-SNAPSHOT"
+  }
+
+  expect_failures = [var.release]
 }

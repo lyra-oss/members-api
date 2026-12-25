@@ -15,6 +15,7 @@ module "service" {
   for_each = var.services
 
   major     = each.key
+  release   = each.value.release
   commit    = each.value.commit
   image_uri = "${var.image_repository}:sha-${each.value.commit}"
   environment = {

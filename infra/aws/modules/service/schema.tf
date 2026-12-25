@@ -8,6 +8,13 @@ action "aws_codebuild_start_build" "migrations" {
       value = var.commit
       type  = "PLAINTEXT"
     }
+
+    # Which release the commit is: its migration package is verified against both.
+    environment_variables_override {
+      name  = "VERSION"
+      value = var.release
+      type  = "PLAINTEXT"
+    }
   }
 }
 
