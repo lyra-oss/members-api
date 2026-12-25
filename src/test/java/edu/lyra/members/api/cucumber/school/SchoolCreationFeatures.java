@@ -6,6 +6,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 public class SchoolCreationFeatures
@@ -41,7 +42,7 @@ public class SchoolCreationFeatures
     @When("I click on \"Create school\"")
     public void createSchool()
             throws Exception {
-        this.performWithBody(post("/v0/schools"), this.body);
+        this.performWithBody(post(API_PATH + "/schools"), this.body);
     }
 
 }

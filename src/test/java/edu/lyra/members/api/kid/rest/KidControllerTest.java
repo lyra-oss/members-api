@@ -20,6 +20,7 @@ import org.springframework.hateoas.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -72,13 +73,13 @@ class KidControllerTest {
         final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         final KidView view = new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null);
         final KidModel model = new KidModel(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        model.add(Link.of("http://localhost/v0/kids/" + view.id()).withSelfRel());
+        model.add(Link.of("http://localhost" + API_PATH + "/kids/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
         when(this.service.create(command)).thenReturn(view);
         when(this.adapter.toModel(view)).thenReturn(model);
         final ResponseEntity<KidModel> response = this.controller.create(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertTrue(String.valueOf(response.getHeaders().getLocation()).endsWith("/v0/kids/" + view.id()));
+        assertTrue(String.valueOf(response.getHeaders().getLocation()).endsWith(API_PATH + "/kids/" + view.id()));
         assertEquals(model, response.getBody());
     }
 

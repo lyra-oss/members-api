@@ -19,6 +19,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 public class ParentCreationFeatures
@@ -126,7 +127,7 @@ public class ParentCreationFeatures
     @When("I click on \"Create account\"")
     public void createAccount()
             throws Exception {
-        this.performWithBody(post("/v0/parents"), this.body);
+        this.performWithBody(post(API_PATH + "/parents"), this.body);
     }
 
 }

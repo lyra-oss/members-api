@@ -18,6 +18,7 @@ import org.springframework.hateoas.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -70,13 +71,13 @@ class SchoolControllerTest {
         final SchoolCommand command = new SchoolCommand("Gloria Fuertes");
         final SchoolView    view    = new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null);
         final SchoolModel   model   = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
-        model.add(Link.of("http://localhost/v0/schools/" + view.id()).withSelfRel());
+        model.add(Link.of("http://localhost" + API_PATH + "/schools/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
         when(this.service.create(command)).thenReturn(view);
         when(this.adapter.toModel(view)).thenReturn(model);
         final ResponseEntity<SchoolModel> response = this.controller.create(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertTrue(String.valueOf(response.getHeaders().getLocation()).endsWith("/v0/schools/" + view.id()));
+        assertTrue(String.valueOf(response.getHeaders().getLocation()).endsWith(API_PATH + "/schools/" + view.id()));
         assertEquals(model, response.getBody());
     }
 

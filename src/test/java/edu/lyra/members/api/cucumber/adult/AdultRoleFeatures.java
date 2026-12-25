@@ -19,6 +19,7 @@ import io.cucumber.java.en.When;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.instancio.Select.field;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -60,7 +61,7 @@ public class AdultRoleFeatures
     @When("I try to make an adult that does not exist a parent")
     public void makeNonExistentAdultAParent()
             throws Exception {
-        this.perform(put("/v0/adults/" + UUID.randomUUID() + "/parent"));
+        this.perform(put(API_PATH + "/adults/" + UUID.randomUUID() + "/parent"));
     }
 
     @When("I revoke {string} {string}'s parent role")
@@ -80,7 +81,7 @@ public class AdultRoleFeatures
             throws Exception {
         this.performAsAdmin(put(this.adultLocation(name, surname) + "/parent"), "adults.update");
         this.scenarioContext.putLocation("parent:" + name + " " + surname,
-                                         "/v0/parents/" + this.idOf("adult:" + name + " " + surname));
+                                         API_PATH + "/parents/" + this.idOf("adult:" + name + " " + surname));
     }
 
     @Given("{string} {string} has been made a teacher")
@@ -88,7 +89,7 @@ public class AdultRoleFeatures
             throws Exception {
         this.performAsAdmin(put(this.adultLocation(name, surname) + "/teacher"), "adults.update");
         this.scenarioContext.putLocation("teacher:" + name + " " + surname,
-                                         "/v0/teachers/" + this.idOf("adult:" + name + " " + surname));
+                                         API_PATH + "/teachers/" + this.idOf("adult:" + name + " " + surname));
     }
 
     @Given("{string} {string} has a kid named {string} {string} born on {string}")

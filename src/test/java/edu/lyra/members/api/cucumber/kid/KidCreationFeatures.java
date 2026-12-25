@@ -6,6 +6,7 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 public class KidCreationFeatures
@@ -36,7 +37,7 @@ public class KidCreationFeatures
     @When("I add the kid to my account")
     public void addKid()
             throws Exception {
-        this.performWithBody(post("/v0/kids"), this.body);
+        this.performWithBody(post(API_PATH + "/kids"), this.body);
     }
 
 }

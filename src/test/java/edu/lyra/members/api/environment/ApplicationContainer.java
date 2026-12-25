@@ -13,6 +13,8 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
+
 /**
  * The application under test, run as its own container on the same Docker network as PostgreSQL — the
  * deliverable the integration tests exercise.
@@ -28,7 +30,6 @@ public final class ApplicationContainer
         implements DeployedApplication {
 
     private static final int      APPLICATION_PORT = 8080;
-    private static final String   CONTEXT_PATH     = "/v0";
     private static final String   ALIAS            = "application";
     private static final Duration STARTUP_TIMEOUT  = Duration.ofMinutes(3);
 
@@ -84,7 +85,7 @@ public final class ApplicationContainer
                    .withEnv("MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED", "false")
                    .withStartupTimeout(STARTUP_TIMEOUT)
                    .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(ApplicationContainer.class)))
-                   .waitingFor(Wait.forHttp(CONTEXT_PATH + "/actuator/health").forStatusCode(200)
+                   .waitingFor(Wait.forHttp(API_PATH + "/actuator/health").forStatusCode(200)
                                    .withStartupTimeout(STARTUP_TIMEOUT));
         return this.commandPrefix.isEmpty()
                 ? container
@@ -94,12 +95,12 @@ public final class ApplicationContainer
 
     @Override
     public String baseUrl() {
-        return "http://%s:%d%s".formatted(this.getHost(), this.getMappedPort(APPLICATION_PORT), CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(this.getHost(), this.getMappedPort(APPLICATION_PORT), API_PATH);
     }
 
     @Override
     public String openTo(final GenericContainer<?> client) {
-        return "http://%s:%d%s".formatted(ALIAS, APPLICATION_PORT, CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(ALIAS, APPLICATION_PORT, API_PATH);
     }
 
 }
