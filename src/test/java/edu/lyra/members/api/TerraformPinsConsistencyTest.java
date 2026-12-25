@@ -21,7 +21,9 @@ class TerraformPinsConsistencyTest extends InfrastructureFixture {
                                                              "infra/auth0/test-users/versions.tf",
                                                              "infra/aws/versions.tf",
                                                              "infra/aws/modules/api/versions.tf",
-                                                             "infra/aws/modules/registry/versions.tf");
+                                                             "infra/aws/modules/registry/versions.tf",
+                                                             "infra/github/versions.tf",
+                                                             "infra/github/modules/repository/versions.tf");
 
     @Test
     void theWorkflowsInstallTheTerraformVersionTheStackAsksFor() {
@@ -31,7 +33,7 @@ class TerraformPinsConsistencyTest extends InfrastructureFixture {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"auth0/auth0", "hashicorp/random", "hashicorp/aws"})
+    @ValueSource(strings = {"auth0/auth0", "hashicorp/random", "hashicorp/aws", "integrations/github"})
     void everyFileRequiringAProviderAsksForTheSameVersionOfIt(final String source) {
         final Pattern pattern = Pattern.compile(
                 "source\\s*=\\s*\"" + Pattern.quote(source) + "\"\\s*version\\s*=\\s*\"([^\"]+)\"");

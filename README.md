@@ -409,6 +409,21 @@ gh attestation verify oci://ghcr.io/lyra-oss/members-api:0.1.0-RC1 --repo lyra-o
 No workflow makes the branches and tags yet: [the release plan](docs/release-plan.md) says what comes and in which
 order.
 
+## GitHub settings
+
+[`infra/github`](infra/github) holds the environments of the releases and the rulesets of the release branches and tags.
+The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express. Nothing is
+planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is `true`. Before that:
+
+1. A GitHub App installed on this repository only, with the repository permissions *Administration* (read and write)
+   and *Actions* (read).
+2. The HCP Terraform workspace `members-api-github`, with remote execution and the environment variables `GITHUB_APP_ID`,
+   `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE` (the key itself, not a path).
+3. Once the retirement app exists, the workspace's Terraform variable `retirement_app_id`.
+
+An environment or ruleset of the same name that already exists must be deleted or imported before the first apply. The
+apps' private keys are added to their environments by hand: Terraform would keep them in its state.
+
 ## Infrastructure
 
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:

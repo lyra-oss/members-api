@@ -16,6 +16,7 @@ env:
   STACK: infra/auth0
   TEST_USERS: infra/auth0/test-users
   AWS: infra/aws
+  GITHUB_SETTINGS: infra/github
 
 jobs:
   check:
@@ -44,6 +45,15 @@ jobs:
         run: |
           terraform -chdir="$AWS" init -backend=false
           terraform -chdir="$AWS" validate
+      - name: Validate the GitHub settings root
+        # The provider asks for the app's three values even to validate, which signs in nowhere.
+        env:
+          GITHUB_APP_ID: '0'
+          GITHUB_APP_INSTALLATION_ID: '0'
+          GITHUB_APP_PEM_FILE: unused
+        run: |
+          terraform -chdir="$GITHUB_SETTINGS" init -backend=false
+          terraform -chdir="$GITHUB_SETTINGS" validate
       - name: Test the modules
         run: |
           for module in infra/*/modules/*; do
@@ -80,6 +90,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-terraform
       - name: Plan
+        env:
+          MANAGE_GITHUB_SETTINGS: ${{ vars.MANAGE_GITHUB_SETTINGS }}
         run: |
           set -o pipefail
           summarize() {
@@ -91,6 +103,12 @@ jobs:
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" plan -no-color | tee test-users-plan.txt
           summarize 'The test users' test-users-plan.txt
+          # Only once its workspace and GitHub App exist (README, "GitHub settings").
+          if [ "$MANAGE_GITHUB_SETTINGS" = true ]; then
+            terraform -chdir="$GITHUB_SETTINGS" init
+            terraform -chdir="$GITHUB_SETTINGS" plan -no-color | tee github-plan.txt
+            summarize 'The GitHub settings' github-plan.txt
+          fi
           # Once there is an AWS account (README, "Releasing to AWS"). It plans the commit that runs, to show only what
           # the change does to the infrastructure. There is nothing to apply below: a release does that (ci.yml).
           # terraform -chdir="$AWS" init
@@ -118,3 +136,9 @@ jobs:
         run: |
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" apply -auto-approve
+      - name: Apply the GitHub settings
+        # Only once its workspace and GitHub App exist (README, "GitHub settings").
+        if: vars.MANAGE_GITHUB_SETTINGS == 'true'
+        run: |
+          terraform -chdir="$GITHUB_SETTINGS" init
+          terraform -chdir="$GITHUB_SETTINGS" apply -auto-approve

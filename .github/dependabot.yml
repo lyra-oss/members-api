@@ -41,6 +41,7 @@ updates:
       - "/infra/*/modules/*"
       - "/infra/*/test-users"
       - "/infra/aws"
+      - "/infra/github"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 20

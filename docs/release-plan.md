@@ -71,7 +71,7 @@ person who has the database owner's password.
 | 1     | Migrations that let live versions share a database                                                            | Done  |
 | 2     | Maven Release Plugin settings and their test                                                                  | Done  |
 | 3     | CI for tags and release branches, the migration check against releases, attested images and migration package | Done  |
-| 4     | GitHub settings in Terraform: environments and rulesets                                                       | To do |
+| 4     | GitHub settings in Terraform: environments and rulesets. To apply once its app and workspace exist            | Done  |
 | 5     | The workflows of the table above, then `0.1.0`                                                                | To do |
 | 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied           | To do |
 | 7     | Staging                                                                                                       | To do |
