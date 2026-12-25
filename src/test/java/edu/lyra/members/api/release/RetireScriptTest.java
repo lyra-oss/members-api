@@ -9,10 +9,12 @@ class RetireScriptTest extends RetireScriptFixture {
 
     @Test
     void thePlanNamesTheVersionAndItsCandidates() {
+        this.repository.git("tag", "v0.1.0-RCx", "v0.1.0");
+
         final TinyRepository.Result result = this.retire("plan", "0.1.0");
 
         assertThat(result.status()).as(result.output()).isZero();
-        assertThat(result.output()).contains("- `v0.1.0`", "- `v0.1.0-RC1`").doesNotContain("v0.1.1");
+        assertThat(result.output()).contains("- `v0.1.0`", "- `v0.1.0-RC1`").doesNotContain("v0.1.1", "RCx");
         assertThat(this.deleted()).isEmpty();
     }
 

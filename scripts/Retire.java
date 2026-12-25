@@ -21,7 +21,10 @@ void main(final String[] args)
     if(! version.matches() || ! List.of("plan", "artifacts", "tags").contains(args[0])) {
         this.fail("Usage: java scripts/Retire.java plan|artifacts|tags <version X.Y.Z>");
     }
-    final List<String> tags = GitHubBranch.git("tag", "--list", "v" + args[1], "v" + args[1] + "-RC*").lines().toList();
+    // Exact names only: the pattern that git takes also matches other tags that start like a candidate's.
+    final Pattern its = Pattern.compile("v" + Pattern.quote(args[1]) + "(-RC\\d+)?");
+    final List<String> tags = GitHubBranch.git("tag", "--list", "v" + args[1], "v" + args[1] + "-RC*").lines()
+                                          .filter(tag -> its.matcher(tag).matches()).toList();
     if(tags.isEmpty()) {
         this.fail(args[1] + " has no release and no candidate");
     }
