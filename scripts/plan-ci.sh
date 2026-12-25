@@ -12,6 +12,8 @@
 #                         the checks that need no secret) or skip (push to a branch that has a pull request: that
 #                         one's run does the work)
 #   CI_MAIN_PUSH          true for a push to main
+#   CI_RELEASE_PUSH       true for a push to a release branch: everything runs, whatever it touches
+#   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
 #   CI_DEPENDENCY_UPDATE  true for Dependabot and Snyk fix branches, which skip the analyses that need other secrets
 #
 # Usage: git diff --name-only origin/main...HEAD | scripts/plan-ci.sh
@@ -45,8 +47,8 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
 done
 
-# Nothing at all (an empty diff) is as unknown as a failed one.
-if [[ $seen -eq 0 ]]; then
+# Nothing at all (an empty diff) is as unknown as a failed one. A release is built and tested whole, whatever changed.
+if [[ $seen -eq 0 || ${CI_RELEASE_PUSH:-false} == true || ${CI_RELEASE_TAG:-false} == true ]]; then
   code=true infra=true api=true k6deps=true workflows=true
 fi
 
@@ -57,6 +59,8 @@ if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true; fi
 live=$([[ $mode != skip ]] && echo true || echo false)
 full=$([[ $mode == full ]] && echo true || echo false)
 not_dependency_update=$([[ ${CI_DEPENDENCY_UPDATE:-false} == true ]] && echo false || echo true)
+neither() { local first=$1 second=$2; [[ $first != true && $second != true ]] && echo true || echo false; }
+either() { local first=$1 second=$2; [[ $first == true || $second == true ]] && echo true || echo false; }
 both() { local first=$1 second=$2; [[ $first == true && $second == true ]] && echo true || echo false; }
 without_code() { local job=$1; [[ $code == false ]] && echo "$job" || echo false; }
 
@@ -64,9 +68,14 @@ echo "lint=$(both "$live" "$workflows")"
 echo "dependency-scan=$full"
 echo "java=$(both "$live" "$code")"
 echo "native=$(both "$full" "$code")"
-echo "analysis=$(both "$(both "$full" "$code")" "$not_dependency_update")"
+analysis=$(both "$(both "$full" "$code")" "$not_dependency_update")
+echo "analysis=$analysis"
+# SonarCloud analyses main and pull requests only.
+echo "sonar=$(both "$analysis" "$(neither "${CI_RELEASE_PUSH:-false}" "${CI_RELEASE_TAG:-false}")")"
 echo "terraform=$(both "$live" "$infra")"
 echo "infra-tests=$(both "$live" "$(without_code "$infra")")"
 echo "api-artifacts=$(both "$full" "$(without_code "$api")")"
 echo "k6=$(both "$live" "$(without_code "$k6deps")")"
-echo "publish=$(both "$(both "$full" "$code")" "${CI_MAIN_PUSH:-false}")"
+published=$(either "${CI_MAIN_PUSH:-false}" "${CI_RELEASE_TAG:-false}")
+echo "publish=$(both "$(both "$full" "$code")" "$published")"
+echo "release=$(both "$full" "${CI_RELEASE_TAG:-false}")"

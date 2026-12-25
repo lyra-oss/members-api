@@ -66,16 +66,16 @@ person who has the database owner's password.
 
 ## Phases
 
-| Phase | Content                                                                                             | State   |
-|-------|-----------------------------------------------------------------------------------------------------|---------|
-| 1     | Migrations that let live versions share a database                                                  | Done    |
-| 2     | Maven Release Plugin settings and their test                                                        | Done    |
-| 3     | CI for tags and release branches: the full run on a push, which a new push does not cancel; the migration check against the previous commit and the tags; attested images and migration package; release images kept by the registry cleanup | To do |
-| 4     | GitHub settings in Terraform: environments and rulesets                                             | To do   |
-| 5     | The workflows of the table above, then `0.1.0`                                                      | To do   |
-| 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied | To do   |
-| 7     | Staging                                                                                             | To do   |
-| 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version      | To do   |
+| Phase | Content                                                                                                       | State |
+|-------|---------------------------------------------------------------------------------------------------------------|-------|
+| 1     | Migrations that let live versions share a database                                                            | Done  |
+| 2     | Maven Release Plugin settings and their test                                                                  | Done  |
+| 3     | CI for tags and release branches, the migration check against releases, attested images and migration package | Done  |
+| 4     | GitHub settings in Terraform: environments and rulesets                                                       | To do |
+| 5     | The workflows of the table above, then `0.1.0`                                                                | To do |
+| 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied           | To do |
+| 7     | Staging                                                                                                       | To do |
+| 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version                | To do |
 
 Needed from the owner: a GitHub App and an HCP Terraform workspace (phase 4), two more GitHub Apps, one to release and
 one to retire (phase 5), AWS accounts (phases 7 and 8), and an Auth0 tenant for production (the free plan has one

@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PlanCiScriptTest extends PlanCiFixture {
 
-    private static final Set<String> CODE = Set.of("java", "native", "analysis");
+    private static final Set<String> CODE = Set.of("java", "native", "analysis", "sonar");
 
     @Test
     void documentationAndAgentFilesRunNothingButTheDependencyScan() {
@@ -36,13 +36,14 @@ class PlanCiScriptTest extends PlanCiFixture {
     @Test
     void theModuleTheIntegrationTestsDeployWithRunsThemToo() {
         assertThat(plan("full", "infra/aws/modules/api/function.tf"))
-                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis");
+                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "sonar");
     }
 
     @Test
     void theFilesTheCodeAndTheInfrastructureShareRunBoth() {
         assertThat(plan("full", "security/permissions.json"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "terraform", "java", "native", "analysis");
+                .containsExactlyInAnyOrder("dependency-scan", "lint", "terraform", "java", "native",
+                                           "analysis", "sonar");
     }
 
     @Test
@@ -66,13 +67,13 @@ class PlanCiScriptTest extends PlanCiFixture {
     @Test
     void thePipelineItselfRunsTheWholeBuild() {
         assertThat(plan("full", ".github/workflows/ci.yml", ".github/actions/setup-java-build/action.yml"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis");
+                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis", "sonar");
     }
 
     @Test
     void aBuildpackIsLintedAndTheImageBuiltWithIt() {
         assertThat(plan("full", "src/buildpacks/lambda-web-adapter/bin/build"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis");
+                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis", "sonar");
     }
 
     @Test

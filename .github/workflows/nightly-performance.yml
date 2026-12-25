@@ -33,7 +33,7 @@ jobs:
       - name: Pull the published image
         id: image
         run: |
-          reference="ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
+          reference="ghcr.io/lyra-oss/members-api-snapshot:$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
           docker pull "$reference"
           echo "reference=$reference" >> "$GITHUB_OUTPUT"
       - name: Read the Auth0 test credentials

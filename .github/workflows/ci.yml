@@ -1,6 +1,6 @@
 name: CI
 
-# The one pipeline: every push and pull request, and the publication of the image from main.
+# The one pipeline: every push and pull request, the publication of the image from main, and each release.
 #
 # "changes" decides, from the files a change touches (scripts/plan-ci.sh, the only list of which files can affect which
 # job), which jobs run. Jobs are skipped with a job-level "if", never with a path filter on the trigger: GitHub
@@ -9,24 +9,29 @@ name: CI
 # "CI result" collects the jobs; it is the one check the branch ruleset requires.
 #
 # What runs for what (the mode is decided by "changes"):
-#   full   pull request to main, push to main, manual run: everything the files call for
-#   quick  push to a branch that has no pull request: the checks that need no secret (format, build, unit tests,
+#   full   pull request to main or a release branch, push to main, manual run: everything the files call for.
+#          Push to a release branch, or of a release tag (v*): everything, whatever the files
+#   quick  push to another branch that has no pull request: the checks that need no secret (format, build, unit tests,
 #          coverage, API artifacts, Terraform fmt/validate/lint, workflow lint), to give feedback before a pull request
 #   skip   push to a branch that has a pull request: the pull request's own run does the work, once
 on:
   push:
     branches: [ '**' ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [ 'main' ]
+    branches: [ 'main', 'release/**' ]
   workflow_dispatch:
 
-# A pull request or a branch: a new push replaces the run in progress. Main: every commit gets its run (a group per
-# commit, because a pending run in a shared group is cancelled when a newer one arrives).
+# A pull request or a branch: a new push replaces the run in progress. Main, a release branch and a release tag: every
+# commit gets its run (a group per commit, because a pending run in a shared group is cancelled when a newer one
+# arrives).
 concurrency:
   group: >-
     ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number)
-    || github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    || (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    && format('{0}-{1}', github.ref, github.sha) || github.ref }}
+  cancel-in-progress: >-
+    ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && github.ref_type != 'tag' }}
 
 permissions:
   contents: read
@@ -52,6 +57,10 @@ jobs:
       api-artifacts: ${{ steps.plan.outputs.api-artifacts }}
       k6: ${{ steps.plan.outputs.k6 }}
       publish: ${{ steps.plan.outputs.publish }}
+      sonar: ${{ steps.plan.outputs.sonar }}
+      release: ${{ steps.plan.outputs.release }}
+      base: ${{ steps.plan.outputs.base }}
+      image: ${{ steps.plan.outputs.image }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -66,25 +75,40 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          main_push=false mode=full dependency_update=false
-          if [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then main_push=true; fi
+          main_push=false release_push=false release_tag=false mode=full dependency_update=false
+          # Releases and what main publishes are two packages: only the second is ever cleaned up.
+          image=ghcr.io/lyra-oss/members-api-snapshot
           if [ "$GITHUB_ACTOR" = "dependabot[bot]" ] || [[ "$BRANCH" == snyk/fix-* ]]; then dependency_update=true; fi
-          if [ "$EVENT" = push ] && [ "$main_push" = false ]; then
-            # If GitHub can't say, assume there is none: a duplicate run is better than no run.
-            open=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base=main \
-              -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq length) || open=0
-            if [ "$open" -gt 0 ]; then mode=skip; else mode=quick; fi
+          if [ "$EVENT" = push ]; then
+            case "$GITHUB_REF" in
+              refs/heads/main) main_push=true ;;
+              refs/heads/release/*) release_push=true ;;
+              refs/tags/v*) release_tag=true image=ghcr.io/lyra-oss/members-api ;;
+              *)
+                # If GitHub can't say, assume there is none: a duplicate run is better than no run.
+                open=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open \
+                  -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" \
+                  --jq '[.[] | .base.ref | select(. == "main" or startswith("release/"))] | length') || open=0
+                if [ "$open" -gt 0 ]; then mode=skip; else mode=quick; fi ;;
+            esac
           fi
 
-          # What the change touches. A range that can't be worked out (a force-push, a manual run) means everything.
+          # What the change touches, and "base", the commit that coverage and the migrations are compared with. A range
+          # that can't be worked out (a force-push, a manual run) means everything.
           case "$EVENT:$GITHUB_REF" in
-            pull_request:*) range="origin/$BASE_REF...HEAD" ;;
+            pull_request:*) base="origin/$BASE_REF"; range="$base...HEAD" ;;
             push:refs/heads/main)
               # A force-push, or the first push, leaves BEFORE pointing at a commit that is not fetched.
-              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null
-              then range="$BEFORE..$GITHUB_SHA"; else range="$GITHUB_SHA~1..$GITHUB_SHA"; fi ;;
-            push:*) range="origin/main...$GITHUB_SHA" ;;
-            *) range="" ;;
+              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base="$GITHUB_SHA~1"; fi
+              range="$base..$GITHUB_SHA" ;;
+            push:refs/heads/release/*)
+              # A new release branch has nothing before it: its commits are main's.
+              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=$GITHUB_SHA; fi
+              range="" ;;
+            push:refs/tags/*) base="$GITHUB_SHA~1"; range="" ;;
+            push:*) base=origin/main; range="origin/main...$GITHUB_SHA" ;;
+            *:refs/heads/main) base="$GITHUB_SHA~1"; range="" ;;
+            *) base=origin/main; range="" ;;
           esac
           if [ -z "$range" ] || ! files=$(git diff --name-only "$range"); then files='*'; fi
           echo "Mode: $mode. Changed files:"; echo "$files"
@@ -92,8 +116,10 @@ jobs:
           {
             echo "mode=$mode"
             echo "dependency-update=$dependency_update"
-            printf '%s\n' "$files" | CI_MODE="$mode" CI_MAIN_PUSH="$main_push" \
-              CI_DEPENDENCY_UPDATE="$dependency_update" ./scripts/plan-ci.sh
+            echo "base=$base"
+            echo "image=$image"
+            printf '%s\n' "$files" | CI_MODE="$mode" CI_MAIN_PUSH="$main_push" CI_RELEASE_PUSH="$release_push" \
+              CI_RELEASE_TAG="$release_tag" CI_DEPENDENCY_UPDATE="$dependency_update" ./scripts/plan-ci.sh
           } | tee -a "$GITHUB_OUTPUT"
 
   lint:
@@ -183,7 +209,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-java-build
       - name: Cache SonarCloud packages
-        if: needs.changes.outputs.analysis == 'true'
+        if: needs.changes.outputs.sonar == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.sonar/cache
@@ -198,12 +224,15 @@ jobs:
           key: >-
             ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
             hashFiles('src/test/k6/package-lock.json') }}
+      - name: Check the tag is a release
+        # Before anything is published, because a tag never moves and a release can't be changed.
+        if: needs.changes.outputs.release == 'true'
+        run: java scripts/CheckReleaseTag.java "$GITHUB_REF_NAME"
       - name: Check that no applied migration changed
-        # A change may only add files to src/main/resources/db/migration (see the script).
-        # Not on main, where the change has been merged already.
-        if: github.ref != 'refs/heads/main'
+        # A change may only add files to src/main/resources/db/migration, compared with what was there before it and
+        # with every release (see the script).
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'origin/main' }}
+          BASE: ${{ needs.changes.outputs.base }}
         run: ./scripts/check-applied-migrations.sh "$BASE"
       - name: Check the formatting
         run: ./mvnw -B editorconfig:check
@@ -215,10 +244,9 @@ jobs:
         # 90 % of lines and branches, overall and of what the change adds. SonarCloud's gate can't be this check: the
         # built-in one asks for 80 % of new code only.
         env:
-          # A pull request adds what its base lacks; a push to main, its one squashed commit; a branch, what main lacks.
-          BASE: >-
-            ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref)
-            || github.ref == 'refs/heads/main' && 'HEAD~1' || 'origin/main' }}
+          # A pull request adds what its base lacks; a push to main or a release branch, what was not there before it;
+          # another branch, what main lacks.
+          BASE: ${{ needs.changes.outputs.base }}
         run: java scripts/CheckCoverage.java "$BASE"
       - name: Set up the Postman CLI
         uses: ./.github/actions/setup-postman-cli
@@ -238,8 +266,9 @@ jobs:
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
       - name: Run the SonarCloud analysis
         # Waits for the quality gate on a pull request, so that failing it fails this job (and "CI result"). After a
-        # merge it only reports.
-        if: needs.changes.outputs.analysis == 'true'
+        # merge it only reports. SonarCloud's free plan analyses a pull request to main only.
+        if: >-
+          needs.changes.outputs.sonar == 'true' && (github.event_name != 'pull_request' || github.base_ref == 'main')
         run: >
           ./mvnw -B sonar:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
@@ -365,7 +394,7 @@ jobs:
       packages: write
       pull-requests: write
     outputs:
-      reference: ${{ steps.image.outputs.reference }}
+      version: ${{ steps.image.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -377,9 +406,11 @@ jobs:
         run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests
       - name: Determine the image reference
         id: image
-        run: >
-          echo "reference=ghcr.io/lyra-oss/members-api:$(./mvnw -q help:evaluate
-          -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
+        # "reference" is what the build names the image (pom.xml); "publish" pushes it under its own names.
+        run: |
+          version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "reference=ghcr.io/lyra-oss/members-api:$version" >> "$GITHUB_OUTPUT"
       - name: Set up the Postman CLI
         # PostmanCollectionIT runs the collection's scenarios against the image verified below.
         uses: ./.github/actions/setup-postman-cli
@@ -431,7 +462,7 @@ jobs:
           sarif_file: snyk-container.sarif
           category: snyk-container
       - name: Log in to the Container registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: needs.changes.outputs.publish == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
@@ -439,15 +470,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push the verified image under its commit
         # Not yet as the version: "publish" gives it that once "java" has passed too, without building anything again.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: needs.changes.outputs.publish == 'true'
         env:
           REFERENCE: ${{ steps.image.outputs.reference }}
+          IMAGE: ${{ needs.changes.outputs.image }}
         run: |
-          docker tag "$REFERENCE" "ghcr.io/lyra-oss/members-api:sha-$GITHUB_SHA"
-          docker push "ghcr.io/lyra-oss/members-api:sha-$GITHUB_SHA"
-      # To release to AWS (README, "Releasing to AWS"), use these in place of the two steps above. They also do what
-      # "publish" does with the image on GitHub. The job then needs the permissions "id-token: write", "attestations:
-      # write" and "artifact-metadata: write", and no longer "packages: write".
+          docker tag "$REFERENCE" "$IMAGE:sha-$GITHUB_SHA"
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+      # To release main to AWS (README, "Releasing to AWS"), add these after the two steps above. The job then also
+      # needs the permissions "id-token: write", "attestations: write" and "artifact-metadata: write".
       # - name: Push the verified image to AWS
       #   # Under its commit. Terraform says where to, and creates the registry before the first release.
       #   id: push
@@ -473,14 +504,14 @@ jobs:
       #     REFERENCE: ${{ steps.image.outputs.reference }}
       #     SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
-  # To release to AWS, use this job in place of "publish", in the "needs" of "result" too.
+  # To release main to AWS, add this job, in the "needs" of "result" too.
   # deploy:
   #   name: Release to AWS
   #   # Once the code and the image have both passed. Without a status function the "if" would need "terraform" too,
   #   # which a change of code alone skips.
   #   needs: [ changes, java, native ]
   #   if: >-
-  #     ${{ !cancelled() && needs.changes.outputs.publish == 'true'
+  #     ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.changes.outputs.publish == 'true'
   #     && needs.java.result == 'success' && needs.native.result == 'success' }}
   #   runs-on: ubuntu-24.04-arm
   #   timeout-minutes: 60 # The first release also creates the network and the database.
@@ -534,15 +565,19 @@ jobs:
       attestations: write
       artifact-metadata: write
     env:
-      IMAGE: ghcr.io/lyra-oss/members-api
-      REFERENCE: ${{ needs.native.outputs.reference }}
+      IMAGE: ${{ needs.changes.outputs.image }}
+      REFERENCE: ${{ needs.changes.outputs.image }}:${{ needs.native.outputs.version }}
+    outputs:
+      digest: ${{ steps.promote.outputs.digest }}
     steps:
       - name: Check this commit is still the tip of main
-        # A newer commit's run publishes its own image; an older run finishing late must not replace it.
+        # A newer commit's run publishes its own image; an older run finishing late must not replace it. A release tag
+        # has no newer one.
         id: tip
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "current=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           if [ "$tip" = "$GITHUB_SHA" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; else
             echo "current=false" >> "$GITHUB_OUTPUT"
@@ -566,9 +601,18 @@ jobs:
         if: steps.tip.outputs.current == 'true'
         run: |
           source="$IMAGE:sha-$GITHUB_SHA"
+          tested=$(docker buildx imagetools inspect "$source" --format '{{json .Manifest}}' | jq -r .digest)
+          # A release's version never moves: publishing it again may only give it the same image.
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            published=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' 2>/dev/null |
+              jq -r .digest)
+            if [[ -n $published && $published != "$tested" ]]; then
+              echo "$REFERENCE is already $published, not the tested image $tested" >&2
+              exit 1
+            fi
+          fi
           docker buildx imagetools create --prefer-index=false --tag "$REFERENCE" "$source"
           digest=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' | jq -r .digest)
-          tested=$(docker buildx imagetools inspect "$source" --format '{{json .Manifest}}' | jq -r .digest)
           if [[ $digest != "$tested" ]]; then
             echo "The version tag points to $digest, not to the tested image $tested" >&2
             exit 1
@@ -578,19 +622,19 @@ jobs:
         if: steps.tip.outputs.current == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
-          subject-name: ghcr.io/lyra-oss/members-api
+          subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.promote.outputs.digest }}
           push-to-registry: true
       - name: Clean up old Docker images
-        # Only the latest image stays. The setting counts package versions, not images, and one published image is
-        # three of them (seen in the registry): the image itself, and its attestation, which is an index tagged
-        # "sha256-<digest>" and the manifest behind it. The image is the oldest of the three, so "2" kept the two
-        # attestation versions and deleted the image. "3" keeps all three, and the image's digest is also ignored, so
-        # that a miscount can never delete it.
-        if: steps.tip.outputs.current == 'true'
+        # Only the latest snapshot stays; releases are another package, which this never touches. The setting counts
+        # package versions, not images, and one published image is three of them (seen in the registry): the image
+        # itself, and its attestation, which is an index tagged "sha256-<digest>" and the manifest behind it. The image
+        # is the oldest of the three, so "2" kept the two attestation versions and deleted the image. "3" keeps all
+        # three, and the image's digest is also ignored, so that a miscount can never delete it.
+        if: steps.tip.outputs.current == 'true' && github.ref == 'refs/heads/main'
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
         with:
-          package-name: 'members-api'
+          package-name: 'members-api-snapshot'
           package-type: 'container'
           min-versions-to-keep: 3
           ignore-versions: '^${{ steps.promote.outputs.digest }}$'
@@ -599,7 +643,7 @@ jobs:
         if: steps.tip.outputs.current == 'true'
         continue-on-error: true
         run: >
-          gh api --paginate "orgs/$GITHUB_REPOSITORY_OWNER/packages/container/members-api/versions?per_page=100"
+          gh api --paginate "orgs/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}/versions?per_page=100"
           --jq '.[] | [.id, .created_at, .name, (.metadata.container.tags | join(","))] | @tsv'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -607,11 +651,49 @@ jobs:
         # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
         # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
         if: steps.tip.outputs.current == 'true'
+        # Nor may one stop a release, whose GitHub release waits for this job.
+        continue-on-error: ${{ github.ref_type == 'tag' }}
         run: |
           docker pull "$REFERENCE"
           ./scripts/snyk-scan.sh run container monitor "$REFERENCE"
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+  release:
+    name: Publish the GitHub release
+    # Last of all, once the image of a release tag is published and attested: a release can't be changed afterwards.
+    needs: [ changes, publish ]
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.release == 'true' && needs.publish.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Package the migrations
+        # All that the migration step runs (infra/aws/modules/api/migrations.buildspec.yml), to be verified before it.
+        run: tar -czf "members-api-migrations-$TAG.tar.gz" pom.xml mvnw .mvn src/main/resources/db/migration
+      - name: Attest the migration package
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: members-api-migrations-${{ github.ref_name }}.tar.gz
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          IMAGE: ${{ needs.changes.outputs.image }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is released already"; exit 0; fi
+          candidate=()
+          if [[ $TAG == *-RC* ]]; then candidate=(--prerelease); fi
+          gh release create "$TAG" "members-api-migrations-$TAG.tar.gz" --verify-tag --generate-notes \
+            --notes "Image: \`$IMAGE@$DIGEST\`" "${candidate[@]}"
 
   result:
     name: ${{ github.event_name == 'pull_request' && 'CI result' || 'CI result (branch)' }}
@@ -619,7 +701,8 @@ jobs:
     # wasn't needed (skipped) counts as passed. "always()", not "!cancelled()": a cancelled run has to fail it, because
     # a skipped required check passes.
     if: always()
-    needs: [ changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish ]
+    needs:
+      [ changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish, release ]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     steps:
