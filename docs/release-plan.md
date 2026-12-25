@@ -72,7 +72,8 @@ person who has the database owner's password.
 | 2     | Maven Release Plugin settings and their test                                                                  | Done  |
 | 3     | CI for tags and release branches, the migration check against releases, attested images and migration package | Done  |
 | 4     | GitHub settings in Terraform: environments and rulesets. To apply once its app and workspace exist            | Done  |
-| 5     | The workflows of the table above, then `0.1.0`                                                                | To do |
+| 5a    | Workflows: cut, candidate and final. They wait for the release app                                            | Done  |
+| 5b    | Workflows: bugfix, copy of a fix and retirement, then `0.1.0`                                                 | To do |
 | 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied           | To do |
 | 7     | Staging                                                                                                       | To do |
 | 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version                | To do |

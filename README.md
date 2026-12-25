@@ -406,8 +406,19 @@ published, a tag that is not the pom's version, or whose commit is not a release
 gh attestation verify oci://ghcr.io/lyra-oss/members-api:0.1.0-RC1 --repo lyra-oss/members-api
 ```
 
-No workflow makes the branches and tags yet: [the release plan](docs/release-plan.md) says what comes and in which
-order.
+Workflows make the branches and tags, so that the commands above are not needed:
+
+| Step      | How                                                             | Does                                                                          |
+|-----------|-----------------------------------------------------------------|-------------------------------------------------------------------------------|
+| Cut       | **Run workflow** on *Cut a release branch*, on `main`           | creates `release/vX.Y.x`; a pull request moves `main` on                      |
+| Candidate | a push to a release branch whose checks pass                    | tags the next `vX.Y.Z-RCn`                                                    |
+| Final     | **Run workflow** on *Release the final version*, on that branch | tags `vX.Y.Z` if the branch is its last candidate; a pull request moves it on |
+
+They do nothing until a GitHub App for releases exists. It needs the repository permissions *Contents* and *Pull
+requests* (read and write), installed on this repository only; its client ID in the repository variable
+`RELEASE_APP_CLIENT_ID`; and its private key in the secret `RELEASE_APP_PRIVATE_KEY` of an environment `release` that
+only `main` and `release/**` may deploy to. The app bypasses no ruleset and pushes no commit to `main` or a release
+branch. The rest of [the release plan](docs/release-plan.md) is to come.
 
 ## GitHub settings
 
@@ -579,6 +590,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `k6`              | k6's npm files alone                           | the type check                                                                                                       |
 | `publish`         | code on `main`, a release tag                  | gives the tested image its version and attests it; on `main`, keeps only the latest                                  |
 | `release`         | a release tag                                  | attests the migration package and creates the GitHub release                                                         |
+| `candidate`       | a push to a release branch                     | tags the next release candidate, once the checks passed                                                              |
 | `CI result`       | always                                         | passes when every job that was needed passed                                                                         |
 
 The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does

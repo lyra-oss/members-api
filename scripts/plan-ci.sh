@@ -79,3 +79,4 @@ echo "k6=$(both "$live" "$(without_code "$k6deps")")"
 published=$(either "${CI_MAIN_PUSH:-false}" "${CI_RELEASE_TAG:-false}")
 echo "publish=$(both "$(both "$full" "$code")" "$published")"
 echo "release=$(both "$full" "${CI_RELEASE_TAG:-false}")"
+echo "candidate=$(both "$full" "${CI_RELEASE_PUSH:-false}")"

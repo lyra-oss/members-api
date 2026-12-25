@@ -28,9 +28,10 @@ class PlanCiEventsTest extends PlanCiFixture {
     }
 
     @Test
-    void aPushToAReleaseBranchRunsEverythingButPublishesNothing() {
+    void aPushToAReleaseBranchRunsEverythingAndMakesACandidateButPublishesNothing() {
         assertThat(plan("full", Map.of("CI_RELEASE_PUSH", "true"), "README.md"))
-                .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java", "native", "analysis");
+                .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java", "native", "analysis",
+                                           "candidate");
     }
 
     @Test

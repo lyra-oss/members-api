@@ -1,0 +1,51 @@
+name: Tag a release
+description: >-
+  Tags the checked-out commit of a release branch as a version, with the Maven Release Plugin, and pushes the tag and
+  nothing else. The push starts the CI run that publishes the release. The checkout must not keep its own credentials
+  ("persist-credentials: false"), which would win over the app's token.
+
+inputs:
+  version:
+    description: The version to release, X.Y.Z or X.Y.Z-RCn
+    required: true
+  development:
+    description: The version the branch holds, X.Y.Z-SNAPSHOT
+    required: true
+  client-id:
+    description: The client ID of the release GitHub App
+    required: true
+  private-key:
+    description: The private key of the release GitHub App
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Make the tag
+      # The plugin commits the version, tags it and commits the next one, all of it here only (pom.xml).
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        DEVELOPMENT: ${{ inputs.development }}
+      run: |
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        ./mvnw -B release:prepare -DreleaseVersion="$VERSION" -DdevelopmentVersion="$DEVELOPMENT"
+    - name: Create the release app's token
+      # After the build, so that no Maven plugin runs while it exists. A tag pushed with the workflow's own token would
+      # start no run.
+      id: token
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      with:
+        client-id: ${{ inputs.client-id }}
+        private-key: ${{ inputs.private-key }}
+        permission-contents: write
+    - name: Push the tag, and undo the plugin's commits
+      shell: bash
+      env:
+        TOKEN: ${{ steps.token.outputs.token }}
+        TAG: v${{ inputs.version }}
+      run: |
+        git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG"
+        ./mvnw -B release:clean
+        git reset --hard "$GITHUB_SHA"

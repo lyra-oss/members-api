@@ -59,6 +59,7 @@ jobs:
       publish: ${{ steps.plan.outputs.publish }}
       sonar: ${{ steps.plan.outputs.sonar }}
       release: ${{ steps.plan.outputs.release }}
+      candidate: ${{ steps.plan.outputs.candidate }}
       base: ${{ steps.plan.outputs.base }}
       image: ${{ steps.plan.outputs.image }}
     steps:
@@ -695,6 +696,47 @@ jobs:
           gh release create "$TAG" "members-api-migrations-$TAG.tar.gz" --verify-tag --generate-notes \
             --notes "Image: \`$IMAGE@$DIGEST\`" "${candidate[@]}"
 
+  candidate:
+    name: Tag a release candidate
+    # A push to a release branch whose checks passed. Nothing happens until the release GitHub App exists (README,
+    # "Versions and releases").
+    needs: [ changes, lint, dependency-scan, java, terraform, native ]
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.candidate == 'true' && vars.RELEASE_APP_CLIENT_ID != ''
+      && !contains(needs.*.result, 'failure') && needs.java.result == 'success' && needs.native.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: release
+    # One candidate at a time for a branch, and only the newest waiting run is kept.
+    concurrency:
+      group: candidate-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - name: Work out the candidate
+        # None for a commit that the branch has moved past (the newer one's run makes it), that has one already, or
+        # whose version is released.
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [ "$tip" != "$GITHUB_SHA" ]; then echo "$GITHUB_REF_NAME has moved on to $tip"; exit 0; fi
+          java scripts/Release.java candidate >> "$GITHUB_OUTPUT"
+      - name: Tag the candidate
+        if: steps.versions.outputs.version != ''
+        uses: ./.github/actions/push-release-tag
+        with:
+          version: ${{ steps.versions.outputs.version }}
+          development: ${{ steps.versions.outputs.development }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
   result:
     name: ${{ github.event_name == 'pull_request' && 'CI result' || 'CI result (branch)' }}
     # The one check the branch ruleset requires: it passes when every job that was needed passed, and a job that
@@ -702,7 +744,10 @@ jobs:
     # a skipped required check passes.
     if: always()
     needs:
-      [ changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish, release ]
+      [
+        changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish, release,
+        candidate
+      ]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     steps:

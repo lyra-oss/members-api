@@ -1,0 +1,56 @@
+name: Release the final version
+
+# The "Run workflow" button on a release branch: tags X.Y.Z when the branch is still the commit of its last candidate,
+# and opens the pull request that moves the branch to the next patch version. The tag's CI run publishes the release.
+# It does nothing until the release GitHub App exists (README, "Versions and releases").
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  close:
+    name: Release
+    if: startsWith(github.ref, 'refs/heads/release/') && vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: release
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - name: Read the versions
+        id: versions
+        run: java scripts/Release.java final >> "$GITHUB_OUTPUT"
+      - name: Tag the final version
+        uses: ./.github/actions/push-release-tag
+        with:
+          version: ${{ steps.versions.outputs.version }}
+          development: ${{ steps.versions.outputs.development }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - name: Move the pom to the next patch version
+        env:
+          NEXT: ${{ steps.versions.outputs.next }}
+        run: ./mvnw -B release:update-versions -DdevelopmentVersion="$NEXT"
+      - name: Create the release app's token
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open the pull request that moves the branch on
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          NEXT: ${{ steps.versions.outputs.next }}
+        run: java scripts/OpenVersionPullRequest.java "$GITHUB_REF_NAME" "$NEXT"
