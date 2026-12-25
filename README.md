@@ -415,6 +415,7 @@ Workflows make the branches and tags, so that the commands above are not needed:
 | Final     | **Run workflow** on *Release the final version*, on that branch                     | tags `vX.Y.Z` if the branch is its last candidate; a pull request moves it on     |
 | Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
 | Copy      | a push to a release branch                                                          | pull requests bring it to `main` and to the newer release lines                   |
+| Retire    | **Run workflow** on *Retire a version*, on `main`, with a version, and approve it   | removes the version and its candidates, for good (below)                          |
 
 To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
 the merge makes the next candidate. A version that has a later patch release takes no bugfix branch: start from that
@@ -430,6 +431,23 @@ requests* (read and write), installed on this repository only; its client ID in 
 `RELEASE_APP_CLIENT_ID`; and its private key in the secret `RELEASE_APP_PRIVATE_KEY` of an environment `release` that
 only `main` and `release/*` may deploy to. The app bypasses no ruleset and pushes no commit to `main` or a release
 branch. The rest of [the release plan](docs/release-plan.md) is to come.
+
+### Retiring a version
+
+A version that is no longer supported is removed with its candidates: the images and their attestations in the GitHub
+registry, the GitHub releases with their migration packages' attestations, and the tags. Branches, migrations and the
+database stay. The run first lists what goes, then waits for the approval of the `retirement` environment: approve only
+if no environment runs the version. It refuses a version whose migrations are not all on `main` as they are, and one
+whose release branch is still at its snapshot. If GitHub refuses a deletion, the run stops with its reason, and can be
+run again. It cannot be undone: GitHub keeps a deleted package restorable for 30 days, but copies already pulled stay,
+a version of a public package with more than 5,000 downloads cannot be deleted, and the records in Sigstore's public
+log stay.
+
+It does nothing until a second GitHub App exists, with the repository permission *Contents* (read and write), installed
+on this repository only: its client ID in the repository variable `RETIREMENT_APP_CLIENT_ID`, its private key in the
+secret `RETIREMENT_APP_PRIVATE_KEY` of the `retirement` environment, and its app ID in the Terraform variable
+`retirement_app_id`, which lets it, and no other bot, delete release tags. The run also stops while the environment has
+no required reviewer, so apply [the GitHub settings](#github-settings) first.
 
 ## GitHub settings
 
