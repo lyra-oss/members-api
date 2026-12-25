@@ -3,9 +3,9 @@ package edu.lyra.members.api.schema;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.stream.Stream;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
-import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -58,9 +58,10 @@ final class SchemaDatabases {
         return DatabaseMigrator.settings(url, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
-    /** A connection and no setting, for what brings its own. */
-    static FluentConfiguration flyway(final String url) {
-        return Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+    /** The settings the application connects with. */
+    static Stream<String> datasource(final String url) {
+        return Stream.of("spring.datasource.url=" + url, "spring.datasource.username=" + POSTGRES.getUsername(),
+                         "spring.datasource.password=" + POSTGRES.getPassword());
     }
 
     static boolean exists(final String url, final String table) {
