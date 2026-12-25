@@ -1,6 +1,7 @@
 package edu.lyra.members.api.environment;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
 
 /**
  * Applies the migrations the way {@code ./mvnw flyway:migrate} does at release time: same files, and a database that
@@ -19,13 +20,16 @@ public final class DatabaseMigrator {
     }
 
     public static void migrateTo(final String url, final String username, final String password, final String version) {
-        Flyway.configure()
-              .dataSource(url, username, password)
-              .locations(LOCATION)
-              .baselineOnMigrate(true)
-              .target(version)
-              .load()
-              .migrate();
+        settings(url, username, password).target(version).load().migrate();
+    }
+
+    public static FluentConfiguration settings(final String url, final String username, final String password) {
+        return Flyway.configure()
+                     .dataSource(url, username, password)
+                     .locations(LOCATION)
+                     .baselineOnMigrate(true)
+                     .outOfOrder(true)
+                     .ignoreMigrationPatterns("*:missing", "*:future");
     }
 
 }

@@ -3,8 +3,10 @@ package edu.lyra.members.api.schema;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.stream.Stream;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -49,6 +51,17 @@ final class SchemaDatabases {
 
     static void migrateTo(final String url, final String version) {
         DatabaseMigrator.migrateTo(url, POSTGRES.getUsername(), POSTGRES.getPassword(), version);
+    }
+
+    /** How a release migrates. */
+    static FluentConfiguration release(final String url) {
+        return DatabaseMigrator.settings(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+    }
+
+    /** The settings the application connects with. */
+    static Stream<String> datasource(final String url) {
+        return Stream.of("spring.datasource.url=" + url, "spring.datasource.username=" + POSTGRES.getUsername(),
+                         "spring.datasource.password=" + POSTGRES.getPassword());
     }
 
     static boolean exists(final String url, final String table) {

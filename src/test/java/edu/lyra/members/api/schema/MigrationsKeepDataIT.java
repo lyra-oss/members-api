@@ -1,15 +1,11 @@
 package edu.lyra.members.api.schema;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import edu.lyra.members.api.environment.DatabaseMigrator;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,23 +17,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class MigrationsKeepDataIT {
 
-    private static final Pattern VERSION = Pattern.compile("V(\\d+)__.*\\.sql");
-
-    static Stream<Integer> versionsAfterTheFirst() throws IOException {
-        try(Stream<Path> files = Files.list(Path.of(DatabaseMigrator.LOCATION.replace("filesystem:", "")))) {
-            return files.map(file -> VERSION.matcher(file.getFileName().toString()))
-                        .filter(Matcher::matches).map(matcher -> Integer.parseInt(matcher.group(1)))
-                        .filter(version -> version > 1).sorted().toList().stream();
-        }
+    static Stream<Arguments> migrationsAfterTheFirst() {
+        final List<String> versions = MigrationFiles.names().stream().map(MigrationFiles::version).toList();
+        return IntStream.range(1, versions.size())
+                        .mapToObj(index -> Arguments.of(versions.get(index - 1), versions.get(index)));
     }
 
-    @ParameterizedTest(name = "V{0}")
-    @MethodSource("versionsAfterTheFirst")
-    void keepsTheRowsOfTheTablesItKeeps(final int version) {
-        final String url    = SchemaDatabases.migratedTo("data_v" + version, String.valueOf(version - 1));
+    @ParameterizedTest(name = "V{1}")
+    @MethodSource("migrationsAfterTheFirst")
+    void keepsTheRowsOfTheTablesItKeeps(final String before, final String version) {
+        final String       url    = SchemaDatabases.migratedTo("data_v" + version, before);
         final List<String> tables = RowSeeder.seed(url);
 
-        SchemaDatabases.migrateTo(url, String.valueOf(version));
+        SchemaDatabases.migrateTo(url, version);
 
         tables.stream().filter(table -> SchemaDatabases.exists(url, table))
               .forEach(table -> assertEquals(1, SchemaDatabases.count(url, table), table));

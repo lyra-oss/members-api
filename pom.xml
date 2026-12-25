@@ -690,6 +690,14 @@
                     <baselineOnMigrate>true</baselineOnMigrate>
                     <baselineVersion>1</baselineVersion>
                     <validateMigrationNaming>true</validateMigrationNaming>
+                    <!-- Several versions can share a database. A fix of an older one brings a migration that is newer
+                         than some of the next version's: those still run afterwards, and migrations that a version does
+                         not know are no error (*:future is Flyway's default). -->
+                    <outOfOrder>true</outOfOrder>
+                    <ignoreMigrationPatterns>
+                        <pattern>*:missing</pattern>
+                        <pattern>*:future</pattern>
+                    </ignoreMigrationPatterns>
                 </configuration>
             </plugin>
             <plugin>
