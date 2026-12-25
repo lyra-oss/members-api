@@ -19,6 +19,16 @@ class RetireScriptTest extends RetireScriptFixture {
     }
 
     @Test
+    void theReleasesAreNamedWithTheCommitsOfTheirTags() {
+        final TinyRepository.Result result = this.retire("releases", "0.1.0");
+
+        assertThat(result.status()).as(result.output()).isZero();
+        assertThat(result.output().strip()).matches(
+                "\\[\\{\"release\":\"0\\.1\\.0\",\"commit\":\"[0-9a-f]{40}\"},"
+                + "\\{\"release\":\"0\\.1\\.0-RC1\",\"commit\":\"[0-9a-f]{40}\"}]");
+    }
+
+    @Test
     void somethingElseThanAReleasedVersionIsRefused() {
         assertThat(this.retire("plan", "0.1.0-RC1").output()).startsWith("Usage:");
         assertThat(this.retire("remove", "0.1.0").output()).startsWith("Usage:");

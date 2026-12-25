@@ -1,0 +1,51 @@
+name: Remove a version from GitHub
+description: >-
+  Deletes the images of a version and of its candidates, their attestations, their GitHub releases and, last, their
+  tags. The job checks out the whole history without keeping credentials, sets Java up, and has the permissions
+  "attestations: write", "contents: write" and "packages: write".
+
+inputs:
+  version:
+    description: The version to remove, X.Y.Z
+    required: true
+  client-id:
+    description: The client ID of the retirement GitHub App
+    required: true
+  private-key:
+    description: The private key of the retirement GitHub App
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Log in to the Container registry
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    - name: Delete the images, the attestations and the releases
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -o pipefail
+        java scripts/Retire.java artifacts "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+    - name: Create the retirement app's token
+      # The only bot that the ruleset of the release tags lets delete them.
+      id: token
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      with:
+        client-id: ${{ inputs.client-id }}
+        private-key: ${{ inputs.private-key }}
+        permission-contents: write
+    - name: Delete the tags
+      # Last: the tags are what a new run finds the version by.
+      shell: bash
+      env:
+        GH_TOKEN: ${{ steps.token.outputs.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -o pipefail
+        java scripts/Retire.java tags "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,66 @@
+name: Remove releases from AWS
+description: >-
+  Takes releases out of the environments that run them and deletes their images in ECR, or only lists what that would
+  take out. The job checks out the repository and has the HCP Terraform variables in its environment. To remove, it has
+  the permission "id-token: write".
+
+inputs:
+  releases:
+    description: The releases, as "scripts/Retire.java releases" prints them
+    required: true
+  remove:
+    description: false only lists what an environment would lose
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-terraform
+    - name: Take them out of the environments
+      id: environments
+      shell: bash
+      env:
+        RELEASES: ${{ inputs.releases }}
+        REMOVE: ${{ inputs.remove }}
+      run: |
+        set -o pipefail
+        if [[ $REMOVE == true ]]; then
+          terraform -chdir=infra/aws/registry init
+          terraform -chdir=infra/aws/registry apply -auto-approve
+          url=$(terraform -chdir=infra/aws/registry output -raw repository_url)
+          role=$(terraform -chdir=infra/aws/registry output -raw retire_role_arn)
+          { echo "url=$url"; echo "role=$role"; echo "region=$(cut -d. -f4 <<< "$url")"; } >> "$GITHUB_OUTPUT"
+        fi
+        root=infra/aws/environment
+        for environment in staging; do
+          export TF_WORKSPACE=members-api-$environment TF_VAR_environment=$environment
+          terraform -chdir=$root init
+          running=$(terraform -chdir=$root output -json | jq -c '.services.value // {}')
+          keep=$(jq -c --argjson releases "$RELEASES" -f "$GITHUB_ACTION_PATH/keep.jq" <<< "$running")
+          [[ $keep != "$running" ]] || continue
+          jq -r --arg environment "$environment" --argjson keep "$keep" \
+            'keys - ($keep | keys) | .[] | "- \($environment) loses /\(.), which runs one of them"' <<< "$running" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          [[ $REMOVE == true ]] || continue
+          TF_VAR_image_repository=$url TF_VAR_services=$keep terraform -chdir=$root apply -auto-approve
+        done
+    - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      if: inputs.remove == 'true'
+      with:
+        role-to-assume: ${{ steps.environments.outputs.role }}
+        aws-region: ${{ steps.environments.outputs.region }}
+    - name: Delete their images in ECR
+      if: inputs.remove == 'true'
+      shell: bash
+      env:
+        RELEASES: ${{ inputs.releases }}
+        URL: ${{ steps.environments.outputs.url }}
+      run: |
+        set -o pipefail
+        name=${URL#*/}
+        present=$(aws ecr list-images --repository-name "$name" --query 'imageIds[].imageTag' --output json)
+        ids=$(jq -c --argjson present "$present" -f "$GITHUB_ACTION_PATH/images.jq" <<< "$RELEASES")
+        if [[ $ids == '[]' ]]; then echo "ECR has none of their images"; exit 0; fi
+        failed=$(aws ecr batch-delete-image --repository-name "$name" --image-ids "$ids" --query failures --output json)
+        [[ $(jq length <<< "$failed") == 0 ]] || { echo "::error::ECR kept: $failed"; exit 1; }
+        echo "- Deleted from ECR: $ids" | tee -a "$GITHUB_STEP_SUMMARY"

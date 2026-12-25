@@ -44,8 +44,7 @@ For a version that is no longer supported, so that nobody can pull its images:
 
 Branches, migrations and the database stay. A table or column that only it used goes with a later migration.
 
-Built: the GitHub side of steps 3 and 4, and the migration check of step 1. To build with phase 6d: step 2 and the
-images in AWS. Until then, the approval is how the owner says that no environment needs the version.
+Built. The AWS part runs after the GitHub part, which does not depend on it: a Lambda function uses the image in ECR.
 
 Limits: a version of a public GitHub package with more than 5,000 downloads cannot be deleted; copies already pulled
 stay; the image can be built again from the public code; records in Sigstore's public log stay; GitHub can restore a
@@ -82,7 +81,7 @@ person who has the database owner's password.
 | 6a    | AWS code as registry, platform and service, tested on Floci, not applied                                      | Done  |
 | 6b    | Verification of the migration package before migrating, and the database history check                        | Done  |
 | 6c    | Workflow: deploy and roll back, started by each release for staging                                           | Done  |
-| 6d    | The AWS side of retirement                                                                                    | To do |
+| 6d    | The AWS side of retirement                                                                                    | Done  |
 | 7     | Staging                                                                                                       | To do |
 | 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version, and the       |       |
 |       | HCP Terraform token moves to the environments: as a repository secret, any branch's workflow gets it, and     |       |

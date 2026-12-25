@@ -81,3 +81,20 @@ run "refuses_an_account_that_is_none" {
 
   expect_failures = [var.environment_account_ids]
 }
+
+run "lets_only_main_retire_and_only_delete_images" {
+  assert {
+    condition = (
+      jsondecode(aws_iam_role.retire.assume_role_policy).Statement[0].Condition
+      == jsondecode(aws_iam_role.push.assume_role_policy).Statement[0].Condition
+    )
+    error_message = "Something but a job of main could delete the images."
+  }
+  assert {
+    condition = (
+      flatten([for statement in jsondecode(aws_iam_role_policy.retire.policy).Statement : statement.Action])
+      == ["ecr:BatchDeleteImage", "ecr:ListImages"]
+    )
+    error_message = "The retirement could do more than delete images."
+  }
+}

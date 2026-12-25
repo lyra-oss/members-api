@@ -2,6 +2,18 @@
 # job that runs on main of this repository.
 data "aws_caller_identity" "current" {}
 
+# How GitHub names a job that runs on main of this repository: by its name alone, or with the ids too, always for a
+# repository created, renamed or transferred after 15 July 2026, and for an older one that asks for it.
+locals {
+  github = join("", [
+    "arn:aws:iam::", data.aws_caller_identity.current.account_id, ":oidc-provider/token.actions.githubusercontent.com"
+  ])
+  jobs_of_main = [
+    "repo:lyra-oss/members-api:ref:refs/heads/main",
+    "repo:lyra-oss@267893628/members-api@1192947122:ref:refs/heads/main",
+  ]
+}
+
 resource "aws_iam_role" "push" {
   name = "${var.name}-push"
   assume_role_policy = jsonencode({
@@ -10,20 +22,12 @@ resource "aws_iam_role" "push" {
       Effect = "Allow"
       Action = "sts:AssumeRoleWithWebIdentity"
       Principal = {
-        Federated = join("", [
-          "arn:aws:iam::", data.aws_caller_identity.current.account_id,
-          ":oidc-provider/token.actions.githubusercontent.com"
-        ])
+        Federated = local.github
       }
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          # GitHub names a repository by its name alone, or with its ids too: always for one created, renamed or
-          # transferred after 15 July 2026, and for an older one that asks for it.
-          "token.actions.githubusercontent.com:sub" = [
-            "repo:lyra-oss/members-api:ref:refs/heads/main",
-            "repo:lyra-oss@267893628/members-api@1192947122:ref:refs/heads/main",
-          ]
+          "token.actions.githubusercontent.com:sub" = local.jobs_of_main
         }
       }
     }]

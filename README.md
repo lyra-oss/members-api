@@ -429,7 +429,7 @@ Workflows make the branches and tags, so that the commands above are not needed:
 | Final     | **Run workflow** on *Release the final version*, on that branch                     | tags `vX.Y.Z` if the branch is its last candidate; a pull request moves it on     |
 | Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
 | Copy      | a push to a release branch                                                          | pull requests bring it to `main` and to the newer release lines                   |
-| Retire    | **Run workflow** on *Retire a version*, on `main`, with a version, and approve it   | removes the version and its candidates, for good (below)                          |
+| Retire    | **Run workflow** on *Retire a version*, on `main`, with a version, and approve it   | removes the version and its candidates, AWS included, for good (below)            |
 | Deploy    | every release, or **Run workflow** on *Deploy a release*, on `main`                 | puts it on staging ([Releasing to AWS](#releasing-to-aws)); an older one rolls back |
 
 To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
@@ -451,12 +451,18 @@ branch. The rest of [the release plan](docs/release-plan.md) is to come.
 
 A version that is no longer supported is removed with its candidates: the images and their attestations in the GitHub
 registry, the GitHub releases with their migration packages' attestations, and the tags. Branches, migrations and the
-database stay. The run first lists what goes, then waits for the approval of the `retirement` environment: approve only
-if no environment runs the version. It refuses a version whose migrations are not all on `main` as they are, and one
-whose release branch is still at its snapshot. If GitHub refuses a deletion, the run stops with its reason, and can be
-run again. It cannot be undone: GitHub keeps a deleted package restorable for 30 days, but copies already pulled stay,
-a version of a public package with more than 5,000 downloads cannot be deleted, and the records in Sigstore's public
-log stay.
+database stay. The run first lists what goes, then waits for the approval of the `retirement` environment. It refuses a
+version whose migrations are not all on `main` as they are, and one whose release branch is still at its snapshot. It
+cannot be undone: GitHub keeps a deleted package restorable for 30 days, but copies already pulled stay, a version of a
+public package with more than 5,000 downloads cannot be deleted, and the records in Sigstore's public log stay.
+
+With [AWS deployment](#releasing-to-aws) on, it then takes the version out of AWS. **An environment that runs one of the
+releases loses the path of that major version** (the list says which, before the approval): to keep it, deploy a
+supported release there first. The database stays. After that, the images in ECR are deleted. The role that does it
+can only list and delete images, and any job on `main` may take it: the approval is the workflow's, not AWS's.
+
+If GitHub or AWS refuses a deletion, the run stops with its reason. For AWS, which comes last, use **Re-run failed
+jobs**: a new run no longer finds the version, whose tags are gone.
 
 It does nothing until a second GitHub App exists, with the repository permission *Contents* (read and write), installed
 on this repository only: its client ID in the repository variable `RETIREMENT_APP_CLIENT_ID`, its private key in the
