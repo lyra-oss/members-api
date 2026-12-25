@@ -30,8 +30,8 @@ described in the [README](../README.md); this file holds what is still to come a
 | Copy of a fix  | a push to a release branch                   | pull requests to `main` and to newer live versions        |
 | Retirement     | a button, with approval                      | removes a version (below)                                 |
 
-Close stops if the release branch changed after the last candidate. A copy restores only the version and SCM tag
-lines of the pom. A bugfix branch gets its own SCM tag, which the plugin leaves at the released one.
+Close stops if the release branch changed after the last candidate. A copy keeps the version and SCM tag of its
+target. A bugfix branch gets its own SCM tag, which the plugin leaves at the released one.
 
 ## Retiring a version
 
@@ -74,7 +74,8 @@ person who has the database owner's password.
 | 4     | GitHub settings in Terraform: environments and rulesets. To apply once its app and workspace exist            | Done  |
 | 5a    | Workflows: cut, candidate and final. They wait for the release app                                            | Done  |
 | 5b    | Workflow: bugfix branch                                                                                       | Done  |
-| 5c    | Workflows: copy of a fix and retirement, then `0.1.0`                                                         | To do |
+| 5c    | Workflow: copy of a fix                                                                                       | Done  |
+| 5d    | Workflow: retirement of a version, then `0.1.0`                                                               | To do |
 | 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied           | To do |
 | 7     | Staging                                                                                                       | To do |
 | 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version                | To do |

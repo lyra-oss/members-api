@@ -48,11 +48,20 @@ record TinyRepository(Path directory) {
         return this.run(command, environment -> {});
     }
 
-    // With a "gh" that only writes down what it is asked, in "calls" beside it, and GITHUB_REPOSITORY acme/api.
+    // With a "gh" that only writes down what it is asked and the files it is sent, in "calls" beside it, and
+    // GITHUB_REPOSITORY acme/api.
     Result runWithRecordedGh(final List<String> command, final Path tools) {
         try {
-            final Path gh = Files.writeString(tools.resolve("gh"),
-                                              "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/calls\"\n");
+            final Path gh = Files.writeString(tools.resolve("gh"), """
+                    #!/bin/sh
+                    calls="$(dirname "$0")/calls"
+                    echo "$@" >> "$calls"
+                    for field in "$@"; do
+                        case "$field" in
+                            content=@*) cat "${field#content=@}" >> "$calls"; echo >> "$calls" ;;
+                        esac
+                    done
+                    """);
             assertThat(gh.toFile().setExecutable(true)).isTrue();
         } catch(final IOException e) {
             throw new UncheckedIOException(e);

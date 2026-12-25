@@ -1,4 +1,4 @@
-/* A pom as scripts/Release.java reads it: its version, and whether another one differs in more than that. */
+/* A pom as the release scripts read it: its version and SCM tag, and whether another differs beyond the version. */
 import java.io.StringReader;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -25,6 +25,11 @@ final class ReleasePom {
     String version()
             throws XPathExpressionException {
         return this.versionElement().getTextContent();
+    }
+
+    String scmTag()
+            throws XPathExpressionException {
+        return XPathFactory.newInstance().newXPath().evaluate("/project/scm/tag", this.document);
     }
 
     // Compared as XML: the release plugin lays the pom out its own way. It leaves this one at the other's version.
