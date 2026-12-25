@@ -19,11 +19,12 @@ import org.springframework.context.annotation.Configuration;
 class OpenApiConfiguration {
 
     @Bean
-    OpenAPI membersApiOpenApi() {
+    OpenAPI membersApiOpenApi(final ApiBasePath basePath) {
         //@formatter:off
         return new OpenAPI().info(new Info().title("Lyra Members API")
                                              .description("Service to manage Lyra users")
-                                             .version("v0"))
+                                             // The major version of the path, "v0".
+                                             .version(basePath.contextPath().substring(1)))
                              .tags(OpenApiTags.all());
         //@formatter:on
     }

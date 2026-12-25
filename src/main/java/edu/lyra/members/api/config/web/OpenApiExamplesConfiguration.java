@@ -25,7 +25,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 class OpenApiExamplesConfiguration {
 
-    private static final String BASE_URL     = "http://localhost/v0";
     private static final String MODEL_SUFFIX = "Model";
     private static final String PAGED_PREFIX = "PagedModel";
     private static final String LINKS = "_links";
@@ -33,28 +32,29 @@ class OpenApiExamplesConfiguration {
     private static final int    PAGE_SIZE    = 20;
 
     @Bean
-    OpenApiCustomizer schemaExamples() {
-        return this::addExamples;
+    OpenApiCustomizer schemaExamples(final ApiBasePath basePath) {
+        final String baseUrl = "http://localhost" + basePath.contextPath();
+        return openApi -> this.addExamples(openApi, baseUrl);
     }
 
     @SuppressWarnings("rawtypes")
-    private void addExamples(final OpenAPI openApi) {
+    private void addExamples(final OpenAPI openApi, final String baseUrl) {
         final Map<String, Schema> schemas = openApi.getComponents().getSchemas();
         schemas.forEach((name, schema) -> {
             if(! name.startsWith(PAGED_PREFIX) && ! ROOT_MODEL.equals(name)) {
-                this.setIfPresent(schema, this.objectExample(name, schema, schemas));
+                this.setIfPresent(schema, this.objectExample(baseUrl, name, schema, schemas));
             }
         });
         schemas.forEach((name, schema) -> {
             if(name.startsWith(PAGED_PREFIX)) {
-                this.setIfPresent(schema, this.pageExample(name, schemas));
+                this.setIfPresent(schema, this.pageExample(baseUrl, name, schemas));
             }
         });
         // The entry point has no properties of its own, only links - one to every collection, which are exactly the
         // ones the paged models above are named after.
         final Schema root = schemas.get(ROOT_MODEL);
         if(root != null) {
-            root.setExample(this.rootExample(schemas));
+            root.setExample(this.rootExample(baseUrl, schemas));
         }
         schemas.values().stream().filter(schema -> schema.getExtensions() != null)
                .forEach(schema -> schema.getExtensions().remove(CollectionRelation.EXTENSION));
@@ -69,17 +69,17 @@ class OpenApiExamplesConfiguration {
     }
 
     @SuppressWarnings("rawtypes")
-    private Map<String, Object> rootExample(final Map<String, Schema> schemas) {
+    private Map<String, Object> rootExample(final String baseUrl, final Map<String, Schema> schemas) {
         final Map<String, Object> links = new LinkedHashMap<>();
         schemas.keySet().stream().filter(name -> name.startsWith(PAGED_PREFIX))
                .map(name -> CollectionRelation.of(name.substring(PAGED_PREFIX.length()), schemas)).sorted()
-               .forEach(rel -> links.put(rel, Map.of("href", "%s/%s".formatted(BASE_URL, rel))));
+               .forEach(rel -> links.put(rel, Map.of("href", "%s/%s".formatted(baseUrl, rel))));
         return Map.of(LINKS, links);
     }
 
     @SuppressWarnings("rawtypes")
     private Map<String, Object> objectExample(
-            final String name, final Schema<?> schema, final Map<String, Schema> schemas
+            final String baseUrl, final String name, final Schema<?> schema, final Map<String, Schema> schemas
     ) {
         final Map<String, Schema> properties = schema.getProperties();
         if(properties == null) {
@@ -95,24 +95,26 @@ class OpenApiExamplesConfiguration {
             return Map.of();
         }
         if(name.endsWith(MODEL_SUFFIX)) {
-            final String self = this.selfHref(CollectionRelation.of(name, schemas), example.get("id"));
+            final String self = this.selfHref(baseUrl, CollectionRelation.of(name, schemas), example.get("id"));
             example.put(LINKS, Map.of("self", Map.of("href", self)));
         }
         return example;
     }
 
-    private String selfHref(final String rel, final Object id) {
-        return "%s/%s/%s".formatted(BASE_URL, rel, id);
+    private String selfHref(final String baseUrl, final String rel, final Object id) {
+        return "%s/%s/%s".formatted(baseUrl, rel, id);
     }
 
     @SuppressWarnings("rawtypes")
-    private Map<String, Object> pageExample(final String name, final Map<String, Schema> schemas) {
+    private Map<String, Object> pageExample(
+            final String baseUrl, final String name, final Map<String, Schema> schemas
+    ) {
         final String              model   = name.substring(PAGED_PREFIX.length());
         final Object              item    = schemas.get(model).getExample();
         final String              rel     = CollectionRelation.of(model, schemas);
         final Map<String, Object> example = new LinkedHashMap<>();
         example.put("_embedded", Map.of(rel, List.of(item)));
-        final String self = "%s/%s?page=0&size=%d".formatted(BASE_URL, rel, PAGE_SIZE);
+        final String self = "%s/%s?page=0&size=%d".formatted(baseUrl, rel, PAGE_SIZE);
         example.put(LINKS, Map.of("self", Map.of("href", self)));
         final Map<String, Object> page = new LinkedHashMap<>();
         page.put("size", PAGE_SIZE);
