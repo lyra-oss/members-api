@@ -1,29 +1,11 @@
 package edu.lyra.members.api.release;
 
-import java.nio.file.Path;
-import java.util.List;
-
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Which versions scripts/Release.java gives a cut, a candidate and a final release. */
-class ReleaseScriptTest {
-
-    private static final Path SCRIPT = Path.of("scripts", "Release.java").toAbsolutePath();
-
-    @TempDir
-    private Path directory;
-
-    private TinyRepository repository;
-
-    @BeforeEach
-    void aReleaseBranch() {
-        this.repository = TinyRepository.in(this.directory);
-        this.repository.commit("pom.xml", pom("0.1.0-SNAPSHOT"));
-    }
+class ReleaseScriptTest extends ReleaseScriptFixture {
 
     @Test
     void aCutNamesTheBranchAndMovesMainToTheNextMinorVersion() {
@@ -74,22 +56,6 @@ class ReleaseScriptTest {
     void aPomThatDeclaresEntitiesIsNotRead() {
         this.repository.commit("pom.xml", "<!DOCTYPE project [<!ENTITY v \"0.1.0\">]>\n" + pom("&v;-SNAPSHOT"));
         assertThat(this.release("cut").output()).contains("DOCTYPE is disallowed");
-    }
-
-    // As "mvnw release:prepare" leaves it: the tag one commit ahead of the branch, which stays where it was.
-    private void tagBesideTheBranch(final String tag) {
-        this.repository.git("commit", "--quiet", "--allow-empty", "--message", "release " + tag);
-        this.repository.git("tag", tag);
-        this.repository.git("reset", "--quiet", "--hard", "HEAD~1");
-    }
-
-    private static String pom(final String version) {
-        return "<project><version>" + version + "</version></project>\n";
-    }
-
-    private TinyRepository.Result release(final String stage) {
-        final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return this.repository.run(List.of(java, SCRIPT.toString(), stage));
     }
 
 }

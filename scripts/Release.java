@@ -8,24 +8,18 @@
  * It needs the tags: a full clone.
  */
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.xpath.XPathFactory;
-
 static final Pattern SNAPSHOT = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)-SNAPSHOT");
 
 void main(final String[] args)
         throws Exception {
-    final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-    // A pom has no DTD: refusing one leaves no entity to expand (XXE).
-    factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-    final String version = XPathFactory.newInstance().newXPath().evaluate(
-            "/project/version", factory.newDocumentBuilder().parse(Path.of("pom.xml").toFile()));
+    final String version = new ReleasePom(Files.readString(Path.of("pom.xml"))).version();
     final Matcher parts = SNAPSHOT.matcher(version);
     if(! parts.matches()) {
         this.fail("The version in pom.xml is " + version + ", not X.Y.Z-SNAPSHOT");
@@ -50,15 +44,29 @@ void main(final String[] args)
     }
 }
 
-// Nothing to print when the version is released already, or when this commit has its candidate.
+// Nothing to print when the version is released already, when this commit has its candidate, or when nothing but the
+// version moved since the last release.
 void candidate(final String release, final String development)
         throws Exception {
     final OptionalInt last = this.lastCandidate(release);
-    if(this.released(release) || last.isPresent() && this.isOfThisCommit(release, last.getAsInt())) {
+    if(this.released(release) || last.isPresent() && this.isOfThisCommit(release, last.getAsInt())
+       || this.onlyMovedPastTheReleaseBefore(release)) {
         return;
     }
     IO.println("version=%s-RC%d".formatted(release, last.orElse(0) + 1));
     IO.println("development=" + development);
+}
+
+// As the pull request that moves a branch on to its next patch version leaves it.
+boolean onlyMovedPastTheReleaseBefore(final String release)
+        throws Exception {
+    final int    dot      = release.lastIndexOf('.') + 1;
+    final String previous = release.substring(0, dot) + (Integer.parseInt(release.substring(dot)) - 1);
+    final String then     = "v" + previous + "~1";
+    return this.released(previous)
+           && this.git("diff", "--name-only", then, "HEAD").equals("pom.xml\n")
+           && new ReleasePom(this.git("show", then + ":pom.xml"))
+                   .differsOnlyInVersionFrom(new ReleasePom(this.git("show", "HEAD:pom.xml")));
 }
 
 // The final version is the last candidate built again, so the branch must not have changed since.
