@@ -1,5 +1,6 @@
 package edu.lyra.members.api.release;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,9 +34,11 @@ class OpenVersionPullRequestScriptTest {
         assertThat(gh.toFile().setExecutable(true)).isTrue();
 
         final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        final TinyRepository.Result result = repository.run(List.of(
-                "env", "PATH=" + this.tools + ":" + System.getenv("PATH"), "GITHUB_REPOSITORY=acme/api",
-                java, SCRIPT.toString(), "release/v0.1.x", "0.1.1-SNAPSHOT"));
+        final TinyRepository.Result result = repository.run(
+                List.of(java, SCRIPT.toString(), "release/v0.1.x", "0.1.1-SNAPSHOT"), environment -> {
+                    environment.put("GITHUB_REPOSITORY", "acme/api");
+                    environment.merge("PATH", this.tools.toString(), (old, ahead) -> ahead + File.pathSeparator + old);
+                });
 
         assertThat(result.status()).as(result.output()).isZero();
         final List<String> calls = Files.readAllLines(this.tools.resolve("calls"));
