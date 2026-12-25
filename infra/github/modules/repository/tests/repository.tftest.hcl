@@ -69,13 +69,12 @@ run "asks_for_approval_before_production_and_retirement" {
   }
 }
 
-run "lets_only_tags_reach_staging_and_production" {
+run "lets_only_main_reach_staging_and_production" {
   assert {
-    condition = (
-      length([for key in keys(github_repository_environment_deployment_policy.branch) : key
-      if startswith(key, "staging:") || startswith(key, "production:")]) == 0 &&
-      keys(github_repository_environment_deployment_policy.tag) == ["production:v*", "staging:v*"]
-    )
-    error_message = "A branch could be deployed to staging or production."
+    condition = [
+      for key in keys(github_repository_environment_deployment_policy.branch) : key
+      if startswith(key, "staging:") || startswith(key, "production:")
+    ] == ["production:main", "staging:main"]
+    error_message = "Something but main could deploy to staging or production."
   }
 }

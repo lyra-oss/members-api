@@ -5,5 +5,5 @@ output "endpoint" {
 
 output "services" {
   description = "What runs, to be changed one version at a time."
-  value       = var.services
+  value       = { for major, service in module.service : major => service.running }
 }

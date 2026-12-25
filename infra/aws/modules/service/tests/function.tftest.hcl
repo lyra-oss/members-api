@@ -112,3 +112,10 @@ run "refuses_what_is_no_release" {
 
   expect_failures = [var.release]
 }
+
+run "records_what_runs" {
+  assert {
+    condition     = output.running.release == "0.1.0-RC1" && output.running.commit == var.commit
+    error_message = "A deployment would not know what runs."
+  }
+}

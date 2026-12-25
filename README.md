@@ -430,6 +430,7 @@ Workflows make the branches and tags, so that the commands above are not needed:
 | Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
 | Copy      | a push to a release branch                                                          | pull requests bring it to `main` and to the newer release lines                   |
 | Retire    | **Run workflow** on *Retire a version*, on `main`, with a version, and approve it   | removes the version and its candidates, for good (below)                          |
+| Deploy    | every release, or **Run workflow** on *Deploy a release*, on `main`                 | puts it on staging ([Releasing to AWS](#releasing-to-aws)); an older one rolls back |
 
 To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
 the merge makes the next candidate. A version that has a later patch release takes no bugfix branch: start from that
@@ -578,9 +579,7 @@ from inside a network: AWS bills it by the hour, also when nobody uses the API.
 ### Releasing to AWS
 
 There is no AWS account yet. Until then the integration tests apply all of this to an emulator (see
-[Testing](#testing)). The workflow that deploys a release to an environment is still to come
-([release plan](docs/release-plan.md)). When there are accounts, one for the registry and one for each environment, do
-this once:
+[Testing](#testing)). When there are accounts, one for the registry and one for each environment, do this once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
    CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
@@ -594,9 +593,11 @@ this once:
    aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
    ```
 
-2. **Create the two workspaces** in that project: CLI-driven, with Terraform 1.17.3, and the environment's with the tag
-   `members-api-environment`. Each needs these environment variables, with the roles that the last command above printed
-   in its account.
+2. **Create the two workspaces** in that project: CLI-driven, with remote execution and Terraform 1.17.3, and the
+   environment's with the tag `members-api-environment`. Set the working directory of each to its root
+   (`infra/aws/registry`, `infra/aws/environment`): without it, HCP Terraform receives the root alone, not the modules
+   beside it. The team of `TF_API_TOKEN` must be able to apply in both. Each needs these environment variables, with the
+   roles that the last command above printed in its account.
 
    | Variable                 | Value                                                                           |
    |--------------------------|---------------------------------------------------------------------------------|
@@ -604,13 +605,34 @@ this once:
    | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: a plan also runs for a pull request            |
    | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`: all but identities outside `members-api*`, and no other commands  |
 
-   And these Terraform variables, but for `services`, which a release sets:
+   And these Terraform variables, but for `services`, which a deployment sets:
 
    | Workspace              | Variable                  | Value                                               |
    |------------------------|---------------------------|-----------------------------------------------------|
    | `members-api-registry` | `environment_account_ids` | The accounts of the environments, as a list         |
    | `members-api-staging`  | `environment`             | `staging`                                           |
    | `members-api-staging`  | `image_repository`        | The registry's output `repository_url`              |
+
+3. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
+
+#### Deploying and rolling back
+
+The workflow [*Deploy a release*](.github/workflows/deploy.yml) deploys one release to one environment. Every release,
+candidates included, starts it for staging by itself; **Run workflow** on `main` starts it for any release. It:
+
+1. applies the registry, verifies with `gh attestation verify` that `ci.yml` built the image from the release's tag and
+   commit, and copies it to ECR under `sha-<commit>`;
+2. applies the environment with what runs, and this release in place of its major version's. The database is migrated
+   first ([the migration step](#the-migration-step));
+3. checks that the health endpoint answers, and that the entry point is found.
+
+One run changes an environment at a time, and the others wait for it. A run that a release starts only moves forward:
+it does nothing if the major version already runs a newer release. **To roll back, run the workflow with the older
+release.** The database stays as it is, so go back only to a release that works with its schema: not past a migration
+that dropped something the older one uses.
+
+What runs is the output `services` of the environment's workspace. A version is recorded there only once its change has
+gone through, so after a failed deployment it still shows what ran before, and the next one puts that back.
 
 ## Container image
 
@@ -650,7 +672,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                  |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                       |
 | `publish`         | code on `main`, a release tag                  | gives the tested image its version and attests it; on `main`, keeps only the latest                                  |
-| `release`         | a release tag                                  | attests the migration package and creates the GitHub release                                                         |
+| `release`         | a release tag                                  | attests the migration package, creates the GitHub release and starts its deployment                                  |
 | `candidate`       | a push to a release branch                     | tags the next release candidate, once the checks passed                                                              |
 | `CI result`       | always                                         | passes when every job that was needed passed                                                                         |
 

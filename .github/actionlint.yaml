@@ -1,0 +1,6 @@
+paths:
+  .github/workflows/deploy.yml:
+    ignore:
+      # False positive: actionlint 1.7.12 does not know "queue", which GitHub documents for "concurrency". Without it,
+      # GitHub cancels a deployment that waits when the next one arrives.
+      - 'unexpected key "queue" for "concurrency" section'
