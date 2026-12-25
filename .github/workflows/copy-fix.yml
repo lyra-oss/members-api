@@ -1,0 +1,45 @@
+name: Copy a fix
+
+# A push to a release branch: opens pull requests that bring what it added to main and to the newer release lines. It
+# does nothing until the release GitHub App exists (README, "Versions and releases").
+on:
+  push:
+    branches:
+      - 'release/**'
+
+permissions:
+  contents: read
+
+# No concurrency group: a group keeps one waiting run, so the copy of a push would be lost.
+jobs:
+  copy:
+    name: Copy
+    if: ${{ !github.event.created && !github.event.deleted && vars.RELEASE_APP_CLIENT_ID != '' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    environment: release
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - name: Create the release app's token
+        # The app has no permission to change workflows: the script leaves such a change to be copied by hand.
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open the pull requests
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        # bash, for its pipefail: a failed copy must fail the step.
+        shell: bash
+        run: java scripts/CopyFix.java "$BRANCH" "$BEFORE" "$AFTER" | tee -a "$GITHUB_STEP_SUMMARY"

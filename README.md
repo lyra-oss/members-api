@@ -414,10 +414,16 @@ Workflows make the branches and tags, so that the commands above are not needed:
 | Candidate | a push to a release branch whose checks pass                                        | tags the next `vX.Y.Z-RCn`; none if only the version moved since the last release |
 | Final     | **Run workflow** on *Release the final version*, on that branch                     | tags `vX.Y.Z` if the branch is its last candidate; a pull request moves it on     |
 | Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
+| Copy      | a push to a release branch                                                          | pull requests bring it to `main` and to the newer release lines                   |
 
 To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
 the merge makes the next candidate. A version that has a later patch release takes no bugfix branch: start from that
 one.
+
+A copy takes each commit of the push but those that only move the version, and copies themselves, and keeps the version
+and the SCM tag of its target. The end of its title, `(copied from release/vX.Y.x)`, is what marks it as a copy: keep it
+when you merge. A change that does not merge, or that touches a workflow, is not copied: the run fails and names the
+targets to copy to by hand. So the app needs no permission to change workflows.
 
 They do nothing until a GitHub App for releases exists. It needs the repository permissions *Contents* and *Pull
 requests* (read and write), installed on this repository only; its client ID in the repository variable

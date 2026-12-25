@@ -3,6 +3,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.Map;
 import java.util.stream.Stream;
 
 final class GitHubBranch {
@@ -30,15 +31,31 @@ final class GitHubBranch {
         return "repos/" + System.getenv("GITHUB_REPOSITORY");
     }
 
+    static String git(final String... arguments)
+            throws Exception {
+        return run(Stream.concat(Stream.of("git"), Stream.of(arguments)).toArray(String[]::new));
+    }
+
     static String run(final String... command)
             throws Exception {
-        final Process process = new ProcessBuilder(Stream.of(command).toList())
-                .redirectError(ProcessBuilder.Redirect.INHERIT).start();
-        final String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        return new String(read(Map.of(), command), StandardCharsets.UTF_8).strip();
+    }
+
+    static byte[] read(
+            final Map<String, String> variables,
+            final String... command
+    )
+            throws Exception {
+        final ProcessBuilder builder = new ProcessBuilder(Stream.of(command).toList())
+                .redirectError(ProcessBuilder.Redirect.INHERIT);
+        builder.environment().putAll(variables);
+        final Process process = builder.start();
+        final byte[] output = process.getInputStream().readAllBytes();
         if(process.waitFor() != 0) {
-            throw new IllegalStateException(command[0] + " " + command[1] + " failed: " + output);
+            throw new IllegalStateException(command[0] + " " + command[1] + " failed: "
+                                            + new String(output, StandardCharsets.UTF_8));
         }
-        return output.strip();
+        return output;
     }
 
 }
