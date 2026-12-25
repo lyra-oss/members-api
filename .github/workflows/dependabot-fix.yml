@@ -359,15 +359,16 @@ jobs:
 
             1. See what changed in the entities: `git diff origin/${{ github.event.repository.default_branch }}...HEAD -- src/main/java`,
                and read the pull request description with `gh pr view ${{ steps.pr.outputs.number }}`.
-            2. Run `java scripts/NewMigration.java "<what it does>"`: it saves Hibernate's draft as the next
-               `src/main/resources/db/migration/V<n>__<what_it_does>.sql`. Hibernate only adds; it never drops,
-               renames or copies data, so complete the file by hand where the change needs it: a column that is not
-               null needs a default or a step that fills it first; a new unique key needs the data to satisfy it.
-            3. The previous version of the application must keep working on the new schema: add first, and do not drop or
-               rename a column or table the code used to read in the same release. Where the change only makes sense
-               as a rename or a drop, keep the old column, say so in the file's first comment, and leave the contract
-               for a later migration. Never guess the intent behind a change to existing data: when the entities and
-               the description do not say, take the non-destructive reading.
+            2. Run `java scripts/NewMigration.java "<what it does>"`: it saves Hibernate's draft as
+               `src/main/resources/db/migration/V<yyyyMMddHHmmss>__<what_it_does>.sql`, named for the time in UTC.
+               Keep that name. Hibernate only adds; it never drops, renames or copies data, so complete the file by
+               hand where the change needs it: a column that is not null needs a default or a step that fills it first;
+               a new unique key needs the data to satisfy it.
+            3. Every live version of the application must keep working on the new schema: add first, and do not drop or
+               rename a column or table that one of them reads. Where the change only makes sense as a rename or a
+               drop, keep the old column, say so in the file's first comment, and leave the contract for a later
+               migration. Never guess the intent behind a change to existing data: when the entities and the
+               description do not say, take the non-destructive reading.
             4. Run `./scripts/run-schema-checks.sh` until it passes (it needs Docker, which is available).
 
             Hard rules: only ADD files to `src/main/resources/db/migration`. Never edit, rename or delete an existing
@@ -382,7 +383,7 @@ jobs:
           NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           changes=$(git status --porcelain --untracked-files=all)
-          allowed='^\?\? src/main/resources/db/migration/V[0-9]+__[a-z0-9_]+\.sql$'
+          allowed='^\?\? src/main/resources/db/migration/V[0-9]{14}__[a-z0-9_]+\.sql$'
           problem=""
           if [ -z "$changes" ]; then problem="Claude wrote no migration."
           elif grep -qvE "$allowed" <<<"$changes"; then problem="Claude changed more than new migrations:"$'\n'"$changes"
@@ -413,7 +414,7 @@ jobs:
             The working tree holds new migration files, checked by the previous steps, for branch
             `${{ github.event.workflow_run.head_branch }}`. Do not edit anything.
 
-            1. Run `git status` and confirm every change is a new file `src/main/resources/db/migration/V<n>__<name>.sql`.
+            1. Run `git status` and confirm every change is a new file `src/main/resources/db/migration/V<time>__<name>.sql`.
                If anything else changed, stop and change nothing.
             2. `git add src/main/resources/db/migration`, commit with the message
                `feat(db): write the migration for the entity changes`, and push to the SAME branch:
