@@ -5,6 +5,8 @@ import java.util.UUID;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.en.When;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
+
 public class TeacherUpdateFeatures
         extends AbstractResourceFeatures {
 
@@ -17,7 +19,7 @@ public class TeacherUpdateFeatures
     @When("I update a teacher that does not exist")
     public void updateNonExistentTeacher()
             throws Exception {
-        this.updateSurname("/v0/teachers/" + UUID.randomUUID(), "Doesn't matter");
+        this.updateSurname(API_PATH + "/teachers/" + UUID.randomUUID(), "Doesn't matter");
     }
 
 }

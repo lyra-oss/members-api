@@ -15,6 +15,9 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.lifecycle.Startables;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
+import static edu.lyra.members.api.ApiRoot.MAJOR;
+
 /**
  * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
  * Gateway HTTP API, with its database in RDS and a network around both. The Terraform roots that create them there
@@ -28,8 +31,6 @@ import org.testcontainers.lifecycle.Startables;
 public final class LambdaApplication
         implements DeployedApplication {
 
-    private static final String   MAJOR        = "v0";
-    private static final String   CONTEXT_PATH = "/" + MAJOR;
     private static final Path     AWS          = Path.of("infra", "aws");
     // What differs on the emulator, laid over it.
     private static final Path     AWS_ON_FLOCI = Path.of("src", "test", "resources", "floci", "aws");
@@ -90,7 +91,8 @@ public final class LambdaApplication
                        .withEnv("TF_VAR_image_repository", repository)
                        // Floci's migration step takes the files from the commit, so the release is only a name.
                        .withEnv("TF_VAR_services",
-                                "{\"%s\":{\"release\":\"0.1.0\",\"commit\":\"%s\"}}".formatted(MAJOR, commit))
+                                "{\"%s\":{\"release\":\"%s.1.0\",\"commit\":\"%s\"}}"
+                                        .formatted(MAJOR, MAJOR.substring(1), commit))
                        .start();
             environment.apply();
             return new Release(environment.output("endpoint"), environment.output("database_host"));
@@ -124,7 +126,7 @@ public final class LambdaApplication
 
     @Override
     public String baseUrl() {
-        return "http://%s:%d%s".formatted(this.host, this.connection.mappedPort(), CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(this.host, this.connection.mappedPort(), API_PATH);
     }
 
     private record Release(String endpoint, String databaseHost) {
@@ -134,7 +136,7 @@ public final class LambdaApplication
     @Override
     public String openTo(final GenericContainer<?> client) {
         client.withExtraHost(this.host, this.connection.address());
-        return "http://%s:%d%s".formatted(this.host, Floci.API_PORT, CONTEXT_PATH);
+        return "http://%s:%d%s".formatted(this.host, Floci.API_PORT, API_PATH);
     }
 
 }

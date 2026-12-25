@@ -11,6 +11,7 @@ import io.cucumber.java.en.When;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -22,14 +23,14 @@ public class ClassroomLookupFeatures
     @When("I request the list of classrooms")
     public void requestClassroomList()
             throws Exception {
-        this.perform(get("/v0/classrooms"));
+        this.perform(get(API_PATH + "/classrooms"));
     }
 
     @When("I request the list of classrooms with page size {int} and page number {int}")
     public void requestClassroomListPaged(final int size, final int page)
             throws Exception {
         //@formatter:off
-        this.perform(get("/v0/classrooms").queryParam("size", String.valueOf(size))
+        this.perform(get(API_PATH + "/classrooms").queryParam("size", String.valueOf(size))
                                           .queryParam("page", String.valueOf(page)));
         //@formatter:on
     }
@@ -43,7 +44,7 @@ public class ClassroomLookupFeatures
     @When("I request a classroom that does not exist")
     public void requestNonExistentClassroom()
             throws Exception {
-        this.perform(get("/v0/classrooms/" + UUID.randomUUID()));
+        this.perform(get(API_PATH + "/classrooms/" + UUID.randomUUID()));
     }
 
     @Then("the list of classrooms contains exactly the following classrooms:")

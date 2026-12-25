@@ -13,6 +13,7 @@ import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 public class TeacherCreationFeatures
@@ -104,7 +105,7 @@ public class TeacherCreationFeatures
     @When("I click on \"Create teacher account\"")
     public void createTeacherAccount()
             throws Exception {
-        this.performWithBody(post("/v0/teachers"), this.body);
+        this.performWithBody(post(API_PATH + "/teachers"), this.body);
     }
 
 }

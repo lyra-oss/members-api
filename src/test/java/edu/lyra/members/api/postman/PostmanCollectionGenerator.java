@@ -7,6 +7,7 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static edu.lyra.members.api.postman.PostmanJson.object;
 import static edu.lyra.members.api.postman.PostmanJson.pretty;
 
@@ -129,7 +130,7 @@ public final class PostmanCollectionGenerator {
     // Default value of each entity's id variable: the id that entity's example uses throughout the OpenAPI description.
     private List<ObjectNode> variables() {
         final List<ObjectNode> variables = new ArrayList<>();
-        variables.add(object("key", "baseUrl", "value", "http://localhost/v0"));
+        variables.add(object("key", "baseUrl", "value", "http://localhost" + API_PATH));
         this.spec.path("components").path("schemas").properties().forEach(schema -> {
             final String   name = schema.getKey();
             final JsonNode id   = schema.getValue().path("example").get("id");

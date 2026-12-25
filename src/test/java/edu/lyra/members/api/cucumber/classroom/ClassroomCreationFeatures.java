@@ -8,6 +8,7 @@ import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -37,7 +38,7 @@ public class ClassroomCreationFeatures
         body.put("group", group);
         body.put("school", this.idOf("school:" + schoolName).toString());
         body.put("tutor", this.idOf("teacher:" + teacherName).toString());
-        this.performWithBody(post("/v0/classrooms"), body);
+        this.performWithBody(post(API_PATH + "/classrooms"), body);
         //@formatter:on
     }
 
@@ -49,7 +50,7 @@ public class ClassroomCreationFeatures
         body.put("course", course);
         body.put("group", group);
         body.put("school", this.idOf("school:" + schoolName).toString());
-        this.performWithBody(post("/v0/classrooms"), body);
+        this.performWithBody(post(API_PATH + "/classrooms"), body);
         //@formatter:on
     }
 
@@ -68,7 +69,7 @@ public class ClassroomCreationFeatures
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("course", 4);
         body.put("group", "B");
-        this.performWithBody(patch("/v0/classrooms/" + UUID.randomUUID()), body);
+        this.performWithBody(patch(API_PATH + "/classrooms/" + UUID.randomUUID()), body);
     }
 
     @When("I enroll kid {string} {string} in the classroom")

@@ -6,6 +6,7 @@ import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 public class KidUpdateFeatures
@@ -42,7 +43,7 @@ public class KidUpdateFeatures
             throws Exception {
         final ObjectNode body = OBJECT_MAPPER.createObjectNode();
         body.put("surname", "Doesn't matter");
-        this.performWithBody(patch("/v0/kids/" + UUID.randomUUID()), body);
+        this.performWithBody(patch(API_PATH + "/kids/" + UUID.randomUUID()), body);
     }
 
 }

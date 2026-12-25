@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,21 +40,21 @@ public class ParentLookupFeatures
         final Adult parent = Adult.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail)
                                     .parent(true).build();
         TestSecurityContext.runAuthenticated(() -> this.adultRepository.save(parent));
-        this.scenarioContext.putLocation("parent:" + name + " " + surname, "/v0/parents/" + parent.getId());
-        this.scenarioContext.putLocation("adult:" + name + " " + surname, "/v0/adults/" + parent.getId());
+        this.scenarioContext.putLocation("parent:" + name + " " + surname, API_PATH + "/parents/" + parent.getId());
+        this.scenarioContext.putLocation("adult:" + name + " " + surname, API_PATH + "/adults/" + parent.getId());
     }
 
     @When("I request the list of parents")
     public void requestParentList()
             throws Exception {
-        this.perform(get("/v0/parents"));
+        this.perform(get(API_PATH + "/parents"));
     }
 
     @When("I request the list of parents with page size {int} and page number {int}")
     public void requestParentListPaged(final int size, final int page)
             throws Exception {
         //@formatter:off
-        this.perform(get("/v0/parents").queryParam("size", String.valueOf(size))
+        this.perform(get(API_PATH + "/parents").queryParam("size", String.valueOf(size))
                                        .queryParam("page", String.valueOf(page)));
         //@formatter:on
     }
@@ -67,7 +68,7 @@ public class ParentLookupFeatures
     @When("I request a parent that does not exist")
     public void requestNonExistentParent()
             throws Exception {
-        this.perform(get("/v0/parents/" + UUID.randomUUID()));
+        this.perform(get(API_PATH + "/parents/" + UUID.randomUUID()));
     }
 
     @Then("the list of parents contains exactly the following parents:")

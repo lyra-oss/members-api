@@ -5,6 +5,7 @@ import java.util.UUID;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.en.When;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 public class ParentDeleteFeatures
@@ -19,7 +20,7 @@ public class ParentDeleteFeatures
     @When("I delete a parent that does not exist")
     public void deleteNonExistentParent()
             throws Exception {
-        this.perform(delete("/v0/parents/" + UUID.randomUUID()));
+        this.perform(delete(API_PATH + "/parents/" + UUID.randomUUID()));
     }
 
 }

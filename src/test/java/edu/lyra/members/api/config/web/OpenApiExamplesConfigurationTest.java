@@ -33,7 +33,8 @@ class OpenApiExamplesConfigurationTest {
         schemas.put("PagedModelTeacherSummaryModel", new ObjectSchema());
         schemas.put("RootModel", new ObjectSchema());
         final OpenAPI api = new OpenAPI().components(new Components().schemas(schemas));
-        new OpenApiExamplesConfiguration().schemaExamples().customise(api);
+        // A version that no build has: the links follow the configured path, whatever it is.
+        new OpenApiExamplesConfiguration().schemaExamples(new ApiBasePath("/v7")).customise(api);
         return api;
     }
 
@@ -42,7 +43,7 @@ class OpenApiExamplesConfigurationTest {
         final OpenAPI api = describe("teachers");
         final String  all = api.getComponents().getSchemas().values().stream()
                                .map(schema -> String.valueOf(schema.getExample())).reduce("", String::concat);
-        assertThat(all).contains("http://localhost/v0/teachers/42", "http://localhost/v0/teachers?page=0&size=20",
+        assertThat(all).contains("http://localhost/v7/teachers/42", "http://localhost/v7/teachers?page=0&size=20",
                                  "teachers=[{")
                        .doesNotContain("teachersummary");
     }
@@ -58,7 +59,7 @@ class OpenApiExamplesConfigurationTest {
     void aModelWithoutOneFallsBackToItsPluralisedName() {
         final OpenAPI api = describe(null);
         assertThat(String.valueOf(api.getComponents().getSchemas().get("PagedModelTeacherSummaryModel").getExample()))
-                .contains("http://localhost/v0/teachersummarys?page=0&size=20");
+                .contains("http://localhost/v7/teachersummarys?page=0&size=20");
     }
 
 }

@@ -19,6 +19,7 @@ import io.cucumber.java.en.Given;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.instancio.Select.field;
 
 public class EntityFixtures {
@@ -61,7 +62,7 @@ public class EntityFixtures {
     @Given("a school named {string} exists")
     public void aSchoolNamedExists(final String name) {
         final School saved = TestSecurityContext.runAuthenticated(() -> this.schoolRepository.save(newSchool(name)));
-        this.scenarioContext.putLocation("school:" + name, "/v0/schools/" + saved.getId());
+        this.scenarioContext.putLocation("school:" + name, API_PATH + "/schools/" + saved.getId());
     }
 
     public static School newSchool(final String name) {
@@ -94,8 +95,9 @@ public class EntityFixtures {
                 .set(field(Classroom.class, "school"), this.school(schoolName)).create();
         //@formatter:on
         final Classroom saved = TestSecurityContext.runAuthenticated(() -> this.classroomRepository.save(classroom));
-        this.scenarioContext.putLocation("classroom", "/v0/classrooms/" + saved.getId());
-        this.scenarioContext.putLocation("classroom:" + course + " " + group, "/v0/classrooms/" + saved.getId());
+        this.scenarioContext.putLocation("classroom", API_PATH + "/classrooms/" + saved.getId());
+        this.scenarioContext.putLocation("classroom:" + course + " " + group,
+                                         API_PATH + "/classrooms/" + saved.getId());
     }
 
     private School school(final String name) {
@@ -126,15 +128,15 @@ public class EntityFixtures {
             return this.staffMemberRepository.save(
                     StaffMember.builder().id(teacher.getId()).school(this.school(schoolName)).build());
         });
-        this.scenarioContext.putLocation("teacher:" + name + " " + surname, "/v0/teachers/" + teacher.getId());
-        this.scenarioContext.putLocation("adult:" + name + " " + surname, "/v0/adults/" + teacher.getId());
+        this.scenarioContext.putLocation("teacher:" + name + " " + surname, API_PATH + "/teachers/" + teacher.getId());
+        this.scenarioContext.putLocation("adult:" + name + " " + surname, API_PATH + "/adults/" + teacher.getId());
     }
 
     @Given("an adult named {string} {string} exists with e-mail {string}")
     public void anAdultExists(final String name, final String surname, final String mail) {
         final Adult adult = Adult.builder().id(UUID.randomUUID()).name(name).surname(surname).mail(mail).build();
         final Adult saved  = TestSecurityContext.runAuthenticated(() -> this.adultRepository.save(adult));
-        this.scenarioContext.putLocation("adult:" + name + " " + surname, "/v0/adults/" + saved.getId());
+        this.scenarioContext.putLocation("adult:" + name + " " + surname, API_PATH + "/adults/" + saved.getId());
     }
 
 }

@@ -12,6 +12,7 @@ import io.cucumber.java.en.When;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -25,7 +26,7 @@ public class KidLookupFeatures
     @When("I request the list of kids")
     public void requestKidList()
             throws Exception {
-        this.perform(get("/v0/kids"));
+        this.perform(get(API_PATH + "/kids"));
     }
 
     @When("I request the list of kids with page size {int}")
@@ -46,7 +47,7 @@ public class KidLookupFeatures
             throws Exception {
         //@formatter:off
         final MockHttpServletResponse response = this.mvc.perform(
-                get("/v0/kids").queryParam("size", String.valueOf(size))
+                get(API_PATH + "/kids").queryParam("size", String.valueOf(size))
                                .queryParam("page", String.valueOf(page))
                                .with(this.scenarioContext.getJwtProcessor())
                                .contextPath(this.apiBasePath.contextPath()))
@@ -65,7 +66,7 @@ public class KidLookupFeatures
     @When("I request a kid that does not exist")
     public void requestNonExistentKid()
             throws Exception {
-        this.perform(get("/v0/kids/" + UUID.randomUUID()));
+        this.perform(get(API_PATH + "/kids/" + UUID.randomUUID()));
     }
 
     @Then("the list of kids contains exactly the following kids:")

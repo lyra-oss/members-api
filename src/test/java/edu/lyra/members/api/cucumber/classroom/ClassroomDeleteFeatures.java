@@ -5,6 +5,7 @@ import java.util.UUID;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.en.When;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 
 public class ClassroomDeleteFeatures
@@ -19,7 +20,7 @@ public class ClassroomDeleteFeatures
     @When("I delete a classroom that does not exist")
     public void deleteNonExistentClassroom()
             throws Exception {
-        this.perform(delete("/v0/classrooms/" + UUID.randomUUID()));
+        this.perform(delete(API_PATH + "/classrooms/" + UUID.randomUUID()));
     }
 
 }

@@ -6,6 +6,7 @@ import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import io.cucumber.java.en.When;
 import tools.jackson.databind.node.ObjectNode;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 public class SchoolUpdateFeatures
@@ -27,7 +28,7 @@ public class SchoolUpdateFeatures
     @When("I update a school that does not exist")
     public void updateNonExistentSchool()
             throws Exception {
-        this.performUpdateName("/v0/schools/" + UUID.randomUUID(), "Doesn't matter");
+        this.performUpdateName(API_PATH + "/schools/" + UUID.randomUUID(), "Doesn't matter");
     }
 
 }

@@ -19,6 +19,7 @@ import io.cucumber.java.en.Given;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.instancio.Select.field;
 
 public class KidFixtureFeatures
@@ -54,7 +55,7 @@ public class KidFixtureFeatures
                 .create();
         //@formatter:on
         final Kid saved = TestSecurityContext.runAuthenticated(() -> this.kidRepository.save(kid));
-        this.scenarioContext.putLocation("kid:" + name + " " + surname, "/v0/kids/" + saved.getId());
+        this.scenarioContext.putLocation("kid:" + name + " " + surname, API_PATH + "/kids/" + saved.getId());
     }
 
     private Adult parent(final String key) {

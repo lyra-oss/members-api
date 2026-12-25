@@ -15,6 +15,7 @@ import io.cucumber.java.en.When;
 import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static java.time.Month.DECEMBER;
 import static org.instancio.Select.field;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -37,7 +38,7 @@ public class ParentUpdateFeatures
     @When("I update a parent that does not exist")
     public void updateNonExistentParent()
             throws Exception {
-        this.updateSurname("/v0/parents/" + UUID.randomUUID(), "Doesn't matter");
+        this.updateSurname(API_PATH + "/parents/" + UUID.randomUUID(), "Doesn't matter");
     }
 
     @Given("kid {string} {string} was created by parent {string} and is not yet bound to any parent")
@@ -55,7 +56,7 @@ public class ParentUpdateFeatures
                 .create();
         final Kid saved = TestSecurityContext.runAuthenticated(creator.getId(), () -> this.kidRepository.save(kid));
         //@formatter:on
-        this.scenarioContext.putLocation("kid:" + name + " " + surname, "/v0/kids/" + saved.getId());
+        this.scenarioContext.putLocation("kid:" + name + " " + surname, API_PATH + "/kids/" + saved.getId());
     }
 
     private Adult parent(final String key) {
