@@ -69,10 +69,12 @@ abstract class RetireScriptFixture {
     List<String> deleted() {
         final Path calls = this.tools.resolve("calls");
         try {
-            return ! Files.exists(calls) ? List.of() : Files.readAllLines(calls).stream()
-                    .filter(call -> call.startsWith("api --method DELETE "))
-                    .map(call -> call.substring("api --method DELETE ".length()))
-                    .toList();
+            return Files.exists(calls)
+                   ? Files.readAllLines(calls).stream()
+                          .filter(call -> call.startsWith("api --method DELETE "))
+                          .map(call -> call.substring("api --method DELETE ".length()))
+                          .toList()
+                   : List.of();
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
         }
