@@ -25,33 +25,24 @@ permissions:
 env:
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
-  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+  # The organization of what only main may change, apart from the one that pull requests can reach.
+  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
   TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
-  TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
   VERSION: ${{ inputs.version }}
 
 jobs:
   image:
-    name: Copy the image to ECR
-    # No environment: AWS gives the push role to a job of main by its ref (infra/aws/modules/registry/push.tf).
+    name: Make the image ready
     if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY == 'true'
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
     permissions:
       attestations: read
       contents: read
       id-token: write
       packages: read
-    outputs:
-      commit: ${{ steps.copy.outputs.commit }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/copy-release-image
-        id: copy
+    uses: ./.github/workflows/deploy-image.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
 
   apply:
     name: Deploy to ${{ inputs.environment }}
@@ -65,6 +56,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
       COMMIT: ${{ needs.image.outputs.commit }}
     steps:
       - name: Checkout code
@@ -77,11 +69,10 @@ jobs:
         env:
           ONLY_NEWER: ${{ inputs.only-newer }}
           ENVIRONMENT: ${{ inputs.environment }}
+          TF_VAR_image_repository: ${{ needs.image.outputs.url }}
         run: |
           set -o pipefail
-          terraform -chdir=infra/aws/registry init
-          export TF_VAR_image_repository TF_VAR_services TF_VAR_environment=$ENVIRONMENT
-          TF_VAR_image_repository=$(terraform -chdir=infra/aws/registry output -raw repository_url)
+          export TF_VAR_services TF_VAR_environment=$ENVIRONMENT
           export TF_WORKSPACE=members-api-$ENVIRONMENT
           root=infra/aws/environment
           terraform -chdir=$root init

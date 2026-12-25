@@ -4,6 +4,8 @@ locals {
   environments = {
     # The release app's key: the cut from main, candidates and the final version from a release branch.
     release = { branches = ["main", "release/*"], approval = false }
+    # The token of HCP Terraform for what only main changes: these settings, the image registry, a retirement.
+    infrastructure = { branches = ["main"], approval = false }
     # A deployment runs the workflow of main, which takes only releases: from a tag, whoever pushes it would choose what
     # runs with the environment.
     staging    = { branches = ["main"], approval = false }

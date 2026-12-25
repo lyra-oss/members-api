@@ -484,19 +484,34 @@ planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is `tr
 
 1. A GitHub App installed on this repository only, with the repository permissions *Administration* (read and write)
    and *Actions* (read).
-2. The HCP Terraform workspace `members-api-github`, with remote execution and the environment variables `GITHUB_APP_ID`,
-   `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE` (the key itself, not a path).
+2. The HCP Terraform workspace `members-api-github`, in the organization of `TF_CLOUD_DEPLOY_ORGANIZATION`
+   ([below](#two-hcp-terraform-organizations)): CLI-driven, with remote execution, Terraform 1.17.3 and the environment
+   variables `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE` (the key itself, not a
+   path).
 3. Once the retirement app exists, the workspace's Terraform variable `retirement_app_id`.
+4. The first apply, from your computer: CI takes its token from the environment `infrastructure`, which this apply
+   creates, open to `main` alone.
 
-An environment or ruleset of the same name that already exists must be deleted or imported before the first apply. The
-apps' private keys are added to their environments by hand: Terraform would keep them in its state.
+   ```shell
+   terraform login
+   export TF_CLOUD_ORGANIZATION='<the second organization>' TF_CLOUD_PROJECT='<the project>'
+   terraform -chdir=infra/github init
+   terraform -chdir=infra/github apply
+   ```
+
+5. The secrets, by hand, in the environments that the apply made: `TF_DEPLOY_TOKEN` in `infrastructure`, `staging` and
+   `production`, and the apps' private keys. Terraform would keep them in its state. Then set `MANAGE_GITHUB_SETTINGS`
+   to `true`.
+
+An environment or ruleset of the same name that already exists must be deleted or imported before the first apply.
 
 ## Infrastructure
 
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:
 `modules/` holds what is provisioned, and the roles and permissions it grants are in
 [`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow
-(called by `ci.yml`) plans pull requests and applies `main`.
+(called by `ci.yml`) plans pull requests and applies `main`. A pull request gets a plan of the Auth0 tenant and its test
+users only ([Two HCP Terraform organizations](#two-hcp-terraform-organizations)).
 
 The Auth0 tenant is a [Terraform Stack](https://developer.hashicorp.com/terraform/language/stacks), `auth0`, in the
 organization's `members-api` project: `infra/auth0/*.tfcomponent.hcl` declare the one component (`modules/tenant`) and
@@ -531,15 +546,32 @@ tests read them. A tenant holding real people must never get this root.
 | `AUTH0_CLIENT_SECRET`  | Environment | Yes       | Its secret                                                  |
 | `management_client_id` | Terraform   | No        | The same as `AUTH0_CLIENT_ID`                               |
 
+### Two HCP Terraform organizations
+
+The free plan of HCP Terraform has one team, the owners, so every token of an organization can change everything in it.
+A token that a pull request can use must therefore reach nothing that matters, and there are two organizations, each
+with a project of the same name:
+
+| Organization | Holds                                                               | Token             |
+|--------------|---------------------------------------------------------------------|-------------------|
+| development  | the Auth0 development tenant and its test users                     | `TF_API_TOKEN`    |
+| deployment   | the GitHub settings, the image registry and the environments on AWS | `TF_DEPLOY_TOKEN` |
+
 GitHub Actions needs:
 
-| Name                       | Kind                        | Value                                                   |
-|----------------------------|-----------------------------|---------------------------------------------------------|
-| `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization                          |
-| `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                               |
-| `TF_API_TOKEN`             | Secret, also for Dependabot | A team token that can manage stacks, not a personal one |
+| Name                           | Kind                               | Value                                |
+|--------------------------------|------------------------------------|--------------------------------------|
+| `TF_CLOUD_ORGANIZATION`        | Variable                           | The development organization         |
+| `TF_CLOUD_DEPLOY_ORGANIZATION` | Variable                           | The deployment organization          |
+| `TF_CLOUD_PROJECT`             | Variable                           | The project's name, the same in both |
+| `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token of the development one  |
+| `TF_DEPLOY_TOKEN`              | Secret of environments, never else | A team token of the deployment one   |
 
-The organization must have *Stacks* enabled (Settings, General).
+`TF_DEPLOY_TOKEN` is a secret of the environments `infrastructure`, `staging` and `production`, which take `main` alone
+(`DeployTokenConsistencyTest`). Never add it to the repository's secrets: a workflow of any branch could then change
+production without its approval. The development organization must have *Stacks* enabled (Settings, General).
+
+A tenant that holds real people belongs to the deployment organization, not beside the development one.
 
 [`infra/aws`](infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
 three modules. No AWS account exists yet, so nothing of it is applied.
@@ -594,9 +626,9 @@ There is no AWS account yet. Until then the integration tests apply all of this 
 [Testing](#testing)). When there are accounts, one for the registry and one for each environment, do this once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
-   CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
-   HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens the two make
-   for each run and job (`infra/aws/trust.yml`).
+   CloudShell in the AWS console of the account, as an administrator, and run this with the deployment organization and
+   project of HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens
+   the two make for each run and job (`infra/aws/trust.yml`).
 
    ```shell
    curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml
@@ -605,16 +637,15 @@ There is no AWS account yet. Until then the integration tests apply all of this 
    aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
    ```
 
-2. **Create the two workspaces** in that project: CLI-driven, with remote execution and Terraform 1.17.3, and the
-   environment's with the tag `members-api-environment`. Set the working directory of each to its root
+2. **Create the two workspaces** in that organization and project: CLI-driven, with remote execution and Terraform
+   1.17.3, and the environment's with the tag `members-api-environment`. Set the working directory of each to its root
    (`infra/aws/registry`, `infra/aws/environment`): without it, HCP Terraform receives the root alone, not the modules
-   beside it. The team of `TF_API_TOKEN` must be able to apply in both. Each needs these environment variables, with the
-   roles that the last command above printed in its account.
+   beside it. Each needs these environment variables, with the roles that the last command above printed in its account.
 
    | Variable                 | Value                                                                           |
    |--------------------------|---------------------------------------------------------------------------------|
    | `TFC_AWS_PROVIDER_AUTH`  | `true`                                                                          |
-   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: a plan also runs for a pull request            |
+   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: what a plan uses                               |
    | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`: all but identities outside `members-api*`, and no other commands  |
 
    And these Terraform variables, but for `services`, which a deployment sets:

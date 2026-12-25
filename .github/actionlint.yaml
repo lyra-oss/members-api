@@ -1,5 +1,5 @@
 paths:
-  '.github/workflows/{deploy,retire}.yml':
+  '.github/workflows/{deploy,retire-aws}.yml':
     ignore:
       # False positive: actionlint 1.7.12 does not know "queue", which GitHub documents for "concurrency". Without it,
       # GitHub cancels a deployment that waits when the next one arrives.

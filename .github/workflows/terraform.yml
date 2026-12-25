@@ -93,8 +93,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-terraform
       - name: Plan
-        env:
-          MANAGE_GITHUB_SETTINGS: ${{ vars.MANAGE_GITHUB_SETTINGS }}
         run: |
           set -o pipefail
           summarize() {
@@ -106,23 +104,6 @@ jobs:
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" plan -no-color | tee test-users-plan.txt
           summarize 'The test users' test-users-plan.txt
-          # Only once its workspace and GitHub App exist (README, "GitHub settings").
-          if [ "$MANAGE_GITHUB_SETTINGS" = true ]; then
-            terraform -chdir="$GITHUB_SETTINGS" init
-            terraform -chdir="$GITHUB_SETTINGS" plan -no-color | tee github-plan.txt
-            summarize 'The GitHub settings' github-plan.txt
-          fi
-          # Once there are AWS accounts (README, "Releasing to AWS"). It plans with the versions that run, to show only
-          # what the change does to the infrastructure. There is nothing to apply below: a release does that.
-          # terraform -chdir="$AWS_REGISTRY" init
-          # terraform -chdir="$AWS_REGISTRY" plan -no-color | tee aws-registry-plan.txt
-          # summarize 'The image registry' aws-registry-plan.txt
-          # export TF_WORKSPACE=members-api-staging
-          # terraform -chdir="$AWS_ENVIRONMENT" init
-          # TF_VAR_services=$(terraform -chdir="$AWS_ENVIRONMENT" output -json | jq -c '.services.value // {}')
-          # export TF_VAR_services # None before the first release.
-          # terraform -chdir="$AWS_ENVIRONMENT" plan -no-color | tee aws-staging-plan.txt
-          # summarize 'Staging' aws-staging-plan.txt
 
   apply:
     name: Apply
@@ -144,9 +125,14 @@ jobs:
         run: |
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" apply -auto-approve
-      - name: Apply the GitHub settings
-        # Only once its workspace and GitHub App exist (README, "GitHub settings").
-        if: vars.MANAGE_GITHUB_SETTINGS == 'true'
-        run: |
-          terraform -chdir="$GITHUB_SETTINGS" init
-          terraform -chdir="$GITHUB_SETTINGS" apply -auto-approve
+
+  # In a workflow of its own: it holds the token of the other HCP Terraform organization. A pull request gets no plan
+  # of these settings, as the token would reach whatever its branch runs.
+  settings:
+    name: Apply the GitHub settings
+    needs: check
+    # Only once its workspace and GitHub App exist (README, "GitHub settings").
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.MANAGE_GITHUB_SETTINGS == 'true'
+    uses: ./.github/workflows/github-settings.yml
+    secrets: inherit

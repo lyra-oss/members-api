@@ -96,7 +96,7 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     @Test
-    void everyWorkflowButTheTwoOfThePipelineIsOnlyLinted() throws IOException {
+    void everyWorkflowButThoseOfThePipelineIsOnlyLinted() throws IOException {
         try(Stream<Path> files = Files.list(Path.of(".github/workflows"))) {
             final Set<String> others = files.map(Path::toString).filter(PlanCiScriptTest::isOutsideThePipeline)
                                             .collect(Collectors.toSet());
@@ -106,7 +106,7 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     private static boolean isOutsideThePipeline(final String workflow) {
-        return ! workflow.endsWith("/ci.yml") && ! workflow.endsWith("/terraform.yml");
+        return Stream.of("/ci.yml", "/terraform.yml", "/github-settings.yml").noneMatch(workflow::endsWith);
     }
 
 }

@@ -1,0 +1,30 @@
+name: GitHub settings
+
+# Called by terraform.yml on main: applies the environments and rulesets of infra/github.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Apply
+    runs-on: ubuntu-24.04-arm
+    environment: infrastructure
+    concurrency:
+      group: terraform-github
+      cancel-in-progress: false
+    env:
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
+      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-terraform
+      - name: Apply the GitHub settings
+        run: |
+          terraform -chdir=infra/github init
+          terraform -chdir=infra/github apply -auto-approve

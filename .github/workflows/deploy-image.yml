@@ -1,0 +1,80 @@
+name: Make a release image ready
+
+# Called by deploy.yml: applies the image registry, then verifies the image of a release and copies it to ECR. Two
+# jobs, as one holds the token of HCP Terraform in its environment and the other logs in to AWS by its branch.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release to copy, for example 0.1.0 or 0.1.0-RC1
+        required: true
+        type: string
+    outputs:
+      url:
+        description: The repository of the image in ECR
+        value: ${{ jobs.registry.outputs.url }}
+      commit:
+        description: The commit of the release, which tags its image
+        value: ${{ jobs.image.outputs.commit }}
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
+  TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  registry:
+    name: Apply the image registry
+    # Its environment holds the token of HCP Terraform; the next job's login to AWS cannot have one.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    environment: infrastructure
+    env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
+    outputs:
+      url: ${{ steps.registry.outputs.url }}
+      role: ${{ steps.registry.outputs.role }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-terraform
+      - name: Apply the image registry
+        id: registry
+        run: |
+          terraform -chdir=infra/aws/registry init
+          terraform -chdir=infra/aws/registry apply -auto-approve
+          url=$(terraform -chdir=infra/aws/registry output -raw repository_url)
+          role=$(terraform -chdir=infra/aws/registry output -raw push_role_arn)
+          { echo "url=$url"; echo "role=$role"; } >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Copy the image to ECR
+    # No environment: AWS gives the push role to a job of main by its ref (infra/aws/modules/registry/push.tf).
+    needs: registry
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      attestations: read
+      contents: read
+      id-token: write
+      packages: read
+    outputs:
+      commit: ${{ steps.copy.outputs.commit }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/copy-release-image
+        id: copy
+        with:
+          url: ${{ needs.registry.outputs.url }}
+          role: ${{ needs.registry.outputs.role }}

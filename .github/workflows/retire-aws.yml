@@ -1,0 +1,59 @@
+name: Retire a version from AWS
+
+# Called by retire.yml after its approval: takes the releases out of the environments, then deletes their images in ECR.
+# Two jobs, as one holds the token of HCP Terraform in its environment and the other logs in to AWS by its branch.
+on:
+  workflow_call:
+    inputs:
+      releases:
+        description: The releases, as "scripts/Retire.java releases" prints them
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  environments:
+    name: Take it out of the environments
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    environment: infrastructure
+    # One change of an environment at a time, as for a deployment (deploy.yml).
+    concurrency: { group: deploy-staging, cancel-in-progress: false, queue: max }
+    env:
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
+      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
+    outputs:
+      url: ${{ steps.environments.outputs.url }}
+      role: ${{ steps.environments.outputs.role }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/retire-from-aws
+        id: environments
+        with:
+          releases: ${{ inputs.releases }}
+          remove: true
+
+  images:
+    name: Delete its images
+    needs: environments
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions: { contents: read, id-token: write }
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/delete-from-ecr
+        with:
+          releases: ${{ inputs.releases }}
+          url: ${{ needs.environments.outputs.url }}
+          role: ${{ needs.environments.outputs.role }}

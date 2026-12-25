@@ -1,0 +1,43 @@
+name: Delete releases from ECR
+description: >-
+  Deletes the images of releases in ECR. The job checks out the repository and has the permission "id-token: write", and
+  no environment: AWS gives the role to a job of main by its ref (infra/aws/modules/registry/retire.tf).
+
+inputs:
+  releases:
+    description: The releases, as "scripts/Retire.java releases" prints them
+    required: true
+  url:
+    description: The repository in ECR, the output "repository_url" of the registry's workspace
+    required: true
+  role:
+    description: The role that deletes its images, its output "retire_role_arn"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Find the region of the registry
+      id: registry
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+      run: echo "region=$(cut -d. -f4 <<< "$URL")" >> "$GITHUB_OUTPUT"
+    - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        role-to-assume: ${{ inputs.role }}
+        aws-region: ${{ steps.registry.outputs.region }}
+    - name: Delete their images in ECR
+      shell: bash
+      env:
+        RELEASES: ${{ inputs.releases }}
+        URL: ${{ inputs.url }}
+      run: |
+        set -o pipefail
+        name=${URL#*/}
+        present=$(aws ecr list-images --repository-name "$name" --query 'imageIds[].imageTag' --output json)
+        ids=$(jq -c --argjson present "$present" -f "$GITHUB_ACTION_PATH/images.jq" <<< "$RELEASES")
+        if [[ $ids == '[]' ]]; then echo "ECR has none of their images"; exit 0; fi
+        failed=$(aws ecr batch-delete-image --repository-name "$name" --image-ids "$ids" --query failures --output json)
+        [[ $(jq length <<< "$failed") == 0 ]] || { echo "::error::ECR kept: $failed"; exit 1; }
+        echo "- Deleted from ECR: $ids" | tee -a "$GITHUB_STEP_SUMMARY"

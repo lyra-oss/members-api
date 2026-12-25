@@ -37,7 +37,8 @@ while IFS= read -r file || [[ -n $file ]]; do
     infra/aws/*) infra=true code=true ;; # The integration tests deploy the image with it.
     # Read by the tests that hold the Terraform files to the code (they run in the "infra" group), or by nothing.
     infra/* | .terraformignore) infra=true ;;
-    scripts/auth0-stack.sh | .github/workflows/terraform.yml) infra=true workflows=true ;;
+    scripts/auth0-stack.sh | .github/workflows/terraform.yml | .github/workflows/github-settings.yml)
+      infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) infra=true code=true workflows=true ;;
     # Workflows that are not part of the pipeline itself: actionlint is their only check.
     .github/workflows/ci.yml) code=true workflows=true ;;
