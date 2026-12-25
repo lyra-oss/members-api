@@ -57,6 +57,12 @@ class CheckReleaseTagScriptTest {
         assertThat(this.check("v0.1.0").output()).contains("changes more than the version");
     }
 
+    @Test
+    void aPomThatDeclaresEntitiesIsNotRead() {
+        this.repository.commit("pom.xml", "<!DOCTYPE project [<!ENTITY v \"0.1.0\">]>\n" + pom("&v;"));
+        assertThat(this.check("v0.1.0").output()).contains("DOCTYPE is disallowed");
+    }
+
     private static String pom(final String version) {
         return "<project><parent><version>9</version></parent><version>" + version + "</version></project>\n";
     }

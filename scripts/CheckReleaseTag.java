@@ -25,9 +25,11 @@ void main(final String[] args)
     if(! tag.matches()) {
         this.fail("A release tag is vX.Y.Z, or vX.Y.Z-RCn for a candidate");
     }
+    final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+    // A pom has no DTD: refusing one leaves no entity to expand (XXE).
+    factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
     final String version = XPathFactory.newInstance().newXPath().evaluate(
-            "/project/version",
-            DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(Path.of("pom.xml").toFile()));
+            "/project/version", factory.newDocumentBuilder().parse(Path.of("pom.xml").toFile()));
     if(! tag.group(1).equals(version)) {
         this.fail("The tag is " + args[0] + ", but the version in pom.xml is " + version);
     }
