@@ -180,7 +180,7 @@ stops, changing nothing, where one is missing. A database from before parents an
 recreate it.
 
 On AWS the database has no address outside its network, so CodeBuild runs the step inside it, and Terraform starts it as
-part of a release (`infra/aws/modules/api/migrations.tf`). The build downloads the release's commit from GitHub.
+part of a release (`infra/aws/modules/service/schema.tf`). The build downloads the release's commit from GitHub.
 
 No workflow of GitHub holds the login of a database or migrates one itself. For a database that is not on AWS, run the
 step from a machine that reaches it, at the commit to release. **A release to such a database must run it before it
@@ -514,22 +514,36 @@ GitHub Actions needs:
 
 The organization must have *Stacks* enabled (Settings, General).
 
-[`infra/aws`](infra/aws) is everything on AWS, in two modules.
-[`infra/aws/modules/registry`](infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs
-an image from a registry of its own Region, and the role with which CI pushes to it.
-[`infra/aws/modules/api`](infra/aws/modules/api) is the rest:
+[`infra/aws`](infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
+three modules. No AWS account exists yet, so nothing of it is applied.
 
-| File                                  | What it creates                                                                  |
-|---------------------------------------|----------------------------------------------------------------------------------|
-| `function.tf`                         | a Lambda function made from the container image, and the role it runs as         |
-| `gateway.tf`                          | an API Gateway HTTP API that sends the function every request                    |
-| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups                  |
-| `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as          |
-| `network.tf`, `firewall.tf`           | the network around them: only the function and the migrations reach the database |
+| Root          | Workspace              | AWS account       | Holds                                          |
+|---------------|------------------------|-------------------|------------------------------------------------|
+| `registry`    | `members-api-registry` | the registry's    | the images of every release                    |
+| `environment` | `members-api-staging`  | the environment's | what its live versions share, and each of them |
 
-A release is `infra/aws` applied with the `commit` to run, once its image is in the registry. Terraform starts the
-[migration step](#the-migration-step) of that commit inside the network, waits for it, and only then changes the
-function. If a migration fails, the run stops there: the function stays as it was, and the next run tries again.
+[`modules/registry`](infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs an image
+from a registry of its own Region, the role with which CI pushes to it, and what lets the environments' accounts pull
+from it. An image with a tag stays until its version is [retired](#retiring-a-version): a function whose image is gone
+stops working.
+
+[`modules/platform`](infra/aws/modules/platform) is what the live versions of an environment share:
+
+| File                                  | What it creates                                                                   |
+|---------------------------------------|-----------------------------------------------------------------------------------|
+| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups                   |
+| `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
+| `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
+| `network.tf`, `firewall.tf`           | the network around them: only the functions and the migrations reach the database |
+
+[`modules/service`](infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the
+container image, the role it runs as, and the routes that send it the requests for `/v0` and under it.
+
+The `environment` root takes what runs in `services`, for each version the commit, such as
+`{ v0 = { commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform starts the
+[migration step](#the-migration-step) of a version's commit inside the network, waits for it, and only then changes its
+function. If a migration fails, the run stops there: the function stays as it was, and the next run tries again. A
+version left out of `services` is removed, its function and its path, but not the data.
 
 Nobody handles a password:
 
@@ -539,32 +553,36 @@ Nobody handles a password:
 - **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
   changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
 
-The function writes its log to CloudWatch (`/aws/lambda/members-api`, kept for 30 days), one line of JSON per entry in
+A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
 made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text, unless
 `LOGGING_STRUCTURED_FORMAT_CONSOLE` is `ecs`.
 
-The function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
+A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
 
 ### Releasing to AWS
 
 There is no AWS account yet. Until then the integration tests apply all of this to an emulator (see
-[Testing](#testing)). When there is one, preferably for this application alone, do this once:
+[Testing](#testing)). The workflow that deploys a release to an environment is still to come
+([release plan](docs/release-plan.md)). When there are accounts, one for the registry and one for each environment, do
+this once:
 
-1. **Let HCP Terraform and GitHub into the account.** Nothing can log in before that, so a person has to do it. Open
-   CloudShell in the AWS console, as an administrator, and run this with the organization and project of HCP Terraform.
-   It creates no key: AWS trusts the tokens the two make for each run and job (`infra/aws/trust.yml`).
+1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
+   CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
+   HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens the two make
+   for each run and job (`infra/aws/trust.yml`).
 
    ```shell
    curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml
    aws cloudformation deploy --stack-name hcp-terraform --template-file trust.yml \
-     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...'
+     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...' Workspace='...'
    aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
    ```
 
-2. **Create the workspace** `members-api-aws` in that project: CLI-driven, with Terraform 1.17.3 and these environment
-   variables. The last command above prints the two roles.
+2. **Create the two workspaces** in that project: CLI-driven, with Terraform 1.17.3, and the environment's with the tag
+   `members-api-environment`. Each needs these environment variables, with the roles that the last command above printed
+   in its account.
 
    | Variable                 | Value                                                                           |
    |--------------------------|---------------------------------------------------------------------------------|
@@ -572,13 +590,13 @@ There is no AWS account yet. Until then the integration tests apply all of this 
    | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: a plan also runs for a pull request            |
    | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`, which manages everything but identities other than `members-api*` |
 
-3. **Switch CI over**, in one pull request. The steps and the job that release to AWS are in `ci.yml`, commented out,
-   and say what they replace; the plan of a pull request is in `terraform.yml`. `nightly-performance.yml` pulls the
-   image from GitHub, where no new one arrives after this.
+   And these Terraform variables, but for `services`, which a release sets:
 
-From then on each merge to `main` is a release (`scripts/aws-release.sh`): CI pushes the image it has tested to the
-address in the output `repository_url`, and then applies the root with its commit. The first one also creates the
-registry, before the image, and everything else after it.
+   | Workspace              | Variable                  | Value                                               |
+   |------------------------|---------------------------|-----------------------------------------------------|
+   | `members-api-registry` | `environment_account_ids` | The accounts of the environments, as a list         |
+   | `members-api-staging`  | `environment`             | `staging`                                           |
+   | `members-api-staging`  | `image_repository`        | The registry's output `repository_url`              |
 
 ## Container image
 

@@ -12,15 +12,19 @@ class AwsTrustConsistencyTest extends InfrastructureFixture {
     private static final String TRUST = "infra/aws/trust.yml";
 
     @Test
-    void theAccountTrustsTheWorkspaceTheRootRunsIn() {
-        final String trusted = valueIn(TRUST, "Workspace:\\s*Type: String\\s*Default: (\\S+)");
-        assertThat(trusted).isEqualTo(valueIn("infra/aws/versions.tf", "workspaces \\{\\s*name = \"([^\"]+)\""));
+    void anAccountCanTrustTheWorkspaceOfTheRegistryAndOfEachEnvironment() {
+        final String allowed = valueIn(TRUST, "AllowedValues: \\[ ([^\\]]+) \\]");
+        final String registry = valueIn("infra/aws/registry/versions.tf", "workspaces \\{\\s*name = \"([^\"]+)\"");
+        final String environment =
+                valueIn("infra/aws/environment/variables.tf", "contains\\(\\[\"([^\"]+)\"], var\\.environment\\)");
+
+        assertThat(allowed.split(", ")).containsExactly(registry, "members-api-" + environment);
     }
 
     @Test
     void terraformManagesTheRolesOfTheApplicationButNotItsOwn() {
         final String managed = valueIn(TRUST, ":role/([^*'\\s]+)\\*'");
-        for(final String module : new String[]{"api", "registry"}) {
+        for(final String module : new String[]{"platform", "registry", "service"}) {
             final String name = valueIn("infra/aws/modules/" + module + "/variables.tf",
                                         "variable \"name\" \\{[^}]*?default\\s*=\\s*\"([^\"]+)\"");
             assertThat(name).startsWith(managed);
@@ -32,7 +36,7 @@ class AwsTrustConsistencyTest extends InfrastructureFixture {
     @Test
     void theApplicationTrustsTheTenantTheStackSetsUp() {
         final String domain = valueIn("infra/auth0/deployments.tfdeploy.hcl", "auth0_domain\\s*=\\s*\"([^\"]+)\"");
-        assertThat(valueIn("infra/aws/main.tf", "JWT_ISSUER_URI\\s*=\\s*\"([^\"]+)\""))
+        assertThat(valueIn("infra/aws/environment/main.tf", "staging\\s*=\\s*\"([^\"]+)\""))
                 .isEqualTo("https://" + domain + "/");
     }
 

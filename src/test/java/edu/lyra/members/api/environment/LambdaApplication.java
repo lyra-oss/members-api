@@ -17,9 +17,9 @@ import org.testcontainers.lifecycle.Startables;
 
 /**
  * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
- * Gateway HTTP API, with its database in RDS and a network around both. The Terraform root that creates them there
- * creates them here, {@code infra/aws}, with the permissions it has there and in the order of a first release: the
- * registry, the image in it, and then the rest, which migrates the database before it creates the function.
+ * Gateway HTTP API, with its database in RDS and a network around both. The Terraform roots that create them there
+ * create them here, under {@code infra/aws}, with the permissions they have there and in the order of a first release:
+ * the registry, the image in it, and then the environment, which migrates the database before it creates the function.
  *
  * <p>Two properties say how many milliseconds the network adds to an answer, as a number or a range to choose from each
  * time ({@link Latency}): {@code it.latency.database}, on the way from the database to the function, and
@@ -28,7 +28,8 @@ import org.testcontainers.lifecycle.Startables;
 public final class LambdaApplication
         implements DeployedApplication {
 
-    private static final String   CONTEXT_PATH = "/v0";
+    private static final String   MAJOR        = "v0";
+    private static final String   CONTEXT_PATH = "/" + MAJOR;
     private static final Path     AWS          = Path.of("infra", "aws");
     // What differs on the emulator, laid over it.
     private static final Path     AWS_ON_FLOCI = Path.of("src", "test", "resources", "floci", "aws");
@@ -72,17 +73,25 @@ public final class LambdaApplication
         return application;
     }
 
-    /** What {@code scripts/aws-release.sh} does for the first release, in an account that has just got its trust. */
+    /** A first release, in an account that has just got its trust. */
     private static Release release(final Network network, final String image, final String commit) {
         try(TerraformRoot trust = new TerraformRoot(network, Floci.URL, TRUST);
-            TerraformRoot root = new TerraformRoot(network, Floci.URL, AWS, AWS_ON_FLOCI)) {
+            TerraformRoot registry = new TerraformRoot(network, Floci.URL, AWS, AWS_ON_FLOCI);
+            TerraformRoot environment = new TerraformRoot(network, Floci.URL, AWS, AWS_ON_FLOCI)) {
             trust.with(AWS.resolve("trust.yml")).start();
             trust.apply();
-            root.withEnv("TF_VAR_commit", commit).start();
-            root.apply("-target=module.registry");
-            Floci.push(image, root.output("repository_url"), "sha-" + commit);
-            root.apply();
-            return new Release(root.output("endpoint"), root.output("database_host"));
+            // The emulator is one account, so no other one needs the images.
+            registry.in("registry").withEnv("TF_VAR_environment_account_ids", "[]").start();
+            registry.apply();
+            final String repository = registry.output("repository_url");
+            Floci.push(image, repository, "sha-" + commit);
+            environment.in("environment")
+                       .withEnv("TF_VAR_environment", "staging")
+                       .withEnv("TF_VAR_image_repository", repository)
+                       .withEnv("TF_VAR_services", "{\"%s\":{\"commit\":\"%s\"}}".formatted(MAJOR, commit))
+                       .start();
+            environment.apply();
+            return new Release(environment.output("endpoint"), environment.output("database_host"));
         }
     }
 

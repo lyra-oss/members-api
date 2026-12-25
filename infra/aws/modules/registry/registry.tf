@@ -10,13 +10,15 @@ resource "aws_ecr_repository" "this" {
   }
 }
 
+# An image with a tag is a release, and stays until its version is retired: a function whose image is gone stops
+# working, and more than one version can run at once.
 resource "aws_ecr_lifecycle_policy" "this" {
   repository = aws_ecr_repository.this.name
   policy = jsonencode({
     rules = [{
       rulePriority = 1
-      description  = "Keeps the releases there is a way back to"
-      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = var.kept_images }
+      description  = "Removes what has no tag"
+      selection    = { tagStatus = "untagged", countType = "sinceImagePushed", countUnit = "days", countNumber = 14 }
       action       = { type = "expire" }
     }]
   })

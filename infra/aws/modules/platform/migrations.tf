@@ -1,0 +1,54 @@
+# Brings the database to the schema of a release. Each live version starts it before its function changes
+# (modules/service). Only something inside the network reaches the database, so CodeBuild runs the migrations there.
+resource "aws_codebuild_project" "migrations" {
+  name          = local.migrations_name
+  description   = "Migrates the database"
+  service_role  = aws_iam_role.migrations.arn
+  build_timeout = 30
+
+  artifacts {
+    type = "NO_ARTIFACTS"
+  }
+
+  environment {
+    type         = "LINUX_CONTAINER"
+    compute_type = "BUILD_GENERAL1_SMALL"
+    # A JDK with curl. Amazon's copy of the official image: Docker Hub limits how often CodeBuild may download one.
+    image = "public.ecr.aws/docker/library/maven:3-eclipse-temurin-25"
+
+    environment_variable {
+      name  = "FLYWAY_URL"
+      value = local.database_url
+    }
+
+    # The owner of the tables. CodeBuild reads the login when a build starts, and hides it in the log.
+    environment_variable {
+      name  = "FLYWAY_USER"
+      type  = "SECRETS_MANAGER"
+      value = "${local.owner_secret_arn}:username"
+    }
+
+    environment_variable {
+      name  = "FLYWAY_PASSWORD"
+      type  = "SECRETS_MANAGER"
+      value = "${local.owner_secret_arn}:password"
+    }
+  }
+
+  source {
+    type      = "NO_SOURCE"
+    buildspec = file("${path.module}/migrations.buildspec.yml")
+  }
+
+  vpc_config {
+    vpc_id             = aws_vpc.this.id
+    subnets            = [for subnet in aws_subnet.private : subnet.id]
+    security_group_ids = [aws_security_group.migrations.id]
+  }
+
+  logs_config {
+    cloudwatch_logs {
+      group_name = aws_cloudwatch_log_group.migrations.name
+    }
+  }
+}
