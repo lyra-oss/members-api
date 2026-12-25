@@ -1,8 +1,8 @@
 name: Retire a version
 
 # The "Run workflow" button on main, with a version that is no longer supported: deletes its images, their attestations,
-# its GitHub releases and its tags, and those of its candidates, after an approval. It cannot be undone. It does nothing
-# until the retirement GitHub App exists (README, "Versions and releases").
+# its GitHub releases and its tags, and those of its candidates, after an approval, and then takes them out of AWS. It
+# cannot be undone. It does nothing until the retirement GitHub App exists (README, "Versions and releases").
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
 
 concurrency:
   group: retire-${{ inputs.version }}
@@ -25,6 +28,14 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.RETIREMENT_APP_CLIENT_ID != ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
+    outputs:
+      releases: ${{ steps.releases.outputs.releases }}
+    env: &cloud
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -33,11 +44,18 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: List what goes
-        env:
-          VERSION: ${{ inputs.version }}
+        id: releases
         # bash, for its pipefail: a refusal must fail the step.
         shell: bash
-        run: java scripts/Retire.java plan "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          java scripts/Retire.java plan "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+          releases=$(java scripts/Retire.java releases "$VERSION")
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/retire-from-aws
+        if: vars.AWS_DEPLOY == 'true'
+        with:
+          releases: ${{ steps.releases.outputs.releases }}
+          remove: false
 
   remove:
     name: Remove
@@ -51,8 +69,6 @@ jobs:
       attestations: write
       contents: write
       packages: write
-    env:
-      VERSION: ${{ inputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -69,3 +85,24 @@ jobs:
           version: ${{ inputs.version }}
           client-id: ${{ vars.RETIREMENT_APP_CLIENT_ID }}
           private-key: ${{ secrets.RETIREMENT_APP_PRIVATE_KEY }}
+
+  aws:
+    # After the approval, in a job of its own: one that waits for an approval may hold up every deployment behind it.
+    name: Remove from AWS
+    needs: [ plan, remove ]
+    if: vars.AWS_DEPLOY == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions: { contents: read, id-token: write }
+    # One change of an environment at a time, as for a deployment (deploy.yml).
+    concurrency: { group: deploy-staging, cancel-in-progress: false, queue: max }
+    env: *cloud
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/retire-from-aws
+        with:
+          releases: ${{ needs.plan.outputs.releases }}
+          remove: true
