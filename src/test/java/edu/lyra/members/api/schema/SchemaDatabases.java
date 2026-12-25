@@ -5,6 +5,8 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -49,6 +51,16 @@ final class SchemaDatabases {
 
     static void migrateTo(final String url, final String version) {
         DatabaseMigrator.migrateTo(url, POSTGRES.getUsername(), POSTGRES.getPassword(), version);
+    }
+
+    /** How a release migrates. */
+    static FluentConfiguration release(final String url) {
+        return DatabaseMigrator.settings(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+    }
+
+    /** A connection and no setting, for what brings its own. */
+    static FluentConfiguration flyway(final String url) {
+        return Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
     static boolean exists(final String url, final String table) {

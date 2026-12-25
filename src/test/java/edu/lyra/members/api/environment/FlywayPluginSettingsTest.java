@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The release migrates with {@code ./mvnw flyway:migrate}, and the integration tests with {@link DatabaseMigrator}:
- * they must run the same files and baseline the same way, or the tests prove something else than the release does.
+ * they must run the same files, baseline the same way and treat the migrations of other versions the same way, or the
+ * tests prove something else than the release does.
  */
 class FlywayPluginSettingsTest {
 
@@ -24,6 +25,9 @@ class FlywayPluginSettingsTest {
         assertTrue(plugin.contains("<location>" + DatabaseMigrator.LOCATION + "</location>"), plugin);
         assertTrue(plugin.contains("<baselineOnMigrate>true</baselineOnMigrate>"), plugin);
         assertTrue(plugin.contains("<baselineVersion>1</baselineVersion>"), plugin);
+        assertTrue(plugin.contains("<outOfOrder>true</outOfOrder>"), plugin);
+        assertTrue(plugin.contains("<pattern>*:missing</pattern>"), plugin);
+        assertTrue(plugin.contains("<pattern>*:future</pattern>"), plugin);
     }
 
 }
