@@ -35,8 +35,9 @@ class DeployTokenConsistencyTest
     @Test
     void thoseEnvironmentsTakeMainAlone() {
         final String environments = read("infra/github/modules/repository/environments.tf");
-        assertThat(HOLDERS).allSatisfy(
-                name -> assertThat(environments).containsPattern(name + "\\s*= \\{ branches = \\[\"main\"]"));
+        for(final String name : HOLDERS) {
+            assertThat(environments).containsPattern(name + "\\s*= \\{ branches = \\[\"main\"]");
+        }
     }
 
     private static void usesItFromAnEnvironment(final String workflow) {
