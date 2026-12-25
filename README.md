@@ -320,8 +320,8 @@ A mock stands in for the API without Docker, a database or an identity provider.
 
 ```shell
 postman mock generate "postman/specs/Lyra Members API/index.json" --mode stateful --output target/mock --force
-postman mock run target/mock/config.yaml                           # http://localhost:4500/v0
-curl -H "Authorization: Bearer anything" http://localhost:4500/v0/schools
+postman mock run target/mock/config.yaml                           # http://localhost:4500/v<major>
+curl -H "Authorization: Bearer anything" "http://localhost:4500/v<major>/schools"
 ```
 
 It keeps what it is sent until it stops, checks each request against the OpenAPI description and answers `401` without
@@ -335,7 +335,9 @@ that. It answers on every network interface while it runs, so never send it a re
 The collection, the specification and the k6 client below are **generated** from the application's own OpenAPI
 description (springdoc, exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never defined twice.
 Never edit them by hand (edits made in the Postman app are overwritten): document the API with the OpenAPI annotations,
-cover it in `src/test/resources/postman/scenarios.yaml`, and regenerate after any API change:
+cover it in `src/test/resources/postman/scenarios.yaml`, and regenerate after any API change. The script also writes
+the major version into the base URL of the hand-written Postman environment, so a new major version needs no edit:
+change the version of the pom in a pull request, and CI regenerates the rest.
 
 ```shell
 ./scripts/generate-api-artifacts.sh           # regenerate; commit the result
@@ -398,7 +400,7 @@ that change alone and give the reason in the message.
 
 `main` and the release branches stay at a snapshot version (`X.Y.Z-SNAPSHOT`). A release candidate is `X.Y.Z-RC1`,
 `-RC2`, …, the final version is `X.Y.Z`, and their tags are `v` and the version. The major version is in the path of the
-API (`/v0`).
+API (`/v0` for `0.x.y`, `/v1` for `1.x.y`).
 
 The [Maven Release Plugin](https://maven.apache.org/maven-release/maven-release-plugin/) sets the version and makes the
 tag, on a release branch (`release/vX.Y.x`):
@@ -434,7 +436,7 @@ Workflows make the branches and tags, so that the commands above are not needed:
 | Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
 | Copy      | a push to a release branch                                                          | pull requests bring it to `main` and to the newer release lines                   |
 | Retire    | **Run workflow** on *Retire a version*, on `main`, with a version, and approve it   | removes the version and its candidates, AWS included, for good (below)            |
-| Deploy    | every release, or **Run workflow** on *Deploy a release*, on `main`                 | puts it on staging ([Releasing to AWS](#releasing-to-aws)); an older one rolls back |
+| Deploy    | every release, or **Run workflow** on *Deploy a release*, on `main`                 | puts it on staging, or on production ([Releasing to AWS](#releasing-to-aws))       |
 
 To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
 the merge makes the next candidate. A version that has a later patch release takes no bugfix branch: start from that
@@ -462,7 +464,8 @@ public package with more than 5,000 downloads cannot be deleted, and the records
 
 With [AWS deployment](#releasing-to-aws) on, it then takes the version out of AWS. **An environment that runs one of the
 releases loses the path of that major version** (the list says which, before the approval): to keep it, deploy a
-supported release there first. The database stays. After that, the images in ECR are deleted. The role that does it
+supported release there first. Production is one of them once it is on, and a deployment to it that waits for an
+approval holds the run back: approve or reject that one first. The database stays. After that, the images in ECR are deleted. The role that does it
 can only list and delete images, and any job on `main` may take it: the approval is the workflow's, not AWS's.
 
 If GitHub or AWS refuses a deletion, the run stops with its reason. For AWS, which comes last, use **Re-run failed
@@ -482,19 +485,34 @@ planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is `tr
 
 1. A GitHub App installed on this repository only, with the repository permissions *Administration* (read and write)
    and *Actions* (read).
-2. The HCP Terraform workspace `members-api-github`, with remote execution and the environment variables `GITHUB_APP_ID`,
-   `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE` (the key itself, not a path).
+2. The HCP Terraform workspace `members-api-github`, in the organization of `TF_CLOUD_DEPLOY_ORGANIZATION`
+   ([below](#two-hcp-terraform-organizations)): CLI-driven, with remote execution, Terraform 1.17.3 and the environment
+   variables `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE` (the key itself, not a
+   path).
 3. Once the retirement app exists, the workspace's Terraform variable `retirement_app_id`.
+4. The first apply, from your computer: CI takes its token from the environment `infrastructure`, which this apply
+   creates, open to `main` alone.
 
-An environment or ruleset of the same name that already exists must be deleted or imported before the first apply. The
-apps' private keys are added to their environments by hand: Terraform would keep them in its state.
+   ```shell
+   terraform login
+   export TF_CLOUD_ORGANIZATION='<the second organization>' TF_CLOUD_PROJECT='<the project>'
+   terraform -chdir=infra/github init
+   terraform -chdir=infra/github apply
+   ```
+
+5. The secrets, by hand, in the environments that the apply made: `TF_DEPLOY_TOKEN` in `infrastructure`, `staging` and
+   `production`, and the apps' private keys. Terraform would keep them in its state. Then set `MANAGE_GITHUB_SETTINGS`
+   to `true`.
+
+An environment or ruleset of the same name that already exists must be deleted or imported before the first apply.
 
 ## Infrastructure
 
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:
 `modules/` holds what is provisioned, and the roles and permissions it grants are in
 [`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform* workflow
-(called by `ci.yml`) plans pull requests and applies `main`.
+(called by `ci.yml`) plans pull requests and applies `main`. A pull request gets a plan of the Auth0 tenant and its test
+users only ([Two HCP Terraform organizations](#two-hcp-terraform-organizations)).
 
 The Auth0 tenant is a [Terraform Stack](https://developer.hashicorp.com/terraform/language/stacks), `auth0`, in the
 organization's `members-api` project: `infra/auth0/*.tfcomponent.hcl` declare the one component (`modules/tenant`) and
@@ -529,23 +547,40 @@ tests read them. A tenant holding real people must never get this root.
 | `AUTH0_CLIENT_SECRET`  | Environment | Yes       | Its secret                                                  |
 | `management_client_id` | Terraform   | No        | The same as `AUTH0_CLIENT_ID`                               |
 
+### Two HCP Terraform organizations
+
+The free plan of HCP Terraform has one team, the owners, so every token of an organization can change everything in it.
+A token that a pull request can use must therefore reach nothing that matters, and there are two organizations, each
+with a project of the same name:
+
+| Organization | Holds                                                               | Token             |
+|--------------|---------------------------------------------------------------------|-------------------|
+| development  | the Auth0 development tenant and its test users                     | `TF_API_TOKEN`    |
+| deployment   | the GitHub settings, the image registry and the environments on AWS | `TF_DEPLOY_TOKEN` |
+
 GitHub Actions needs:
 
-| Name                       | Kind                        | Value                                                   |
-|----------------------------|-----------------------------|---------------------------------------------------------|
-| `TF_CLOUD_ORGANIZATION`    | Variable                    | The HCP Terraform organization                          |
-| `TF_CLOUD_PROJECT`         | Variable                    | The HCP Terraform project                               |
-| `TF_API_TOKEN`             | Secret, also for Dependabot | A team token that can manage stacks, not a personal one |
+| Name                           | Kind                               | Value                                |
+|--------------------------------|------------------------------------|--------------------------------------|
+| `TF_CLOUD_ORGANIZATION`        | Variable                           | The development organization         |
+| `TF_CLOUD_DEPLOY_ORGANIZATION` | Variable                           | The deployment organization          |
+| `TF_CLOUD_PROJECT`             | Variable                           | The project's name, the same in both |
+| `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token of the development one  |
+| `TF_DEPLOY_TOKEN`              | Secret of environments, never else | A team token of the deployment one   |
 
-The organization must have *Stacks* enabled (Settings, General).
+`TF_DEPLOY_TOKEN` is a secret of the environments `infrastructure`, `staging` and `production`, which take `main` alone
+(`DeployTokenConsistencyTest`). Never add it to the repository's secrets: a workflow of any branch could then change
+production without its approval. The development organization must have *Stacks* enabled (Settings, General).
+
+A tenant that holds real people belongs to the deployment organization, not beside the development one.
 
 [`infra/aws`](infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
 three modules. No AWS account exists yet, so nothing of it is applied.
 
-| Root          | Workspace              | AWS account       | Holds                                          |
-|---------------|------------------------|-------------------|------------------------------------------------|
-| `registry`    | `members-api-registry` | the registry's    | the images of every release                    |
-| `environment` | `members-api-staging`  | the environment's | what its live versions share, and each of them |
+| Root          | Workspace                                       | AWS account       | Holds                                          |
+|---------------|-------------------------------------------------|-------------------|------------------------------------------------|
+| `registry`    | `members-api-registry`                          | the registry's    | the images of every release                    |
+| `environment` | `members-api-staging`, `members-api-production` | the environment's | what its live versions share, and each of them |
 
 [`modules/registry`](infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs an image
 from a registry of its own Region, the role with which CI pushes to it, and what lets the environments' accounts pull
@@ -592,9 +627,9 @@ There is no AWS account yet. Until then the integration tests apply all of this 
 [Testing](#testing)). When there are accounts, one for the registry and one for each environment, do this once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
-   CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
-   HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens the two make
-   for each run and job (`infra/aws/trust.yml`).
+   CloudShell in the AWS console of the account, as an administrator, and run this with the deployment organization and
+   project of HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens
+   the two make for each run and job (`infra/aws/trust.yml`).
 
    ```shell
    curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml
@@ -603,16 +638,15 @@ There is no AWS account yet. Until then the integration tests apply all of this 
    aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
    ```
 
-2. **Create the two workspaces** in that project: CLI-driven, with remote execution and Terraform 1.17.3, and the
-   environment's with the tag `members-api-environment`. Set the working directory of each to its root
+2. **Create the two workspaces** in that organization and project: CLI-driven, with remote execution and Terraform
+   1.17.3, and the environment's with the tag `members-api-environment`. Set the working directory of each to its root
    (`infra/aws/registry`, `infra/aws/environment`): without it, HCP Terraform receives the root alone, not the modules
-   beside it. The team of `TF_API_TOKEN` must be able to apply in both. Each needs these environment variables, with the
-   roles that the last command above printed in its account.
+   beside it. Each needs these environment variables, with the roles that the last command above printed in its account.
 
    | Variable                 | Value                                                                           |
    |--------------------------|---------------------------------------------------------------------------------|
    | `TFC_AWS_PROVIDER_AUTH`  | `true`                                                                          |
-   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: a plan also runs for a pull request            |
+   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: what a plan uses                               |
    | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`: all but identities outside `members-api*`, and no other commands  |
 
    And these Terraform variables, but for `services`, which a deployment sets:
@@ -625,10 +659,24 @@ There is no AWS account yet. Until then the integration tests apply all of this 
 
 3. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
 
+Production is the same once more, later: `trust.yml` in its account and the workspace `members-api-production`, with its
+account added to the registry's `environment_account_ids`. Its workspace takes these Terraform variables:
+
+| Variable            | Value                                                                                    |
+|---------------------|------------------------------------------------------------------------------------------|
+| `environment`       | `production`                                                                             |
+| `image_repository`  | The registry's output `repository_url`                                                   |
+| `issuer`            | `https://<domain>/` of production's own Auth0 tenant, never the development one          |
+| `database_multi_az` | Optional, `false` by default: `true` keeps a standby database in another zone, for money |
+
+Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
+required reviewer on the environment `production`, a deployment to it stops.
+
 #### Deploying and rolling back
 
 The workflow [*Deploy a release*](.github/workflows/deploy.yml) deploys one release to one environment. Every release,
-candidates included, starts it for staging by itself; **Run workflow** on `main` starts it for any release. It:
+candidates included, starts it for staging by itself. A final version starts it for production too, once that is on,
+where it waits for an approval; production takes no candidate. **Run workflow** on `main` starts it for any release. It:
 
 1. applies the registry, verifies with `gh attestation verify` that `ci.yml` built the image from the release's tag and
    commit, and copies it to ECR under `sha-<commit>`;
@@ -828,6 +876,6 @@ already-running instance instead, supply both yourself:
 
 ```shell
 k6 run src/test/k6/smoke.ts \
-    -e PERF_BASE_URL=http://localhost:8080/v0 \
+    -e PERF_BASE_URL="http://localhost:8080/v<major>" \
     -e PERF_TOKEN=<access token>
 ```

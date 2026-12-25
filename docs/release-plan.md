@@ -84,9 +84,10 @@ person who has the database owner's password.
 | 6c    | Workflow: deploy and roll back, started by each release for staging                                           | Done  |
 | 6d    | The AWS side of retirement                                                                                    | Done  |
 | 7     | Staging                                                                                                       | To do |
-| 8     | Production and `1.0.0`. Before it, the HCP Terraform token moves to the environments: as a repository         |       |
-|       | secret, any branch's workflow gets it, and could apply to production without its approval                     | To do |
+| 8     | Production and `1.0.0`. Done ahead of it, not applied: the workflows and the Terraform take production, and   |       |
+|       | the token that can apply is kept from the branches. Left: production's Auth0 tenant in the Stack              | To do |
 
 Needed from the owner: a GitHub App and an HCP Terraform workspace (phase 4), two more GitHub Apps, one to release and
-one to retire (phase 5), AWS accounts (phases 7 and 8), and an Auth0 tenant for production (the free plan has one
-tenant).
+one to retire (phase 5), a second HCP Terraform organization, AWS accounts (phases 7 and 8), and an Auth0 tenant for
+production (the free plan has one tenant). Until then, staging trusts the development tenant: whoever holds the token of
+the development organization can get a token that staging accepts, so staging takes no real data.

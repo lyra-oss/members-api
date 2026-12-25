@@ -1,6 +1,8 @@
 package edu.lyra.members.api;
 
+import java.util.Arrays;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -15,10 +17,12 @@ class AwsTrustConsistencyTest extends InfrastructureFixture {
     void anAccountCanTrustTheWorkspaceOfTheRegistryAndOfEachEnvironment() {
         final String allowed = valueIn(TRUST, "AllowedValues: \\[ ([^\\]]+) \\]");
         final String registry = valueIn("infra/aws/registry/versions.tf", "workspaces \\{\\s*name = \"([^\"]+)\"");
-        final String environment =
-                valueIn("infra/aws/environment/variables.tf", "contains\\(\\[\"([^\"]+)\"], var\\.environment\\)");
+        final String environments =
+                valueIn("infra/aws/environment/variables.tf", "contains\\(\\[([^]]+)], var\\.environment\\)");
 
-        assertThat(allowed.split(", ")).containsExactly(registry, "members-api-" + environment);
+        assertThat(allowed.split(", ")).containsExactlyElementsOf(Stream.concat(
+                Stream.of(registry),
+                Arrays.stream(environments.split(", ")).map(name -> "members-api-" + name.replace("\"", ""))).toList());
     }
 
     @Test

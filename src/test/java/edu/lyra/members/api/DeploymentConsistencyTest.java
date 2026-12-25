@@ -21,15 +21,16 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
     }
 
     @Test
-    void theImageJobRunsAsAwsTrustsItAndOnlyTheDeploymentTakesAnEnvironment() {
-        final String deploy = read(DEPLOY);
-        final int    apply  = deploy.indexOf("\n  apply:\n");
-
+    void theJobsThatLogInToAwsRunAsItTrustsThem() {
         // A job with an environment shows AWS the environment in place of the branch.
-        assertThat(deploy.substring(deploy.indexOf("\n  image:\n"), apply))
-                .contains("github.ref == 'refs/heads/main'")
-                .doesNotContain("\n    environment:");
-        assertThat(deploy.substring(apply)).contains("\n    environment: ${{ inputs.environment }}");
+        for(final String workflow : new String[]{"deploy-image.yml\n  image:", "retire-aws.yml\n  images:"}) {
+            final String[] fileAndJob = workflow.split("\n");
+            final String   content    = read(".github/workflows/" + fileAndJob[0]);
+            assertThat(content.substring(content.indexOf("\n" + fileAndJob[1] + "\n")))
+                    .doesNotContain("\n    environment:");
+        }
+        assertThat(read(DEPLOY)).contains("github.ref == 'refs/heads/main'")
+                                .contains("\n    environment: ${{ inputs.environment }}");
         assertThat(read("infra/aws/modules/registry/push.tf")).contains("members-api:ref:refs/heads/main");
     }
 
@@ -44,11 +45,12 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
 
     @Test
     void aRetirementReachesEveryEnvironmentToDeployToAndWaitsItsTurn() {
-        final String environments = valueIn(DEPLOY, "options: \\[ ([^\\]]+) \\]").replace(",", "");
+        final String[] environments = valueIn(DEPLOY, "options: \\[ ([^\\]]+) \\]").split(", ");
 
-        assertThat(read(".github/actions/retire-from-aws/action.yml"))
-                .contains("for environment in " + environments + "; do");
-        assertThat(read(".github/workflows/retire.yml")).contains("group: deploy-" + environments);
+        assertThat(read(".github/workflows/retire.yml")).contains("'" + String.join(" ", environments) + "'");
+        assertThat(read(".github/workflows/retire-aws.yml"))
+                .contains("[\"" + String.join("\",\"", environments) + "\"]")
+                .contains("group: 'deploy-${{ matrix.environment }}'");
     }
 
     @Test

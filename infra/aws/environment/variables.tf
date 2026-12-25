@@ -3,9 +3,33 @@ variable "environment" {
   type        = string
 
   validation {
-    condition     = contains(["staging"], var.environment)
-    error_message = "Only staging has a token issuer so far."
+    condition     = contains(["staging", "production"], var.environment)
+    error_message = "There is no such environment."
   }
+}
+
+variable "issuer" {
+  description = "Production's token issuer, its Auth0 tenant as \"https://<domain>/\". Staging's is pinned in main.tf."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = (var.environment == "production") == (var.issuer != null)
+    error_message = "Production needs its issuer, and only production takes one."
+  }
+  # The development tenant has test users, whose passwords the development organization can read.
+  validation {
+    condition = var.issuer == null ? true : (
+      can(regex("^https://[^/]+/$", var.issuer)) && !contains(values(local.issuers), var.issuer)
+    )
+    error_message = "The issuer is \"https://<domain>/\" of a tenant that no other environment trusts."
+  }
+}
+
+variable "database_multi_az" {
+  description = "Keeps a second copy of the database in another zone, ready to take over. It costs about twice as much."
+  type        = bool
+  default     = false
 }
 
 variable "image_repository" {

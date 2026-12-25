@@ -6,6 +6,7 @@
 #   * postman/specs/Lyra Members API         the OpenAPI description itself, for Postman's Spec Hub
 #   * src/test/k6/generated/lyraMembersAPI.ts  the typed client the k6 performance scripts import
 #   * security/permissions.json              the permissions and their descriptions, which Terraform grants to roles
+#   * postman/environments/local.environment.yaml  hand-written, but for the major version in its base URL
 #
 # The Postman collection is built by PostmanCollectionGenerator (test sources, unit-tested) from the OpenAPI
 # description plus src/test/resources/postman/scenarios.yaml (the hand-written stories), then converted to the folder
@@ -29,6 +30,7 @@ collection_dir="postman/collections/$collection_name"
 spec_dir="postman/specs/$collection_name"
 k6_client=src/test/k6/generated/lyraMembersAPI.ts
 permissions=security/permissions.json
+environment=postman/environments/local.environment.yaml
 
 check=false
 [[ ${1:-} == "--check" ]] && check=true
@@ -80,6 +82,11 @@ npx --yes @grafana/openapi-to-k6@0.4.1 target/openapi.json "$workdir/k6" --disab
 # The permissions are the scopes of the OpenAPI description, so the code is the only place that names them.
 jq -S '.components.securitySchemes.oauth2.flows.password.scopes' target/openapi.json > "$workdir/permissions.json"
 
+# --- Local environment ---------------------------------------------------------------------------------------------
+# A new major version is a new path, and this is the one line of the hand-written file that says it.
+version=$(jq -r .info.version target/openapi.json)
+sed "s|^\( *value: http://localhost:8080/\)v[0-9]*\$|\1$version|" "$environment" > "$workdir/environment.yaml"
+
 # --- Formatting ---------------------------------------------------------------------------------------------------
 # The same .editorconfig rules the pre-commit hook applies, so formatting a commit can never make these files stale.
 cp pom.xml .editorconfig "$workdir/"
@@ -91,6 +98,7 @@ if [[ $check == true ]]; then
   diff -ru "$spec_dir" "$workdir/$spec_dir" || stale=true
   diff -u "$k6_client" "$workdir/k6-client.ts" || stale=true
   diff -u "$permissions" "$workdir/permissions.json" || stale=true
+  diff -u "$environment" "$workdir/environment.yaml" || stale=true
   if [[ $stale == true ]]; then
     echo "The committed Postman files, k6 client and/or permissions don't match the application's current API." >&2
     echo "Run scripts/generate-api-artifacts.sh and commit the result." >&2
@@ -104,5 +112,6 @@ else
   cp -R "$workdir/$spec_dir" "$spec_dir"
   mv "$workdir/k6-client.ts" "$k6_client"
   mv "$workdir/permissions.json" "$permissions"
-  echo "Wrote $collection_dir, $spec_dir, $k6_client and $permissions"
+  cp "$workdir/environment.yaml" "$environment"
+  echo "Wrote $collection_dir, $spec_dir, $k6_client, $permissions and $environment"
 fi

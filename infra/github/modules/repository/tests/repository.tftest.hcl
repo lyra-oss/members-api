@@ -69,12 +69,12 @@ run "asks_for_approval_before_production_and_retirement" {
   }
 }
 
-run "lets_only_main_reach_staging_and_production" {
+run "lets_only_main_reach_what_can_change_infrastructure" {
   assert {
     condition = [
       for key in keys(github_repository_environment_deployment_policy.branch) : key
-      if startswith(key, "staging:") || startswith(key, "production:")
-    ] == ["production:main", "staging:main"]
-    error_message = "Something but main could deploy to staging or production."
+      if startswith(key, "infrastructure:") || startswith(key, "staging:") || startswith(key, "production:")
+    ] == ["infrastructure:main", "production:main", "staging:main"]
+    error_message = "Something but main could deploy, or change the infrastructure."
   }
 }

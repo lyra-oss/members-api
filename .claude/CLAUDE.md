@@ -92,8 +92,9 @@ the usual one.
 - A job whose `if` has no status function (`!cancelled()`, `always()`) is skipped when any job upstream of it, however
   far, was skipped. After a job that a change can skip (`terraform`), give it `!cancelled()` and test the `result` of
   the jobs it needs; a path-only plan hides this, so check the run on `main` for a change that skips that job.
-- The plan of the AWS roots is commented out in `terraform.yml` until there is an account (README, "Releasing to AWS"):
-  change it with them, and uncomment it once to run `actionlint` on it.
+- The token that can apply to AWS or to the repository's settings (`TF_DEPLOY_TOKEN`) is a secret of environments that
+  take `main` alone: never a repository secret, and never in a job that a pull request runs (README, "Two HCP Terraform
+  organizations"). A job that logs in to AWS as `main` has no environment, so it takes what it needs from one that has.
 - When something is read from outputs or a service that another run creates (Terraform apply, a deployed tenant), say
   in the pull request what runs first and what the first run does before it exists; do not assume the order.
 - A cached credential must expire: store its expiry and renew it before then.
