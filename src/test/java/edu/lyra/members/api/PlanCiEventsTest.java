@@ -12,7 +12,8 @@ class PlanCiEventsTest extends PlanCiFixture {
     @Test
     void aPushToMainAppliesTheInfrastructureThenTestsTheCodeAndPublishes() {
         assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), "infra/auth0/main.tf"))
-                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "publish");
+                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "sonar",
+                                           "publish");
     }
 
     @Test
@@ -24,6 +25,19 @@ class PlanCiEventsTest extends PlanCiFixture {
     @Test
     void aPushToABranchWithAPullRequestRunsNothing() {
         assertThat(plan("skip", "src/main/java/A.java", "infra/auth0/main.tf")).isEmpty();
+    }
+
+    @Test
+    void aPushToAReleaseBranchRunsEverythingButPublishesNothing() {
+        assertThat(plan("full", Map.of("CI_RELEASE_PUSH", "true"), "README.md"))
+                .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java", "native", "analysis");
+    }
+
+    @Test
+    void aReleaseTagRunsEverythingAndPublishesTheRelease() {
+        assertThat(plan("full", Map.of("CI_RELEASE_TAG", "true"), "README.md"))
+                .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java", "native", "analysis",
+                                           "publish", "release");
     }
 
     @Test

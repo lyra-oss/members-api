@@ -149,9 +149,9 @@ Rules a migration follows:
 - **Every live version keeps working.** Between the step and the deployment, during a rolling update, and for as long
   as an older version stays live, its application runs on the new schema. Add first (a column, nullable or with a
   default), change the code, and drop once no live version uses it.
-- **A migration that reached `main` never changes.** Flyway stores its checksum and refuses a changed one; the
-  pre-commit hook and the `java` job of CI (`scripts/check-applied-migrations.sh`) refuse the edit. Write a new
-  migration.
+- **A migration that reached `main` or a release never changes.** Flyway stores its checksum and refuses a changed one;
+  the `java` job of CI (`scripts/check-applied-migrations.sh`) refuses the edit, and the pre-commit hook an edit of one
+  on `main`. Write a new migration.
 - **There is no undo** (it is a paid Flyway feature). To go back, write a migration that does.
 - **`CREATE INDEX CONCURRENTLY` goes in a migration of its own**, since it cannot run in a transaction. Each other
   migration runs in one, and is rolled back whole if it fails.
@@ -383,11 +383,11 @@ that change alone and give the reason in the message.
 API (`/v0`).
 
 The [Maven Release Plugin](https://maven.apache.org/maven-release/maven-release-plugin/) sets the version and makes the
-tag:
+tag, on a release branch (`release/vX.Y.x`):
 
 ```bash
 ./mvnw -B release:prepare -DreleaseVersion=0.1.0-RC1 -DdevelopmentVersion=0.1.0-SNAPSHOT
-git push origin v0.1.0-RC1 # the tag, and nothing else
+git push origin v0.1.0-RC1 # the tag, and nothing else: this releases it, for good
 ./mvnw -B release:clean
 git reset --hard "@{upstream}" # drops the two commits the plugin made
 ```
@@ -396,7 +396,18 @@ The plugin pushes nothing. The tagged commit sits beside the branch, one commit 
 in the version lines of the pom, so GitHub notes that the commit is on no branch. `ReleaseSettingsIT` runs these
 settings on a copy of the project.
 
-No workflow releases yet: [the release plan](docs/release-plan.md) says what comes and in which order.
+Pushing the tag releases it. Its CI run builds and tests everything, then publishes the image
+`ghcr.io/lyra-oss/members-api:<version>`, attests it and, last, creates the GitHub release, a pre-release for a
+candidate, with the image's digest and an attested package of the migrations. The run refuses, before anything is
+published, a tag that is not the pom's version, or whose commit is not a release branch's with only the pom changed
+(`scripts/CheckReleaseTag.java`). A release is never published over: its tag, its image and its GitHub release stay.
+
+```bash
+gh attestation verify oci://ghcr.io/lyra-oss/members-api:0.1.0-RC1 --repo lyra-oss/members-api
+```
+
+No workflow makes the branches and tags yet: [the release plan](docs/release-plan.md) says what comes and in which
+order.
 
 ## Infrastructure
 
@@ -541,18 +552,19 @@ does not know runs everything. Try it on your own change:
 git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 ```
 
-| Job               | Runs for                                  | What it does                                                          |
-|-------------------|-------------------------------------------|-----------------------------------------------------------------------|
-| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                      |
-| `dependency-scan` | every pull request and push to `main`     | Snyk Open Source on Maven and on the k6 npm project, to code scanning |
-| `java`            | code, `infra/aws/`                        | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code |
-| `native`          | code, `infra/aws/`                        | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
-| `terraform`       | `infra/` and what only Terraform reads    | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main` |
-| `infra-tests`     | `infra/auth0/` alone                      | the tests tagged `infra`, which read the Terraform files              |
-| `api-artifacts`   | `postman/` alone                          | the collection's own tests, against the application                   |
-| `k6`              | k6's npm files alone                      | the type check                                                        |
-| `publish`         | code, on `main`                           | gives the tested image its version, attests it, keeps only the latest |
-| `CI result`       | always                                    | passes when every job that was needed passed                          |
+| Job               | Runs for                                       | What it does                                                                                                         |
+|-------------------|------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                          |
+| `dependency-scan` | every run but a branch's quick one             | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                |
+| `java`            | code, `infra/aws/`                             | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                       |
+| `native`          | code, `infra/aws/`                             | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
+| `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main`                  |
+| `infra-tests`     | `infra/auth0/` alone                           | the tests tagged `infra`, which read the Terraform files                                                             |
+| `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                  |
+| `k6`              | k6's npm files alone                           | the type check                                                                                                       |
+| `publish`         | code on `main`, a release tag                  | gives the tested image its version and attests it; on `main`, keeps only the latest                                  |
+| `release`         | a release tag                                  | attests the migration package and creates the GitHub release                                                         |
+| `CI result`       | always                                         | passes when every job that was needed passed                                                                         |
 
 The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does
 not need is skipped, and GitHub counts a skipped job as passed; a path filter on the trigger would leave the required
@@ -560,16 +572,24 @@ check pending for ever, so there is none. When you add a job, add it to `needs` 
 
 What runs depends on the event:
 
-- **Pull request, push to `main`, manual run:** everything the files call for. A new push to a pull request replaces
-  its run in progress.
-- **Push to a branch with no pull request:** the checks that need no secret (format, build, unit tests, coverage, the
-  API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
+- **Pull request (to `main` or a release branch), push to `main`, manual run:** everything the files call for. A new
+  push to a pull request replaces its run in progress; every commit of `main` gets its run.
+- **Push to a release branch, or of a release tag (`v*`):** everything, whatever the files, and a later push doesn't
+  cancel it. A release branch takes direct pushes, so this run is its check. SonarCloud analyses `main` and pull
+  requests to it only.
+- **Push to another branch with no pull request:** the checks that need no secret (format, build, unit tests,
+  coverage, the API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
 - **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
 - **Dependabot and Snyk fix branches:** the same pipeline, without the mutation tests, Sonar and Snyk Code.
 
-On `main`, `native` pushes the verified image as `sha-<commit>`; once `java` has passed too, `publish` adds the version
-tag to that same image, so what is published is what was tested. It does nothing when a newer commit has reached
-`main`. An infrastructure change on `main` is applied before `native` runs against the tenant it produced.
+On `main` and for a release tag, `native` pushes the verified image as `sha-<commit>`; once `java` has passed too,
+`publish` adds the version tag to that same image, so what is published is what was tested. The two go to two packages:
+
+- `ghcr.io/lyra-oss/members-api-snapshot`, what `main` publishes. Only the latest image stays, and nothing is published
+  when a newer commit has reached `main`.
+- `ghcr.io/lyra-oss/members-api`, the releases. Nothing cleans it up.
+
+An infrastructure change on `main` is applied before `native` runs against the tenant it produced.
 
 The integration tests run once, against the native image. A GitHub-hosted runner for public repositories is free; to
 compile on a larger one, set the repository variable `NATIVE_RUNNER` to its label.
@@ -616,9 +636,9 @@ does not find one that is only on your machine, and it does not see changes you 
 
 ```shell
 ./mvnw spring-boot:build-image -Pnative -DskipTests
-./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda
+./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.1.0-SNAPSHOT -Dit.platform=lambda
 # The same, with slow networks
-./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.0.1-SNAPSHOT -Dit.platform=lambda \
+./mvnw clean verify -Dit.image=ghcr.io/lyra-oss/members-api:0.1.0-SNAPSHOT -Dit.platform=lambda \
   -Dit.latency.database=5 -Dit.latency.client=20-80
 ```
 
