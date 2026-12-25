@@ -1,0 +1,66 @@
+name: Copy a release image to ECR
+description: >-
+  Applies the image registry, verifies that ci.yml built the image of a release from its tag and commit, and copies it
+  from the GitHub registry to ECR under "sha-<commit>". The job checks out the whole history, has the permissions
+  "attestations: read", "id-token: write" and "packages: read", and the HCP Terraform variables in its environment.
+  It reads the release from VERSION.
+
+outputs:
+  commit:
+    description: The commit of the release
+    value: ${{ steps.release.outputs.commit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Find the release
+      id: release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-RC[0-9]+)?$ ]] || { echo "::error::No release: $VERSION"; exit 1; }
+        # Published, so with the migration package that AWS verifies.
+        gh release view "v$VERSION" --json tagName
+        echo "commit=$(git rev-parse "refs/tags/v$VERSION^{commit}")" >> "$GITHUB_OUTPUT"
+    - uses: ./.github/actions/setup-terraform
+    - name: Apply the image registry
+      id: registry
+      shell: bash
+      run: |
+        terraform -chdir=infra/aws/registry init
+        terraform -chdir=infra/aws/registry apply -auto-approve
+        url=$(terraform -chdir=infra/aws/registry output -raw repository_url)
+        role=$(terraform -chdir=infra/aws/registry output -raw push_role_arn)
+        { echo "url=$url"; echo "role=$role"; echo "region=$(cut -d. -f4 <<< "$url")"; } >> "$GITHUB_OUTPUT"
+    - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        role-to-assume: ${{ steps.registry.outputs.role }}
+        aws-region: ${{ steps.registry.outputs.region }}
+    - uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+    - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    - name: Verify the image and copy it
+      env:
+        GH_TOKEN: ${{ github.token }}
+        COMMIT: ${{ steps.release.outputs.commit }}
+        TARGET: ${{ steps.registry.outputs.url }}
+      shell: bash
+      run: |
+        set -o pipefail
+        source=ghcr.io/$GITHUB_REPOSITORY
+        digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest; }
+        built=$(digest "$source:$VERSION")
+        # Built by ci.yml from this tag and commit.
+        gh attestation verify "oci://$source@$built" --repo "$GITHUB_REPOSITORY" \
+          --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+          --source-ref "refs/tags/v$VERSION" --source-digest "$COMMIT" --deny-self-hosted-runners
+        # ECR never moves a tag: a release that is there is only checked.
+        if ! copied=$(digest "$TARGET:sha-$COMMIT" 2>/dev/null); then
+          docker buildx imagetools create --prefer-index=false --tag "$TARGET:sha-$COMMIT" "$source@$built"
+          copied=$(digest "$TARGET:sha-$COMMIT")
+        fi
+        [[ $copied == "$built" ]] || { echo "::error::ECR has $copied for this commit, not $built"; exit 1; }

@@ -601,6 +601,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     permissions:
+      actions: write
       contents: write
       id-token: write
       attestations: write
@@ -631,6 +632,14 @@ jobs:
           if [[ $TAG == *-RC* ]]; then candidate=(--prerelease); fi
           gh release create "$TAG" "members-api-migrations-$TAG.tar.gz" "members-api-migrations-$TAG.sigstore.json" \
             --verify-tag --generate-notes --notes "Image: \`$IMAGE@$DIGEST\`" "${candidate[@]}"
+      - name: Deploy it to staging
+        # Once there are AWS accounts (README, "Releasing to AWS"). A run started with this token does start: only
+        # "workflow_dispatch" and "repository_dispatch" may. On main, whose workflow the accounts trust.
+        if: vars.AWS_DEPLOY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy.yml --ref main -f version="${TAG#v}" -f environment=staging -f only-newer=true
 
   candidate:
     name: Tag a release candidate
