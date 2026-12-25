@@ -21,9 +21,11 @@ static final Pattern SNAPSHOT = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)-SNAPSH
 
 void main(final String[] args)
         throws Exception {
+    final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+    // A pom has no DTD: refusing one leaves no entity to expand (XXE).
+    factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
     final String version = XPathFactory.newInstance().newXPath().evaluate(
-            "/project/version",
-            DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(Path.of("pom.xml").toFile()));
+            "/project/version", factory.newDocumentBuilder().parse(Path.of("pom.xml").toFile()));
     final Matcher parts = SNAPSHOT.matcher(version);
     if(! parts.matches()) {
         this.fail("The version in pom.xml is " + version + ", not X.Y.Z-SNAPSHOT");

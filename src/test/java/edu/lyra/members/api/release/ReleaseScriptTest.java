@@ -70,6 +70,12 @@ class ReleaseScriptTest {
         assertThat(this.release("candidate").status()).isEqualTo(1);
     }
 
+    @Test
+    void aPomThatDeclaresEntitiesIsNotRead() {
+        this.repository.commit("pom.xml", "<!DOCTYPE project [<!ENTITY v \"0.1.0\">]>\n" + pom("&v;-SNAPSHOT"));
+        assertThat(this.release("cut").output()).contains("DOCTYPE is disallowed");
+    }
+
     // As "mvnw release:prepare" leaves it: the tag one commit ahead of the branch, which stays where it was.
     private void tagBesideTheBranch(final String tag) {
         this.repository.git("commit", "--quiet", "--allow-empty", "--message", "release " + tag);
