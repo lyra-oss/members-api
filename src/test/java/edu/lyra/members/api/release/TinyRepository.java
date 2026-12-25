@@ -42,9 +42,12 @@ record TinyRepository(Path directory) {
     }
 
     Result run(final List<String> command) {
+        final ProcessBuilder builder = new ProcessBuilder(command).directory(this.directory.toFile())
+                                                                  .redirectErrorStream(true);
+        // A JVM announces the options it takes from these, which would be part of the output.
+        builder.environment().keySet().removeAll(List.of("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS"));
         try {
-            final Process process = new ProcessBuilder(command).directory(this.directory.toFile())
-                                                               .redirectErrorStream(true).start();
+            final Process process = builder.start();
             final String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             return new Result(process.waitFor(), output);
         } catch(final IOException e) {
