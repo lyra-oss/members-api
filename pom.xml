@@ -12,7 +12,7 @@
 
     <groupId>edu.lyra</groupId>
     <artifactId>members-api</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
 
     <name>Lyra Members API</name>
     <description>Service to manage Lyra users</description>
@@ -25,10 +25,10 @@
     </developers>
 
     <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
+        <connection>scm:git:https://github.com/lyra-oss/members-api.git</connection>
+        <developerConnection>scm:git:https://github.com/lyra-oss/members-api.git</developerConnection>
+        <tag>HEAD</tag>
+        <url>https://github.com/lyra-oss/members-api</url>
     </scm>
 
     <properties>
@@ -612,8 +612,15 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-release-plugin</artifactId>
                 <version>${maven-release-plugin.version}</version>
+                <!-- How a version is tagged (README, "Versions and releases"). ReleaseSettingsIT runs it. -->
                 <configuration>
                     <tagNameFormat>v@{project.version}</tagNameFormat>
+                    <!-- Whoever releases pushes the tag, and no commit: main and the release branches stay at their
+                         snapshot version. -->
+                    <pushChanges>false</pushChanges>
+                    <!-- The tag's own CI run builds and tests the commit. -->
+                    <preparationGoals>validate</preparationGoals>
+                    <scmCommentPrefix>build(release): </scmCommentPrefix>
                 </configuration>
             </plugin>
             <plugin>

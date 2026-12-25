@@ -43,7 +43,7 @@ public final class ApplicationContainer
     /**
      * Packages the given jar into a plain JRE base image and runs it.
      *
-     * @param jarFile the packaged Spring Boot jar (e.g. {@code target/members-api-0.0.1-SNAPSHOT.jar})
+     * @param jarFile the packaged Spring Boot jar (e.g. {@code target/members-api-0.1.0-SNAPSHOT.jar})
      *
      * @return the container, not yet configured with the rest of the environment or started
      */
