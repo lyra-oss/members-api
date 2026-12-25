@@ -3,6 +3,9 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+# What ./mvnw release:prepare leaves behind until release:clean.
+release.properties
+pom.xml.releaseBackup
 
 ### IntelliJ IDEA ###
 .idea

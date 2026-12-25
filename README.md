@@ -376,6 +376,28 @@ The lock files stay protected. For a legitimate exception, where the owning tool
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
 that change alone and give the reason in the message.
 
+## Versions and releases
+
+`main` and the release branches stay at a snapshot version (`X.Y.Z-SNAPSHOT`). A release candidate is `X.Y.Z-RC1`,
+`-RC2`, …, the final version is `X.Y.Z`, and their tags are `v` and the version. The major version is in the path of the
+API (`/v0`).
+
+The [Maven Release Plugin](https://maven.apache.org/maven-release/maven-release-plugin/) sets the version and makes the
+tag:
+
+```bash
+./mvnw -B release:prepare -DreleaseVersion=0.1.0-RC1 -DdevelopmentVersion=0.1.0-SNAPSHOT
+git push origin v0.1.0-RC1 # the tag, and nothing else
+./mvnw -B release:clean
+git reset --hard "@{upstream}" # drops the two commits the plugin made
+```
+
+The plugin pushes nothing. The tagged commit sits beside the branch, one commit ahead of it, and differs from it only
+in the version lines of the pom, so GitHub notes that the commit is on no branch. `ReleaseSettingsIT` runs these
+settings on a copy of the project.
+
+No workflow releases yet: [the release plan](docs/release-plan.md) says what comes and in which order.
+
 ## Infrastructure
 
 What lives outside the application, starting with the Auth0 tenant, is defined with Terraform under `infra/<topic>/`:
