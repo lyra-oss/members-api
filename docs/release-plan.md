@@ -1,0 +1,80 @@
+# Release plan
+
+The plan of the automated release process. Each phase is one or more pull requests. What a phase has built is
+described in the [README](../README.md); this file holds what is still to come and why.
+
+## Decisions
+
+- **`main`** changes through pull requests only.
+- **Release branches** (`release/vX.Y.x`) take pull requests and direct pushes. Their ruleset blocks force pushes and
+  deletion and wants signed commits and a linear history. It requires no status check, which would block a direct
+  push: code is checked after the push, and nothing is tagged unless it passes.
+- **Versions**: `X.Y.Z-SNAPSHOT` on branches, `X.Y.Z-RC1`… for candidates, `X.Y.Z` for the final version, tags
+  `vX.Y.Z[-RCn]`. A tag never moves. First version `0.1.0`; `1.0.0` for the first use in production.
+- **Live versions**: more than one can run at once, one per major version, on one database.
+- **Releases**: the tag's CI run builds, tests and attests the image; the GitHub release is published last, a
+  pre-release for a candidate. The final version is built from its own tag: it does not turn a pre-release into a
+  release.
+- **Environments**: staging and production, each with its AWS account, plus one account for the image registry.
+  Floci stands in for AWS locally and in CI. Terraform runs in HCP Terraform, with roles and no access keys.
+- **Approval**: the repository owner approves a deployment to production.
+
+## What starts what
+
+| Stage          | Starts with                                  | Does                                                      |
+|----------------|----------------------------------------------|-----------------------------------------------------------|
+| Cut            | a button                                     | creates `release/vX.Y.x` and `RC1`; a pull request moves `main` on |
+| Candidate      | a push to a release branch that passes CI    | tag `vX.Y.Z-RCn`, attested image, staging                 |
+| Final          | a button (close)                             | tag `vX.Y.Z`, the tests, staging, approval, production    |
+| Bugfix         | a button with a ticket and a version         | `bugfix/{ticket}` from the tag, at the next patch version |
+| Copy of a fix  | a push to a release branch                   | pull requests to `main` and to newer live versions        |
+| Retirement     | a button, with approval                      | removes a version (below)                                 |
+
+Close stops if the release branch changed after the last candidate. A copy restores only the version and SCM tag
+lines of the pom. A bugfix branch gets its own SCM tag, which the plugin leaves at the released one.
+
+## Retiring a version
+
+For a version that is no longer supported, so that nobody can pull its images:
+
+1. Check that no environment needs it, and that each of its migrations is on `main`.
+2. Remove its deployment: a Lambda function stops working once its image is deleted.
+3. Delete its images, in the GitHub and AWS registries, and their attestations.
+4. Delete its GitHub releases, then its tags.
+
+Branches, migrations and the database stay. A table or column that only it used goes with a later migration.
+
+Limits: a version of a public GitHub package with more than 5,000 downloads cannot be deleted; copies already pulled
+stay; the image can be built again from the public code; records in Sigstore's public log stay; GitHub can restore a
+deleted package for 30 days; the name of a deleted release tag cannot be used again.
+
+Open: the tags are protected from deletion, and only admins may bypass rulesets. Either a separate GitHub App, used
+only by this workflow, may bypass the tag ruleset, or an admin deletes the tags by hand.
+
+## Migrations from a release only
+
+A check by the migration step stops anyone from migrating with other files through the release. It does not stop a
+person who has the database owner's password.
+
+- Attest one package with all that the step runs: the migrations, the pom and the Maven wrapper.
+- Verify it before migrating (`gh attestation verify` with the signer workflow, commit and ref), with commands held in
+  Terraform and not in the package. To find out first: whether that needs a GitHub token in AWS.
+- Deny overriding the CodeBuild buildspec in IAM.
+- Stop if the database has a migration that neither a tagged version, candidates included, nor `main` has.
+- At each release, check that every migration of each live version is on the released branch, unchanged.
+
+## Phases
+
+| Phase | Content                                                                                             | State   |
+|-------|-----------------------------------------------------------------------------------------------------|---------|
+| 1     | Migrations that let live versions share a database                                                  | Done    |
+| 2     | Maven Release Plugin settings and their test                                                        | Done    |
+| 3     | CI for tags and release branches: the full run on a push, which a new push does not cancel; the migration check against the previous commit and the tags; attested images and migration package; release images kept by the registry cleanup | To do |
+| 4     | GitHub settings in Terraform: environments and rulesets                                             | To do   |
+| 5     | The workflows of the table above, then `0.1.0`                                                      | To do   |
+| 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied | To do   |
+| 7     | Staging                                                                                             | To do   |
+| 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version      | To do   |
+
+Needed from the owner: a GitHub App and an HCP Terraform workspace (phase 4), a second GitHub App (phase 5), AWS
+accounts (phases 7 and 8), and an Auth0 tenant for production (the free plan has one tenant).
