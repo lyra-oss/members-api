@@ -1,0 +1,92 @@
+# Offline: the provider is mocked, so nothing here needs an account or credentials.
+mock_provider "aws" {
+  source = "./tests/aws"
+}
+
+variables {
+  major              = "v0"
+  image_uri          = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/members-api:1"
+  commit             = "0123456789abcdef0123456789abcdef01234567"
+  migrations_project = "members-api-migrations"
+  network            = { subnet_ids = ["subnet-1"], security_group_id = "sg-1" }
+  gateway            = { id = "api", execution_arn = "arn:aws:execute-api:eu-west-1:123456789012:api" }
+  database = {
+    url         = "jdbc:postgresql://database:5432/members?sslmode=require"
+    user        = "members_api"
+    connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
+  }
+}
+
+run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
+  variables {
+    environment = { SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/" }
+  }
+
+  assert {
+    condition = nonsensitive(aws_lambda_function.api.environment[0].variables) == tomap({
+      LOGGING_STRUCTURED_FORMAT_CONSOLE                    = "ecs"
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED               = "false"
+      SERVER_FORWARD_HEADERS_STRATEGY                      = "native"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE           = "2"
+      SPRING_DATASOURCE_URL                                = var.database.url
+      SPRING_DATASOURCE_USERNAME                           = "members_api"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/"
+    })
+    error_message = "The function needs both its own settings and the deployment's."
+  }
+}
+
+run "lets_the_deployment_change_a_setting" {
+  variables {
+    environment = { SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "1" }
+  }
+
+  assert {
+    condition = (
+      nonsensitive(aws_lambda_function.api.environment[0].variables)["SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE"] == "1"
+    )
+    error_message = "The deployment's value wins."
+  }
+}
+
+run "lets_only_this_api_call_the_function" {
+  assert {
+    condition     = aws_lambda_permission.gateway.source_arn == "arn:aws:execute-api:eu-west-1:123456789012:api/*"
+    error_message = "Any other API of any account could call the function."
+  }
+}
+
+run "gives_each_version_its_own_function_and_path" {
+  variables {
+    major = "v1"
+  }
+
+  assert {
+    condition = (
+      aws_lambda_function.api.function_name == "members-api-v1" && aws_iam_role.api.name == "members-api-v1"
+      && aws_apigatewayv2_route.version.route_key == "ANY /v1/{proxy+}"
+    )
+    error_message = "Two live versions would take each other's place."
+  }
+}
+
+run "lets_the_function_log_in_as_the_application_only" {
+  assert {
+    condition = jsondecode(aws_iam_role_policy.database.policy).Statement == [{
+      Effect   = "Allow"
+      Action   = "rds-db:connect"
+      Resource = var.database.connect_arn
+    }]
+    error_message = "The function could log in as another user, such as the owner, or to another database."
+  }
+}
+
+run "refuses_what_can_change_its_meaning" {
+  command = plan
+
+  variables {
+    commit = "main"
+  }
+
+  expect_failures = [var.commit]
+}

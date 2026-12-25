@@ -1,11 +1,6 @@
-# Offline, as api.tftest.hcl. That the migrations run before the function changes shows in the integration tests.
+# Offline, as database.tftest.hcl. That the migrations run before the function changes shows in the integration tests.
 mock_provider "aws" {
   source = "./tests/aws"
-}
-
-variables {
-  image_uri = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/members-api:1"
-  commit    = "0123456789abcdef0123456789abcdef01234567"
 }
 
 run "never_writes_the_password_down" {
@@ -40,14 +35,4 @@ run "lets_the_migrations_only_look_beyond_what_is_theirs" {
     ])
     error_message = "The migrations can change something that belongs to another application."
   }
-}
-
-run "refuses_what_can_change_its_meaning" {
-  command = plan
-
-  variables {
-    commit = "main"
-  }
-
-  expect_failures = [var.commit]
 }

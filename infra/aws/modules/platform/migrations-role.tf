@@ -5,6 +5,9 @@ locals {
   ec2_arn = "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
 }
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
 resource "aws_cloudwatch_log_group" "migrations" {
   name              = "/aws/codebuild/${local.migrations_name}"
   retention_in_days = 30

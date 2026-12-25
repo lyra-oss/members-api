@@ -40,7 +40,8 @@ updates:
     directories:
       - "/infra/*/modules/*"
       - "/infra/*/test-users"
-      - "/infra/aws"
+      - "/infra/aws/environment"
+      - "/infra/aws/registry"
       - "/infra/github"
     schedule:
       interval: "weekly"

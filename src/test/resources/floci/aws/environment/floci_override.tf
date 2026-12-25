@@ -1,4 +1,4 @@
-# Laid over infra/aws where the integration tests apply it to Floci: the state stays in the container, and Terraform has
+# Laid over infra/aws/environment where the integration tests apply it to Floci: the state stays in the container, and Terraform has
 # the permissions of the role that HCP Terraform gets for an apply, which come from the same trust.yml.
 terraform {
   backend "local" {}

@@ -12,10 +12,11 @@ Parameters:
   Project:
     Type: String
     Description: The HCP Terraform project of the workspace
+  # No default: each account trusts the one workspace that manages it.
   Workspace:
     Type: String
-    Default: members-api-aws
-    Description: The workspace in infra/aws/versions.tf
+    AllowedValues: [ members-api-registry, members-api-staging ]
+    Description: members-api-registry (infra/aws/registry) or an environment's (infra/aws/environment)
 
 Resources:
   HcpTerraform:
@@ -24,7 +25,7 @@ Resources:
       Url: https://app.terraform.io
       ClientIdList: [ aws.workload.identity ]
 
-  # What a job may do is up to the roles that trust it: infra/aws/modules/registry/push.tf.
+  # What a job may do is up to the roles that trust it: infra/aws/modules/registry/push.tf, in the registry's account.
   GitHub:
     Type: AWS::IAM::OIDCProvider
     Properties:

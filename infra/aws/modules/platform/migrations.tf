@@ -1,5 +1,5 @@
-# Brings the database to the schema of a release before the function changes. Only something inside the network reaches
-# the database, so CodeBuild runs the migrations there.
+# Brings the database to the schema of a release. Each live version starts it before its function changes
+# (modules/service). Only something inside the network reaches the database, so CodeBuild runs the migrations there.
 resource "aws_codebuild_project" "migrations" {
   name          = local.migrations_name
   description   = "Migrates the database"
@@ -51,39 +51,4 @@ resource "aws_codebuild_project" "migrations" {
       group_name = aws_cloudwatch_log_group.migrations.name
     }
   }
-}
-
-action "aws_codebuild_start_build" "migrations" {
-  config {
-    project_name = aws_codebuild_project.migrations.name
-
-    environment_variables_override {
-      name  = "COMMIT"
-      value = var.commit
-      type  = "PLAINTEXT"
-    }
-  }
-}
-
-# The commit the database was last migrated to. The migrations run before it is recorded: if they fail, Terraform stops
-# here, the function stays as it was, and the next run tries again.
-resource "terraform_data" "schema" {
-  input = var.commit
-
-  lifecycle {
-    action_trigger {
-      events  = [before_create, before_update]
-      actions = [action.aws_codebuild_start_build.migrations]
-    }
-  }
-
-  # What a build needs to reach the source, the secret and the database.
-  depends_on = [
-    aws_iam_role_policy.migrations,
-    aws_route_table_association.private,
-    aws_route_table_association.public,
-    aws_vpc_security_group_egress_rule.migrations_to_https,
-    aws_vpc_security_group_egress_rule.migrations_to_database,
-    aws_vpc_security_group_ingress_rule.database_from_migrations,
-  ]
 }

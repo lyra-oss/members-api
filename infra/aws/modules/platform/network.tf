@@ -1,4 +1,4 @@
-# A network for the function and the database. The database has no way in or out of it; the function goes out through
+# A network for the functions and the database. The database has no way in or out of it; a function goes out through
 # a NAT gateway, to read the keys of the token issuer.
 data "aws_availability_zones" "available" {
   state = "available"

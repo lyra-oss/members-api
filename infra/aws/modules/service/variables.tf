@@ -1,7 +1,17 @@
 variable "name" {
-  description = "Name of the function and of its API."
+  description = "Start of the names of what a live version has: the function of \"v0\" is \"<name>-v0\"."
   type        = string
   default     = "members-api"
+}
+
+variable "major" {
+  description = "The live version, as the first part of its path: \"v0\"."
+  type        = string
+
+  validation {
+    condition     = can(regex("^v[0-9]+$", var.major))
+    error_message = "A live version is \"v\" and its major version, as in its path."
+  }
 }
 
 variable "image_uri" {
@@ -17,6 +27,26 @@ variable "commit" {
     condition     = can(regex("^[0-9a-f]{40}$", var.commit))
     error_message = "A branch or a short hash can mean something else tomorrow: give the full hash of the commit."
   }
+}
+
+variable "network" {
+  description = "The platform's output \"network\"."
+  type        = object({ subnet_ids = list(string), security_group_id = string })
+}
+
+variable "database" {
+  description = "The platform's output \"database\"."
+  type        = object({ url = string, user = string, connect_arn = string })
+}
+
+variable "gateway" {
+  description = "The platform's output \"gateway\"."
+  type        = object({ id = string, execution_arn = string })
+}
+
+variable "migrations_project" {
+  description = "The platform's output \"migrations_project\"."
+  type        = string
 }
 
 variable "architecture" {
@@ -36,22 +66,4 @@ variable "environment" {
   type        = map(string)
   default     = {}
   sensitive   = true
-}
-
-variable "database_instance_class" {
-  description = "Size of the database. IAM logins take up to 1 GB of its memory, so a micro instance is too small."
-  type        = string
-  default     = "db.t4g.small"
-}
-
-variable "database_multi_az" {
-  description = "Keeps a second copy of the database in another zone, ready to take over."
-  type        = bool
-  default     = false
-}
-
-variable "database_deletion_protection" {
-  description = "Refuses to delete the database, and takes a last snapshot if that protection is lifted first."
-  type        = bool
-  default     = true
 }

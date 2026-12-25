@@ -35,7 +35,7 @@ class PlanCiScriptTest extends PlanCiFixture {
 
     @Test
     void theModuleTheIntegrationTestsDeployWithRunsThemToo() {
-        assertThat(plan("full", "infra/aws/modules/api/function.tf"))
+        assertThat(plan("full", "infra/aws/modules/service/function.tf"))
                 .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "sonar");
     }
 

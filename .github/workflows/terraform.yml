@@ -15,7 +15,8 @@ env:
   # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS.
   STACK: infra/auth0
   TEST_USERS: infra/auth0/test-users
-  AWS: infra/aws
+  AWS_REGISTRY: infra/aws/registry
+  AWS_ENVIRONMENT: infra/aws/environment
   GITHUB_SETTINGS: infra/github
 
 jobs:
@@ -41,10 +42,12 @@ jobs:
         run: |
           terraform -chdir="$TEST_USERS" init -backend=false
           terraform -chdir="$TEST_USERS" validate
-      - name: Validate the AWS root
+      - name: Validate the AWS roots
         run: |
-          terraform -chdir="$AWS" init -backend=false
-          terraform -chdir="$AWS" validate
+          for root in "$AWS_REGISTRY" "$AWS_ENVIRONMENT"; do
+            terraform -chdir="$root" init -backend=false
+            terraform -chdir="$root" validate
+          done
       - name: Validate the GitHub settings root
         # The provider asks for the app's three values even to validate, which signs in nowhere.
         env:
@@ -109,12 +112,17 @@ jobs:
             terraform -chdir="$GITHUB_SETTINGS" plan -no-color | tee github-plan.txt
             summarize 'The GitHub settings' github-plan.txt
           fi
-          # Once there is an AWS account (README, "Releasing to AWS"). It plans the commit that runs, to show only what
-          # the change does to the infrastructure. There is nothing to apply below: a release does that (ci.yml).
-          # terraform -chdir="$AWS" init
-          # commit=$(terraform -chdir="$AWS" output -json | jq -r '.commit.value // empty') # None before the first one.
-          # terraform -chdir="$AWS" plan -no-color -var "commit=${commit:-$GITHUB_SHA}" | tee aws-plan.txt
-          # summarize 'The application on AWS' aws-plan.txt
+          # Once there are AWS accounts (README, "Releasing to AWS"). It plans with the versions that run, to show only
+          # what the change does to the infrastructure. There is nothing to apply below: a release does that.
+          # terraform -chdir="$AWS_REGISTRY" init
+          # terraform -chdir="$AWS_REGISTRY" plan -no-color | tee aws-registry-plan.txt
+          # summarize 'The image registry' aws-registry-plan.txt
+          # export TF_WORKSPACE=members-api-staging
+          # terraform -chdir="$AWS_ENVIRONMENT" init
+          # TF_VAR_services=$(terraform -chdir="$AWS_ENVIRONMENT" output -json | jq -c '.services.value // {}')
+          # export TF_VAR_services # None before the first release.
+          # terraform -chdir="$AWS_ENVIRONMENT" plan -no-color | tee aws-staging-plan.txt
+          # summarize 'Staging' aws-staging-plan.txt
 
   apply:
     name: Apply

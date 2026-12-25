@@ -11,7 +11,9 @@ terraform {
 resource "aws_cloudformation_stack" "trust" {
   name         = "hcp-terraform"
   capabilities = ["CAPABILITY_NAMED_IAM"]
-  parameters   = { Organization = "an-organization", Project = "a project" }
+  parameters = {
+    Organization = "an-organization", Project = "a project", Workspace = "members-api-staging"
+  }
   # Floci checks a token as AWS does, with the keys of HCP Terraform, and only HCP Terraform can sign one. So here the
   # account itself may take the roles. What they are allowed to do stays as it is.
   template_body = replace(

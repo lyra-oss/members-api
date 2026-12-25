@@ -1,21 +1,15 @@
-# Offline, as api.tftest.hcl.
+# Offline: the provider is mocked, so nothing here needs an account or credentials.
 mock_provider "aws" {
   source = "./tests/aws"
 }
 
-variables {
-  image_uri = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/members-api:1"
-  commit    = "0123456789abcdef0123456789abcdef01234567"
-}
-
-run "lets_the_function_log_in_as_the_application_only" {
+run "names_only_the_application_as_who_a_function_logs_in_as" {
   assert {
-    condition = jsondecode(aws_iam_role_policy.database.policy).Statement == [{
-      Effect   = "Allow"
-      Action   = "rds-db:connect"
-      Resource = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
-    }]
-    error_message = "The function could log in as another user, such as the owner, or to another database."
+    condition = (
+      output.database.connect_arn
+      == "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
+    )
+    error_message = "A function could log in as another user, such as the owner, or to another database."
   }
 }
 
