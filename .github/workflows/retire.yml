@@ -54,45 +54,18 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
-      - name: Check that an approval was waited for
-        # GitHub makes an environment that does not exist, with no approval: without this, nothing would stop the run.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/retirement" \
-            --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]] | length')
-          if [[ $reviewers -eq 0 ]]; then
-            echo "::error::The retirement environment has no required reviewer: apply infra/github first" >&2
-            exit 1
-          fi
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # GitHub makes an environment that does not exist, with no approval: without this, nothing would stop the run.
+      - uses: ./.github/actions/require-reviewers
+        with:
+          environment: retirement
       - uses: ./.github/actions/setup-java-build
-      - name: Log in to the Container registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+      - uses: ./.github/actions/retire-from-github
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Delete the images, the attestations and the releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: java scripts/Retire.java artifacts "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Create the retirement app's token
-        # The only bot that the ruleset of the release tags lets delete them.
-        id: token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
+          version: ${{ inputs.version }}
           client-id: ${{ vars.RETIREMENT_APP_CLIENT_ID }}
           private-key: ${{ secrets.RETIREMENT_APP_PRIVATE_KEY }}
-          permission-contents: write
-      - name: Delete the tags
-        # Last: the tags are what a new run finds the version by.
-        env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
-        shell: bash
-        run: java scripts/Retire.java tags "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"

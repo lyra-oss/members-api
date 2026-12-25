@@ -1,0 +1,25 @@
+name: Check that an approval was waited for
+description: >-
+  Fails if an environment has no required reviewer: GitHub makes an environment that does not exist, with no approval,
+  and nothing would have stopped the run. The job has the permission "actions: read".
+
+inputs:
+  environment:
+    description: The environment of the job
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Check the required reviewers
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ENVIRONMENT: ${{ inputs.environment }}
+      run: |
+        reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT" \
+          --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]] | length')
+        if [[ $reviewers -eq 0 ]]; then
+          echo "::error::The $ENVIRONMENT environment has no required reviewer: apply infra/github first" >&2
+          exit 1
+        fi
