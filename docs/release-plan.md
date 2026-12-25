@@ -48,8 +48,9 @@ Limits: a version of a public GitHub package with more than 5,000 downloads cann
 stay; the image can be built again from the public code; records in Sigstore's public log stay; GitHub can restore a
 deleted package for 30 days; the name of a deleted release tag cannot be used again.
 
-Open: the tags are protected from deletion, and only admins may bypass rulesets. Either a separate GitHub App, used
-only by this workflow, may bypass the tag ruleset, or an admin deletes the tags by hand.
+The whole of it is automated. The tags are protected from deletion, so a GitHub App of its own may bypass the tag
+ruleset, and nothing else: no other bot bypasses a ruleset. Only this workflow gets the app's key, from an environment
+that waits for the owner's approval.
 
 ## Migrations from a release only
 
@@ -76,5 +77,6 @@ person who has the database owner's password.
 | 7     | Staging                                                                                             | To do   |
 | 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version      | To do   |
 
-Needed from the owner: a GitHub App and an HCP Terraform workspace (phase 4), a second GitHub App (phase 5), AWS
-accounts (phases 7 and 8), and an Auth0 tenant for production (the free plan has one tenant).
+Needed from the owner: a GitHub App and an HCP Terraform workspace (phase 4), two more GitHub Apps, one to release and
+one to retire (phase 5), AWS accounts (phases 7 and 8), and an Auth0 tenant for production (the free plan has one
+tenant).
