@@ -320,8 +320,8 @@ A mock stands in for the API without Docker, a database or an identity provider.
 
 ```shell
 postman mock generate "postman/specs/Lyra Members API/index.json" --mode stateful --output target/mock --force
-postman mock run target/mock/config.yaml                           # http://localhost:4500/v0
-curl -H "Authorization: Bearer anything" http://localhost:4500/v0/schools
+postman mock run target/mock/config.yaml                           # http://localhost:4500/v<major>
+curl -H "Authorization: Bearer anything" "http://localhost:4500/v<major>/schools"
 ```
 
 It keeps what it is sent until it stops, checks each request against the OpenAPI description and answers `401` without
@@ -335,7 +335,9 @@ that. It answers on every network interface while it runs, so never send it a re
 The collection, the specification and the k6 client below are **generated** from the application's own OpenAPI
 description (springdoc, exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never defined twice.
 Never edit them by hand (edits made in the Postman app are overwritten): document the API with the OpenAPI annotations,
-cover it in `src/test/resources/postman/scenarios.yaml`, and regenerate after any API change:
+cover it in `src/test/resources/postman/scenarios.yaml`, and regenerate after any API change. The script also writes
+the major version into the base URL of the hand-written Postman environment, so a new major version needs no edit:
+change the version of the pom in a pull request, and CI regenerates the rest.
 
 ```shell
 ./scripts/generate-api-artifacts.sh           # regenerate; commit the result
@@ -398,7 +400,7 @@ that change alone and give the reason in the message.
 
 `main` and the release branches stay at a snapshot version (`X.Y.Z-SNAPSHOT`). A release candidate is `X.Y.Z-RC1`,
 `-RC2`, …, the final version is `X.Y.Z`, and their tags are `v` and the version. The major version is in the path of the
-API (`/v0`).
+API (`/v0` for `0.x.y`, `/v1` for `1.x.y`).
 
 The [Maven Release Plugin](https://maven.apache.org/maven-release/maven-release-plugin/) sets the version and makes the
 tag, on a release branch (`release/vX.Y.x`):
@@ -828,6 +830,6 @@ already-running instance instead, supply both yourself:
 
 ```shell
 k6 run src/test/k6/smoke.ts \
-    -e PERF_BASE_URL=http://localhost:8080/v0 \
+    -e PERF_BASE_URL="http://localhost:8080/v<major>" \
     -e PERF_TOKEN=<access token>
 ```

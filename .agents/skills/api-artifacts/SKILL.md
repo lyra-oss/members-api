@@ -14,7 +14,8 @@ Three committed outputs are **generated** from the application's own OpenAPI des
 | Specification | `postman/specs/Lyra Members API/index.json` | OpenAPI, as it is |
 | k6 client | `src/test/k6/generated/lyraMembersAPI.ts` | OpenAPI |
 
-`postman/environments/local.environment.yaml` is hand-written (identity-provider variables, personas).
+`postman/environments/local.environment.yaml` is hand-written (identity-provider variables, personas), but for the
+major version in its `baseUrl`, which the generator writes.
 `.github/workflows/postman-sync.yml` publishes everything under `postman/` to the Postman workspace on `main`, so
 edits made in the Postman app are overwritten the next time the collection is regenerated: change the code or
 `scenarios.yaml` instead.
