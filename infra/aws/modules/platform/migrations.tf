@@ -37,7 +37,7 @@ resource "aws_codebuild_project" "migrations" {
 
   source {
     type      = "NO_SOURCE"
-    buildspec = file("${path.module}/migrations.buildspec.yml")
+    buildspec = templatefile("${path.module}/migrations.buildspec.yml", { fetch = local.fetch_migrations })
   }
 
   vpc_config {

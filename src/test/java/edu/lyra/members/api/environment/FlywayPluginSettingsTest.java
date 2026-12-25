@@ -6,6 +6,7 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -26,8 +27,10 @@ class FlywayPluginSettingsTest {
         assertTrue(plugin.contains("<baselineOnMigrate>true</baselineOnMigrate>"), plugin);
         assertTrue(plugin.contains("<baselineVersion>1</baselineVersion>"), plugin);
         assertTrue(plugin.contains("<outOfOrder>true</outOfOrder>"), plugin);
-        assertTrue(plugin.contains("<pattern>*:missing</pattern>"), plugin);
-        assertTrue(plugin.contains("<pattern>*:future</pattern>"), plugin);
+        // A property, and not a setting of the plugin, which would win over the history check's (AWS migrations).
+        assertTrue(pom.contains("<flyway.ignoreMigrationPatterns>*:missing,*:future</flyway.ignoreMigrationPatterns>"),
+                   "The release would refuse a database that has migrations of other versions.");
+        assertFalse(plugin.contains("<ignoreMigrationPatterns>"), plugin);
     }
 
 }

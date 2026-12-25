@@ -180,7 +180,21 @@ stops, changing nothing, where one is missing. A database from before parents an
 recreate it.
 
 On AWS the database has no address outside its network, so CodeBuild runs the step inside it, and Terraform starts it as
-part of a release (`infra/aws/modules/service/schema.tf`). The build downloads the release's commit from GitHub.
+part of a release (`infra/aws/modules/service/schema.tf`). Before it migrates, the build:
+
+1. Downloads the release's migration package (the migrations, the pom and the Maven wrapper) and its attestation from
+   the GitHub release, and verifies with `gh attestation verify` that `ci.yml` built it from the release's tag and
+   commit. It needs no login to GitHub. The commands are held in Terraform
+   (`infra/aws/modules/platform/migrations-package.tf`), not in the package that they judge.
+2. Stops if the database has applied a migration that is neither on `main` nor in a `v*` tag, candidates included:
+   somebody migrated it with other files. From those refs it takes only the `V*.sql` and `R*.sql` files, so the check
+   runs no SQL of theirs.
+
+So the step only takes releases, candidates included. The role that releases cannot replace the build's commands
+(`infra/aws/trust.yml`). This stops a release from migrating with other files. It does not stop a person with the
+database owner's password, or one who may change the CodeBuild project or the variables of a build. And whoever may push
+a `v*` tag can make the history check accept a migration by putting it in the tag. The version of `gh` that verifies,
+and its checksum, are pinned in `migrations-package.tf`: update them by hand.
 
 No workflow of GitHub holds the login of a database or migrates one itself. For a database that is not on AWS, run the
 step from a machine that reaches it, at the commit to release. **A release to such a database must run it before it
@@ -398,7 +412,7 @@ settings on a copy of the project.
 
 Pushing the tag releases it. Its CI run builds and tests everything, then publishes the image
 `ghcr.io/lyra-oss/members-api:<version>`, attests it and, last, creates the GitHub release, a pre-release for a
-candidate, with the image's digest and an attested package of the migrations. The run refuses, before anything is
+candidate, with the image's digest, a package of the migrations and its attestation. The run refuses, before anything is
 published, a tag that is not the pom's version, or whose commit is not a release branch's with only the pom changed
 (`scripts/CheckReleaseTag.java`). A release is never published over: its tag, its image and its GitHub release stay.
 
@@ -539,11 +553,11 @@ stops working.
 [`modules/service`](infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the
 container image, the role it runs as, and the routes that send it the requests for `/v0` and under it.
 
-The `environment` root takes what runs in `services`, for each version the commit, such as
-`{ v0 = { commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform starts the
-[migration step](#the-migration-step) of a version's commit inside the network, waits for it, and only then changes its
-function. If a migration fails, the run stops there: the function stays as it was, and the next run tries again. A
-version left out of `services` is removed, its function and its path, but not the data.
+The `environment` root takes what runs in `services`, for each version the release and its commit, such as
+`{ v0 = { release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops.
+Terraform starts the [migration step](#the-migration-step) of a version's release inside the network, waits for it, and
+only then changes its function. If a migration fails, the run stops there: the function stays as it was, and the next
+run tries again. A version left out of `services` is removed, its function and its path, but not the data.
 
 Nobody handles a password:
 
@@ -588,7 +602,7 @@ this once:
    |--------------------------|---------------------------------------------------------------------------------|
    | `TFC_AWS_PROVIDER_AUTH`  | `true`                                                                          |
    | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: a plan also runs for a pull request            |
-   | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`, which manages everything but identities other than `members-api*` |
+   | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`: all but identities outside `members-api*`, and no other commands  |
 
    And these Terraform variables, but for `services`, which a release sets:
 

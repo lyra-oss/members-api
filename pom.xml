@@ -32,6 +32,9 @@
     </scm>
 
     <properties>
+        <!-- Migrations of other versions, which the database has and this one does not, are no error (the Flyway
+             plugin below). -->
+        <flyway.ignoreMigrationPatterns>*:missing,*:future</flyway.ignoreMigrationPatterns>
         <!-- Maven settings -->
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -698,13 +701,10 @@
                     <baselineVersion>1</baselineVersion>
                     <validateMigrationNaming>true</validateMigrationNaming>
                     <!-- Several versions can share a database. A fix of an older one brings a migration that is newer
-                         than some of the next version's: those still run afterwards, and migrations that a version does
-                         not know are no error (*:future is Flyway's default). -->
+                         than some of the next version's: those still run afterwards. That migrations a version does not
+                         know are no error is the property "flyway.ignoreMigrationPatterns", which a check of the
+                         database's history overrides. -->
                     <outOfOrder>true</outOfOrder>
-                    <ignoreMigrationPatterns>
-                        <pattern>*:missing</pattern>
-                        <pattern>*:future</pattern>
-                    </ignoreMigrationPatterns>
                 </configuration>
             </plugin>
             <plugin>
