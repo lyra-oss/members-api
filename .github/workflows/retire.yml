@@ -58,6 +58,7 @@ jobs:
         with:
           releases: ${{ steps.releases.outputs.releases }}
           remove: false
+          environments: ${{ vars.AWS_PRODUCTION == 'true' && 'staging production' || 'staging' }}
 
   remove:
     name: Remove

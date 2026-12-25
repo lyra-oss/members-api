@@ -20,7 +20,7 @@ class DeployTokenConsistencyTest
     private static final String TOKEN = "secrets.TF_DEPLOY_TOKEN";
 
     /** The environments that hold it: a job names one, or takes the one of a deployment. */
-    private static final List<String> HOLDERS = List.of("infrastructure", "staging");
+    private static final List<String> HOLDERS = List.of("infrastructure", "staging", "production");
 
     @Test
     void onlyAJobOfAnEnvironmentThatHoldsItUsesTheToken()

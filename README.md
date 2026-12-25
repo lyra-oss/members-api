@@ -436,7 +436,7 @@ Workflows make the branches and tags, so that the commands above are not needed:
 | Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
 | Copy      | a push to a release branch                                                          | pull requests bring it to `main` and to the newer release lines                   |
 | Retire    | **Run workflow** on *Retire a version*, on `main`, with a version, and approve it   | removes the version and its candidates, AWS included, for good (below)            |
-| Deploy    | every release, or **Run workflow** on *Deploy a release*, on `main`                 | puts it on staging ([Releasing to AWS](#releasing-to-aws)); an older one rolls back |
+| Deploy    | every release, or **Run workflow** on *Deploy a release*, on `main`                 | puts it on staging, or on production ([Releasing to AWS](#releasing-to-aws))       |
 
 To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
 the merge makes the next candidate. A version that has a later patch release takes no bugfix branch: start from that
@@ -464,7 +464,8 @@ public package with more than 5,000 downloads cannot be deleted, and the records
 
 With [AWS deployment](#releasing-to-aws) on, it then takes the version out of AWS. **An environment that runs one of the
 releases loses the path of that major version** (the list says which, before the approval): to keep it, deploy a
-supported release there first. The database stays. After that, the images in ECR are deleted. The role that does it
+supported release there first. Production is one of them once it is on, and a deployment to it that waits for an
+approval holds the run back: approve or reject that one first. The database stays. After that, the images in ECR are deleted. The role that does it
 can only list and delete images, and any job on `main` may take it: the approval is the workflow's, not AWS's.
 
 If GitHub or AWS refuses a deletion, the run stops with its reason. For AWS, which comes last, use **Re-run failed
@@ -576,10 +577,10 @@ A tenant that holds real people belongs to the deployment organization, not besi
 [`infra/aws`](infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
 three modules. No AWS account exists yet, so nothing of it is applied.
 
-| Root          | Workspace              | AWS account       | Holds                                          |
-|---------------|------------------------|-------------------|------------------------------------------------|
-| `registry`    | `members-api-registry` | the registry's    | the images of every release                    |
-| `environment` | `members-api-staging`  | the environment's | what its live versions share, and each of them |
+| Root          | Workspace                                       | AWS account       | Holds                                          |
+|---------------|-------------------------------------------------|-------------------|------------------------------------------------|
+| `registry`    | `members-api-registry`                          | the registry's    | the images of every release                    |
+| `environment` | `members-api-staging`, `members-api-production` | the environment's | what its live versions share, and each of them |
 
 [`modules/registry`](infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs an image
 from a registry of its own Region, the role with which CI pushes to it, and what lets the environments' accounts pull
@@ -658,10 +659,24 @@ There is no AWS account yet. Until then the integration tests apply all of this 
 
 3. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
 
+Production is the same once more, later: `trust.yml` in its account and the workspace `members-api-production`, with its
+account added to the registry's `environment_account_ids`. Its workspace takes these Terraform variables:
+
+| Variable            | Value                                                                                    |
+|---------------------|------------------------------------------------------------------------------------------|
+| `environment`       | `production`                                                                             |
+| `image_repository`  | The registry's output `repository_url`                                                   |
+| `issuer`            | `https://<domain>/` of production's own Auth0 tenant, never the development one          |
+| `database_multi_az` | Optional, `false` by default: `true` keeps a standby database in another zone, for money |
+
+Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
+required reviewer on the environment `production`, a deployment to it stops.
+
 #### Deploying and rolling back
 
 The workflow [*Deploy a release*](.github/workflows/deploy.yml) deploys one release to one environment. Every release,
-candidates included, starts it for staging by itself; **Run workflow** on `main` starts it for any release. It:
+candidates included, starts it for staging by itself. A final version starts it for production too, once that is on,
+where it waits for an approval; production takes no candidate. **Run workflow** on `main` starts it for any release. It:
 
 1. applies the registry, verifies with `gh attestation verify` that `ci.yml` built the image from the release's tag and
    commit, and copies it to ECR under `sha-<commit>`;

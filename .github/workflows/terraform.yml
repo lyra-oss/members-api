@@ -59,9 +59,10 @@ jobs:
           terraform -chdir="$GITHUB_SETTINGS" validate
       - name: Test the modules
         run: |
-          for module in infra/*/modules/*; do
+          for module in infra/*/modules/* infra/aws/environment; do
             echo "== $module"
-            terraform -chdir="$module" init
+            # Without a backend: a root names its workspace in HCP Terraform, and this job has no token.
+            terraform -chdir="$module" init -backend=false
             terraform -chdir="$module" test
           done
       - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2

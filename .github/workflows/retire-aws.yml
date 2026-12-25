@@ -15,12 +15,18 @@ permissions:
 
 jobs:
   environments:
-    name: Take it out of the environments
+    name: Take it out of ${{ matrix.environment }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: infrastructure
+    strategy:
+      # One after the other, and a failure in one environment does not stop a change of another half way.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(vars.AWS_PRODUCTION == 'true' && '["staging","production"]' || '["staging"]') }}
     # One change of an environment at a time, as for a deployment (deploy.yml).
-    concurrency: { group: deploy-staging, cancel-in-progress: false, queue: max }
+    concurrency: { group: 'deploy-${{ matrix.environment }}', cancel-in-progress: false, queue: max }
     env:
       TF_IN_AUTOMATION: 'true'
       TF_INPUT: 'false'
@@ -40,6 +46,7 @@ jobs:
         with:
           releases: ${{ inputs.releases }}
           remove: true
+          environments: ${{ matrix.environment }}
 
   images:
     name: Delete its images

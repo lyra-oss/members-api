@@ -13,7 +13,7 @@ on:
         description: Where to deploy it
         required: true
         type: choice
-        options: [ staging ]
+        options: [ staging, production ]
       only-newer:
         description: Skip it unless it is newer than what runs
         type: boolean
@@ -50,6 +50,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: ${{ inputs.environment }}
+    permissions:
+      actions: read
+      contents: read
     # One change of an environment at a time: each starts from what the one before left running.
     concurrency:
       group: deploy-${{ inputs.environment }}
@@ -63,6 +66,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # GitHub makes an environment that does not exist, with no approval.
+      - uses: ./.github/actions/require-reviewers
+        if: inputs.environment == 'production'
+        with:
+          environment: production
       - uses: ./.github/actions/setup-java-build
       - uses: ./.github/actions/setup-terraform
       - name: Deploy
@@ -80,7 +88,7 @@ jobs:
           running=$(terraform -chdir=$root output -json | jq -c '.services.value // {}')
           major=v${VERSION%%.*}
           current=$(jq -r --arg major "$major" '.[$major].release // ""' <<< "$running")
-          decision=$(java scripts/Deploy.java "$VERSION" "$current" "$ONLY_NEWER")
+          decision=$(java scripts/Deploy.java "$VERSION" "$current" "$ONLY_NEWER" "$ENVIRONMENT")
           if [[ $decision != deploy=true ]]; then
             echo "$major runs $current: $VERSION is not newer" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

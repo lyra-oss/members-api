@@ -45,11 +45,12 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
 
     @Test
     void aRetirementReachesEveryEnvironmentToDeployToAndWaitsItsTurn() {
-        final String environments = valueIn(DEPLOY, "options: \\[ ([^\\]]+) \\]").replace(",", "");
+        final String[] environments = valueIn(DEPLOY, "options: \\[ ([^\\]]+) \\]").split(", ");
 
-        assertThat(read(".github/actions/retire-from-aws/action.yml"))
-                .contains("for environment in " + environments + "; do");
-        assertThat(read(".github/workflows/retire-aws.yml")).contains("group: deploy-" + environments);
+        assertThat(read(".github/workflows/retire.yml")).contains("'" + String.join(" ", environments) + "'");
+        assertThat(read(".github/workflows/retire-aws.yml"))
+                .contains("[\"" + String.join("\",\"", environments) + "\"]")
+                .contains("group: 'deploy-${{ matrix.environment }}'");
     }
 
     @Test

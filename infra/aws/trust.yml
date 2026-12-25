@@ -15,7 +15,7 @@ Parameters:
   # No default: each account trusts the one workspace that manages it.
   Workspace:
     Type: String
-    AllowedValues: [ members-api-registry, members-api-staging ]
+    AllowedValues: [ members-api-registry, members-api-staging, members-api-production ]
     Description: members-api-registry (infra/aws/registry) or an environment's (infra/aws/environment)
 
 Resources:

@@ -63,7 +63,10 @@ runs:
           --source-ref "refs/tags/v$VERSION" --source-digest "$COMMIT" --deny-self-hosted-runners
         # ECR never moves a tag: a release that is there is only checked.
         if ! copied=$(digest "$TARGET:sha-$COMMIT" 2>/dev/null); then
-          docker buildx imagetools create --prefer-index=false --tag "$TARGET:sha-$COMMIT" "$source@$built"
+          # The deployments of a final version to staging and production both copy it: the one that loses the race is
+          # refused the tag, and the digest below says whether it holds the same image.
+          docker buildx imagetools create --prefer-index=false --tag "$TARGET:sha-$COMMIT" "$source@$built" ||
+            echo "::warning::The copy failed: checking what ECR has"
           copied=$(digest "$TARGET:sha-$COMMIT")
         fi
         [[ $copied == "$built" ]] || { echo "::error::ECR has $copied for this commit, not $built"; exit 1; }

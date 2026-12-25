@@ -11,6 +11,9 @@ inputs:
   remove:
     description: false only lists what an environment would lose
     required: true
+  environments:
+    description: The environments to take them out of, separated by spaces
+    required: true
 
 outputs:
   url:
@@ -30,6 +33,7 @@ runs:
       env:
         RELEASES: ${{ inputs.releases }}
         REMOVE: ${{ inputs.remove }}
+        ENVIRONMENTS: ${{ inputs.environments }}
       run: |
         set -o pipefail
         if [[ $REMOVE == true ]]; then
@@ -40,7 +44,7 @@ runs:
           { echo "url=$url"; echo "role=$role"; } >> "$GITHUB_OUTPUT"
         fi
         root=infra/aws/environment
-        for environment in staging; do
+        for environment in $ENVIRONMENTS; do
           export TF_WORKSPACE=members-api-$environment TF_VAR_environment=$environment
           terraform -chdir=$root init
           running=$(terraform -chdir=$root output -json | jq -c '.services.value // {}')

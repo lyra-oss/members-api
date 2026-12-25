@@ -44,10 +44,22 @@ class DeployScriptTest {
         assertThat(this.deploy("0.1.0", "rc", "true").status()).isEqualTo(1);
     }
 
+    @Test
+    void productionTakesFinalVersionsAlone() {
+        assertThat(this.deploy("0.1.0-RC1", "", "true", "production").output()).contains("final versions alone");
+        assertThat(this.deploy("0.1.0", "", "true", "production").output().strip()).isEqualTo("deploy=true");
+    }
+
     private TinyRepository.Result deploy(final String version, final String running, final String onlyNewer) {
+        return this.deploy(version, running, onlyNewer, "staging");
+    }
+
+    private TinyRepository.Result deploy(
+            final String version, final String running, final String onlyNewer, final String environment
+    ) {
         final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         return new TinyRepository(this.directory)
-                .run(List.of(java, SCRIPT.toString(), version, running, onlyNewer));
+                .run(List.of(java, SCRIPT.toString(), version, running, onlyNewer, environment));
     }
 
 }
