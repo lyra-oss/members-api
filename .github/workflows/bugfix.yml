@@ -61,9 +61,10 @@ jobs:
       - name: Create the bugfix branch
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
+          TICKET: ${{ inputs.ticket }}
+          VERSION: ${{ inputs.version }}
           BRANCH: ${{ steps.bugfix.outputs.branch }}
-          TAG: ${{ steps.bugfix.outputs.tag }}
           INTO: ${{ steps.bugfix.outputs.into }}
         run: |
-          java scripts/Bugfix.java create "$BRANCH" "$TAG" "$RUNNER_TEMP/released/pom.xml"
+          (cd "$RUNNER_TEMP/released" && java "$GITHUB_WORKSPACE/scripts/Bugfix.java" create "$TICKET" "$VERSION")
           echo "Created \`$BRANCH\`. Open its pull request against \`$INTO\`." >> "$GITHUB_STEP_SUMMARY"

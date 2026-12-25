@@ -48,6 +48,7 @@ class BugfixScriptTest {
         assertThat(this.bugfix("plan", "7", "0.2.0").output()).contains("is no released version");
         this.repository.git("tag", "v0.1.0-RC1");
         assertThat(this.bugfix("plan", "7", "0.1.0-RC1").output()).contains("is no released version");
+        assertThat(this.bugfix("create", "a..b", "0.1.0").output()).contains("is no ticket ID");
     }
 
     @Test
@@ -61,7 +62,7 @@ class BugfixScriptTest {
         this.repository.commit("src/Later.java", "class Later {}");
         Files.writeString(this.directory.resolve("pom.xml"), POM.formatted("0.1.1-SNAPSHOT", "v0.1.0"));
 
-        final TinyRepository.Result result = this.bugfix("create", "bugfix/7", "v0.1.0", "pom.xml");
+        final TinyRepository.Result result = this.bugfix("create", "7", "0.1.0");
 
         assertThat(result.status()).as(result.output()).isZero();
         final String tagged = this.repository.run(List.of("git", "rev-parse", "v0.1.0")).output().strip();
@@ -75,7 +76,8 @@ class BugfixScriptTest {
 
     @Test
     void aPomThatDoesNotNameTheTagIsNotCommitted() {
-        assertThat(this.bugfix("create", "bugfix/7", "v0.2.0", "pom.xml").output()).contains("does not hold");
+        this.repository.commit("pom.xml", POM.formatted("0.1.1-SNAPSHOT", "HEAD"));
+        assertThat(this.bugfix("create", "7", "0.1.0").output()).contains("does not hold <tag>v0.1.0</tag>");
         assertThat(this.tools.resolve("calls")).doesNotExist();
     }
 
