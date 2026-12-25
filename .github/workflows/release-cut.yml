@@ -1,0 +1,54 @@
+name: Cut a release branch
+
+# The "Run workflow" button on main: creates release/vX.Y.x for main's version and opens the pull request that moves
+# main on. The new branch's own CI run makes its first candidate. It does nothing until the release GitHub App exists
+# (README, "Versions and releases").
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-cut
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    name: Cut
+    if: github.ref == 'refs/heads/main' && vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    environment: release
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - name: Read the versions
+        id: versions
+        run: java scripts/Release.java cut >> "$GITHUB_OUTPUT"
+      - name: Move the pom to the next version
+        env:
+          NEXT: ${{ steps.versions.outputs.next }}
+        run: ./mvnw -B release:update-versions -DdevelopmentVersion="$NEXT"
+      - name: Create the release app's token
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Create the release branch
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          BRANCH: ${{ steps.versions.outputs.branch }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA"
+      - name: Open the pull request that moves main on
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          NEXT: ${{ steps.versions.outputs.next }}
+        run: java scripts/OpenVersionPullRequest.java main "$NEXT"

@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,9 +44,17 @@ record TinyRepository(Path directory) {
     }
 
     Result run(final List<String> command) {
+        return this.run(command, environment -> {});
+    }
+
+    Result run(final List<String> command, final Consumer<Map<String, String>> variables) {
+        final ProcessBuilder builder = new ProcessBuilder(command).directory(this.directory.toFile())
+                                                                  .redirectErrorStream(true);
+        // A JVM announces the options it takes from these, which would be part of the output.
+        builder.environment().keySet().removeAll(List.of("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS"));
+        variables.accept(builder.environment());
         try {
-            final Process process = new ProcessBuilder(command).directory(this.directory.toFile())
-                                                               .redirectErrorStream(true).start();
+            final Process process = builder.start();
             final String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             return new Result(process.waitFor(), output);
         } catch(final IOException e) {
