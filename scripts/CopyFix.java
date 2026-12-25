@@ -13,12 +13,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 static final Pattern LINE = Pattern.compile("(?:origin/)?release/v(\\d+)\\.(\\d+)\\.x");
+static final Pattern ID   = Pattern.compile("[0-9a-f]{40}");
 static final Pattern COPY = Pattern.compile("\\(copied from release/v\\d+\\.\\d+\\.x\\)( \\(#\\d+\\))?$");
 
 void main(final String[] args)
         throws Exception {
     final Matcher source = LINE.matcher(args.length == 3 ? args[0] : "");
-    if(! source.matches()) {
+    // Commit ids only: git would take anything else that starts with a dash for an option.
+    if(! source.matches() || ! ID.matcher(args[1]).matches() || ! ID.matcher(args[2]).matches()) {
         System.err.println("Usage: java scripts/CopyFix.java <release branch> <before> <after>");
         System.exit(1);
     }

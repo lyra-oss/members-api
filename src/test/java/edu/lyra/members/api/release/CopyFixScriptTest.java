@@ -21,9 +21,19 @@ class CopyFixScriptTest extends CopyFixScriptFixture {
 
         assertThat(result.status()).as(result.output()).isZero();
         assertThat(this.pullRequests()).satisfiesExactlyInAnyOrder(
-                main -> assertThat(main).contains("title=change src/Fix.java (copied from release/v0.1.x)", "base=main"),
+                main -> assertThat(main).contains("base=main",
+                                                  "title=change src/Fix.java (copied from release/v0.1.x)"),
                 newer -> assertThat(newer).contains("base=release/v0.2.x", "head=copy/release-v0.2.x-"));
         assertThat(this.calls()).anySatisfy(call -> assertThat(call).contains("tree[][path]=src/Fix.java"));
+    }
+
+    @Test
+    void aValueThatIsNoCommitIdNeverReachesGit() {
+        final TinyRepository.Result result = this.copySince("--output=written");
+
+        assertThat(result.status()).isEqualTo(1);
+        assertThat(result.output()).startsWith("Usage:");
+        assertThat(this.repository.directory()).isDirectoryNotContaining("glob:**written*");
     }
 
     @Test
