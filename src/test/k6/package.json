@@ -3,7 +3,7 @@
     "description": "Type-checking only (see scripts/generate-api-artifacts.sh and pr-code.yml) - k6 itself runs these scripts directly, with no build step.",
     "devDependencies": {
         "@types/k6": "2.4.1",
-        "typescript": "7.0.2"
+        "typescript": "7.1.2"
     },
     "scripts": {
         "typecheck": "tsc --noEmit"
