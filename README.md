@@ -408,16 +408,21 @@ gh attestation verify oci://ghcr.io/lyra-oss/members-api:0.1.0-RC1 --repo lyra-o
 
 Workflows make the branches and tags, so that the commands above are not needed:
 
-| Step      | How                                                             | Does                                                                              |
-|-----------|-----------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| Cut       | **Run workflow** on *Cut a release branch*, on `main`           | creates `release/vX.Y.x`; a pull request moves `main` on                          |
-| Candidate | a push to a release branch whose checks pass                    | tags the next `vX.Y.Z-RCn`; none if only the version moved since the last release |
-| Final     | **Run workflow** on *Release the final version*, on that branch | tags `vX.Y.Z` if the branch is its last candidate; a pull request moves it on     |
+| Step      | How                                                                                 | Does                                                                              |
+|-----------|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| Cut       | **Run workflow** on *Cut a release branch*, on `main`                               | creates `release/vX.Y.x`; a pull request moves `main` on                          |
+| Candidate | a push to a release branch whose checks pass                                        | tags the next `vX.Y.Z-RCn`; none if only the version moved since the last release |
+| Final     | **Run workflow** on *Release the final version*, on that branch                     | tags `vX.Y.Z` if the branch is its last candidate; a pull request moves it on     |
+| Bugfix    | **Run workflow** on *Start a bugfix branch*, on `main`, with a ticket and a version | creates `bugfix/{ticket}` from the version's tag, at the next patch version       |
+
+To ship a fix, open a pull request from its bugfix branch to the release branch of that version (`release/vX.Y.x`):
+the merge makes the next candidate. A version that has a later patch release takes no bugfix branch: start from that
+one.
 
 They do nothing until a GitHub App for releases exists. It needs the repository permissions *Contents* and *Pull
 requests* (read and write), installed on this repository only; its client ID in the repository variable
 `RELEASE_APP_CLIENT_ID`; and its private key in the secret `RELEASE_APP_PRIVATE_KEY` of an environment `release` that
-only `main` and `release/**` may deploy to. The app bypasses no ruleset and pushes no commit to `main` or a release
+only `main` and `release/*` may deploy to. The app bypasses no ruleset and pushes no commit to `main` or a release
 branch. The rest of [the release plan](docs/release-plan.md) is to come.
 
 ## GitHub settings

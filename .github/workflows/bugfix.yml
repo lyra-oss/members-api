@@ -1,0 +1,70 @@
+name: Start a bugfix branch
+
+# The "Run workflow" button on main, with a ticket and the released version that has the bug: creates bugfix/{ticket}
+# from its tag, at the next patch version. The fix reaches a release through a pull request to release/vX.Y.x. It does
+# nothing until the release GitHub App exists (README, "Versions and releases").
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Ticket ID, for example 123 or ABC-123
+        required: true
+        type: string
+      version:
+        description: Released version that has the bug, for example 0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bugfix-${{ inputs.ticket }}
+  cancel-in-progress: false
+
+jobs:
+  start:
+    name: Start
+    if: github.ref == 'refs/heads/main' && vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    environment: release
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - name: Check the request
+        id: bugfix
+        env:
+          TICKET: ${{ inputs.ticket }}
+          VERSION: ${{ inputs.version }}
+        run: java scripts/Bugfix.java plan "$TICKET" "$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Move the released pom to the next patch version
+        env:
+          TAG: ${{ steps.bugfix.outputs.tag }}
+          NEXT: ${{ steps.bugfix.outputs.next }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/released" "$TAG"
+          cd "$RUNNER_TEMP/released"
+          ./mvnw -B release:update-versions -DdevelopmentVersion="$NEXT"
+      - name: Create the release app's token
+        # After the build, so that no Maven plugin runs while it exists.
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Create the bugfix branch
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          TICKET: ${{ inputs.ticket }}
+          VERSION: ${{ inputs.version }}
+          BRANCH: ${{ steps.bugfix.outputs.branch }}
+          INTO: ${{ steps.bugfix.outputs.into }}
+        run: |
+          (cd "$RUNNER_TEMP/released" && java "$GITHUB_WORKSPACE/scripts/Bugfix.java" create "$TICKET" "$VERSION")
+          echo "Created \`$BRANCH\`. Open its pull request against \`$INTO\`." >> "$GITHUB_STEP_SUMMARY"

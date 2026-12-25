@@ -1,5 +1,6 @@
 package edu.lyra.members.api.release;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -45,6 +46,21 @@ record TinyRepository(Path directory) {
 
     Result run(final List<String> command) {
         return this.run(command, environment -> {});
+    }
+
+    // With a "gh" that only writes down what it is asked, in "calls" beside it, and GITHUB_REPOSITORY acme/api.
+    Result runWithRecordedGh(final List<String> command, final Path tools) {
+        try {
+            final Path gh = Files.writeString(tools.resolve("gh"),
+                                              "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/calls\"\n");
+            assertThat(gh.toFile().setExecutable(true)).isTrue();
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return this.run(command, environment -> {
+            environment.put("GITHUB_REPOSITORY", "acme/api");
+            environment.merge("PATH", tools.toString(), (old, ahead) -> ahead + File.pathSeparator + old);
+        });
     }
 
     Result run(final List<String> command, final Consumer<Map<String, String>> variables) {
