@@ -65,6 +65,16 @@ Resources:
               - Effect: Allow
                 Action: iam:*
                 Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/members-api*'
+        # A build of the migrations runs what its project says: nobody who takes this role can hand it other commands.
+        - PolicyName: no-other-commands-for-a-build
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Deny
+                Action: codebuild:StartBuild
+                Resource: '*'
+                Condition:
+                  'Null': { 'codebuild:source.buildspec': 'false' }
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:

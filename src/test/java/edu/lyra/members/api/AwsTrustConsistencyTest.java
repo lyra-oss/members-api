@@ -34,6 +34,13 @@ class AwsTrustConsistencyTest extends InfrastructureFixture {
     }
 
     @Test
+    void theRoleThatReleasesCannotHandABuildOtherCommands() {
+        assertThat(read(TRUST)).containsPattern(
+                "Effect: Deny\\s+Action: codebuild:StartBuild\\s+Resource: '\\*'\\s+Condition:\\s+"
+                + "'Null': \\{ 'codebuild:source\\.buildspec': 'false' }");
+    }
+
+    @Test
     void theApplicationTrustsTheTenantTheStackSetsUp() {
         final String domain = valueIn("infra/auth0/deployments.tfdeploy.hcl", "auth0_domain\\s*=\\s*\"([^\"]+)\"");
         assertThat(valueIn("infra/aws/environment/main.tf", "staging\\s*=\\s*\"([^\"]+)\""))
