@@ -42,8 +42,8 @@ class MigrationDraftIT {
         final Path   file  = Path.of(DRAFT);
         final String draft = Files.exists(file) ? Files.readString(file).strip() : "";
         assertEquals("", draft, () -> """
-                The entities need statements that no migration runs. Review %s and save it as the next migration,
-                src/main/resources/db/migration/V<next>__<what it does>.sql:
+                The entities need statements that no migration runs. Review %s and save it as a new migration,
+                src/main/resources/db/migration/V<yyyyMMddHHmmss, the time in UTC>__<what it does>.sql:
                 %s""".formatted(DRAFT, draft));
     }
 

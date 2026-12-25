@@ -38,9 +38,10 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   tests Hibernate builds it from the entities (`src/test/resources/config`). Don't make this depend on a profile or a
   variable: the native image fixes it at build time.
 - A change to an entity or to a constraint needs its migration in `src/main/resources/db/migration`: write the draft
-  with `java scripts/NewMigration.java "<what it does>"`, then add the drops, renames and data changes Hibernate
-  never writes. Never edit a migration that is on `main`; the previous version of the application must keep working on
-  the new schema (add first, drop in a later release).
+  with `java scripts/NewMigration.java "<what it does>"` (it names it by the time, in UTC), then add the drops, renames
+  and data changes Hibernate never writes. Never edit, rename or delete a migration that is on `main`. Every live
+  version of the application must keep working on the new schema (add first, drop once no live version uses it), and
+  migrations run out of order, so one must not depend on another branch's having run first.
 - Name every unique constraint and foreign key in the entities: Hibernate looks unique keys up by name when validating.
 - CI writes a missing migration itself (`write-migration` in `dependabot-fix.yml`); review it like any change.
 - Whatever releases the application migrates the database first, at the same commit. On AWS, `terraform_data.schema`

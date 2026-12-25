@@ -107,9 +107,10 @@ open-source edition), and it is built differently where it runs:
 | Local runs and tests                    | Hibernate, from the entities (`create-drop`)         | nothing to check; no migration is needed to try a change |
 
 The application never migrates itself, so it can run with an account that owns nothing. It checks that the database has
-every migration it knows, and that none changed (`SchemaValidationConfiguration`); a database that is ahead of it passes, as one is
-during a rolling update or after a rollback. Then Hibernate validates tables, columns, types, unique keys and indexes.
-Without its migrations the application does not start.
+every migration it knows, and that none changed (`SchemaValidationConfiguration`). Migrations that it does not know are
+accepted: a database has them during a rolling update, after a rollback, or once another live version has migrated it.
+Then Hibernate validates tables, columns, types, unique keys and indexes. Without its migrations the application does
+not start.
 
 Local runs and tests are set apart by `src/test/resources/config/application.properties`, which is not in the jar. Don't
 switch this with a profile or a variable instead: the native image fixes Flyway's presence when it is built, so a
@@ -119,7 +120,8 @@ setting that adds it at startup is ignored.
 
 1. Change the entities. Everything local keeps working.
 2. Run `java scripts/NewMigration.java "<what it does>"` (it needs Docker). It asks Hibernate for the statements that
-   bring the migrated schema up to the entities, and saves them as the next `V<n>__<what_it_does>.sql`.
+   bring the migrated schema up to the entities, and saves them as `V<time>__<what_it_does>.sql`, where the time is
+   when it was written, in UTC (`V20270110120000__add_a_column.sql`).
 3. Read the file. Hibernate adds tables, columns, indexes and constraints, and changes column types; it never drops,
    renames or copies data, so write those by hand. A new `not null` column needs a default, or a step that fills it
    first, or the migration fails on a table with rows.
@@ -144,16 +146,22 @@ It reads the pull request description, so say there when a field is renamed rath
 
 Rules a migration follows:
 
-- **The previous version keeps working.** Between the step and the deployment, and during a rolling update, the old
-  application runs on the new schema. Add first (a column, nullable or with a default), change the code, and drop in a
-  later release.
+- **Every live version keeps working.** Between the step and the deployment, during a rolling update, and for as long
+  as an older version stays live, its application runs on the new schema. Add first (a column, nullable or with a
+  default), change the code, and drop once no live version uses it.
 - **A migration that reached `main` never changes.** Flyway stores its checksum and refuses a changed one; the
   pre-commit hook and the `java` job of CI (`scripts/check-applied-migrations.sh`) refuse the edit. Write a new
   migration.
 - **There is no undo** (it is a paid Flyway feature). To go back, write a migration that does.
 - **`CREATE INDEX CONCURRENTLY` goes in a migration of its own**, since it cannot run in a transaction. Each other
   migration runs in one, and is rolled back whole if it fails.
-- **Two branches with the same version number** make Flyway stop: renumber the later one.
+- **A migration does not depend on one written on another branch having run before or after it.** A migration older
+  than one the database already has still runs (`outOfOrder`): a database that got a fix of an older version gets the
+  earlier migrations of the next one afterwards, while an empty database gets them all in the order of their versions.
+  The versions are times, so two branches don't take the same one (`MigrationNamesTest`); `V1` to `V3` are older than
+  that rule.
+- **A release never drops a migration it had.** Flyway no longer reports one that is missing, since a version does not
+  know those of the others: `scripts/check-applied-migrations.sh` is what refuses the removal or the rename.
 
 ### The migration step
 
