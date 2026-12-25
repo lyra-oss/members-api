@@ -6,9 +6,12 @@ resource "aws_apigatewayv2_integration" "function" {
   payload_format_version = "2.0"
 }
 
+# Both: "{proxy+}" does not match an empty rest, and the entry point of the API is "/v0/".
 resource "aws_apigatewayv2_route" "version" {
+  for_each = toset(["ANY /${var.major}", "ANY /${var.major}/{proxy+}"])
+
   api_id    = var.gateway.id
-  route_key = "ANY /${var.major}/{proxy+}"
+  route_key = each.key
   target    = "integrations/${aws_apigatewayv2_integration.function.id}"
 }
 

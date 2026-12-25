@@ -537,7 +537,7 @@ stops working.
 | `network.tf`, `firewall.tf`           | the network around them: only the functions and the migrations reach the database |
 
 [`modules/service`](infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the
-container image, the role it runs as, and the route that sends it the requests under `/v0/`.
+container image, the role it runs as, and the routes that send it the requests for `/v0` and under it.
 
 The `environment` root takes what runs in `services`, for each version the commit, such as
 `{ v0 = { commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform starts the

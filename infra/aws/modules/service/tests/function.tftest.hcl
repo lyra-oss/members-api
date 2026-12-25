@@ -64,9 +64,9 @@ run "gives_each_version_its_own_function_and_path" {
   assert {
     condition = (
       aws_lambda_function.api.function_name == "members-api-v1" && aws_iam_role.api.name == "members-api-v1"
-      && aws_apigatewayv2_route.version.route_key == "ANY /v1/{proxy+}"
+      && keys(aws_apigatewayv2_route.version) == ["ANY /v1", "ANY /v1/{proxy+}"]
     )
-    error_message = "Two live versions would take each other's place."
+    error_message = "Two live versions would take each other's place, or the entry point of one would not answer."
   }
 }
 
