@@ -48,8 +48,8 @@ record TinyRepository(Path directory) {
         return this.run(command, environment -> {});
     }
 
-    // With a "gh" that only writes down what it is asked and the files it is sent, in "calls" beside it, and
-    // GITHUB_REPOSITORY acme/api.
+    // With a "gh" that writes down what it is asked and the files it is sent, in "calls" beside it, and answers what
+    // a shell script "answers" beside it says, if there is one. GITHUB_REPOSITORY is acme/api.
     Result runWithRecordedGh(final List<String> command, final Path tools) {
         try {
             final Path gh = Files.writeString(tools.resolve("gh"), """
@@ -61,6 +61,8 @@ record TinyRepository(Path directory) {
                             content=@*) cat "${field#content=@}" >> "$calls"; echo >> "$calls" ;;
                         esac
                     done
+                    answers="$(dirname "$0")/answers"
+                    if [ -f "$answers" ]; then . "$answers"; fi
                     """);
             assertThat(gh.toFile().setExecutable(true)).isTrue();
         } catch(final IOException e) {

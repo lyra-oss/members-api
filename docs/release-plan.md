@@ -44,6 +44,9 @@ For a version that is no longer supported, so that nobody can pull its images:
 
 Branches, migrations and the database stay. A table or column that only it used goes with a later migration.
 
+Built: the GitHub side of steps 3 and 4, and the migration check of step 1. To build with phase 6: step 2 and the
+images in AWS. Until then, the approval is how the owner says that no environment needs the version.
+
 Limits: a version of a public GitHub package with more than 5,000 downloads cannot be deleted; copies already pulled
 stay; the image can be built again from the public code; records in Sigstore's public log stay; GitHub can restore a
 deleted package for 30 days; the name of a deleted release tag cannot be used again.
@@ -75,7 +78,7 @@ person who has the database owner's password.
 | 5a    | Workflows: cut, candidate and final. They wait for the release app                                            | Done  |
 | 5b    | Workflow: bugfix branch                                                                                       | Done  |
 | 5c    | Workflow: copy of a fix                                                                                       | Done  |
-| 5d    | Workflow: retirement of a version, then `0.1.0`                                                               | To do |
+| 5d    | Workflow: retirement of a version. `0.1.0` waits for the release app                                          | Done  |
 | 6     | AWS code (registry, platform, service), verification before migrating, tested on Floci, not applied           | To do |
 | 7     | Staging                                                                                                       | To do |
 | 8     | Production and `1.0.0`. Before it, the paths with `/v0` in the tests move to the major version                | To do |
