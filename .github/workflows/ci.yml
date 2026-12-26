@@ -217,6 +217,11 @@ jobs:
       - name: Check the generated API artifacts are up to date
         # The Postman collection and specification and the k6 client, generated from the OpenAPI description.
         run: ./scripts/generate-api-artifacts.sh --check
+      - name: Check that the API's clients keep working
+        # The specification is the application's: the step before proved it.
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+        run: ./scripts/check-api-compatibility.sh "$BASE"
       - name: Type-check the k6 performance scripts
         # --ignore-scripts: neither devDependency (typescript, @types/k6) needs an install-time lifecycle script to
         # function, so this removes the arbitrary-code-execution surface a compromised postinstall script would have.

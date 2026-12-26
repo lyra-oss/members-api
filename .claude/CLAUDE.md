@@ -149,6 +149,9 @@ error response, or `OpenApiConfiguration` must be documented with the OpenAPI an
 regenerated files with the change.** Follow the `api-artifacts` skill for the full procedure, and run
 `./scripts/generate-api-artifacts.sh --check` before finishing.
 
+`scripts/check-api-compatibility.sh` (oasdiff) fails when a change breaks the clients of the same major version. Prefer
+a compatible change; if it is on purpose, a commit says it (`feat!: ...` or `BREAKING CHANGE: ...`).
+
 ## Commits
 
 - **Always follow the [Conventional Commits](https://www.conventionalcommits.org/) specification** for commit messages:
