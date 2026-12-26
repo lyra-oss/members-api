@@ -538,6 +538,7 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 |---------------------------------------------------|------------------------------------------------------------------------------------|
 | Coverage (JaCoCo)                                 | less than 90 % of the lines or branches is covered, overall or in new code         |
 | Mutation tests (PIT)                              | a mutant survives                                                                  |
+| Null safety (NullAway, in the compiler)           | something that can be null (`@Nullable`) is used as if it could not                |
 | Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
 | The image (OSV-Scanner)                           | it has a critical vulnerability (CVSS 9.0) that the distribution has already fixed |
 | `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |
