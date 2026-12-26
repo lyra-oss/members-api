@@ -44,7 +44,8 @@ class KidAdapterTest {
     @Test
     void toModelCopiesTheViewAndAddsASelfLink() {
         final UUID     id    = UUID.randomUUID();
-        final KidModel model = this.adapter.toModel(new KidView(id, "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null));
+        final KidModel model = this.adapter.toModel(
+                new KidView(id, "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), UUID.randomUUID(), null));
         assertEquals("Alicia", model.getName());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/kids/" + id));
     }
@@ -83,10 +84,8 @@ class KidAdapterTest {
     }
 
     @Test
-    void toModelOmitsTheLinksOfWhatTheKidDoesNotHave() {
-        final KidModel model = this.adapter.toModel(aKid(null, null));
-        assertFalse(model.hasLink("parent"));
-        assertFalse(model.hasLink("classroom"));
+    void toModelOmitsTheLinkOfAClassroomThatTheKidDoesNotHave() {
+        assertFalse(this.adapter.toModel(aKid(UUID.randomUUID(), null)).hasLink("classroom"));
     }
 
 }

@@ -87,8 +87,8 @@ public class SchoolStaffingFeatures
                    "Expected the account of %s %s to exist".formatted(name, surname));
     }
 
-    @Then("{string} {string} still has {int} kid")
-    public void stillHasKids(final String name, final String surname, final int kids) {
+    @Then("{string} {string} (still )has {int} kid(s)")
+    public void hasKids(final String name, final String surname, final int kids) {
         assertEquals(kids, this.kidRepository.countByParentId(this.adultId(name, surname)));
     }
 

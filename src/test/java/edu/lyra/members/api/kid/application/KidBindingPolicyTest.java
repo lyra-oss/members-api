@@ -19,38 +19,29 @@ class KidBindingPolicyTest
     @Test
     void anAdminBindsAnyKidToAnyParent() {
         authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.associations.authorizeBinding(aKidCreatedBy(randomUUID(), randomUUID()), randomUUID()));
+        assertDoesNotThrow(() -> this.associations.authorizeBinding(aKid(randomUUID(), null), randomUUID()));
     }
 
     @Test
-    void aParentClaimsAKidTheyRegisteredWhileNobodyElseHasThem() {
+    void aParentRepeatsTheLinkWithTheirOwnKid() {
         final UUID id = randomUUID();
         authenticateAs(id, "parent");
-        assertDoesNotThrow(() -> this.associations.authorizeBinding(aKidCreatedBy(id, null), id));
-        assertDoesNotThrow(() -> this.associations.authorizeBinding(aKidCreatedBy(id, id), id));
+        assertDoesNotThrow(() -> this.associations.authorizeBinding(aKid(id, null), id));
     }
 
     @Test
-    void aParentCannotTakeBackAKidWhoNowHasAnotherParent() {
+    void aParentCannotTakeTheKidOfSomeoneElse() {
         final UUID id  = randomUUID();
-        final Kid  kid = aKidCreatedBy(id, randomUUID());
+        final Kid  kid = aKid(randomUUID(), null);
         authenticateAs(id, "parent");
         assertThrows(AccessDeniedException.class, () -> this.associations.authorizeBinding(kid, id));
     }
 
     @Test
-    void aParentCannotClaimAKidSomeoneElseRegistered() {
-        final UUID id  = randomUUID();
-        final Kid  kid = aKidCreatedBy(randomUUID(), null);
-        authenticateAs(id, "parent");
-        assertThrows(AccessDeniedException.class, () -> this.associations.authorizeBinding(kid, id));
-    }
-
-    @Test
-    void aParentCannotBindAKidToSomeoneElse() {
+    void aParentCannotHandTheirKidOver() {
         final UUID id    = randomUUID();
         final UUID other = randomUUID();
-        final Kid  kid   = aKidCreatedBy(id, null);
+        final Kid  kid   = aKid(id, null);
         authenticateAs(id, "parent");
         assertThrows(AccessDeniedException.class, () -> this.associations.authorizeBinding(kid, other));
     }

@@ -10,7 +10,7 @@ import java.util.UUID;
  * @param name the given name
  * @param surname the family name
  * @param birthdate the date of birth
- * @param parentId the parent's id, or {@code null}
+ * @param parentId the parent's id
  * @param classroomId the classroom's id, or {@code null}
  *
  * @author Esteban Cristóbal Rodríguez

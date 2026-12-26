@@ -45,17 +45,17 @@ class KidPolicyTest
 
     @Test
     void nobodyElseDeletesAKidNotEvenTheirTutorOrDirector() {
-        final UUID teacherId = randomUUID();
-        final Kid  tutored   = aKid(randomUUID(), this.aClassroomWithTutor(teacherId));
-        final Kid  directed  = aKid(randomUUID(), this.aClassroomDirectedBy(teacherId));
-        final Kid  orphan    = aKid(null, null);
+        final UUID teacherId  = randomUUID();
+        final Kid  tutored    = aKid(randomUUID(), this.aClassroomWithTutor(teacherId));
+        final Kid  directed   = aKid(randomUUID(), this.aClassroomDirectedBy(teacherId));
+        final Kid  unenrolled = aKid(randomUUID(), null);
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(tutored));
         authenticateAs(teacherId, "teacher");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(tutored));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(directed));
         authenticateAs(randomUUID(), "parent");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(tutored));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(orphan));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeDelete(unenrolled));
     }
 
     @Test

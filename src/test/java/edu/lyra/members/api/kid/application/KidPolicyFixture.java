@@ -12,7 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static java.util.UUID.randomUUID;
 
@@ -71,14 +70,6 @@ abstract class KidPolicyFixture {
         final UUID classroomId = this.aClassroomWithTutor(randomUUID());
         lenient().when(this.classroomDirectory.isDirectedBy(classroomId, directorId)).thenReturn(true);
         return classroomId;
-    }
-
-    static Kid aKidCreatedBy(final UUID creatorId, final UUID parentId) {
-        final Kid kid = new Kid();
-        ReflectionTestUtils.setField(kid, "id", randomUUID());
-        ReflectionTestUtils.setField(kid, "createdBy", creatorId.toString());
-        kid.setParentId(parentId);
-        return kid;
     }
 
 }

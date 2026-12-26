@@ -35,7 +35,7 @@ class KidEditPolicyTest
     @Test
     void theTutorEditsTheKidsOfTheirClassroom() {
         final UUID tutorId = randomUUID();
-        final Kid  kid     = aKid(null, this.aClassroomWithTutor(tutorId));
+        final Kid  kid     = aKid(randomUUID(), this.aClassroomWithTutor(tutorId));
         authenticateAs(tutorId, "teacher");
         assertDoesNotThrow(() -> this.policy.authorizeUpdate(kid, newName()));
     }
