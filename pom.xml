@@ -813,6 +813,13 @@
                         <artifactId>spring-boot-maven-plugin</artifactId>
                         <configuration>
                             <image>
+                                <env>
+                                    <!-- For the build of the image, not for the application in it. Spring reads some
+                                         constants in a class loader where SLF4J cannot look for Logback, and warns
+                                         that there is no log. Named here, it needs no search. SLF4J says so each time,
+                                         which WARN leaves out. -->
+                                    <BP_NATIVE_IMAGE_BUILD_ARGUMENTS>-J-Dslf4j.provider=ch.qos.logback.classic.spi.LogbackServiceProvider -J-Dslf4j.internal.verbosity=WARN</BP_NATIVE_IMAGE_BUILD_ARGUMENTS>
+                                </env>
                                 <!-- A list replaces the builder's own choice, so its native buildpack is named too. -->
                                 <buildpacks>
                                     <buildpack>paketo-buildpacks/java-native-image</buildpack>
