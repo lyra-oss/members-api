@@ -84,18 +84,17 @@ jobs:
           RELEASE: ${{ inputs.release }}
         run: |
           source="$IMAGE:sha-$GITHUB_SHA"
-          tested=$(docker buildx imagetools inspect "$source" --format '{{json .Manifest}}' | jq -r .digest)
+          tested=$(docker buildx imagetools inspect "$source" --format '{{.Manifest.Digest}}')
           # A release's version never moves: publishing it again may only give it the same image.
           if [[ $RELEASE == true ]]; then
-            published=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' 2>/dev/null |
-              jq -r .digest)
+            published=$(docker buildx imagetools inspect "$REFERENCE" --format '{{.Manifest.Digest}}' 2>/dev/null) || true
             if [[ -n $published && $published != "$tested" ]]; then
               echo "$REFERENCE is already $published, not the tested image $tested" >&2
               exit 1
             fi
           fi
           docker buildx imagetools create --prefer-index=false --tag "$REFERENCE" "$source"
-          digest=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' | jq -r .digest)
+          digest=$(docker buildx imagetools inspect "$REFERENCE" --format '{{.Manifest.Digest}}')
           if [[ $digest != "$tested" ]]; then
             echo "The version tag points to $digest, not to the tested image $tested" >&2
             exit 1
