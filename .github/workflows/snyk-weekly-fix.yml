@@ -8,6 +8,8 @@ name: Snyk weekly fix
 # scanning, which the ruleset gates on), dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs
 # the branch if the build fails.
 #
+# A second job scans the image that main published with OSV-Scanner: a vulnerability can turn up when nothing changes.
+#
 # Runs from the default branch, which is what lets it use OIDC; the Anthropic federation rule is pinned to this file's
 # path on main. The pushes/PR are made with the Claude GitHub App's token (not GITHUB_TOKEN), so they trigger the
 # regular workflows.
@@ -122,3 +124,35 @@ jobs:
                overrides kept, not fixed, verification) as its description. Do not enable auto-merge yourself; a workflow does it.
 
             If nothing can be fixed (e.g. no fixed versions exist yet), change nothing, do not open a PR, and say why.
+
+  image:
+    name: Scan the published image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - uses: ./.github/actions/setup-java-build
+      - name: Log in to the Container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Look for known vulnerabilities in the image
+        # Fails on a critical one that the distribution has already fixed: a new build of main takes the fix.
+        run: |
+          version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
+          ./scripts/scan-image.sh "ghcr.io/lyra-oss/members-api-snapshot:$version"
+      - name: Upload the results to GitHub
+        if: always() && hashFiles('target/osv-image.sarif') != ''
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: target/osv-image.sarif
+          category: osv-image

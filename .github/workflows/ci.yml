@@ -112,9 +112,8 @@ jobs:
       # Dependabot's token can't always write security events: its upload may fail without failing the build.
       DEPENDENCY_UPDATE: ${{ needs.changes.outputs.dependency-update }}
     steps:
-      # Runs for every change, whatever it touches: the ruleset's code scanning rule waits for a Snyk Open Source result
-      # on each pull request. GitHub blocks the merge on a new finding of high severity or more; the CLI's exit code,
-      # and so the build, does not (scripts/snyk-scan.sh).
+      # Only for a change of the dependencies: nothing else can bring a vulnerability, and Snyk counts its tests. The
+      # findings go to code scanning and do not fail the build (scripts/snyk-scan.sh).
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-java-build
@@ -248,27 +247,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: Install the Snyk CLI
-        if: needs.changes.outputs.analysis == 'true'
-        # The plugin's own auto-download picks the x64 binary, which can't run on this ARM64 runner, so the right build
-        # is installed where the plugin looks for it and reused as is.
-        run: echo "SNYK_EXECUTABLE=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_ENV"
-      - name: Run the Snyk Code analysis
-        if: needs.changes.outputs.analysis == 'true'
-        # Findings are reported through GitHub code scanning rather than failing the build.
-        continue-on-error: true
-        run: ./mvnw -B io.snyk:snyk-maven-plugin:code-test
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-      - name: Sanitize the Snyk Code results
-        if: needs.changes.outputs.analysis == 'true' && hashFiles('target/snyk.sarif') != ''
-        run: ./scripts/snyk-scan.sh sanitize target/snyk.sarif
-      - name: Upload the Snyk Code results to GitHub
-        if: always() && needs.changes.outputs.analysis == 'true' && hashFiles('target/snyk.sarif') != ''
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
-        with:
-          sarif_file: target/snyk.sarif
-          category: snyk-code
 
   terraform:
     name: Terraform
@@ -277,6 +255,7 @@ jobs:
     if: needs.changes.outputs.terraform == 'true' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      security-events: write
     uses: ./.github/workflows/terraform.yml
     secrets: inherit
 
@@ -287,6 +266,7 @@ jobs:
     if: needs.changes.outputs.terraform == 'true' && github.ref != 'refs/heads/main'
     permissions:
       contents: read
+      security-events: write
     uses: ./.github/workflows/terraform.yml
     secrets: inherit
 
@@ -431,23 +411,17 @@ jobs:
         run: >
           ./scripts/comment-performance.sh ${{ github.event.pull_request.number }}
           "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-      - name: Install the Snyk CLI
-        # Not on Dependabot's builds: it can't write security events.
-        if: github.actor != 'dependabot[bot]'
-        run: echo "SNYK_EXECUTABLE=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_ENV"
-      - name: Run the Snyk container analysis
-        if: github.actor != 'dependabot[bot]'
-        run: >
-          ./scripts/snyk-scan.sh run container test ${{ steps.image.outputs.reference }}
-          --sarif-file-output=snyk-container.sarif
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-      - name: Upload the Snyk container results to GitHub
-        if: always() && github.actor != 'dependabot[bot]' && hashFiles('snyk-container.sarif') != ''
+      - name: Look for known vulnerabilities in the image
+        # It fails on a critical one that the distribution has already fixed.
+        run: ./scripts/scan-image.sh ${{ steps.image.outputs.reference }}
+      - name: Upload the results to GitHub
+        if: always() && hashFiles('target/osv-image.sarif') != ''
+        # Dependabot's token can't write security events: the results are in the log.
+        continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
-          sarif_file: snyk-container.sarif
-          category: snyk-container
+          sarif_file: target/osv-image.sarif
+          category: osv-image
       - name: Log in to the Container registry
         if: needs.changes.outputs.publish == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
@@ -487,8 +461,6 @@ jobs:
       image: ${{ needs.changes.outputs.image }}
       version: ${{ needs.native.outputs.version }}
       release: ${{ needs.changes.outputs.release == 'true' }}
-    secrets:
-      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
   candidate:
     name: Release candidate

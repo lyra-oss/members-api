@@ -15,20 +15,26 @@
 #   CI_MAIN_PUSH          true for a push to main
 #   CI_RELEASE_PUSH       true for a push to a release branch: everything runs, whatever it touches
 #   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
-#   CI_DEPENDENCY_UPDATE  true for Dependabot and Snyk fix branches, which skip the analyses that need other secrets
+#   CI_DEPENDENCY_UPDATE  true for Dependabot and snyk/fix-* branches, which skip the analyses that need secrets
 #
 # Usage: git diff --name-only origin/main...HEAD | scripts/plan-ci.sh
 set -euo pipefail
 
 # What the change can break: something the "java" job checks, the image or the tests against it, the logic that the
 # mutation tests mutate or the tests that catch the mutants, and what the other jobs are named for.
-code=false image=false logic=false infra=false api=false k6deps=false workflows=false
+code=false image=false logic=false infra=false api=false k6deps=false workflows=false dependencies=false
 build() { code=true image=true logic=true; }
 mode=${CI_MODE:-full}
 seen=0
 
 while IFS= read -r file || [[ -n $file ]]; do
   [[ -n $file ]] && seen=$((seen + 1))
+  # What the scan of the dependencies reads: nothing else can bring a vulnerability.
+  case "$file" in
+    '*' | pom.xml | src/test/k6/package*.json | scripts/snyk-scan.sh | scripts/install-snyk-cli.sh | \
+      .github/workflows/ci.yml) dependencies=true ;;
+    *) ;;
+  esac
   case "$file" in
     '') ;;
     '*') build; infra=true api=true k6deps=true workflows=true ;;
@@ -47,8 +53,10 @@ while IFS= read -r file || [[ -n $file ]]; do
     infra/aws/*) infra=true code=true image=true ;; # The integration tests deploy the image with it.
     # Read by the tests that hold the Terraform files to the code (they run in the "infra" group), or by nothing.
     infra/* | .terraformignore) infra=true ;;
-    scripts/auth0-stack.sh | .github/workflows/terraform.yml | .github/workflows/github-settings.yml)
-      infra=true workflows=true ;;
+    osv-scanner.toml) image=true ;; # What the scan of the image accepts.
+    scripts/snyk-scan.sh | scripts/install-snyk-cli.sh) workflows=true ;;
+    scripts/auth0-stack.sh | scripts/scan-infrastructure.sh | .github/workflows/terraform.yml | \
+      .github/workflows/github-settings.yml) infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) build; infra=true workflows=true ;;
     .github/workflows/ci.yml | .github/workflows/publish.yml) build; workflows=true ;;
     .github/actionlint.yaml) workflows=true ;;
@@ -56,8 +64,8 @@ while IFS= read -r file || [[ -n $file ]]; do
     .github/workflows/*) workflows=true ;;
     # What "native" runs (PlanCiImageTest).
     .github/actions/setup-java-build/* | .github/actions/setup-postman-cli/* | \
-      .github/actions/auth0-test-credentials/* | scripts/comment-performance.sh | scripts/install-snyk-cli.sh | \
-      scripts/snyk-scan.sh) build; workflows=true ;;
+      .github/actions/auth0-test-credentials/* | scripts/comment-performance.sh | scripts/install-tool.sh | \
+      scripts/scan-image.sh) build; workflows=true ;;
     .github/actions/* | scripts/*.sh | .githooks/*) code=true workflows=true ;;
     scripts/*.java | .squawk.toml) code=true ;;
     *) build ;;
@@ -66,7 +74,7 @@ done
 
 # Nothing at all (an empty diff) is as unknown as a failed one. A release is built and tested whole, whatever changed.
 if [[ $seen -eq 0 || ${CI_RELEASE_PUSH:-false} == true || ${CI_RELEASE_TAG:-false} == true ]]; then
-  build; infra=true api=true k6deps=true workflows=true
+  build; infra=true api=true k6deps=true workflows=true dependencies=true
 fi
 
 # On main an infrastructure change is applied first, and the application is then tested against the tenant it made.
@@ -82,7 +90,7 @@ both() { local first=$1 second=$2; [[ $first == true && $second == true ]] && ec
 without_code() { local job=$1; [[ $code == false ]] && echo "$job" || echo false; }
 
 echo "lint=$(both "$live" "$workflows")"
-echo "dependency-scan=$full"
+echo "dependency-scan=$(both "$full" "$dependencies")"
 echo "java=$(both "$live" "$code")"
 echo "native=$(both "$full" "$image")"
 analysis=$(both "$(both "$full" "$code")" "$not_dependency_update")
