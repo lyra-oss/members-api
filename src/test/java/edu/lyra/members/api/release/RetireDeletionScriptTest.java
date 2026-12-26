@@ -22,8 +22,8 @@ class RetireDeletionScriptTest extends RetireScriptFixture {
 
     @Test
     void theImageGoesAfterItsAttestationsAndTheReleaseAfterItsOwn() {
-        this.answers(PUBLISHED);
-        this.tool("docker", "echo sha256:child\n");
+        this.repository.commands().add("gh", PUBLISHED);
+        this.repository.commands().add("docker", "echo sha256:child\n");
 
         final TinyRepository.Result result = this.retire("artifacts", "0.1.0");
 
@@ -35,7 +35,7 @@ class RetireDeletionScriptTest extends RetireScriptFixture {
 
     @Test
     void anImageThatAVersionWhichStaysAlsoHasIsNotDeleted() {
-        this.answers(PUBLISHED.replace("%s sha-abc\\n' 0.1.0", "%s 0.1.1\\n' 0.1.0"));
+        this.repository.commands().add("gh", PUBLISHED.replace("%s sha-abc\\n' 0.1.0", "%s 0.1.1\\n' 0.1.0"));
 
         final TinyRepository.Result result = this.retire("artifacts", "0.1.0");
 
@@ -46,7 +46,7 @@ class RetireDeletionScriptTest extends RetireScriptFixture {
 
     @Test
     void whatIsGoneAlreadyIsPassedOver() {
-        this.answers("""
+        this.repository.commands().add("gh", """
                 case "$*" in
                     *"/releases?"*) printf '7\\tv0.1.0\\tsha256:package\\n' ;;
                     *"/attestations/"*) echo '{"message":"Not Found","status":"404"}'; exit 1 ;;
@@ -61,7 +61,7 @@ class RetireDeletionScriptTest extends RetireScriptFixture {
 
     @Test
     void aRefusalToListTheAttestationsStopsTheRetirement() {
-        this.answers("""
+        this.repository.commands().add("gh", """
                 case "$*" in
                     *"/releases?"*) printf '7\\tv0.1.0\\tsha256:package\\n' ;;
                     *"/attestations/"*) echo '{"message":"Forbidden","status":"403"}'; exit 1 ;;

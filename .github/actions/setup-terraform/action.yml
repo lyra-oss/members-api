@@ -1,5 +1,7 @@
 name: Set up Terraform
-description: Installs the Terraform CLI version the HCP Terraform workspaces run (see the README).
+description: >-
+  Installs the Terraform CLI version the HCP Terraform workspaces run (see the README), and tells it for the rest of the
+  job that nobody is there to answer it.
 
 runs:
   using: composite
@@ -8,3 +10,7 @@ runs:
       with:
         terraform_version: '1.17.3'
         terraform_wrapper: false
+    - name: Run it without questions
+      shell: bash
+      run: |
+        { echo 'TF_IN_AUTOMATION=true'; echo 'TF_INPUT=false'; } >> "$GITHUB_ENV"

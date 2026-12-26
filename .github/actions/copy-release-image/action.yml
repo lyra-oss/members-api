@@ -2,14 +2,17 @@ name: Copy a release image to ECR
 description: >-
   Verifies that ci.yml built the image of a release from its tag and commit, and copies it from the GitHub registry to
   ECR under "sha-<commit>". The job checks out the whole history and has the permissions "attestations: read",
-  "id-token: write" and "packages: read". It reads the release from VERSION.
+  "id-token: write" and "packages: read".
 
 inputs:
+  version:
+    description: The release, X.Y.Z or X.Y.Z-RCn
+    required: true
   url:
-    description: The repository in ECR, the output "repository_url" of the registry's workspace
+    description: The repository of the images in ECR
     required: true
   role:
-    description: The role that pushes to it, its output "push_role_arn"
+    description: The role that pushes to it
     required: true
 
 outputs:
@@ -22,24 +25,19 @@ runs:
   steps:
     - name: Find the release
       id: release
+      shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      shell: bash
+        VERSION: ${{ inputs.version }}
       run: |
         [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-RC[0-9]+)?$ ]] || { echo "::error::No release: $VERSION"; exit 1; }
         # Published, so with the migration package that AWS verifies.
         gh release view "v$VERSION" --json tagName
         echo "commit=$(git rev-parse "refs/tags/v$VERSION^{commit}")" >> "$GITHUB_OUTPUT"
-    - name: Find the region of the registry
-      id: registry
-      shell: bash
-      env:
-        URL: ${{ inputs.url }}
-      run: echo "region=$(cut -d. -f4 <<< "$URL")" >> "$GITHUB_OUTPUT"
-    - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+    - uses: ./.github/actions/log-in-to-registry
       with:
-        role-to-assume: ${{ inputs.role }}
-        aws-region: ${{ steps.registry.outputs.region }}
+        url: ${{ inputs.url }}
+        role: ${{ inputs.role }}
     - uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
     - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
       with:
@@ -47,13 +45,13 @@ runs:
         username: ${{ github.actor }}
         password: ${{ github.token }}
     - name: Verify the image and copy it
+      shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ inputs.version }}
         COMMIT: ${{ steps.release.outputs.commit }}
         TARGET: ${{ inputs.url }}
-      shell: bash
       run: |
-        set -o pipefail
         source=ghcr.io/$GITHUB_REPOSITORY
         digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest; }
         built=$(digest "$source:$VERSION")

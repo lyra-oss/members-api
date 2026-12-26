@@ -11,11 +11,12 @@ import java.util.List;
 
 void main(final String[] args) {
     if(args.length != 4 || ! List.of("true", "false").contains(args[2])) {
-        this.fail("Usage: java scripts/Deploy.java <version> <running version, or \"\"> <true|false> <environment>");
+        Commands.fail("Usage: java scripts/Deploy.java <version> <running version, or \"\"> <true|false>"
+                      + " <environment>");
     }
     final ReleaseVersion asked = this.version(args[0]);
-    if(args[3].equals("production") && asked.candidate() != Integer.MAX_VALUE) {
-        this.fail(args[0] + " is a candidate: production takes final versions alone");
+    if(args[3].equals("production") && asked.isCandidate()) {
+        Commands.fail(args[0] + " is a candidate: production takes final versions alone");
     }
     if(args[1].isEmpty()) {
         IO.println("deploy=true");
@@ -23,19 +24,12 @@ void main(final String[] args) {
     }
     final ReleaseVersion running = this.version(args[1]);
     if(asked.major() != running.major()) {
-        this.fail(args[0] + " and " + args[1] + " are not of the same major version");
+        Commands.fail(args[0] + " and " + args[1] + " are not of the same major version");
     }
     IO.println("deploy=" + (args[2].equals("false") || asked.compareTo(running) > 0));
 }
 
 ReleaseVersion version(final String version) {
-    return ReleaseVersion.of(version).orElseGet(() -> {
-        this.fail("\"" + version + "\" is no release: X.Y.Z or X.Y.Z-RCn");
-        return null;
-    });
-}
-
-void fail(final String message) {
-    System.err.println(message);
-    System.exit(1);
+    return ReleaseVersion.of(version).orElseGet(
+            () -> Commands.fail("\"" + version + "\" is no release: X.Y.Z or X.Y.Z-RCn"));
 }

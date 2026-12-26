@@ -1,48 +1,31 @@
 name: Take releases out of the environments
 description: >-
   Takes releases out of the environments that run them, or only lists what that would take out. The job checks out the
-  repository and has the HCP Terraform variables in its environment. Their images are deleted after it, by the action
+  repository and has the variables of HCP Terraform and its token. Their images are deleted after it, by the action
   "delete-from-ecr".
 
 inputs:
   releases:
     description: The releases, as "scripts/Retire.java releases" prints them
     required: true
-  remove:
-    description: false only lists what an environment would lose
-    required: true
   environments:
     description: The environments to take them out of, separated by spaces
     required: true
-
-outputs:
-  url:
-    description: The repository in ECR, when removing
-    value: ${{ steps.environments.outputs.url }}
-  role:
-    description: The role that deletes its images, when removing
-    value: ${{ steps.environments.outputs.role }}
+  image-repository:
+    description: The repository of the images in ECR; without it, the action only lists
+    default: ''
 
 runs:
   using: composite
   steps:
     - uses: ./.github/actions/setup-terraform
     - name: Take them out of the environments
-      id: environments
       shell: bash
       env:
         RELEASES: ${{ inputs.releases }}
-        REMOVE: ${{ inputs.remove }}
         ENVIRONMENTS: ${{ inputs.environments }}
+        TF_VAR_image_repository: ${{ inputs.image-repository }}
       run: |
-        set -o pipefail
-        if [[ $REMOVE == true ]]; then
-          terraform -chdir=infra/aws/registry init
-          terraform -chdir=infra/aws/registry apply -auto-approve
-          url=$(terraform -chdir=infra/aws/registry output -raw repository_url)
-          role=$(terraform -chdir=infra/aws/registry output -raw retire_role_arn)
-          { echo "url=$url"; echo "role=$role"; } >> "$GITHUB_OUTPUT"
-        fi
         root=infra/aws/environment
         for environment in $ENVIRONMENTS; do
           export TF_WORKSPACE=members-api-$environment TF_VAR_environment=$environment
@@ -53,6 +36,6 @@ runs:
           jq -r --arg environment "$environment" --argjson keep "$keep" \
             'keys - ($keep | keys) | .[] | "- \($environment) loses /\(.), which runs one of them"' <<< "$running" |
             tee -a "$GITHUB_STEP_SUMMARY"
-          [[ $REMOVE == true ]] || continue
-          TF_VAR_image_repository=$url TF_VAR_services=$keep terraform -chdir=$root apply -auto-approve
+          [[ -n $TF_VAR_image_repository ]] || continue
+          TF_VAR_services=$keep terraform -chdir=$root apply -auto-approve
         done

@@ -48,13 +48,14 @@ class ReleaseScriptTest extends ReleaseScriptFixture {
 
     @Test
     void aVersionThatIsNoSnapshotFails() {
-        this.repository.commit("pom.xml", pom("0.1.0"));
+        this.repository.commit("pom.xml", TinyRepository.pom("0.1.0"));
         assertThat(this.release("candidate").status()).isEqualTo(1);
     }
 
     @Test
     void aPomThatDeclaresEntitiesIsNotRead() {
-        this.repository.commit("pom.xml", "<!DOCTYPE project [<!ENTITY v \"0.1.0\">]>\n" + pom("&v;-SNAPSHOT"));
+        this.repository.commit("pom.xml", "<!DOCTYPE project [<!ENTITY v \"0.1.0\">]>\n"
+                                          + TinyRepository.pom("&v;-SNAPSHOT"));
         assertThat(this.release("cut").output()).contains("DOCTYPE is disallowed");
     }
 

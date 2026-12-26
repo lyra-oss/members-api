@@ -1,8 +1,8 @@
 package edu.lyra.members.api.release;
 
 import java.nio.file.Path;
-import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,10 +12,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DeployScriptTest {
 
-    private static final Path SCRIPT = Path.of("scripts", "Deploy.java").toAbsolutePath();
+    private TinyRepository repository;
 
-    @TempDir
-    private Path directory;
+    @BeforeEach
+    void aPlaceToRunIt(@TempDir final Path directory) {
+        this.repository = TinyRepository.in(directory);
+    }
 
     @ParameterizedTest
     @CsvSource({
@@ -57,9 +59,7 @@ class DeployScriptTest {
     private TinyRepository.Result deploy(
             final String version, final String running, final String onlyNewer, final String environment
     ) {
-        final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return new TinyRepository(this.directory)
-                .run(List.of(java, SCRIPT.toString(), version, running, onlyNewer, environment));
+        return this.repository.script("Deploy", version, running, onlyNewer, environment);
     }
 
 }

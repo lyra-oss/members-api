@@ -1,0 +1,26 @@
+name: Log in to the AWS account of the image registry
+description: >-
+  Takes a role of the image registry, in the Region of the registry. The job has the permission "id-token: write" and no
+  environment: AWS gives the roles to a job of main by its ref (infra/aws/modules/registry/trust.tf).
+
+inputs:
+  url:
+    description: The repository of the images in ECR
+    required: true
+  role:
+    description: The role to take
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Find the Region of the registry
+      id: registry
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+      run: echo "region=$(cut -d. -f4 <<< "$URL")" >> "$GITHUB_OUTPUT"
+    - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        role-to-assume: ${{ inputs.role }}
+        aws-region: ${{ steps.registry.outputs.region }}

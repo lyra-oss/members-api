@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ReleaseScriptNextPatchTest extends ReleaseScriptFixture {
 
     // As "release:update-versions" does it, which also lays the pom out its own way.
-    private static final String MOVED = pom("0.1.1-SNAPSHOT").replace("<project>", "<project\n>");
+    private static final String MOVED = TinyRepository.pom("0.1.1-SNAPSHOT").replace("<project>", "<project\n>");
 
     @BeforeEach
     void theFirstVersionIsReleased() {

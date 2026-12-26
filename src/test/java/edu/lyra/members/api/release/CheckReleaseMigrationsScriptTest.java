@@ -1,7 +1,6 @@
 package edu.lyra.members.api.release;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,24 +11,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Which migrations of earlier releases scripts/CheckReleaseMigrations.java requires of a commit to release. */
 class CheckReleaseMigrationsScriptTest {
 
-    private static final Path SCRIPT = Path.of("scripts", "CheckReleaseMigrations.java").toAbsolutePath();
-
     private static final String FOLDER = "src/main/resources/db/migration/";
 
     private static final String FIX = FOLDER + "V2__fix.sql";
-
-    @TempDir
-    private Path directory;
 
     private TinyRepository repository;
 
     // main is at 0.2.0, after the release of 0.1.0.
     @BeforeEach
-    void aReleaseAndTheNextVersion() {
-        this.repository = TinyRepository.in(this.directory);
+    void aReleaseAndTheNextVersion(@TempDir final Path directory) {
+        this.repository = TinyRepository.in(directory);
         this.repository.commit(FOLDER + "V1__first.sql", "create table first();\n");
         this.repository.git("tag", "v0.1.0");
-        this.repository.commit("pom.xml", ReleaseScriptFixture.pom("0.2.0-SNAPSHOT"));
+        this.repository.commit("pom.xml", TinyRepository.pom("0.2.0-SNAPSHOT"));
     }
 
     @Test
@@ -71,7 +65,7 @@ class CheckReleaseMigrationsScriptTest {
 
     @Test
     void onlyACommitThatIsToBeReleasedIsChecked() {
-        this.repository.commit("pom.xml", ReleaseScriptFixture.pom("0.2.0"));
+        this.repository.commit("pom.xml", TinyRepository.pom("0.2.0"));
 
         assertThat(this.check().output()).contains("not at the X.Y.Z-SNAPSHOT");
     }
@@ -84,8 +78,7 @@ class CheckReleaseMigrationsScriptTest {
     }
 
     private TinyRepository.Result check() {
-        final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return this.repository.run(List.of(java, SCRIPT.toString()));
+        return this.repository.script("CheckReleaseMigrations");
     }
 
 }

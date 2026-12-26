@@ -1,8 +1,5 @@
 package edu.lyra.members.api.release;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -14,8 +11,6 @@ import org.junit.jupiter.api.io.TempDir;
  * are commits on the release branch.
  */
 abstract class CopyFixScriptFixture {
-
-    private static final Path SCRIPT = Path.of("scripts", "CopyFix.java").toAbsolutePath();
 
     static final String POM = """
             <project>
@@ -29,17 +24,11 @@ abstract class CopyFixScriptFixture {
             </project>
             """;
 
-    @TempDir
-    private Path directory;
-
-    @TempDir
-    private Path tools;
-
     TinyRepository repository;
 
     @BeforeEach
-    void aReleaseLineAndAMainThatMovedOn() {
-        this.repository = TinyRepository.in(this.directory);
+    void aReleaseLineAndAMainThatMovedOn(@TempDir final Path directory) {
+        this.repository = TinyRepository.in(directory);
         this.repository.commit("pom.xml", POM.formatted("0.1.0-SNAPSHOT", "Members"));
         this.repository.commit("src/Fix.java", "class Fix {}\n");
         this.repository.git("branch", "release/v0.1.x");
@@ -56,27 +45,19 @@ abstract class CopyFixScriptFixture {
     }
 
     String head() {
-        return this.repository.run(List.of("git", "rev-parse", "HEAD")).output().strip();
+        return this.repository.git("rev-parse", "HEAD");
     }
 
     TinyRepository.Result copySince(final String before) {
-        final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return this.repository.runWithRecordedGh(
-                List.of(java, SCRIPT.toString(), "release/v0.1.x", before, this.head()), this.tools);
+        return this.repository.script("CopyFix", "release/v0.1.x", before, this.head());
     }
 
-    // What "gh" was asked, one line each but for the lines of a body.
     List<String> calls() {
-        final Path calls = this.tools.resolve("calls");
-        try {
-            return Files.exists(calls) ? Files.readAllLines(calls) : List.of();
-        } catch(final IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return this.repository.commands().calls();
     }
 
     List<String> pullRequests() {
-        return this.calls().stream().filter(call -> call.startsWith("api repos/acme/api/pulls ")).toList();
+        return this.calls().stream().filter(call -> call.startsWith("gh api repos/acme/api/pulls ")).toList();
     }
 
 }

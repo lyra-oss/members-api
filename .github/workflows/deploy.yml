@@ -23,8 +23,6 @@ permissions:
   contents: read
 
 env:
-  TF_IN_AUTOMATION: 'true'
-  TF_INPUT: 'false'
   # The organization of what only main may change, apart from the one that pull requests can reach.
   TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
   TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}

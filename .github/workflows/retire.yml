@@ -33,8 +33,6 @@ jobs:
     outputs:
       releases: ${{ steps.releases.outputs.releases }}
     env:
-      TF_IN_AUTOMATION: 'true'
-      TF_INPUT: 'false'
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
       TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
@@ -47,8 +45,7 @@ jobs:
       - uses: ./.github/actions/setup-java-build
       - name: List what goes
         id: releases
-        # bash, for its pipefail: a refusal must fail the step.
-        shell: bash
+        shell: bash # For its pipefail: a refusal must fail the step.
         run: |
           java scripts/Retire.java plan "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
           releases=$(java scripts/Retire.java releases "$VERSION")
@@ -57,7 +54,6 @@ jobs:
         if: vars.AWS_DEPLOY == 'true'
         with:
           releases: ${{ steps.releases.outputs.releases }}
-          remove: false
           environments: ${{ vars.AWS_PRODUCTION == 'true' && 'staging production' || 'staging' }}
 
   remove:

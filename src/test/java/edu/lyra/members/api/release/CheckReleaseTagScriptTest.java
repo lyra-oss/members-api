@@ -1,7 +1,6 @@
 package edu.lyra.members.api.release;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,16 +11,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** What scripts/CheckReleaseTag.java lets the tag of a release publish. */
 class CheckReleaseTagScriptTest {
 
-    private static final Path SCRIPT = Path.of("scripts", "CheckReleaseTag.java").toAbsolutePath();
-
-    @TempDir
-    private Path directory;
-
     private TinyRepository repository;
 
     @BeforeEach
-    void aReleaseBranch() {
-        this.repository = TinyRepository.in(this.directory);
+    void aReleaseBranch(@TempDir final Path directory) {
+        this.repository = TinyRepository.in(directory);
         this.repository.commit("pom.xml", pom("0.1.0-SNAPSHOT"));
         this.repository.git("update-ref", "refs/remotes/origin/release/v0.1.x", "HEAD");
     }
@@ -68,8 +62,7 @@ class CheckReleaseTagScriptTest {
     }
 
     private TinyRepository.Result check(final String tag) {
-        final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return this.repository.run(List.of(java, SCRIPT.toString(), tag));
+        return this.repository.script("CheckReleaseTag", tag);
     }
 
 }

@@ -21,11 +21,10 @@ void main(final String[] args)
     final Matcher source = LINE.matcher(args.length == 3 ? args[0] : "");
     // Commit ids only: git would take anything else that starts with a dash for an option.
     if(! source.matches() || ! ID.matcher(args[1]).matches() || ! ID.matcher(args[2]).matches()) {
-        System.err.println("Usage: java scripts/CopyFix.java <release branch> <before> <after>");
-        System.exit(1);
+        Commands.fail("Usage: java scripts/CopyFix.java <release branch> <before> <after>");
     }
     final List<String> fixes = new ArrayList<>();
-    for(final String commit : GitHubBranch.git("rev-list", "--reverse", args[1] + ".." + args[2]).lines().toList()) {
+    for(final String commit : Commands.git("rev-list", "--reverse", args[1] + ".." + args[2]).lines().toList()) {
         if(! COPY.matcher(GitFix.subject(commit)).find() && ! GitFix.movesOnlyTheVersion(commit)) {
             fixes.add(commit);
         }
@@ -52,19 +51,18 @@ void main(final String[] args)
 }
 
 // main, and each newer release line that still has a release: retirement removes the tags of a version.
-List<String> targets(final Matcher source)
-        throws Exception {
+List<String> targets(final Matcher source) {
     final List<String> targets = new ArrayList<>(List.of("main"));
     final int major = Integer.parseInt(source.group(1));
     final int minor = Integer.parseInt(source.group(2));
-    final String refs  = GitHubBranch.git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/release");
+    final String refs  = Commands.git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/release");
     for(final String ref : refs.lines().toList()) {
         final Matcher line = LINE.matcher(ref);
         if(line.matches()) {
             final int otherMajor = Integer.parseInt(line.group(1));
             final int otherMinor = Integer.parseInt(line.group(2));
             if((otherMajor > major || otherMajor == major && otherMinor > minor)
-               && ! GitHubBranch.git("tag", "--list", "v" + otherMajor + "." + otherMinor + ".*").isEmpty()) {
+               && ! Commands.git("tag", "--list", "v" + otherMajor + "." + otherMinor + ".*").isEmpty()) {
                 targets.add(ref.substring("origin/".length()));
             }
         }
@@ -74,14 +72,14 @@ List<String> targets(final Matcher source)
 
 boolean copy(final List<String> fixes, final String target, final String branch, final String title, final String body)
         throws Exception {
-    if(! GitHubBranch.git("for-each-ref", "refs/remotes/origin/" + branch).isEmpty()) {
+    if(! Commands.git("for-each-ref", "refs/remotes/origin/" + branch).isEmpty()) {
         IO.println("- `" + target + "`: `" + branch + "` exists already.");
         return true;
     }
     final String tip = "origin/" + target;
     try {
         final String result = GitFix.onto(tip, fixes);
-        final String changed = GitHubBranch.git("diff", "--name-only", tip, result);
+        final String changed = Commands.git("diff", "--name-only", tip, result);
         if(changed.isEmpty()) {
             IO.println("- `" + target + "`: has it already.");
         } else if(changed.lines().anyMatch(file -> file.startsWith(".github/workflows/"))) {
