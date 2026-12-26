@@ -399,8 +399,8 @@ that change alone and give the reason in the message.
 ## Versions and releases
 
 `main` and the release branches stay at a snapshot version (`X.Y.Z-SNAPSHOT`). A release candidate is `X.Y.Z-RC1`,
-`-RC2`, …, the final version is `X.Y.Z`, and their tags are `v` and the version. The major version is in the path of the
-API (`/v0` for `0.x.y`, `/v1` for `1.x.y`).
+`-RC2`, …, the final version is `X.Y.Z`, and their tags are `v` and the version. The major version is in the path of
+the API (`/v0` for `0.x.y`, `/v1` for `1.x.y`).
 
 The [Maven Release Plugin](https://maven.apache.org/maven-release/maven-release-plugin/) sets the version and makes the
 tag, on a release branch (`release/vX.Y.x`):
@@ -465,8 +465,9 @@ public package with more than 5,000 downloads cannot be deleted, and the records
 With [AWS deployment](#releasing-to-aws) on, it then takes the version out of AWS. **An environment that runs one of the
 releases loses the path of that major version** (the list says which, before the approval): to keep it, deploy a
 supported release there first. Production is one of them once it is on, and a deployment to it that waits for an
-approval holds the run back: approve or reject that one first. The database stays. After that, the images in ECR are deleted. The role that does it
-can only list and delete images, and any job on `main` may take it: the approval is the workflow's, not AWS's.
+approval holds the run back: approve or reject that one first. The database stays. After that, the images in ECR are
+deleted. The role that does it can only list and delete images, and any job on `main` may take it: the approval is the
+workflow's, not AWS's.
 
 If GitHub or AWS refuses a deletion, the run stops with its reason. For AWS, which comes last, use **Re-run failed
 jobs**: a new run no longer finds the version, whose tags are gone.
@@ -573,6 +574,8 @@ GitHub Actions needs:
 production without its approval. The development organization must have *Stacks* enabled (Settings, General).
 
 A tenant that holds real people belongs to the deployment organization, not beside the development one.
+
+### The application on AWS
 
 [`infra/aws`](infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
 three modules. No AWS account exists yet, so nothing of it is applied.
@@ -726,7 +729,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `java`            | code, `infra/aws/`                             | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                       |
 | `native`          | code, `infra/aws/`                             | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main`                  |
-| `infra-tests`     | `infra/auth0/` alone                           | the tests tagged `infra`, which read the Terraform files                                                             |
+| `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                           |
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                  |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                       |
 | `publish`         | code on `main`, a release tag                  | gives the tested image its version and attests it; on `main`, keeps only the latest                                  |

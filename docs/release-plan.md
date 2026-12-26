@@ -76,16 +76,19 @@ person who has the database owner's password.
 | 3     | CI for tags and release branches, the migration check against releases, attested images and migration package | Done  |
 | 4     | GitHub settings in Terraform: environments and rulesets. To apply once its app and workspace exist            | Done  |
 | 5a    | Workflows: cut, candidate and final. They wait for the release app                                            | Done  |
-| 5b    | Workflow: bugfix branch                                                                                       | Done  |
-| 5c    | Workflow: copy of a fix                                                                                       | Done  |
-| 5d    | Workflow: retirement of a version. `0.1.0` waits for the release app                                          | Done  |
+| 5b    | Workflow: bugfix branch. It waits for the release app                                                         | Done  |
+| 5c    | Workflow: copy of a fix. It waits for the release app                                                         | Done  |
+| 5d    | Workflow: retirement of a version. It waits for its app                                                       | Done  |
 | 6a    | AWS code as registry, platform and service, tested on Floci, not applied                                      | Done  |
 | 6b    | Verification of the migration package before migrating, and the database history check                        | Done  |
 | 6c    | Workflow: deploy and roll back, started by each release for staging                                           | Done  |
 | 6d    | The AWS side of retirement                                                                                    | Done  |
 | 7     | Staging                                                                                                       | To do |
-| 8     | Production and `1.0.0`. Done ahead of it, not applied: the workflows and the Terraform take production, and   |       |
-|       | the token that can apply is kept from the branches. Left: production's Auth0 tenant in the Stack              | To do |
+| 8     | Production and `1.0.0`                                                                                        | To do |
+
+Of phase 8, the workflows and the Terraform take production already, and the token that can apply is kept from the
+branches: none of it is applied. What is left is production's Auth0 tenant in the Stack. The first version, `0.1.0`,
+waits for the release app.
 
 Needed from the owner: a GitHub App and an HCP Terraform workspace (phase 4), two more GitHub Apps, one to release and
 one to retire (phase 5), a second HCP Terraform organization, AWS accounts (phases 7 and 8), and an Auth0 tenant for
