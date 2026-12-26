@@ -4,7 +4,7 @@
 # $GITHUB_OUTPUT, and what it found to the log. It needs the whole history and, for a push to a branch, "gh".
 #
 # Besides GitHub's own variables it takes EVENT, BRANCH (the branch, or the head of the pull request), BASE_REF (the
-# base of the pull request) and BEFORE (the commit that a push replaced).
+# base of the pull request) and BEFORE (the commit that a push replaced, or that a group of the merge queue builds on).
 set -euo pipefail
 
 mode=full base=origin/main range=""
@@ -27,6 +27,7 @@ if [[ $GITHUB_ACTOR == "dependabot[bot]" || $BRANCH == snyk/fix-* ]]; then depen
 # everything counts as touched.
 case "$EVENT:$GITHUB_REF" in
   pull_request:*) base="origin/$BASE_REF" range="origin/$BASE_REF...HEAD" ;;
+  merge_group:*) mode=queue base=$BEFORE range="$BEFORE..$GITHUB_SHA" ;;
   push:refs/heads/main) main_push=true base=$(before_or "$GITHUB_SHA~1") range="$base..$GITHUB_SHA" ;;
   # A new release branch has nothing before it: its commits are main's.
   push:refs/heads/release/*) release_push=true base=$(before_or "$GITHUB_SHA") ;;

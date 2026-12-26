@@ -38,6 +38,14 @@ class PlanRunScriptTest {
     }
 
     @Test
+    void aGroupOfTheMergeQueueIsComparedWithWhatItBuildsOn() {
+        final String branch = "gh-readonly-queue/main/pr-1-" + this.first;
+        assertThat(this.plan("EVENT=merge_group", "GITHUB_REF=refs/heads/" + branch, "BRANCH=" + branch,
+                             "BEFORE=" + this.first))
+                .contains("mode=queue", "base=" + this.first, "terraform=true", "java=false", "publish=false");
+    }
+
+    @Test
     void aPushToMainIsComparedWithWhatItReplaced() {
         assertThat(this.plan("EVENT=push", "GITHUB_REF=refs/heads/main", "BRANCH=main", "BEFORE=" + this.first))
                 .contains("mode=full", "base=" + this.first, "terraform=true", "publish=true",

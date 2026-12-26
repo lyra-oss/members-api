@@ -9,9 +9,10 @@
 # tests against it read is listed.
 #
 # Environment:
-#   CI_MODE               full (pull request, push to main, manual run), quick (push to a branch with no pull request:
-#                         the checks that need no secret) or skip (push to a branch that has a pull request: that
-#                         one's run does the work)
+#   CI_MODE               full (pull request, push to main, manual run), queue (merge queue: full, without the reports
+#                         to SonarCloud and code scanning), quick (push to a branch with no pull request: the checks
+#                         that need no secret) or skip (push to a branch that has a pull request: that one's run does
+#                         the work)
 #   CI_MAIN_PUSH          true for a push to main
 #   CI_RELEASE_PUSH       true for a push to a release branch: everything runs, whatever it touches
 #   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
@@ -82,7 +83,8 @@ if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true image=
 
 # job: the condition for it to run.
 live=$([[ $mode != skip ]] && echo true || echo false)
-full=$([[ $mode == full ]] && echo true || echo false)
+full=$([[ $mode == full || $mode == queue ]] && echo true || echo false)
+reports=$([[ $mode == full ]] && echo true || echo false)
 not_dependency_update=$([[ ${CI_DEPENDENCY_UPDATE:-false} == true ]] && echo false || echo true)
 neither() { local first=$1 second=$2; [[ $first != true && $second != true ]] && echo true || echo false; }
 either() { local first=$1 second=$2; [[ $first == true || $second == true ]] && echo true || echo false; }
@@ -93,9 +95,9 @@ echo "lint=$(both "$live" "$workflows")"
 echo "dependency-scan=$(both "$full" "$dependencies")"
 echo "java=$(both "$live" "$code")"
 echo "native=$(both "$full" "$image")"
-analysis=$(both "$(both "$full" "$code")" "$not_dependency_update")
+analysis=$(both "$(both "$reports" "$code")" "$not_dependency_update")
 echo "analysis=$analysis"
-echo "mutation=$(both "$analysis" "$logic")"
+echo "mutation=$(both "$(both "$full" "$logic")" "$not_dependency_update")"
 # SonarCloud analyses main and pull requests only.
 echo "sonar=$(both "$analysis" "$(neither "${CI_RELEASE_PUSH:-false}" "${CI_RELEASE_TAG:-false}")")"
 echo "terraform=$(both "$live" "$infra")"

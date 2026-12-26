@@ -482,14 +482,19 @@ tests, Terraform tests, the scripts of the release or an action that `native` do
 change to the code or its unit tests runs the mutation tests. `PlanCiImageTest` holds the list to what `native` runs and
 to the classes that the integration tests use.
 
-The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does
-not need is skipped, and GitHub counts a skipped job as passed; a path filter on the trigger would leave the required
-check pending for ever, so there is none. When you add a job, add it to `needs` of `CI result` and to `plan-ci.sh`.
+The branch ruleset requires `CI result` (and the pull request title check) and nothing else, from the pull request and
+from the merge queue. A workflow with a required check must run on `merge_group` too: the queue waits an hour for the
+check and then gives up. A job that a change does not need is skipped, and GitHub counts a skipped job as passed; a path
+filter on the trigger would leave the required check pending for ever, so there is none. When you add a job, add it to
+`needs` of `CI result` and to `plan-ci.sh`.
 
 What runs depends on the event:
 
 - **Pull request (to `main` or a release branch), push to `main`, manual run:** everything the files call for. A new
   push to a pull request replaces its run in progress; every commit of `main` gets its run.
+- **Merge queue:** what the pull request ran, on the commit that will be `main`: the pull request on top of all that is
+  merged or queued before it. So a pull request needs no update when `main` moves. It sends no report to SonarCloud or
+  code scanning, which follow branches and pull requests. A pull request whose checks fail there leaves the queue.
 - **Push to a release branch, or of a release tag (`v*`):** everything, whatever the files, and a later push doesn't
   cancel it. A release branch takes direct pushes, so this run is its check. SonarCloud analyses `main` and pull
   requests to it only.

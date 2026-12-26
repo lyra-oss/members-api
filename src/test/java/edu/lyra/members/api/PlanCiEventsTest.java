@@ -1,6 +1,8 @@
 package edu.lyra.members.api;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +15,18 @@ class PlanCiEventsTest extends PlanCiFixture {
     void aPushToMainAppliesTheInfrastructureThenTestsTheCodeAndPublishes() {
         assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), "infra/auth0/main.tf"))
                 .containsExactlyInAnyOrder("terraform", "java", "native", "analysis", "sonar", "publish");
+    }
+
+    @Test
+    void theMergeQueueChecksWhatAPullRequestDoesButReportsNothing() {
+        final String[] files = {"src/main/java/A.java", "infra/auth0/main.tf", ".github/workflows/ci.yml"};
+        final Set<String> checks = new HashSet<>(plan("full", files));
+        assertThat(checks).contains("analysis", "sonar");
+        checks.removeAll(Set.of("analysis", "sonar"));
+
+        assertThat(plan("queue", files)).isEqualTo(checks)
+                                        .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java",
+                                                                   "native", "mutation");
     }
 
     @Test
