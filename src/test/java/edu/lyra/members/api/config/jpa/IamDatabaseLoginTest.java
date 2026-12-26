@@ -13,7 +13,7 @@ class IamDatabaseLoginTest {
 
     @Test
     void signsATokenForTheUserAndTheDatabaseInsteadOfAPassword() {
-        final Credentials login = login("jdbc:postgresql://" + HOST + ":5433/members?sslmode=require");
+        final Credentials login = login("jdbc:postgresql://" + HOST + ":5433/members?sslmode=verify-full");
 
         assertThat(login.getUsername()).isEqualTo("members_api");
         assertThat(login.getPassword()).startsWith(HOST + ":5433/?")

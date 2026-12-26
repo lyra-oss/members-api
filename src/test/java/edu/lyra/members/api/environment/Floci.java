@@ -1,5 +1,10 @@
 package edu.lyra.members.api.environment;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -81,6 +86,17 @@ final class Floci
                 .findFirst().orElseThrow(() -> new IllegalStateException("The emulator has no database in a VPC"));
         //@formatter:on
         return new SlowedConnection(vpc.getNetworkID(), host, vpc.getIpAddress(), POSTGRES_PORT, latency);
+    }
+
+    /** The certificate of the CA that signs those of the emulated databases, as PEM. */
+    String databaseCa() {
+        final URI url = URI.create("http://%s:%d/_floci/ca.pem".formatted(
+                this.getHost(), this.getMappedPort(API_PORT)));
+        try(InputStream certificate = url.toURL().openStream()) {
+            return new String(certificate.readAllBytes(), StandardCharsets.US_ASCII);
+        } catch(final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

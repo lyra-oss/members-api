@@ -137,6 +137,11 @@ Nobody handles a password:
 - **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
   changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
 
+Nor can another server take the place of the database to read what they send it. Both connect with
+`sslmode=verify-full`: the certificate of the server must be for the name of the database and come from its CA. AWS has
+[one CA for each Region](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html); its certificate
+is beside `database.tf`, which puts it in the URL. To use another CA, change that file and `ca_cert_identifier`.
+
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
 made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text, unless

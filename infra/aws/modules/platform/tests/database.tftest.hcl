@@ -13,6 +13,24 @@ run "names_only_the_application_as_who_a_function_logs_in_as" {
   }
 }
 
+run "lets_nobody_pass_for_the_database" {
+  assert {
+    condition     = strcontains(output.database.url, "?sslmode=verify-full&")
+    error_message = "The application would not look at the certificate of the server."
+  }
+  assert {
+    condition = endswith(
+      output.database.url,
+      "SingleCertValidatingFactory&sslfactoryarg=${urlencode(file("rds-ca-rsa2048-g1-eu-west-1.pem"))}"
+    )
+    error_message = "The application would trust another CA."
+  }
+  assert {
+    condition     = aws_db_instance.this.ca_cert_identifier == "rds-ca-rsa2048-g1"
+    error_message = "The certificate of the database would come from a CA that the application does not trust."
+  }
+}
+
 run "keeps_the_database_out_of_reach" {
   assert {
     condition     = !aws_db_instance.this.publicly_accessible

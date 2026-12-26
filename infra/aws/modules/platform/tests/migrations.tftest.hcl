@@ -16,6 +16,16 @@ run "never_writes_the_password_down" {
   }
 }
 
+run "sends_the_migrations_to_the_database_of_the_functions" {
+  assert {
+    condition = one([
+      for variable in aws_codebuild_project.migrations.environment[0].environment_variable :
+      variable.value if variable.name == "FLYWAY_URL"
+    ]) == output.database.url
+    error_message = "The migrations have to verify the certificate of the database too."
+  }
+}
+
 run "lets_the_migrations_read_no_other_secret" {
   assert {
     condition = [

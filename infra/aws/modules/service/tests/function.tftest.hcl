@@ -12,7 +12,7 @@ variables {
   network            = { subnet_ids = ["subnet-1"], security_group_id = "sg-1" }
   gateway            = { id = "api", execution_arn = "arn:aws:execute-api:eu-west-1:123456789012:api" }
   database = {
-    url         = "jdbc:postgresql://database:5432/members?sslmode=require"
+    url         = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
     user        = "members_api"
     connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
   }

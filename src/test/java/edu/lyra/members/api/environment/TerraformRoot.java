@@ -10,8 +10,8 @@ import java.util.stream.Stream;
 
 import org.slf4j.LoggerFactory;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.Network;
 import org.testcontainers.containers.output.Slf4jLogConsumer;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
@@ -20,22 +20,23 @@ final class TerraformRoot
         extends GenericContainer<TerraformRoot> {
 
     // The version everything under infra/ is written for.
-    private static final Path   VERSION = Path.of("infra", "auth0", ".terraform-version");
-    private static final String WORKDIR = "/root-module/";
+    private static final Path   VERSION     = Path.of("infra", "auth0", ".terraform-version");
+    private static final String WORKDIR     = "/root-module/";
+    // What infra/aws/modules/platform/database.tf reads.
+    private static final String DATABASE_CA = "modules/platform/rds-ca-rsa2048-g1-eu-west-1.pem";
     // Terraform's output goes to the container's log, where it shows while Terraform runs.
-    private static final String LOGGED  = "timeout 900 terraform \"$@\" > /proc/1/fd/1 2>&1";
+    private static final String LOGGED      = "timeout 900 terraform \"$@\" > /proc/1/fd/1 2>&1";
 
     /**
-     * @param network     the network the emulator is reachable on
-     * @param endpoint    the emulator's URL on that network
+     * @param floci       the emulator
      * @param directories the root's directory, and any that are laid over it for the emulator
      */
-    TerraformRoot(final Network network, final String endpoint, final Path... directories) {
+    TerraformRoot(final Floci floci, final Path... directories) {
         super(image());
-        this.withNetwork(network);
+        this.withNetwork(floci.getNetwork());
         this.withWorkingDirectory(WORKDIR);
         // The service's own variable too: without it, a login with a role goes to the real AWS.
-        this.withEnv(Map.of("AWS_ENDPOINT_URL", endpoint, "AWS_ENDPOINT_URL_STS", endpoint, "AWS_REGION", "eu-west-1",
+        this.withEnv(Map.of("AWS_ENDPOINT_URL", Floci.URL, "AWS_ENDPOINT_URL_STS", Floci.URL, "AWS_REGION", "eu-west-1",
                             "AWS_ACCESS_KEY_ID", "test", "AWS_SECRET_ACCESS_KEY", "test", "TF_INPUT", "false",
                             "TF_CLI_ARGS", "-no-color"));
         this.withCreateContainerCmdModifier(command -> command.withEntrypoint("tail"));
@@ -56,10 +57,19 @@ final class TerraformRoot
         return this.withCopyFileToContainer(MountableFile.forHostPath(file), WORKDIR + file.getFileName());
     }
 
+    /**
+     * Puts a CA in the place of the one that signs the certificates of Amazon's databases.
+     *
+     * @param certificate the certificate of the CA, as PEM
+     */
+    TerraformRoot trusting(final String certificate) {
+        return this.withCopyToContainer(Transferable.of(certificate), WORKDIR + DATABASE_CA);
+    }
+
     /** Not what a run of Terraform on this machine may have left there: providers are built for one platform. */
     private static List<Path> filesOf(final Path directory) {
         try(Stream<Path> files = Files.walk(directory)) {
-            return files.filter(file -> file.toString().matches(".*\\.(tf|yml|lock\\.hcl)"))
+            return files.filter(file -> file.toString().matches(".*\\.(tf|yml|pem|lock\\.hcl)"))
                         .filter(file -> ! file.toString().contains(".terraform/")).toList();
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
