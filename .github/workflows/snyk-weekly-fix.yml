@@ -6,8 +6,8 @@ name: Snyk weekly fix
 # .github/snyk-fix-instructions.md, pushes a snyk/fix-<date> branch and opens a pull request.
 #
 # From there the Dependabot pipeline takes over: "CI" runs on the pull request, and fails if the new versions bring
-# other vulnerabilities; dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs the branch if the
-# build fails.
+# other vulnerabilities; when it passes, dependabot-auto-merge.yml puts the pull request in the merge queue, and
+# dependabot-fix.yml repairs the branch if the build fails.
 #
 # A second job scans the image that main published with OSV-Scanner: a vulnerability can turn up when nothing changes.
 #

@@ -524,9 +524,10 @@ only planned, and `native` does not wait for that.
 The integration tests run once, against the native image. A GitHub-hosted runner for public repositories is free; to
 compile on a larger one, set the repository variable `NATIVE_RUNNER` to its label.
 
-Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release.
-`dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
-branch.
+Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release. When `CI`
+passes, `dependabot-auto-merge.yml` puts them in the merge queue, and the weekly vulnerability fixes too. It does so with
+a GitHub App of its own ([`docs/infrastructure.md`](docs/infrastructure.md#the-merge-queues-app)). `dependabot-fix.yml`
+repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a branch.
 
 ### Before a push
 

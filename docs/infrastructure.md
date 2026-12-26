@@ -69,6 +69,16 @@ A tenant that holds real people belongs to the deployment organization, not besi
 
 ## GitHub settings
 
+### The merge queue's app
+
+`dependabot-auto-merge.yml` needs a GitHub App installed on this repository only, with the repository permissions
+*Contents*, *Pull requests* and *Workflows* (read and write): its client ID in the repository variable
+`MERGE_APP_CLIENT_ID`, and its private key in the secret `MERGE_APP_PRIVATE_KEY` of the environment `merge-queue`, which
+takes `main` alone. It bypasses no ruleset. GitHub starts no workflow for what `GITHUB_TOKEN` does, so with that token
+the queue would wait for its checks until it gives up.
+
+### The rulesets and the environments
+
 [`infra/github`](../infra/github) holds the environments of the releases and the rulesets of the release branches and
 tags. The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express. Nothing
 is planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is `true`. Before that:

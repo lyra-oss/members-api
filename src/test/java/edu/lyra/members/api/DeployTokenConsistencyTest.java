@@ -4,32 +4,34 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The token of HCP Terraform that can change what runs, and the settings of the repository, is a secret of environments
- * that take main alone. As a secret of the repository, a workflow of any branch could use it.
+ * that take main alone, and so is the key of the app that merges. As a secret of the repository, a workflow of any
+ * branch could use it.
  */
 class DeployTokenConsistencyTest
         extends InfrastructureFixture {
 
-    private static final String TOKEN = "secrets.TF_DEPLOY_TOKEN";
-
-    @Test
-    void everyJobWithTheTokenRunsInAnEnvironmentThatTakesMainAlone() {
+    @ParameterizedTest
+    @ValueSource(strings = { "secrets.TF_DEPLOY_TOKEN", "secrets.MERGE_APP_PRIVATE_KEY" })
+    void everyJobWithTheSecretRunsInAnEnvironmentThatTakesMainAlone(final String secret) {
         final Map<String, String> jobs = new TreeMap<>();
-        Workflow.all().forEach(workflow -> jobs.putAll(workflow.environmentsOfTheJobsWith(TOKEN)));
+        Workflow.all().forEach(workflow -> jobs.putAll(workflow.environmentsOfTheJobsWith(secret)));
 
         assertThat(jobs).isNotEmpty().allSatisfy((job, environment) -> assertThat(named(environment))
                 .as(job).isNotEmpty().allSatisfy(this::takesMainAlone));
     }
 
     // Set for a whole workflow, it would reach the jobs that have no environment.
-    @Test
-    void noWorkflowGivesTheTokenToAllItsJobs() {
-        assertThat(Workflow.all()).noneMatch(workflow -> workflow.common().toString().contains(TOKEN));
+    @ParameterizedTest
+    @ValueSource(strings = { "secrets.TF_DEPLOY_TOKEN", "secrets.MERGE_APP_PRIVATE_KEY" })
+    void noWorkflowGivesTheSecretToAllItsJobs(final String secret) {
+        assertThat(Workflow.all()).noneMatch(workflow -> workflow.common().toString().contains(secret));
     }
 
     private void takesMainAlone(final String environment) {
