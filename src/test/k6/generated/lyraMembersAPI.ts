@@ -15,13 +15,13 @@ export interface TeacherRequest {
   /**
    * Given name
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name: string;
   /**
    * Family name
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   surname: string;
   /**
@@ -48,7 +48,7 @@ export interface SchoolRequest {
   /**
    * Name of the school
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name: string;
 }
@@ -68,13 +68,13 @@ export interface ParentRequest {
   /**
    * Given name
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name: string;
   /**
    * Family name
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   surname: string;
   /**
@@ -101,13 +101,13 @@ export interface KidRequest {
   /**
    * Given name
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name: string;
   /**
    * Family name
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   surname: string;
   /** Date of birth, in the past */
@@ -163,13 +163,13 @@ export interface TeacherPatchRequest {
   /**
    * New given name; omit to keep it
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name?: string;
   /**
    * New family name; omit to keep it
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   surname?: string;
   /**
@@ -184,13 +184,13 @@ export interface ParentPatchRequest {
   /**
    * New given name; omit to keep it
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name?: string;
   /**
    * New family name; omit to keep it
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   surname?: string;
   /**
@@ -205,13 +205,13 @@ export interface KidPatchRequest {
   /**
    * New given name; omit to keep it
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   name?: string;
   /**
    * New family name; omit to keep it
    * @maxLength 100
-   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0][^\x00-\x1f\x7f-\x9f]*$
    */
   surname?: string;
   /** New date of birth, in the past; omit to keep it */

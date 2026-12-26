@@ -14,12 +14,13 @@ import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.type.LogicalType;
 
 /**
- * Reads a value as Jackson does, but for three things that Jackson has no setting for. It refuses:
+ * Reads a value as Jackson does, but for a few things that Jackson has no setting for. It refuses:
  *
  * <ul>
  *     <li>A {@code null}. The API would take it for a field that was left out, and not do what the client asked for.
  *     {@code Nulls.FAIL} would refuse a record whose field is left out too.</li>
  *     <li>A date written as a list of numbers, where an empty one is no date.</li>
+ *     <li>A text with half of a character ({@code "\\ud83d"}), which is no Unicode text and can't be stored.</li>
  * </ul>
  *
  * <p>It accepts {@code 3.0} as the integer that it is for JSON Schema, and still not {@code 3.5}.
@@ -64,7 +65,15 @@ final class StrictDeserializer
         if(this.handledType() == Integer.class && parser.currentToken() == JsonToken.VALUE_NUMBER_FLOAT) {
             return this.wholeNumber(parser.getDecimalValue(), context);
         }
-        return super.deserialize(parser, context);
+        final Object value = super.deserialize(parser, context);
+        if(value instanceof final String text && text.codePoints().anyMatch(StrictDeserializer::isHalf)) {
+            throw this.mismatch(context, "half of a character is not a text");
+        }
+        return value;
+    }
+
+    private static boolean isHalf(final int character) {
+        return Character.getType(character) == Character.SURROGATE;
     }
 
     private MismatchedInputException mismatch(final DeserializationContext context, final String reason) {

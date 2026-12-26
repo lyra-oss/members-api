@@ -14,15 +14,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.startupcheck.StartupCheckStrategy;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerStatus;
 import org.testcontainers.utility.MountableFile;
 
@@ -37,9 +33,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code ./mvnw test -Dtest=ApiContractTest -Dcontract.seed=7 -Dcontract.examples=200}.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "springdoc.api-docs.enabled=true")
-@Import(ContractTokenConfiguration.class)
+@Import(ContractConfiguration.class)
 @Sql("/contract/test-data.sql")
-@Testcontainers
 @EnabledIf("dockerIsHereOrThisIsCi")
 @Tag("spring")
 class ApiContractTest {
@@ -48,10 +43,6 @@ class ApiContractTest {
     private static final String   HOST    = "host.docker.internal";
     private static final Path     REPORT  = Path.of("target", "contract", "schemathesis.log");
     private static final Duration TIMEOUT = Duration.ofMinutes(15);
-
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.1");
 
     @Autowired
     private ApiBasePath apiBasePath;
@@ -76,7 +67,7 @@ class ApiContractTest {
                 .withCopyFileToContainer(MountableFile.forClasspathResource("contract/schemathesis.toml"),
                         "/app/schemathesis.toml")
                 .withCommand("--no-color", "run", api + "/v3/api-docs", "--url", api,
-                        "--header", "Authorization: Bearer " + ContractTokenConfiguration.TOKEN,
+                        "--header", "Authorization: Bearer " + ContractConfiguration.TOKEN,
                         "--seed", System.getProperty("contract.seed", "1"),
                         "--max-examples", System.getProperty("contract.examples", "20"),
                         "--workers", "4", "--continue-on-failure")
