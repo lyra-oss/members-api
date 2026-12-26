@@ -350,7 +350,7 @@ jobs:
           allowed_bots: '*'
           claude_args: >-
             --max-turns 40
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./scripts/run-schema-checks.sh:*),Bash(java scripts/NewMigration.java:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./scripts/run-schema-checks.sh:*),Bash(./scripts/lint-migrations.sh:*),Bash(java scripts/NewMigration.java:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*)"
           prompt: |
             Pull request #${{ steps.pr.outputs.number }} (branch `${{ github.event.workflow_run.head_branch }}`) changes
             the JPA entities, and the schema checks fail because no migration matches the change (automated attempt
@@ -371,7 +371,8 @@ jobs:
                drop, keep the old column, say so in the file's first comment, and leave the contract for a later
                migration. Never guess the intent behind a change to existing data: when the entities and the
                description do not say, take the non-destructive reading.
-            4. Run `./scripts/run-schema-checks.sh` until it passes (it needs Docker, which is available).
+            4. Run `./scripts/run-schema-checks.sh` until it passes (it needs Docker, which is available), and
+               `./scripts/lint-migrations.sh`, which finds what would stop a live version.
 
             Hard rules: only ADD files to `src/main/resources/db/migration`. Never edit, rename or delete an existing
             migration, an entity, a test or anything under `.github/`. Do not commit or push; a later step does. If the

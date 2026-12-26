@@ -1,0 +1,15 @@
+# The rules of scripts/lint-migrations.sh: https://squawkhq.com/docs/rules
+pg_version = "18.1"
+
+# Flyway runs each migration in a transaction, and rolls it back whole.
+assume_in_transaction = true
+
+excluded_rules = [
+    # The entities choose the types of the columns: Hibernate writes them, and checks them at startup.
+    "prefer-bigint-over-int",
+    "prefer-text-field",
+    "prefer-timestamp-tz",
+    # How long a migration may wait or take is for whoever runs all of them to say, not for each file.
+    "require-lock-timeout",
+    "require-statement-timeout",
+]

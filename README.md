@@ -129,6 +129,8 @@ setting that adds it at startup is ignored.
    entities need statements no migration runs (`MigrationDraftIT`), whether every migration works on tables that have
    rows (`MigrationsKeepDataIT`) and whether a database Hibernate built is adopted (`LegacyDatabasesIT`). The
    integration tests migrate their database as a release does before they start the application.
+   `scripts/lint-migrations.sh` finds what would stop or break a live version meanwhile
+   ([Squawk](https://squawkhq.com/), with the rules of `.squawk.toml`): run it before you push.
 5. Release: the migration step runs on the environment's database, and then the application of the same commit is
    deployed. On AWS, Terraform does both, in that order.
 
@@ -148,7 +150,8 @@ Rules a migration follows:
 
 - **Every live version keeps working.** Between the step and the deployment, during a rolling update, and for as long
   as an older version stays live, its application runs on the new schema. Add first (a column, nullable or with a
-  default), change the code, and drop once no live version uses it.
+  default), change the code, and drop once no live version uses it. Then say so in the migration, for
+  `scripts/lint-migrations.sh`: the reason in a comment, and under it `-- squawk-ignore ban-drop-column`.
 - **A migration that reached `main` or a release never changes.** Flyway stores its checksum and refuses a changed one;
   the `java` job of CI (`scripts/check-applied-migrations.sh`) refuses the edit, and the pre-commit hook an edit of one
   on `main`. Write a new migration.
@@ -434,7 +437,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 |-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
 | `dependency-scan` | every run but a branch's quick one             | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                       |
-| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                              |
+| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                  |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks and apply on `main`; `terraform-plan`, checks and plan elsewhere |
 | `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |

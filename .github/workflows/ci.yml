@@ -92,7 +92,7 @@ jobs:
       - name: Check the workflows and actions
         # actionlint also runs shellcheck over every "run" script.
         run: |
-          actionlint=$(./scripts/install-actionlint.sh)
+          actionlint=$(./scripts/install-tool.sh actionlint)
           "$actionlint" -color
       - name: Check the shell scripts
         # Warnings and errors only: the style notes (SC2015 on "a && b || continue", for one) differ between versions.
@@ -192,6 +192,8 @@ jobs:
         env:
           BASE: ${{ needs.changes.outputs.base }}
         run: ./scripts/check-applied-migrations.sh "$BASE"
+      - name: Check that the migrations keep the live versions working
+        run: ./scripts/lint-migrations.sh
       - name: Check that no earlier release's migration is missing
         # On a release branch, before the candidate job tags the commit (see the script).
         if: needs.changes.outputs.candidate == 'true'
