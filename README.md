@@ -434,15 +434,20 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 |-------------------|------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                          |
 | `dependency-scan` | every run but a branch's quick one             | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                |
-| `java`            | code, `infra/aws/`                             | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                       |
-| `native`          | code, `infra/aws/`                             | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
+| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, coverage, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                       |
+| `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks, plan on a pull request, apply on `main`                  |
 | `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                           |
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                  |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                       |
-| `publish`         | code on `main`, a release tag                  | [`publish.yml`](.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag          |
+| `publish`         | a new image on `main`, a release tag           | [`publish.yml`](.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag          |
 | `candidate`       | a push to a release branch                     | [`release-candidate.yml`](.github/workflows/release-candidate.yml): tags the next one, once the checks passed        |
 | `CI result`       | always                                         | passes when every job that was needed passed                                                                         |
+
+`native` takes about 13 minutes and `java` 7, almost 3 of them for the mutation tests. So a change to nothing but unit
+tests, Terraform tests, the scripts of the release or an action that `native` does not use skips `native`, and only a
+change to the code or its unit tests runs the mutation tests. `PlanCiImageTest` holds the list to what `native` runs and
+to the classes that the integration tests use.
 
 The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does
 not need is skipped, and GitHub counts a skipped job as passed; a path filter on the trigger would leave the required

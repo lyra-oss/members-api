@@ -51,6 +51,7 @@ jobs:
       dependency-scan: ${{ steps.plan.outputs.dependency-scan }}
       java: ${{ steps.plan.outputs.java }}
       analysis: ${{ steps.plan.outputs.analysis }}
+      mutation: ${{ steps.plan.outputs.mutation }}
       native: ${{ steps.plan.outputs.native }}
       terraform: ${{ steps.plan.outputs.terraform }}
       infra-tests: ${{ steps.plan.outputs.infra-tests }}
@@ -222,8 +223,9 @@ jobs:
           npm ci --ignore-scripts
           npm run typecheck
       - name: Run the mutation tests
-        # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for.
-        if: needs.changes.outputs.analysis == 'true'
+        # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for, and a change to a
+        # script or a workflow changes neither the mutated code nor the tests that catch the mutants.
+        if: needs.changes.outputs.mutation == 'true'
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
       - name: Run the SonarCloud analysis
         # Waits for the quality gate on a pull request, so that failing it fails this job (and "CI result"). After a
@@ -362,6 +364,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+      - name: Start pulling the builder of the image
+        # It takes half a minute, in which Java is set up and the code compiled. The build then pulls only what is
+        # missing. This is the builder that Spring Boot's plugin uses unless the pom names one: with another name here
+        # the build is as right, and slower.
+        run: nohup docker pull --quiet paketobuildpacks/ubuntu-resolute-builder:latest > /dev/null 2>&1 &
       - uses: ./.github/actions/setup-java-build
       - name: Build the native image
         # Without the tests: "java" runs them.

@@ -5,7 +5,8 @@
 # integration"), and PlanCiScriptTest holds it to what the jobs read.
 #
 # A file that is not listed below is application code: it starts the whole pipeline, so a path nobody thought of never
-# skips work.
+# skips work. Building and verifying the image takes twice as long as the rest, so what neither the image nor the
+# tests against it read is listed.
 #
 # Environment:
 #   CI_MODE               full (pull request, push to main, manual run), quick (push to a branch with no pull request:
@@ -19,7 +20,10 @@
 # Usage: git diff --name-only origin/main...HEAD | scripts/plan-ci.sh
 set -euo pipefail
 
-code=false infra=false api=false k6deps=false workflows=false
+# What the change can break: something the "java" job checks, the image or the tests against it, the logic that the
+# mutation tests mutate or the tests that catch the mutants, and what the other jobs are named for.
+code=false image=false logic=false infra=false api=false k6deps=false workflows=false
+build() { code=true image=true logic=true; }
 mode=${CI_MODE:-full}
 seen=0
 
@@ -27,34 +31,44 @@ while IFS= read -r file || [[ -n $file ]]; do
   [[ -n $file ]] && seen=$((seen + 1))
   case "$file" in
     '') ;;
-    '*') code=true infra=true api=true k6deps=true workflows=true ;;
+    '*') build; infra=true api=true k6deps=true workflows=true ;;
     src/test/k6/package.json | src/test/k6/package-lock.json) k6deps=true ;;
-    src/buildpacks/*) code=true workflows=true ;; # Shell scripts, which "lint" checks.
-    src/*) code=true ;;
+    src/buildpacks/*) code=true image=true workflows=true ;; # Shell scripts, which "lint" checks.
+    src/test/java/*IT.java | src/test/java/*/release/ScratchRepository.java) build ;;
+    # The unit tests and what only they use (PlanCiImageTest).
+    src/test/java/*Test.java | src/test/java/*Fixture.java | src/test/java/*/api/Workflow.java | \
+      src/test/java/*/api/config/web/* | src/test/java/*/api/release/*) code=true logic=true ;;
     # Nothing the build, the tests or the application read.
     *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json | .github/dependabot.yml) ;;
     postman/* | .postman/*) api=true ;;
-    infra/aws/*) infra=true code=true ;; # The integration tests deploy the image with it.
+    infra/aws/*/tests/*) infra=true code=true ;;
+    infra/aws/*) infra=true code=true image=true ;; # The integration tests deploy the image with it.
     # Read by the tests that hold the Terraform files to the code (they run in the "infra" group), or by nothing.
     infra/* | .terraformignore) infra=true ;;
     scripts/auth0-stack.sh | .github/workflows/terraform.yml | .github/workflows/github-settings.yml)
       infra=true workflows=true ;;
-    security/* | .github/actions/setup-terraform/*) infra=true code=true workflows=true ;;
-    .github/workflows/ci.yml | .github/workflows/publish.yml) code=true workflows=true ;;
+    security/* | .github/actions/setup-terraform/*) build; infra=true workflows=true ;;
+    .github/workflows/ci.yml | .github/workflows/publish.yml) build; workflows=true ;;
+    .github/actionlint.yaml) workflows=true ;;
     # Not part of the pipeline itself: actionlint and the tests that read them (in the "infra" group) are their checks.
     .github/workflows/*) workflows=true ;;
+    # What "native" runs (PlanCiImageTest).
+    .github/actions/setup-java-build/* | .github/actions/setup-postman-cli/* | \
+      .github/actions/auth0-test-credentials/* | scripts/comment-performance.sh | scripts/install-snyk-cli.sh | \
+      scripts/snyk-scan.sh) build; workflows=true ;;
     .github/actions/* | scripts/*.sh | .githooks/*) code=true workflows=true ;;
-    *) code=true ;;
+    scripts/*.java) code=true ;;
+    *) build ;;
   esac
 done
 
 # Nothing at all (an empty diff) is as unknown as a failed one. A release is built and tested whole, whatever changed.
 if [[ $seen -eq 0 || ${CI_RELEASE_PUSH:-false} == true || ${CI_RELEASE_TAG:-false} == true ]]; then
-  code=true infra=true api=true k6deps=true workflows=true
+  build; infra=true api=true k6deps=true workflows=true
 fi
 
 # On main an infrastructure change is applied first, and the application is then tested against the tenant it made.
-if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true; fi
+if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true image=true; fi
 
 # job: the condition for it to run.
 live=$([[ $mode != skip ]] && echo true || echo false)
@@ -68,9 +82,10 @@ without_code() { local job=$1; [[ $code == false ]] && echo "$job" || echo false
 echo "lint=$(both "$live" "$workflows")"
 echo "dependency-scan=$full"
 echo "java=$(both "$live" "$code")"
-echo "native=$(both "$full" "$code")"
+echo "native=$(both "$full" "$image")"
 analysis=$(both "$(both "$full" "$code")" "$not_dependency_update")
 echo "analysis=$analysis"
+echo "mutation=$(both "$analysis" "$logic")"
 # SonarCloud analyses main and pull requests only.
 echo "sonar=$(both "$analysis" "$(neither "${CI_RELEASE_PUSH:-false}" "${CI_RELEASE_TAG:-false}")")"
 echo "terraform=$(both "$live" "$infra")"
@@ -78,6 +93,6 @@ echo "infra-tests=$(both "$live" "$(without_code "$(either "$infra" "$workflows"
 echo "api-artifacts=$(both "$full" "$(without_code "$api")")"
 echo "k6=$(both "$live" "$(without_code "$k6deps")")"
 published=$(either "${CI_MAIN_PUSH:-false}" "${CI_RELEASE_TAG:-false}")
-echo "publish=$(both "$(both "$full" "$code")" "$published")"
+echo "publish=$(both "$(both "$full" "$image")" "$published")"
 echo "release=$(both "$full" "${CI_RELEASE_TAG:-false}")"
 echo "candidate=$(both "$full" "${CI_RELEASE_PUSH:-false}")"
