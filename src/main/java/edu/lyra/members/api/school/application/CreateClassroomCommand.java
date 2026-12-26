@@ -2,6 +2,8 @@ package edu.lyra.members.api.school.application;
 
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * What a caller provides to create a classroom.
  *
@@ -16,5 +18,5 @@ public record CreateClassroomCommand(
         int course,
         String group,
         UUID school,
-        UUID tutor
+        @Nullable UUID tutor
 ) {}

@@ -2,6 +2,7 @@ package edu.lyra.members.api.config.jpa;
 
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
@@ -44,7 +45,7 @@ class HibernateRuntimeHints
         implements RuntimeHintsRegistrar {
 
     @Override
-    public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
+    public void registerHints(final RuntimeHints hints, final @Nullable ClassLoader classLoader) {
         final MemberCategory invokeConstructors = MemberCategory.INVOKE_DECLARED_CONSTRUCTORS;
         for(final String className : HibernateHintTargets.GENERATED_LOGGER_CLASSES) {
             hints.reflection().registerTypeIfPresent(classLoader, className, invokeConstructors);

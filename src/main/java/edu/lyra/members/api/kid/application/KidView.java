@@ -3,6 +3,8 @@ package edu.lyra.members.api.kid.application;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A kid as the application layer exposes it.
  *
@@ -21,5 +23,5 @@ public record KidView(
         String surname,
         LocalDate birthdate,
         UUID parentId,
-        UUID classroomId
+        @Nullable UUID classroomId
 ) {}

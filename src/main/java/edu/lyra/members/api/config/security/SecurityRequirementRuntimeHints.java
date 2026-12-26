@@ -1,6 +1,7 @@
 package edu.lyra.members.api.config.security;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
@@ -24,7 +25,7 @@ class SecurityRequirementRuntimeHints
         implements RuntimeHintsRegistrar {
 
     @Override
-    public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
+    public void registerHints(final RuntimeHints hints, final @Nullable ClassLoader classLoader) {
         hints.reflection().registerType(SecurityRequirement.class, MemberCategory.INVOKE_DECLARED_METHODS);
     }
 

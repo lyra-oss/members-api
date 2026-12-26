@@ -1,5 +1,7 @@
 package edu.lyra.members.api.adult.application;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Changes to an adult's identity; a {@code null} component is left as it is.
  *
@@ -10,7 +12,7 @@ package edu.lyra.members.api.adult.application;
  * @author Esteban Cristóbal Rodríguez
  */
 public record UpdateAdultCommand(
-        String name,
-        String surname,
-        String mail
+        @Nullable String name,
+        @Nullable String surname,
+        @Nullable String mail
 ) {}

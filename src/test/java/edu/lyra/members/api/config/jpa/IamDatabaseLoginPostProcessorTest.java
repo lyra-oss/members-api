@@ -49,9 +49,7 @@ class IamDatabaseLoginPostProcessorTest {
     }
 
     private Object process(final Object bean) {
-        final IamDatabaseLoginPostProcessor processor = new IamDatabaseLoginPostProcessor();
-        processor.setEnvironment(this.environment);
-        return processor.postProcessBeforeInitialization(bean, "bean");
+        return new IamDatabaseLoginPostProcessor(this.environment).postProcessBeforeInitialization(bean, "bean");
     }
 
 }

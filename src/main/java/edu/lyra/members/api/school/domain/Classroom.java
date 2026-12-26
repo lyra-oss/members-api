@@ -26,6 +26,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.ToString.Exclude;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
@@ -76,7 +77,7 @@ public class Classroom
 
     @Setter
     @Column(name = "TUTOR_ID")
-    private UUID tutorId;
+    private @Nullable UUID tutorId;
 
     @Exclude
     @ElementCollection(fetch = FetchType.LAZY)

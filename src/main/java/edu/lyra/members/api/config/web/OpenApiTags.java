@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import io.swagger.v3.oas.models.tags.Tag;
 import org.springframework.web.method.HandlerMethod;
@@ -33,7 +34,8 @@ final class OpenApiTags {
     static Tag of(final HandlerMethod handlerMethod) {
         final String controller = handlerMethod.getBeanType().getSimpleName();
         final String resource   = controller.replaceFirst("(Associations)?Controller$", "");
-        return TAGS.get(resource.toLowerCase(Locale.ROOT));
+        return Objects.requireNonNull(TAGS.get(resource.toLowerCase(Locale.ROOT)),
+                                      () -> "%s has no tag here".formatted(controller));
     }
 
     private static Map<String, Tag> tags() {

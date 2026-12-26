@@ -1,5 +1,6 @@
 package edu.lyra.members.api.config.observability;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.ReflectionHints;
 import org.springframework.aot.hint.RuntimeHints;
@@ -24,7 +25,7 @@ class ProtobufRuntimeHints
     private static final String EXTENSION_REGISTRY_CLASS = "com.google.protobuf.ExtensionRegistry";
 
     @Override
-    public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
+    public void registerHints(final RuntimeHints hints, final @Nullable ClassLoader classLoader) {
         final ReflectionHints reflection = hints.reflection();
         reflection.registerTypeIfPresent(classLoader, EXTENSION_REGISTRY_CLASS, MemberCategory.INVOKE_PUBLIC_METHODS);
     }

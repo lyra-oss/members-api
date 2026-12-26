@@ -1,5 +1,6 @@
 package edu.lyra.members.api.config.web;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -41,7 +42,7 @@ final class ProblemDetailBuilder {
         return this;
     }
 
-    ProblemDetailBuilder detail(final String detail) {
+    ProblemDetailBuilder detail(final @Nullable String detail) {
         this.problemDetail.setDetail(detail);
         return this;
     }

@@ -1,8 +1,8 @@
 package edu.lyra.members.api.config.jpa;
 
 import com.zaxxer.hikari.HikariDataSource;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.context.EnvironmentAware;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsProvider;
@@ -13,15 +13,11 @@ import software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsPro
  * condition: the native image fixes those when it is built.
  */
 @Component
+@RequiredArgsConstructor
 class IamDatabaseLoginPostProcessor
-        implements BeanPostProcessor, EnvironmentAware {
+        implements BeanPostProcessor {
 
-    private Environment environment;
-
-    @Override
-    public void setEnvironment(final Environment environment) {
-        this.environment = environment;
-    }
+    private final Environment environment;
 
     @Override
     public Object postProcessBeforeInitialization(final Object bean, final String beanName) {

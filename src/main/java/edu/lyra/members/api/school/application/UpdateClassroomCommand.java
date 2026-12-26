@@ -1,5 +1,7 @@
 package edu.lyra.members.api.school.application;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Changes to a classroom; a {@code null} component is left as it is.
  *
@@ -9,6 +11,6 @@ package edu.lyra.members.api.school.application;
  * @author Esteban Cristóbal Rodríguez
  */
 public record UpdateClassroomCommand(
-        Integer course,
-        String group
+        @Nullable Integer course,
+        @Nullable String group
 ) {}
