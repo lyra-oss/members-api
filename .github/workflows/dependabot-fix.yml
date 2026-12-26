@@ -2,7 +2,7 @@ name: Dependabot fix
 
 # When Maven verify fails on a Dependabot Maven PR, a remote Claude agent (claude-code-action, authenticated through
 # workload identity federation - no static API key) tries to fix the code and pushes the fix to the Dependabot branch.
-# The push re-runs "CI"; with auto-merge already enabled the PR merges once the required check ("CI result") passes.
+# The push re-runs "CI"; when it passes, dependabot-auto-merge.yml puts the PR in the merge queue.
 # The weekly vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*) get the same treatment, with a prompt
 # that also enforces the POM conventions in .github/snyk-fix-instructions.md.
 #
@@ -78,7 +78,7 @@ jobs:
           attempts=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name | select(startswith("claude-fix-attempt-"))] | length')
           if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
             gh pr comment "$number" --repo "$GITHUB_REPOSITORY" \
-              --body "🤖 Maven verify still fails after $attempts automated fix attempts; leaving this PR for manual review (auto-merge stays blocked)."
+              --body "🤖 Maven verify still fails after $attempts automated fix attempts; leaving this PR for manual review (it stays out of the merge queue)."
             echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           label="claude-fix-attempt-$((attempts + 1))"

@@ -9,12 +9,14 @@
 # tests against it read is listed.
 #
 # Environment:
-#   CI_MODE               full (pull request, push to main, manual run), quick (push to a branch with no pull request:
-#                         the checks that need no secret) or skip (push to a branch that has a pull request: that
-#                         one's run does the work)
+#   CI_MODE               full (pull request, push to main, manual run), queue (merge queue: full, without the reports
+#                         to SonarCloud and code scanning), quick (push to a branch with no pull request: the checks
+#                         that need no secret) or skip (push to a branch that has a pull request: that one's run does
+#                         the work)
 #   CI_MAIN_PUSH          true for a push to main
 #   CI_RELEASE_PUSH       true for a push to a release branch: everything runs, whatever it touches
 #   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
+#   CI_IMAGE_READY        true for a push to main whose image the merge queue has tested: that image is published
 #   CI_DEPENDENCY_UPDATE  true for Dependabot and snyk/fix-* branches, which skip the analyses that need secrets
 #
 # Usage: git diff --name-only origin/main...HEAD | scripts/plan-ci.sh
@@ -78,24 +80,29 @@ if [[ $seen -eq 0 || ${CI_RELEASE_PUSH:-false} == true || ${CI_RELEASE_TAG:-fals
 fi
 
 # On main an infrastructure change is applied first, and the application is then tested against the tenant it made.
-if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true image=true; fi
+image_ready=${CI_IMAGE_READY:-false}
+if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true image=true image_ready=false; fi
 
 # job: the condition for it to run.
 live=$([[ $mode != skip ]] && echo true || echo false)
-full=$([[ $mode == full ]] && echo true || echo false)
+full=$([[ $mode == full || $mode == queue ]] && echo true || echo false)
+reports=$([[ $mode == full ]] && echo true || echo false)
 not_dependency_update=$([[ ${CI_DEPENDENCY_UPDATE:-false} == true ]] && echo false || echo true)
 neither() { local first=$1 second=$2; [[ $first != true && $second != true ]] && echo true || echo false; }
 either() { local first=$1 second=$2; [[ $first == true || $second == true ]] && echo true || echo false; }
 both() { local first=$1 second=$2; [[ $first == true && $second == true ]] && echo true || echo false; }
+unless() { local reason=$1 job=$2; [[ $reason == true ]] && echo false || echo "$job"; }
 without_code() { local job=$1; [[ $code == false ]] && echo "$job" || echo false; }
 
 echo "lint=$(both "$live" "$workflows")"
 echo "dependency-scan=$(both "$full" "$dependencies")"
 echo "java=$(both "$live" "$code")"
-echo "native=$(both "$full" "$image")"
-analysis=$(both "$(both "$full" "$code")" "$not_dependency_update")
+native=$(unless "$image_ready" "$(both "$full" "$image")")
+echo "native=$native"
+analysis=$(both "$(both "$reports" "$code")" "$not_dependency_update")
 echo "analysis=$analysis"
-echo "mutation=$(both "$analysis" "$logic")"
+# Not on main: the pull request and the queue have run them, and there they could stop nothing.
+echo "mutation=$(unless "${CI_MAIN_PUSH:-false}" "$(both "$(both "$full" "$logic")" "$not_dependency_update")")"
 # SonarCloud analyses main and pull requests only.
 echo "sonar=$(both "$analysis" "$(neither "${CI_RELEASE_PUSH:-false}" "${CI_RELEASE_TAG:-false}")")"
 echo "terraform=$(both "$live" "$infra")"
@@ -104,5 +111,7 @@ echo "api-artifacts=$(both "$full" "$(without_code "$api")")"
 echo "k6=$(both "$live" "$(without_code "$k6deps")")"
 published=$(either "${CI_MAIN_PUSH:-false}" "${CI_RELEASE_TAG:-false}")
 echo "publish=$(both "$(both "$full" "$image")" "$published")"
+queued=$([[ $mode == queue ]] && echo true || echo false)
+echo "push=$(both "$native" "$(either "$published" "$queued")")"
 echo "release=$(both "$full" "${CI_RELEASE_TAG:-false}")"
 echo "candidate=$(both "$full" "${CI_RELEASE_PUSH:-false}")"

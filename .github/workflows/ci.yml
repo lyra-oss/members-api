@@ -1,6 +1,7 @@
 name: CI
 
-# The one pipeline: every push and pull request, the publication of the image from main, and each release.
+# The one pipeline: every push and pull request, the merge queue, the publication of the image from main, and each
+# release.
 #
 # "changes" decides which jobs run, from the event (scripts/plan-run.sh) and the files a change touches
 # (scripts/plan-ci.sh, the only list of which files can affect which job). Jobs are skipped with a job-level "if", never
@@ -9,17 +10,24 @@ name: CI
 # "CI result" collects the jobs; it is the one check the branch ruleset requires.
 #
 # What runs for what (the mode is decided by "changes"):
-#   full   pull request to main or a release branch, push to main, manual run: everything the files call for.
+#   full   pull request to main or a release branch, manual run: everything the files call for. Push to main: the same,
+#          without the image that the merge queue has tested and the mutation tests
 #          Push to a release branch, or of a release tag (v*): everything, whatever the files
+#   queue  a pull request in the merge queue, together with what is ahead of it: what "full" checks, but no report to
+#          SonarCloud or code scanning, which follow branches and pull requests. Its commit becomes main, which then
+#          publishes the image that was tested here
 #   quick  push to another branch that has no pull request: the checks that need no secret (format, build, unit tests,
 #          coverage, API artifacts, Terraform fmt/validate/lint, workflow lint), to give feedback before a pull request
 #   skip   push to a branch that has a pull request: the pull request's own run does the work, once
 on:
   push:
-    branches: [ '**' ]
+    # The queue makes a branch for each group: "merge_group" is its run.
+    branches: [ '**', '!gh-readonly-queue/**' ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ 'main', 'release/**' ]
+  merge_group:
+    types: [ checks_requested ]
   workflow_dispatch:
 
 # A pull request or a branch: a new push replaces the run in progress. Main, a release branch and a release tag: every
@@ -43,6 +51,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      packages: read
       pull-requests: read
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
@@ -57,6 +66,7 @@ jobs:
       infra-tests: ${{ steps.plan.outputs.infra-tests }}
       api-artifacts: ${{ steps.plan.outputs.api-artifacts }}
       k6: ${{ steps.plan.outputs.k6 }}
+      push: ${{ steps.plan.outputs.push }}
       publish: ${{ steps.plan.outputs.publish }}
       sonar: ${{ steps.plan.outputs.sonar }}
       release: ${{ steps.plan.outputs.release }}
@@ -74,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.event.before || github.event.merge_group.base_sha }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         # For its pipefail: without a plan nothing would run, and "CI result" would pass.
         shell: bash
@@ -121,7 +131,8 @@ jobs:
           BASE: ${{ needs.changes.outputs.base }}
         run: ./scripts/scan-dependencies.sh "$BASE"
       - name: Upload the results to GitHub
-        if: always() && hashFiles('target/grype.sarif') != ''
+        # Not in the queue: see "queue" above.
+        if: always() && github.event_name != 'merge_group' && hashFiles('target/grype.sarif') != ''
         # Dependabot's token can't write security events: the results are in the log.
         continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
@@ -135,12 +146,20 @@ jobs:
     if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-java-build
+      - name: Read the version to publish
+        id: version
+        if: needs.changes.outputs.publish == 'true'
+        run: |
+          version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Cache SonarCloud packages
         if: needs.changes.outputs.sonar == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -331,8 +350,6 @@ jobs:
       security-events: write
       packages: write
       pull-requests: write
-    outputs:
-      version: ${{ steps.image.outputs.version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -352,7 +369,6 @@ jobs:
         # "reference" is what the build names the image (pom.xml); "publish" pushes it under its own names.
         run: |
           version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "reference=ghcr.io/lyra-oss/members-api:$version" >> "$GITHUB_OUTPUT"
       - name: Set up the Postman CLI
         # PostmanCollectionIT runs the collection's scenarios against the image verified below.
@@ -391,7 +407,8 @@ jobs:
         # It fails on a critical one that the distribution has already fixed.
         run: ./scripts/scan-image.sh ${{ steps.image.outputs.reference }}
       - name: Upload the results to GitHub
-        if: always() && hashFiles('target/osv-image.sarif') != ''
+        # Of a pull request, to show what it adds: "publish" scans what is published.
+        if: always() && github.event_name == 'pull_request' && hashFiles('target/osv-image.sarif') != ''
         # Dependabot's token can't write security events: the results are in the log.
         continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
@@ -399,7 +416,7 @@ jobs:
           sarif_file: target/osv-image.sarif
           category: osv-image
       - name: Log in to the Container registry
-        if: needs.changes.outputs.publish == 'true'
+        if: needs.changes.outputs.push == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
@@ -407,7 +424,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push the verified image under its commit
         # Not yet as the version: "publish" gives it that once "java" has passed too, without building anything again.
-        if: needs.changes.outputs.publish == 'true'
+        # The queue pushes it too: its commit becomes main, whose run then finds the image and skips this job.
+        if: needs.changes.outputs.push == 'true'
         env:
           REFERENCE: ${{ steps.image.outputs.reference }}
           IMAGE: ${{ needs.changes.outputs.image }}
@@ -417,14 +435,14 @@ jobs:
 
   publish:
     name: Publish
-    # Once the code and the image have both passed: the image that was tested is the one that is published.
-    needs: [ changes, java, native ]
+    # Once the code and the image have both passed: the image that was tested is the one that is published. "native" is
+    # skipped when the merge queue has tested the image already.
+    needs: [ changes, terraform, terraform-plan, java, native ]
     # Not just "needs.changes.outputs.publish == 'true'": an "if" with no status function also needs every job
-    # upstream, "terraform" through "native" included, to have succeeded, and "terraform" is skipped whenever no
-    # infrastructure file changed. That kept this job from running on a merge of code alone.
+    # upstream to have succeeded, and "terraform" is skipped whenever no infrastructure file changed.
     if: >-
-      ${{ !cancelled() && needs.changes.outputs.publish == 'true'
-      && needs.java.result == 'success' && needs.native.result == 'success' }}
+      ${{ !cancelled() && needs.changes.outputs.publish == 'true' && needs.java.result == 'success'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     permissions:
       actions: write
       artifact-metadata: write
@@ -432,10 +450,11 @@ jobs:
       contents: write
       id-token: write
       packages: write
+      security-events: write
     uses: ./.github/workflows/publish.yml
     with:
       image: ${{ needs.changes.outputs.image }}
-      version: ${{ needs.native.outputs.version }}
+      version: ${{ needs.java.outputs.version }}
       release: ${{ needs.changes.outputs.release == 'true' }}
 
   candidate:
@@ -450,7 +469,9 @@ jobs:
     secrets: inherit
 
   result:
-    name: ${{ github.event_name == 'pull_request' && 'CI result' || 'CI result (branch)' }}
+    name: >-
+      ${{ contains(fromJSON('["pull_request", "merge_group"]'), github.event_name) && 'CI result'
+      || 'CI result (branch)' }}
     # The one check the branch ruleset requires: it passes when every job that was needed passed, and a job that
     # wasn't needed (skipped) counts as passed. "always()", not "!cancelled()": a cancelled run has to fail it, because
     # a skipped required check passes.

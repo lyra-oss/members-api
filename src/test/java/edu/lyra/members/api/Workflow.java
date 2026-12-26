@@ -42,6 +42,12 @@ record Workflow(
         return new Workflow(name, content, jobs);
     }
 
+    /** The events that start it, by name. YAML reads the key "on" as true. */
+    @SuppressWarnings("unchecked")
+    Map<String, Object> triggers() {
+        return (Map<String, Object>) this.common.get(true);
+    }
+
     /** The jobs that mention something, as "file: job", with the environment of each, or "" for one that has none. */
     Map<String, String> environmentsOfTheJobsWith(final String text) {
         return this.jobs.entrySet().stream()

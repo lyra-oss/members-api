@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CheckChangesCoverageTest {
 
     /** They need what a machine does not have: a native build, a token, or a release. */
-    private static final Set<String> ONLY_IN_CI = Set.of("native", "analysis", "sonar", "publish", "release",
-                                                         "candidate");
+    private static final Set<String> ONLY_IN_CI = Set.of("native", "analysis", "sonar", "push", "publish",
+                                                         "release", "candidate");
 
     private static final Pattern PLANNED = Pattern.compile("(?m)^echo \"([\\w-]+)=");
     private static final Pattern SCRIPT  = Pattern.compile("scripts/\\w[\\w-]*\\.(?:sh|java)");
