@@ -23,12 +23,12 @@ run "keeps_the_database_out_of_reach" {
     error_message = "Another security group could open the database."
   }
   assert {
-    condition = (
-      aws_vpc_security_group_ingress_rule.database_from_function.referenced_security_group_id
-      == aws_security_group.function.id
-      && aws_vpc_security_group_ingress_rule.database_from_migrations.referenced_security_group_id
-      == aws_security_group.migrations.id
-    )
+    condition = {
+      for name, rule in aws_vpc_security_group_ingress_rule.database : name => rule.referenced_security_group_id
+      } == {
+      function   = aws_security_group.client["function"].id
+      migrations = aws_security_group.client["migrations"].id
+    }
     error_message = "Something other than the function and the migrations reaches the database."
   }
 }

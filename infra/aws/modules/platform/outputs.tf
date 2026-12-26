@@ -15,7 +15,7 @@ output "network" {
   description = "Where a function runs."
   value = {
     subnet_ids        = [for subnet in aws_subnet.private : subnet.id]
-    security_group_id = aws_security_group.function.id
+    security_group_id = aws_security_group.client["function"].id
   }
 }
 
@@ -40,8 +40,8 @@ output "migrations_project" {
     aws_iam_role_policy.migrations,
     aws_route_table_association.private,
     aws_route_table_association.public,
-    aws_vpc_security_group_egress_rule.migrations_to_https,
-    aws_vpc_security_group_egress_rule.migrations_to_database,
-    aws_vpc_security_group_ingress_rule.database_from_migrations,
+    aws_vpc_security_group_egress_rule.https,
+    aws_vpc_security_group_egress_rule.database,
+    aws_vpc_security_group_ingress_rule.database,
   ]
 }

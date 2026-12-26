@@ -43,7 +43,7 @@ resource "aws_codebuild_project" "migrations" {
   vpc_config {
     vpc_id             = aws_vpc.this.id
     subnets            = [for subnet in aws_subnet.private : subnet.id]
-    security_group_ids = [aws_security_group.migrations.id]
+    security_group_ids = [aws_security_group.client["migrations"].id]
   }
 
   logs_config {
