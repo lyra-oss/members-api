@@ -714,9 +714,9 @@ docker buildx imagetools inspect --raw public.ecr.aws/awsguru/aws-lambda-adapter
 ## Continuous integration
 
 One workflow, [`ci.yml`](.github/workflows/ci.yml), runs for every push and pull request. Its first job, `changes`,
-decides from the files a change touches which of the others run; the list is
-[`scripts/plan-ci.sh`](scripts/plan-ci.sh), and `PlanCiScriptTest` holds it to what the jobs read. A file that script
-does not know runs everything. Try it on your own change:
+decides which of the others run: from the event that started it ([`scripts/plan-run.sh`](scripts/plan-run.sh)) and from
+the files a change touches. The list of those is [`scripts/plan-ci.sh`](scripts/plan-ci.sh), and `PlanCiScriptTest` holds
+it to what the jobs read. A file that script does not know runs everything. Try it on your own change:
 
 ```shell
 git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh

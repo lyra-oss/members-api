@@ -2,10 +2,10 @@ name: CI
 
 # The one pipeline: every push and pull request, the publication of the image from main, and each release.
 #
-# "changes" decides, from the files a change touches (scripts/plan-ci.sh, the only list of which files can affect which
-# job), which jobs run. Jobs are skipped with a job-level "if", never with a path filter on the trigger: GitHub
-# reports a skipped job as a success, but leaves the required check of a workflow that a path filter skipped "pending"
-# for ever.
+# "changes" decides which jobs run, from the event (scripts/plan-run.sh) and the files a change touches
+# (scripts/plan-ci.sh, the only list of which files can affect which job). Jobs are skipped with a job-level "if", never
+# with a path filter on the trigger: GitHub reports a skipped job as a success, but leaves the required check of a
+# workflow that a path filter skipped "pending" for ever.
 # "CI result" collects the jobs; it is the one check the branch ruleset requires.
 #
 # What runs for what (the mode is decided by "changes"):
@@ -75,53 +75,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          main_push=false release_push=false release_tag=false mode=full dependency_update=false
-          # Releases and what main publishes are two packages: only the second is ever cleaned up.
-          image=ghcr.io/lyra-oss/members-api-snapshot
-          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ] || [[ "$BRANCH" == snyk/fix-* ]]; then dependency_update=true; fi
-          if [ "$EVENT" = push ]; then
-            case "$GITHUB_REF" in
-              refs/heads/main) main_push=true ;;
-              refs/heads/release/*) release_push=true ;;
-              refs/tags/v*) release_tag=true image=ghcr.io/lyra-oss/members-api ;;
-              *)
-                # If GitHub can't say, assume there is none: a duplicate run is better than no run.
-                open=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open \
-                  -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" \
-                  --jq '[.[] | .base.ref | select(. == "main" or startswith("release/"))] | length') || open=0
-                if [ "$open" -gt 0 ]; then mode=skip; else mode=quick; fi ;;
-            esac
-          fi
-
-          # What the change touches, and "base", the commit that coverage and the migrations are compared with. A range
-          # that can't be worked out (a force-push, a manual run) means everything.
-          case "$EVENT:$GITHUB_REF" in
-            pull_request:*) base="origin/$BASE_REF"; range="$base...HEAD" ;;
-            push:refs/heads/main)
-              # A force-push, or the first push, leaves BEFORE pointing at a commit that is not fetched.
-              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base="$GITHUB_SHA~1"; fi
-              range="$base..$GITHUB_SHA" ;;
-            push:refs/heads/release/*)
-              # A new release branch has nothing before it: its commits are main's.
-              if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=$GITHUB_SHA; fi
-              range="" ;;
-            push:refs/tags/*) base="$GITHUB_SHA~1"; range="" ;;
-            push:*) base=origin/main; range="origin/main...$GITHUB_SHA" ;;
-            *:refs/heads/main) base="$GITHUB_SHA~1"; range="" ;;
-            *) base=origin/main; range="" ;;
-          esac
-          if [ -z "$range" ] || ! files=$(git diff --name-only "$range"); then files='*'; fi
-          echo "Mode: $mode. Changed files:"; echo "$files"
-
-          {
-            echo "mode=$mode"
-            echo "dependency-update=$dependency_update"
-            echo "base=$base"
-            echo "image=$image"
-            printf '%s\n' "$files" | CI_MODE="$mode" CI_MAIN_PUSH="$main_push" CI_RELEASE_PUSH="$release_push" \
-              CI_RELEASE_TAG="$release_tag" CI_DEPENDENCY_UPDATE="$dependency_update" ./scripts/plan-ci.sh
-          } | tee -a "$GITHUB_OUTPUT"
+        # For its pipefail: without a plan nothing would run, and "CI result" would pass.
+        shell: bash
+        run: ./scripts/plan-run.sh | tee -a "$GITHUB_OUTPUT"
 
   lint:
     name: Lint the workflows and scripts
