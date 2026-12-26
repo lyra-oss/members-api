@@ -14,20 +14,20 @@ import type { Params, Response } from "k6/http";
 export interface TeacherRequest {
   /**
    * Given name
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name: string;
   /**
    * Family name
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   surname: string;
   /**
    * Email address; unique across all adults
-   * @minLength 0
    * @maxLength 200
+   * @pattern ^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$
    */
   mail: string;
 }
@@ -47,8 +47,8 @@ export interface TeacherModel {
 export interface SchoolRequest {
   /**
    * Name of the school
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name: string;
 }
@@ -67,20 +67,20 @@ export interface SchoolModel {
 export interface ParentRequest {
   /**
    * Given name
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name: string;
   /**
    * Family name
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   surname: string;
   /**
    * Email address; unique across all adults
-   * @minLength 0
    * @maxLength 200
+   * @pattern ^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$
    */
   mail: string;
 }
@@ -100,14 +100,14 @@ export interface ParentModel {
 export interface KidRequest {
   /**
    * Given name
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name: string;
   /**
    * Family name
-   * @minLength 0
    * @maxLength 100
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   surname: string;
   /** Date of birth, in the past */
@@ -134,7 +134,7 @@ export interface ClassroomRequest {
    * Course number, from 1 to 6
    * @maximum 6
    */
-  course?: number;
+  course: number;
   /**
    * Group letter, A to Z
    * @pattern ^[A-Z]$
@@ -162,23 +162,20 @@ export interface ClassroomModel {
 export interface TeacherPatchRequest {
   /**
    * New given name; omit to keep it
-   * @minLength 0
    * @maxLength 100
-   * @pattern \s*\S.*
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name?: string;
   /**
    * New family name; omit to keep it
-   * @minLength 0
    * @maxLength 100
-   * @pattern \s*\S.*
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   surname?: string;
   /**
    * New email address; omit to keep it
-   * @minLength 0
    * @maxLength 200
-   * @pattern \s*\S.*
+   * @pattern ^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$
    */
   mail?: string;
 }
@@ -186,23 +183,20 @@ export interface TeacherPatchRequest {
 export interface ParentPatchRequest {
   /**
    * New given name; omit to keep it
-   * @minLength 0
    * @maxLength 100
-   * @pattern \s*\S.*
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name?: string;
   /**
    * New family name; omit to keep it
-   * @minLength 0
    * @maxLength 100
-   * @pattern \s*\S.*
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   surname?: string;
   /**
    * New email address; omit to keep it
-   * @minLength 0
    * @maxLength 200
-   * @pattern \s*\S.*
+   * @pattern ^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$
    */
   mail?: string;
 }
@@ -210,16 +204,14 @@ export interface ParentPatchRequest {
 export interface KidPatchRequest {
   /**
    * New given name; omit to keep it
-   * @minLength 0
    * @maxLength 100
-   * @pattern \s*\S.*
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   name?: string;
   /**
    * New family name; omit to keep it
-   * @minLength 0
    * @maxLength 100
-   * @pattern \s*\S.*
+   * @pattern ^[\x20\xa0]*[^\x00-\x20\x7f-\xa0\ud800-\udfff][^\x00-\x1f\x7f-\x9f\ud800-\udfff]*$
    */
   surname?: string;
   /** New date of birth, in the past; omit to keep it */
@@ -383,15 +375,17 @@ export type TeacherFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -400,15 +394,17 @@ export type SchoolFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -417,15 +413,17 @@ export type ParentFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -434,15 +432,17 @@ export type KidFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -451,15 +451,17 @@ export type ClassroomFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -468,15 +470,17 @@ export type TeacherAssociationsFindBySchoolParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -485,15 +489,17 @@ export type ClassroomAssociationsFindBySchoolParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -502,15 +508,17 @@ export type KidAssociationsFindByClassroomParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -519,15 +527,17 @@ export type KidAssociationsFindByParentParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -536,15 +546,17 @@ export type TeacherAssociationsFindByClassroomParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };
@@ -553,15 +565,17 @@ export type AdultFindAllParams = {
   /**
    * Zero-based page index (0..N)
    * @minimum 0
+   * @maximum 1073741
    */
   page?: number;
   /**
    * The size of the page to be returned
    * @minimum 1
+   * @maximum 2000
    */
   size?: number;
   /**
-   * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+   * Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
    */
   sort?: string[];
 };

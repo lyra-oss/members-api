@@ -2,10 +2,12 @@ package edu.lyra.members.api.config.web;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
@@ -14,14 +16,18 @@ import org.jspecify.annotations.NonNull;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.core.ResolvableType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.method.HandlerMethod;
+
+import static org.springframework.hateoas.MediaTypes.HAL_JSON_VALUE;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
  * The responses every operation shares are derived from how it is declared, instead of repeating them on every
  * controller method: {@code 201 Created} (with its {@code Location} header) for a {@code POST}, {@code 204 No
  * Content} for any other method returning a bodiless {@link ResponseEntity}, {@code 401}/{@code 403} for every
- * secured operation, {@code 400} for every operation taking a request body, and {@code 404} for every
+ * secured operation, {@code 400} for every operation taking a request body or a parameter, and {@code 404} for every
  * {@link ResponseEntity} that is {@code 404} when its resource is missing. Only the responses specific to one
  * operation (a {@code 409} conflict, say) are declared on its controller method.
  *
@@ -54,8 +60,13 @@ class StandardResponses
         }
         if(operation.getRequestBody() != null) {
             responses.addApiResponse("400", OpenApiProblems.problem(
-                    "The request is invalid, or it refers to a resource that does not exist",
-                    OpenApiProblems.VALIDATION_EXAMPLE));
+                    "The request is invalid", OpenApiProblems.VALIDATION_EXAMPLE));
+        } else if(! CollectionUtils.isEmpty(operation.getParameters())) {
+            responses.addApiResponse("400", OpenApiProblems.problem("A parameter of the request is invalid",
+                                                                    OpenApiProblems.PARAMETER_EXAMPLE));
+        }
+        if(ListParameters.of(method).isPresent()) {
+            responses.addApiResponse("414", new ApiResponse().description("The parameters make the URI too long"));
         }
         if(operation.getSecurity() != null && ! operation.getSecurity().isEmpty()) {
             responses.addApiResponse("401", new ApiResponse().description("The access token is missing or invalid"));
@@ -63,6 +74,7 @@ class StandardResponses
                     "The token lacks a required scope, or the caller is not allowed to act on this resource"));
         }
         OpenApiProblems.describe(responses);
+        responses.values().forEach(this::asHalToo);
         operation.setTags(List.of(OpenApiTags.of(method).getName()));
         operation.setResponses(this.sortedByStatus(responses));
         this.describePathParameters(operation);
@@ -78,6 +90,15 @@ class StandardResponses
         created.addHeaderObject("Location", new Header().description("URI of the created resource")
                                                         .schema(new StringSchema().format("uri")));
         responses.addApiResponse("201", created);
+    }
+
+    // A client that does not ask for plain JSON gets the same body with the type of its links.
+    private void asHalToo(final ApiResponse response) {
+        final MediaType json = Optional.ofNullable(response.getContent()).map(content -> content.get(
+                APPLICATION_JSON_VALUE)).orElse(null);
+        if(json != null) {
+            response.getContent().addMediaType(HAL_JSON_VALUE, json);
+        }
     }
 
     private ApiResponses sortedByStatus(final ApiResponses responses) {

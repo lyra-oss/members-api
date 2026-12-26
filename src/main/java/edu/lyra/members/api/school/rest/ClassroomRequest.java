@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Positive;
 
 record ClassroomRequest(
         @Schema(description = "Course number, from 1 to 6", example = "3")
-        @Positive @Max(6) int course,
+        @NotNull @Positive @Max(6) Integer course,
         @Schema(description = "Group letter, A to Z", example = "B")
         @NotNull @Pattern(regexp = "^[A-Z]$") String group,
         @Schema(description = "Id of the school the classroom belongs to",

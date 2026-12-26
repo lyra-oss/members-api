@@ -20,11 +20,11 @@ request:
     - key: sort
       value: ""
       disabled: true
-      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+      description: Some of id, name, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
 response:
   statusCode: 403
   statusText: Forbidden
   body:
     type: text
     content: ""
-order: 3000
+order: 4000

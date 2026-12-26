@@ -121,24 +121,21 @@ public class SchoolStaffService {
     }
 
     /**
-     * Leaves a school without a director.
+     * Leaves a school without a director. Does nothing more if it has none.
      *
      * @param schoolId the school's id
      *
-     * @return {@code false} if there is no such school or it has no director
+     * @return {@code false} if there is no such school
      */
     @Transactional
     public boolean removeDirector(final UUID schoolId) {
-        final Optional<School> found = this.repository.findById(schoolId)
-                .filter(school -> school.getDirectorId() != null);
-        if(found.isEmpty()) {
-            return false;
-        }
-        this.policy.authorizeDirectorChange(found.get());
-        found.get().setDirectorId(null);
-        this.repository.save(found.get());
-        log.debug("Removed the director of school {}", schoolId);
-        return true;
+        return this.repository.findById(schoolId).map(school -> {
+            this.policy.authorizeDirectorChange(school);
+            school.setDirectorId(null);
+            this.repository.save(school);
+            log.debug("Removed the director of school {}", schoolId);
+            return true;
+        }).orElse(false);
     }
 
 }

@@ -64,8 +64,14 @@ final class PostmanRequests {
             }
             final String   name     = parameter.path("name").asString();
             final JsonNode fallback = parameter.path("schema").get("default");
-            final String   value    = fallback != null ? fallback.asString() : "";
-            final boolean  disabled = "sort".equals(name);
+            final boolean  given    = params != null && params.containsKey(name);
+            final boolean  disabled = "sort".equals(name) && ! given;
+            final String   value;
+            if(given) {
+                value = params.get(name);
+            } else {
+                value = fallback != null ? fallback.asString() : "";
+            }
             query.add(object("key", name, "value", value, "description",
                              parameter.has("description") ? parameter.path("description").asString() : null,
                              "disabled", disabled));

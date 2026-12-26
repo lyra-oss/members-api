@@ -98,10 +98,16 @@ class ClassroomTutorServiceTest
     }
 
     @Test
-    void removeTutorReturnsFalseWhenThereIsNone() {
+    void removeTutorIsDoneWhenThereIsNone() {
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        assertFalse(this.staff.removeTutor(classroom.getId()));
+        assertTrue(this.staff.removeTutor(classroom.getId()));
+        verify(this.policy).authorizeUpdate(classroom);
+    }
+
+    @Test
+    void removeTutorReturnsFalseWhenThereIsNoClassroom() {
+        assertFalse(this.staff.removeTutor(UUID.randomUUID()));
         verify(this.classroomRepository, never()).save(any());
     }
 

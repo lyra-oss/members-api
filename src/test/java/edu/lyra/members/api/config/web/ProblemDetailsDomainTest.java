@@ -25,7 +25,7 @@ class ProblemDetailsDomainTest
     void theApplicationsOwnExplanationsAreReturnedWhole() {
         final String explanation = "Teacher %s still tutors or teaches at least one classroom; unassign them first"
                 .formatted(UUID.randomUUID());
-        assertThat(bodyOf(advice.handleUnresolvableReferenceException(
+        assertThat(bodyOf(advice.handleBusinessRuleException(
                 new UnresolvableReferenceException(explanation))).getDetail()).isEqualTo(explanation);
     }
 
@@ -103,9 +103,9 @@ class ProblemDetailsDomainTest
 
     @Test
     void testUnresolvableReferenceErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleUnresolvableReferenceException(
+        final ResponseEntity<ProblemDetail> response = advice.handleBusinessRuleException(
                 new UnresolvableReferenceException("No parent found with id " + UUID.randomUUID()));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
         final ProblemDetail problemDetail = response.getBody();
         assertThat(problemDetail).isNotNull();

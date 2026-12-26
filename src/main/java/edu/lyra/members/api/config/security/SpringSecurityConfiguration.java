@@ -1,5 +1,7 @@
 package edu.lyra.members.api.config.security;
 
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -12,6 +14,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.firewall.HttpFirewall;
+import org.springframework.security.web.firewall.StrictHttpFirewall;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
@@ -27,9 +31,25 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @ImportRuntimeHints(SecurityRequirementRuntimeHints.class)
 class SpringSecurityConfiguration {
 
+    private static final List<String> METHODS =
+            List.of("DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "QUERY");
+
     private static final String ACTUATOR_HEALTH     = "/actuator/health";
     private static final String ACTUATOR_HEALTH_ANY = "/actuator/health/**";
     private static final String ACTUATOR_INFO       = "/actuator/info";
+
+    /**
+     * Lets every method of HTTP through to Spring MVC, which refuses those that an endpoint does not have (405):
+     * Spring Security does not know {@code QUERY} yet, and answered that the request was wrong (400).
+     *
+     * @return the firewall, as strict as Spring Security's default about the rest
+     */
+    @Bean
+    HttpFirewall httpFirewall() {
+        final StrictHttpFirewall firewall = new StrictHttpFirewall();
+        firewall.setAllowedHttpMethods(METHODS);
+        return firewall;
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(

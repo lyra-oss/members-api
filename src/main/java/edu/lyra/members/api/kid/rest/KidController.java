@@ -55,6 +55,7 @@ class KidController {
                description = "Registers a kid and returns it, with its URI in the Location header. The caller must " +
                              "already be a registered parent and hold the parent role.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
+    @ApiResponse(responseCode = "422", description = "The date of birth is not in the past")
     @SecurityRequirement(name = "oauth2", scopes = "kids.create")
     @PostMapping
     ResponseEntity<KidModel> create(final @Valid @RequestBody KidRequest request) {
@@ -68,6 +69,8 @@ class KidController {
                description = "Partially updates a kid; fields left out are unchanged. Can also relink the kid to " +
                              "another parent or classroom.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
+    @ApiResponse(responseCode = "422", description = "The new parent or classroom does not exist, or the " +
+                                                  "date of birth is not in the past")
     @SecurityRequirement(name = "oauth2", scopes = "kids.update")
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody KidPatchRequest request) {

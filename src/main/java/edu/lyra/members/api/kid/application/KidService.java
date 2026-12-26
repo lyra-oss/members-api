@@ -1,5 +1,7 @@
 package edu.lyra.members.api.kid.application;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -8,6 +10,7 @@ import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
+import edu.lyra.members.api.kid.exceptions.BirthdateNotInThePastException;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -76,6 +79,7 @@ public class KidService {
      */
     @Transactional
     public KidView create(final CreateKidCommand command) {
+        requirePast(command.birthdate());
         final Kid  kid     = this.mapper.toEntity(command);
         final UUID subject = AuthenticatedPrincipal.requireCurrentId();
         this.policy.authorizeCreate(subject);
@@ -83,6 +87,12 @@ public class KidService {
         final Kid saved = this.kidRepository.save(kid);
         log.debug("Created kid {} under parent {}", saved.getId(), subject);
         return this.mapper.toView(saved);
+    }
+
+    private static void requirePast(final LocalDate birthdate) {
+        if(! birthdate.isBefore(LocalDate.now(ZoneOffset.UTC))) {
+            throw new BirthdateNotInThePastException(birthdate);
+        }
     }
 
     /**
@@ -97,6 +107,7 @@ public class KidService {
     public Optional<KidView> update(final UUID id, final UpdateKidCommand command) {
         return this.kidRepository.findById(id).map(kid -> {
             this.policy.authorizeUpdate(kid, command);
+            Optional.ofNullable(command.birthdate()).ifPresent(KidService::requirePast);
             this.relink(command, kid);
             this.mapper.update(command, kid);
             return this.mapper.toView(this.kidRepository.save(kid));

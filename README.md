@@ -261,9 +261,19 @@ A resource's use cases are split by what they change: `ClassroomService` manages
 `KidService` and `KidAssociationsService` for kids and their links. Their policies follow (`KidPolicy`,
 `KidAssociationsPolicy`), and the endpoints that change a link live in the resource's `*AssociationsController`.
 
-A failure the API reports as a problem extends `ConflictException` (409), `BusinessRuleException` (422) or
-`UnresolvableReferenceException` (400), and `ProblemDetailsControllerAdvice` maps it; the database's own failures are
-answered by `DatabaseProblemsControllerAdvice`.
+A failure the API reports as a problem extends `ConflictException` (409) or `BusinessRuleException` (422), and
+`ProblemDetailsControllerAdvice` maps it; the database's own failures are answered by
+`DatabaseProblemsControllerAdvice`. What no controller sees, because Spring Security or Tomcat refuses it first, is a
+problem too: `ProblemReportValve` writes it.
+
+The OpenAPI description says exactly what a request can be. One that it does not allow is a 400; one that it allows, but
+that breaks a rule it can't express (a birthdate in the future) or names something that does not exist, is a 422. What
+keeps the two equal:
+
+- `ReadableText` and `MailAddress`, on every text of a request record.
+- `StrictJsonConfiguration`: a value has the type it is declared with, and is never `null` (leave the field out).
+- `ListParameters`: a list is sorted by the fields that its elements show, so a `*Model` names them as the entity does
+  (`SortFieldRulesTest`).
 
 ### Between modules
 

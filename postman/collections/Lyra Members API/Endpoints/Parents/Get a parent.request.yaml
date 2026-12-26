@@ -7,6 +7,7 @@ description: |-
   | Status | Meaning |
   | --- | --- |
   | 200 | OK |
+  | 400 | A parameter of the request is invalid |
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |

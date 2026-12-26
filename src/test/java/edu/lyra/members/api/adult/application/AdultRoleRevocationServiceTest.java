@@ -14,16 +14,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AdultRoleRevocationServiceTest
         extends AdultServiceFixture {
 
     @Test
-    void revokeParentRoleReturnsFalseWhenNotAParent() {
+    void revokeParentRoleIsDoneWhenNotAParentAndFalseWhenThereIsNoAdult() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findParentForUpdate(id)).thenReturn(Optional.empty());
+        when(this.adultRepository.existsById(id)).thenReturn(true, false);
+        assertTrue(this.service.revokeParentRole(id));
         assertFalse(this.service.revokeParentRole(id));
+        verifyNoInteractions(this.roleRevocation);
     }
 
     @Test
@@ -41,10 +45,13 @@ class AdultRoleRevocationServiceTest
     }
 
     @Test
-    void revokeTeacherRoleReturnsFalseWhenNotATeacher() {
+    void revokeTeacherRoleIsDoneWhenNotATeacherAndFalseWhenThereIsNoAdult() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findTeacherForUpdate(id)).thenReturn(Optional.empty());
+        when(this.adultRepository.existsById(id)).thenReturn(true, false);
+        assertTrue(this.service.revokeTeacherRole(id));
         assertFalse(this.service.revokeTeacherRole(id));
+        verifyNoInteractions(this.roleRevocation);
     }
 
     @Test

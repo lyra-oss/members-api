@@ -1,7 +1,9 @@
 package edu.lyra.members.api.config.web;
 
 import java.lang.reflect.Method;
+import java.util.UUID;
 
+import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.method.HandlerMethod;
@@ -42,6 +44,16 @@ final class OpenApiHandlers {
             return "plain";
         }
 
+        PagedModel<ListedModel> page() {
+            return PagedModel.empty();
+        }
+
+        ResponseEntity<PagedModel<ListedModel>> pageOfOne() {
+            return ResponseEntity.ok(PagedModel.empty());
+        }
+
     }
+
+    record ListedModel(UUID id, String name) {}
 
 }

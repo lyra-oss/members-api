@@ -1,5 +1,8 @@
 package edu.lyra.members.api.config.web;
 
+import java.util.List;
+import java.util.Map;
+
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -10,8 +13,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-
-import static java.util.Map.of;
 
 import static org.springframework.http.HttpStatus.CONFLICT;
 
@@ -36,8 +37,9 @@ class DatabaseProblemsControllerAdvice {
                     .type("https://lyra.sagittec.com/problems/constraint-violation")
                     .title("Database constraint violation")
                     .detail("A resource with the same unique values already exists")
-                    .errors(of("code", "UNIQUE_CONSTRAINT",
-                               "message", "There already exists a resource with the same constraints"))
+                    .errors(List.of(Map.of(
+                            "code", "UNIQUE_CONSTRAINT",
+                            "message", "There already exists a resource with the same constraints")))
                     .build();
             //@formatter:on
         }

@@ -101,8 +101,8 @@ Feature: Managing an adult's roles
         When I try to make an adult that does not exist a parent
         Then I receive a not found error
 
-    Scenario: Cannot revoke a role an adult does not hold
+    Scenario: Revoking a role an adult does not hold changes nothing
         Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
         And I am authenticated as an admin with "adults.update" scope
         When I revoke "Pablo" "Ruiz"'s parent role
-        Then I receive a not found error
+        Then I receive a confirmation that the role has been successfully revoked

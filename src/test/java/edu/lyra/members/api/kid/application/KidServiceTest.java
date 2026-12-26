@@ -1,11 +1,13 @@
 package edu.lyra.members.api.kid.application;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.exceptions.BirthdateNotInThePastException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
@@ -55,6 +57,14 @@ class KidServiceTest
         verify(this.kidRepository).save(saved.capture());
         verify(this.policy).authorizeCreate(subject);
         assertEquals(subject, saved.getValue().getParentId());
+    }
+
+    @Test
+    void createRefusesAKidWhoIsNotBornYet() {
+        final LocalDate        tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1);
+        final CreateKidCommand command  = new CreateKidCommand("Alicia", "Cristóbal", tomorrow);
+        assertThrows(BirthdateNotInThePastException.class, () -> this.service.create(command));
+        verifyNoInteractions(this.kidRepository);
     }
 
     @Test

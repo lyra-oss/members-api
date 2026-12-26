@@ -19,7 +19,7 @@ Feature: Parents' creation
         And my surname is <surname>
         And my e-mail address is "esteban.cristobal@example.com"
         When I click on "Create account"
-        Then I receive an error stating that "<field>" field is incorrect because "size must be between 0 and 100"
+        Then I receive an error stating that "<field>" field is incorrect because "length must be between 0 and 100"
 
         Examples:
             | field   | name                       | surname                    |
@@ -31,7 +31,7 @@ Feature: Parents' creation
         And my surname is "Cristóbal"
         And my e-mail address is longer than 200 characters
         When I click on "Create account"
-        Then I receive an error stating that "mail" field is incorrect because "size must be between 0 and 200"
+        Then I receive an error stating that "mail" field is incorrect because "length must be between 0 and 200"
 
     Scenario: Cannot create account when the e-mail address format is invalid
         Given my name is "Esteban"
@@ -45,36 +45,36 @@ Feature: Parents' creation
         And my surname is "Cristóbal"
         And my e-mail address is "esteban.cristobal@example.com"
         When I click on "Create account"
-        Then I receive an error stating that "name" field is incorrect because "must not be blank"
+        Then I receive an error stating that "name" field is incorrect because "<reason>"
 
         Examples:
-            | condition                |
-            | is not provided          |
-            | contains only whitespace |
+            | condition                | reason                                       |
+            | is not provided          | must not be null                             |
+            | contains only whitespace | must not be blank or have control characters |
 
     Scenario Outline: Cannot create account when the surname <condition>
         Given my name is "Esteban"
         And my surname <condition>
         And my e-mail address is "esteban.cristobal@example.com"
         When I click on "Create account"
-        Then I receive an error stating that "surname" field is incorrect because "must not be blank"
+        Then I receive an error stating that "surname" field is incorrect because "<reason>"
 
         Examples:
-            | condition                |
-            | is not provided          |
-            | contains only whitespace |
+            | condition                | reason                                       |
+            | is not provided          | must not be null                             |
+            | contains only whitespace | must not be blank or have control characters |
 
     Scenario Outline: Cannot create account when the e-mail address <condition>
         Given my name is "Esteban"
         And my surname is "Cristóbal"
         And my e-mail address <condition>
         When I click on "Create account"
-        Then I receive an error stating that "mail" field is incorrect because "must not be blank"
+        Then I receive an error stating that "mail" field is incorrect because "<reason>"
 
         Examples:
-            | condition                |
-            | is not provided          |
-            | contains only whitespace |
+            | condition                | reason                                       |
+            | is not provided          | must not be null                             |
+            | contains only whitespace | must be a well-formed email address          |
 
     Scenario: Create duplicated parent account
         Given my name is "José"

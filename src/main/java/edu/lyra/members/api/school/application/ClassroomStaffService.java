@@ -109,25 +109,21 @@ public class ClassroomStaffService {
     }
 
     /**
-     * Leaves a classroom without a tutor.
+     * Leaves a classroom without a tutor. Does nothing more if it has none.
      *
      * @param classroomId the classroom's id
      *
-     * @return {@code false} if there is no such classroom or it has no tutor
+     * @return {@code false} if there is no such classroom
      */
     @Transactional
     public boolean removeTutor(final UUID classroomId) {
-        final Optional<Classroom> found = this.classroomRepository.findById(classroomId)
-                .filter(classroom -> classroom.getTutorId() != null);
-        if(found.isEmpty()) {
-            return false;
-        }
-        final Classroom classroom = found.get();
-        this.policy.authorizeUpdate(classroom);
-        classroom.setTutorId(null);
-        this.classroomRepository.save(classroom);
-        log.debug("Removed the tutor of classroom {}", classroomId);
-        return true;
+        return this.classroomRepository.findById(classroomId).map(classroom -> {
+            this.policy.authorizeUpdate(classroom);
+            classroom.setTutorId(null);
+            this.classroomRepository.save(classroom);
+            log.debug("Removed the tutor of classroom {}", classroomId);
+            return true;
+        }).orElse(false);
     }
 
 }

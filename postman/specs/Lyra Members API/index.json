@@ -75,6 +75,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -145,6 +166,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -219,6 +261,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -291,6 +354,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -365,6 +449,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -438,6 +543,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -509,6 +635,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -561,6 +708,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -611,6 +779,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -653,6 +842,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -692,6 +902,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -756,6 +987,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -795,6 +1047,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -853,6 +1126,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -864,18 +1138,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
               }
             }
           }
@@ -888,6 +1164,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelTeacherModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTeacherModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -896,6 +1198,27 @@
           },
           "403": {
             "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -937,7 +1260,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -954,7 +1277,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -1017,6 +1340,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -1028,18 +1352,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name)(,(id|name))*(,(asc|desc))?$"
               }
             }
           }
@@ -1052,6 +1378,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelSchoolModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelSchoolModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1060,6 +1412,27 @@
           },
           "403": {
             "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1104,11 +1477,16 @@
                 "schema": {
                   "$ref": "#/components/schemas/SchoolModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
               }
             }
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1125,7 +1503,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -1167,6 +1545,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -1178,18 +1557,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
               }
             }
           }
@@ -1202,6 +1583,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelParentModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelParentModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1210,6 +1617,27 @@
           },
           "403": {
             "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1252,7 +1680,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1269,7 +1697,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -1332,6 +1760,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -1343,18 +1772,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
               }
             }
           }
@@ -1367,6 +1798,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelKidModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelKidModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1375,6 +1832,27 @@
           },
           "403": {
             "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1416,7 +1894,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1433,7 +1911,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -1461,6 +1939,27 @@
                       "type": "about:blank",
                       "title": "Conflict",
                       "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The date of birth is not in the past",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Content",
+                      "status": 422,
                       "detail": "A human-readable explanation of what went wrong",
                       "timestamp": "2026-01-15T10:30:00Z"
                     }
@@ -1496,6 +1995,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -1507,18 +2007,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|course|group)(,(id|course|group))*(,(asc|desc))?$"
               }
             }
           }
@@ -1531,6 +2033,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelClassroomModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelClassroomModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1539,6 +2067,27 @@
           },
           "403": {
             "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1580,7 +2129,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1597,7 +2146,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -1634,7 +2183,7 @@
             }
           },
           "422": {
-            "description": "The tutor does not belong to the classroom's school",
+            "description": "The school or the tutor does not exist, or the tutor does not belong to the school",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1691,6 +2240,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/TeacherModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1733,6 +2308,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -1806,7 +2402,7 @@
             "description": "No Content"
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1823,7 +2419,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -1899,6 +2495,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/SchoolModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1941,6 +2563,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -2014,7 +2657,7 @@
             "description": "No Content"
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2031,7 +2674,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -2086,6 +2729,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/ParentModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2128,6 +2797,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -2201,7 +2891,7 @@
             "description": "No Content"
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2218,7 +2908,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -2294,6 +2984,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/KidModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KidModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2336,6 +3052,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -2388,7 +3125,7 @@
             "description": "No Content"
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2405,7 +3142,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -2436,6 +3173,27 @@
                       "type": "about:blank",
                       "title": "Conflict",
                       "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The new parent or classroom does not exist, or the date of birth is not in the past",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Unprocessable Content",
+                      "status": 422,
                       "detail": "A human-readable explanation of what went wrong",
                       "timestamp": "2026-01-15T10:30:00Z"
                     }
@@ -2481,6 +3239,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/ClassroomModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassroomModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2523,6 +3307,27 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "The access token is missing or invalid"
@@ -2596,7 +3401,7 @@
             "description": "No Content"
           },
           "400": {
-            "description": "The request is invalid, or it refers to a resource that does not exist",
+            "description": "The request is invalid",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2613,7 +3418,7 @@
                         {
                           "entity": "schoolRequest",
                           "property": "name",
-                          "message": "must not be blank"
+                          "message": "must not be blank or have control characters"
                         }
                       ]
                     }
@@ -2690,6 +3495,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/SchoolModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2740,6 +3571,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -2751,18 +3583,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
               }
             }
           }
@@ -2775,6 +3609,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelTeacherSummaryModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTeacherSummaryModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2786,6 +3646,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2825,6 +3706,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -2836,18 +3718,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|course|group)(,(id|course|group))*(,(asc|desc))?$"
               }
             }
           }
@@ -2860,6 +3744,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelClassroomModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelClassroomModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2871,6 +3781,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2920,6 +3851,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -2931,18 +3863,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
               }
             }
           }
@@ -2955,6 +3889,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelKidModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelKidModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -2966,6 +3926,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3005,6 +3986,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -3016,18 +3998,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
               }
             }
           }
@@ -3040,6 +4024,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelKidModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelKidModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -3051,6 +4061,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3090,6 +4121,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -3101,18 +4133,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
               }
             }
           }
@@ -3125,6 +4159,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelTeacherSummaryModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelTeacherSummaryModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -3136,6 +4196,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3175,6 +4256,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SchoolModel"
+                }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
                 }
               }
             }
@@ -3216,6 +4323,7 @@
             "schema": {
               "type": "integer",
               "default": 0,
+              "maximum": 1073741,
               "minimum": 0
             }
           },
@@ -3227,18 +4335,20 @@
             "schema": {
               "type": "integer",
               "default": 20,
+              "maximum": 2000,
               "minimum": 1
             }
           },
           {
             "name": "sort",
             "in": "query",
-            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
               }
             }
           }
@@ -3251,6 +4361,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelAdultModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelAdultModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -3259,6 +4395,27 @@
           },
           "403": {
             "description": "The token lacks a required scope, or the caller is not allowed to act on this resource"
+          },
+          "414": {
+            "description": "The parameters make the URI too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "URI Too Long",
+                      "status": 414,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3297,6 +4454,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/AdultModel"
                 }
+              },
+              "application/hal+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdultModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
               }
             }
           },
@@ -3332,6 +4515,11 @@
             "description": "OK",
             "content": {
               "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RootModel"
+                }
+              },
+              "application/hal+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RootModel"
                 }
@@ -3375,6 +4563,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -3417,6 +4626,27 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "The access token is missing or invalid"
           },
@@ -3452,14 +4682,14 @@
             "description": "Given name",
             "example": "Lucia",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "surname": {
             "type": "string",
             "description": "Family name",
             "example": "Fernandez",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "mail": {
             "type": "string",
@@ -3467,7 +4697,7 @@
             "description": "Email address; unique across all adults",
             "example": "lucia.fernandez@example.com",
             "maxLength": 200,
-            "minLength": 0
+            "pattern": "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
           }
         },
         "required": [
@@ -3527,7 +4757,7 @@
             "description": "Name of the school",
             "example": "Lyra International School",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           }
         },
         "required": [
@@ -3576,14 +4806,14 @@
             "description": "Given name",
             "example": "Maria",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "surname": {
             "type": "string",
             "description": "Family name",
             "example": "Garcia",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "mail": {
             "type": "string",
@@ -3591,7 +4821,7 @@
             "description": "Email address; unique across all adults",
             "example": "maria.garcia@example.com",
             "maxLength": 200,
-            "minLength": 0
+            "pattern": "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
           }
         },
         "required": [
@@ -3653,14 +4883,14 @@
             "description": "Given name",
             "example": "Pablo",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "surname": {
             "type": "string",
             "description": "Family name",
             "example": "Garcia",
             "maxLength": 100,
-            "minLength": 0
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "birthdate": {
             "type": "string",
@@ -3754,6 +4984,7 @@
           }
         },
         "required": [
+          "course",
           "group",
           "school"
         ]
@@ -3807,16 +5038,14 @@
             "description": "New given name; omit to keep it",
             "example": "Lucia",
             "maxLength": 100,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "surname": {
             "type": "string",
             "description": "New family name; omit to keep it",
             "example": "Fernandez",
             "maxLength": 100,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "mail": {
             "type": "string",
@@ -3824,8 +5053,7 @@
             "description": "New email address; omit to keep it",
             "example": "lucia.fernandez@example.com",
             "maxLength": 200,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
           }
         }
       },
@@ -3842,16 +5070,14 @@
             "description": "New given name; omit to keep it",
             "example": "Maria",
             "maxLength": 100,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "surname": {
             "type": "string",
             "description": "New family name; omit to keep it",
             "example": "Garcia",
             "maxLength": 100,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "mail": {
             "type": "string",
@@ -3859,8 +5085,7 @@
             "description": "New email address; omit to keep it",
             "example": "maria.garcia@example.com",
             "maxLength": 200,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"
           }
         }
       },
@@ -3879,16 +5104,14 @@
             "description": "New given name; omit to keep it",
             "example": "Pablo",
             "maxLength": 100,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "surname": {
             "type": "string",
             "description": "New family name; omit to keep it",
             "example": "Garcia",
             "maxLength": 100,
-            "minLength": 0,
-            "pattern": "\\s*\\S.*"
+            "pattern": "^[\\x20\\xa0]*[^\\x00-\\x20\\x7f-\\xa0\\ud800-\\udfff][^\\x00-\\x1f\\x7f-\\x9f\\ud800-\\udfff]*$"
           },
           "birthdate": {
             "type": "string",

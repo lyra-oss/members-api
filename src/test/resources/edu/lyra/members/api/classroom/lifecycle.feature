@@ -74,7 +74,7 @@ Feature: Classrooms and what depends on them
         And I delete teacher "Marta" "Ibáñez"
         And I am authenticated as an admin with "classrooms.create" scope
         When I create a classroom for course 4 group "B" at school "Gloria Fuertes" with tutor "Marta Ibáñez"
-        Then I receive a bad request error
+        Then I receive an unprocessable content error
 
     Scenario: A teacher who leaves a school is no longer listed among its teachers
         Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
@@ -151,11 +151,14 @@ Feature: Classrooms and what depends on them
         When I take kid "Alicia" "Cristóbal" out of the classroom
         Then I receive a forbidden error
 
+    Scenario: A classroom without a tutor stays without one
+        Given I am authenticated as an admin with "classrooms.update" scope
+        When I remove the tutor of the classroom
+        Then I receive a confirmation that the roster has been successfully updated
+
     Scenario: Cannot remove what is not there
         Given I am authenticated as an admin with "classrooms.update" scope
         When I remove teacher "Marta Ibáñez" from the classroom
-        Then I receive a not found error
-        When I remove the tutor of the classroom
         Then I receive a not found error
         When I take kid "Alicia" "Cristóbal" out of the classroom
         Then I receive a not found error

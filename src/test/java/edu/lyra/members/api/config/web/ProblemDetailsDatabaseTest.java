@@ -1,6 +1,8 @@
 package edu.lyra.members.api.config.web;
 
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -33,15 +35,18 @@ class ProblemDetailsDatabaseTest
         assertThat(problemDetail.getType()).isEqualTo(
                 create("https://lyra.sagittec.com/problems/constraint-violation"));
         assertThat(problemDetail.getTitle()).isEqualTo("Database constraint violation");
-        assertThat(problemDetail.getProperties()).containsKey("errors");
+        assertThat(problemDetail.getProperties()).containsEntry("errors", List.of(
+                Map.of("code", "UNIQUE_CONSTRAINT",
+                       "message", "There already exists a resource with the same constraints")));
         assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
     void theDatabasesOwnMessagesAreNeverReturned() {
         // They name tables, columns and constraints, and can quote the data that collided.
-        assertThat(bodyOf(databaseAdvice.handleDataIntegrityViolationException(new DuplicateKeyException(DATABASE_MESSAGE)))
-                           .getDetail()).isEqualTo("A resource with the same unique values already exists");
+        assertThat(bodyOf(databaseAdvice.handleDataIntegrityViolationException(
+                new DuplicateKeyException(DATABASE_MESSAGE))).getDetail())
+                .isEqualTo("A resource with the same unique values already exists");
         assertThat(bodyOf(databaseAdvice.handleDataIntegrityViolationException(
                 new DataIntegrityViolationException(DATABASE_MESSAGE))).getDetail())
                 .isEqualTo("The change conflicts with other data that refers to this resource");
@@ -67,8 +72,8 @@ class ProblemDetailsDatabaseTest
 
     @Test
     void aConcurrentChangeIsAConflictWorthRetrying() {
-        final ResponseEntity<ProblemDetail> response =
-                databaseAdvice.handleConcurrencyFailureException(new OptimisticLockingFailureException(DATABASE_MESSAGE));
+        final ResponseEntity<ProblemDetail> response = databaseAdvice.handleConcurrencyFailureException(
+                new OptimisticLockingFailureException(DATABASE_MESSAGE));
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(bodyOf(response).getType()).isEqualTo(
                 create("https://lyra.sagittec.com/problems/concurrent-modification"));

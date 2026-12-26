@@ -20,7 +20,7 @@ request:
     - key: sort
       value: ""
       disabled: true
-      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+      description: Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
   pathVariables:
     schoolId: "{{schoolId}}"
 response:
@@ -29,4 +29,4 @@ response:
   body:
     type: text
     content: ""
-order: 4000
+order: 5000

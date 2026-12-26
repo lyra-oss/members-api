@@ -35,7 +35,7 @@ response:
           {
             "entity": "schoolRequest",
             "property": "name",
-            "message": "must not be blank"
+            "message": "must not be blank or have control characters"
           }
         ]
       }
