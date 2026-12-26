@@ -52,7 +52,7 @@ public class SchoolService {
      * @return the page of schools
      */
     public Page<SchoolView> findAll(final Pageable pageable) {
-        return this.repository.findAll(pageable).map(this.mapper::toView);
+        return this.repository.findAll(School.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
     /**

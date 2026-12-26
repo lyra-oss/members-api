@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
+import edu.lyra.members.api.config.jpa.ListOrder;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -50,6 +51,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 )
 public class Classroom
         extends Auditable {
+
+    /** The usual order of a list of them. */
+    public static final ListOrder ORDER = ListOrder.by("course", "group");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

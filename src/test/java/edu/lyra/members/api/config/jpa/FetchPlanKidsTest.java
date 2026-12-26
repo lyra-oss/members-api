@@ -46,7 +46,7 @@ class FetchPlanKidsTest
         final Statistics statistics = this.clearedStatistics();
 
         final List<Kid> kids =
-                this.kidRepository.findByParentIdOrderByNameAsc(this.prolificParentId, FIRST_PAGE).getContent();
+                this.kidRepository.findByParentId(this.prolificParentId, FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, kids.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),

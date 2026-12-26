@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.Role;
+import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +49,7 @@ public class AdultService {
      */
     public Page<AdultView> findAll(final Pageable pageable) {
         this.policy.authorizeAdministration();
-        return this.adultRepository.findAll(pageable).map(this.mapper::toView);
+        return this.adultRepository.findAll(Adult.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
     /**

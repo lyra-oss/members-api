@@ -41,7 +41,8 @@ class TeacherServiceTest
     @Test
     void findAllReturnsAPageOfTeachers() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findTeachers(pageable)).thenReturn(new PageImpl<>(List.of(aTeacher())));
+        when(this.adultRepository.findByTeacherTrue(Adult.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(aTeacher())));
         assertEquals("Marta", this.service.findAll(pageable).getContent().getFirst().name());
     }
 

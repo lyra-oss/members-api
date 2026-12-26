@@ -14,6 +14,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import edu.lyra.members.api.config.jpa.ListOrder;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -126,7 +127,7 @@ class JpaRepositoryRulesTest {
      *
      * <p>Every read path in this API is paged, and an unbounded finder is how that guarantee gets lost: the method
      * looks harmless, and then one school has ten thousand kids. Aggregates are reached through paged queries like
-     * {@code findByParentIdOrderByNameAsc}, never by returning the lot. Counting is exempt, since a count returns a
+     * {@code findByParentId}, never by returning the lot. Counting is exempt, since a count returns a
      * number rather than rows, and so are collections of ids, which are how one aggregate asks another about a bounded
      * set of its own rows.
      *
@@ -150,6 +151,34 @@ class JpaRepositoryRulesTest {
                                               UNBOUNDED_RESULT_MESSAGE.formatted(
                                                       javaClass.getFullName(), method.getName(),
                                                       method.getRawReturnType().getSimpleName()))));
+                         }
+                     });
+    //@formatter:on
+
+    /**
+     * A service asks a repository for a page in the order that {@code ListOrder} gives it: the one the client asked
+     * for, and always total. Without it, a row can be on two pages, and another one on none.
+     *
+     * <p>Compliant: {@code this.kidRepository.findAll(Kid.ORDER.of(pageable))}
+     *
+     * <p>Violation: {@code this.kidRepository.findAll(pageable)}
+     */
+    @ArchTest
+    static final ArchRule pagesAreAskedForInAnOrder =
+            //@formatter:off
+            classes().that().resideInAPackage("..application..")
+                     .should(new ArchCondition<>("only ask for a page in the order of a ListOrder") {
+
+                         @Override
+                         public void check(final JavaClass javaClass, final ConditionEvents events) {
+                             javaClass.getMethodCallsFromSelf().stream()
+                                      .filter(call -> call.getTargetOwner().isAssignableTo(Repository.class))
+                                      .filter(call -> call.getTarget().getRawParameterTypes().stream()
+                                                          .anyMatch(type -> type.isEquivalentTo(Pageable.class)))
+                                      .filter(call -> call.getOrigin().getMethodCallsFromSelf().stream().noneMatch(
+                                              other -> other.getTargetOwner().isEquivalentTo(ListOrder.class)))
+                                      .forEach(call -> events.add(
+                                              SimpleConditionEvent.violated(call, call.getDescription())));
                          }
                      });
     //@formatter:on

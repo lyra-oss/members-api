@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -36,7 +37,7 @@ class AdultServiceTest
     @Test
     void findAllReturnsAPageOfAdults() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findAll(pageable))
+        when(this.adultRepository.findAll(Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(anAdult(UUID.randomUUID()))));
         assertEquals("Esteban", this.service.findAll(pageable).getContent().getFirst().name());
     }

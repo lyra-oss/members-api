@@ -275,6 +275,10 @@ keeps the two equal:
 - `ListParameters`: a list is sorted by the fields that its elements show, so a `*Model` names them as the entity does
   (`SortFieldRulesTest`).
 
+A list is always in a total order, so no page repeats or skips an element: the one that `sort` asks for, or else the
+usual one of its entity (`ORDER`), and then the id. A service gives it to the page before it asks the repository, whose
+query has no order of its own (`JpaRepositoryRulesTest`).
+
 ### Between modules
 
 Modules talk through plain Java interfaces, in the same transaction:

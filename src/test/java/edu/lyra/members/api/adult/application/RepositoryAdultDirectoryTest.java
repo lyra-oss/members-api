@@ -62,7 +62,7 @@ class RepositoryAdultDirectoryTest {
         final Adult   teacher  = Adult.builder().id(UUID.randomUUID()).name("Marta").surname("Ibáñez")
                                         .mail("marta.ibanez@example.com").teacher(true).build();
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findTeachersByIdIn(Set.of(teacher.getId()), pageable))
+        when(this.adultRepository.findByTeacherTrueAndIdIn(Set.of(teacher.getId()), Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(teacher)));
         assertEquals(new AdultSummary(teacher.getId(), "Marta", "Ibáñez", "marta.ibanez@example.com"),
                      this.directory.findTeachers(Set.of(teacher.getId()), pageable).getContent().getFirst());

@@ -51,7 +51,7 @@ public class ParentService {
      */
     public Page<AdultView> findAll(final Pageable pageable) {
         this.policy.authorizeListing();
-        return this.adultRepository.findParents(pageable).map(this.mapper::toView);
+        return this.adultRepository.findByParentTrue(Adult.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
     /**

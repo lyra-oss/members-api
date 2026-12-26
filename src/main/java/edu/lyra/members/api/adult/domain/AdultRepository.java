@@ -55,47 +55,30 @@ public interface AdultRepository
     /**
      * Finds a page of the adults holding the parent role.
      *
-     * <p>Ordered by name, then surname, then id. The id is the primary key, so the order is total: without one,
-     * nothing obliges the database to produce the same order for each page's query, and {@code LIMIT}/{@code OFFSET}
-     * can then return a row on two pages and skip it on a third.
-     *
-     * @param pageable the requested page
+     * @param pageable the requested page, in the order of {@link Adult#ORDER}
      *
      * @return the matching page of parents
      */
-    @Query(
-            value = "select p from Adult p where p.parent = true order by p.name, p.surname, p.id",
-            countQuery = "select count(p) from Adult p where p.parent = true"
-    )
-    Page<Adult> findParents(final Pageable pageable);
+    Page<Adult> findByParentTrue(final Pageable pageable);
 
     /**
-     * Finds a page of the adults holding the teacher role, in the same total order as {@link #findParents}.
+     * Finds a page of the adults holding the teacher role.
      *
-     * @param pageable the requested page
+     * @param pageable the requested page, in the order of {@link Adult#ORDER}
      *
      * @return the matching page of teachers
      */
-    @Query(
-            value = "select p from Adult p where p.teacher = true order by p.name, p.surname, p.id",
-            countQuery = "select count(p) from Adult p where p.teacher = true"
-    )
-    Page<Adult> findTeachers(final Pageable pageable);
+    Page<Adult> findByTeacherTrue(final Pageable pageable);
 
     /**
-     * Finds a page of the teachers among the given adults, in the same total order as {@link #findParents}.
+     * Finds a page of the teachers among the given adults.
      *
      * @param ids      the ids of the adults to look among
-     * @param pageable the requested page
+     * @param pageable the requested page, in the order of {@link Adult#ORDER}
      *
      * @return the matching page of teachers
      */
-    @Query(
-            value = "select p from Adult p where p.teacher = true and p.id in :ids " +
-                    "order by p.name, p.surname, p.id",
-            countQuery = "select count(p) from Adult p where p.teacher = true and p.id in :ids"
-    )
-    Page<Adult> findTeachersByIdIn(final @Param("ids") Collection<UUID> ids, final Pageable pageable);
+    Page<Adult> findByTeacherTrueAndIdIn(final Collection<UUID> ids, final Pageable pageable);
 
     /**
      * Finds a parent and keeps the row from losing that role while the caller links something to it.

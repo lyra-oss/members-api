@@ -42,7 +42,8 @@ class ParentServiceTest
     @Test
     void findAllReturnsAPageOfParents() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findParents(pageable)).thenReturn(new PageImpl<>(List.of(aParent())));
+        when(this.adultRepository.findByParentTrue(Adult.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(aParent())));
         assertEquals("Esteban", this.service.findAll(pageable).getContent().getFirst().name());
     }
 
@@ -87,7 +88,7 @@ class ParentServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
         assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
-        verify(this.adultRepository, never()).findParents(pageable);
+        verify(this.adultRepository, never()).findByParentTrue(any());
     }
 
 }

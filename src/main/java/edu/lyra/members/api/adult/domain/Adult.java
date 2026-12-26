@@ -3,6 +3,7 @@ package edu.lyra.members.api.adult.domain;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
+import edu.lyra.members.api.config.jpa.ListOrder;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -34,6 +35,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Table(name = "ADULTS", uniqueConstraints = @UniqueConstraint(name = "UK_ADULTS_EMAIL", columnNames = "EMAIL"))
 public class Adult
         extends Auditable {
+
+    /** The usual order of a list of them. */
+    public static final ListOrder ORDER = ListOrder.by("name", "surname");
 
     @Setter
     @Id
