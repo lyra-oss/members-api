@@ -61,8 +61,7 @@ public final class LambdaApplication
      * @return the application, once it answers
      */
     public static LambdaApplication deploy(final Network network, final String image) {
-        final Floci floci = new Floci(network);
-        floci.start();
+        final Floci floci = Floci.startedOn(network);
         final Release release = release(floci, image, commit());
         // Before the first request, which has the function connect to the database.
         final SlowedConnection toDatabase = floci.toDatabase(release.databaseHost(), DATABASE_LATENCY);
@@ -71,6 +70,7 @@ public final class LambdaApplication
         final LambdaApplication application = new LambdaApplication(toApi, URI.create(release.endpoint()).getHost());
         application.checkItAnswers();
         toDatabase.checkItIsUsed();
+        floci.checkTheFunctionLogsAsOnAws();
         return application;
     }
 
