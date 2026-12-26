@@ -63,7 +63,7 @@ public final class LambdaApplication
     public static LambdaApplication deploy(final Network network, final String image) {
         final Floci floci = new Floci(network);
         floci.start();
-        final Release release = release(network, image, commit());
+        final Release release = release(floci, image, commit());
         // Before the first request, which has the function connect to the database.
         final SlowedConnection toDatabase = floci.toDatabase(release.databaseHost(), DATABASE_LATENCY);
         final SlowedConnection toApi      = floci.toApis(CLIENT_LATENCY);
@@ -75,10 +75,10 @@ public final class LambdaApplication
     }
 
     /** A first release, in an account that has just got its trust. */
-    private static Release release(final Network network, final String image, final String commit) {
-        try(TerraformRoot trust = new TerraformRoot(network, Floci.URL, TRUST);
-            TerraformRoot registry = new TerraformRoot(network, Floci.URL, AWS, AWS_ON_FLOCI);
-            TerraformRoot environment = new TerraformRoot(network, Floci.URL, AWS, AWS_ON_FLOCI)) {
+    private static Release release(final Floci floci, final String image, final String commit) {
+        try(TerraformRoot trust = new TerraformRoot(floci, TRUST);
+            TerraformRoot registry = new TerraformRoot(floci, AWS, AWS_ON_FLOCI);
+            TerraformRoot environment = new TerraformRoot(floci, AWS, AWS_ON_FLOCI)) {
             trust.with(AWS.resolve("trust.yml")).start();
             trust.apply();
             // The emulator is one account, so no other one needs the images.
@@ -87,6 +87,7 @@ public final class LambdaApplication
             final String repository = registry.output("repository_url");
             Floci.push(image, repository, "sha-" + commit);
             environment.in("environment")
+                       .trusting(floci.databaseCa())
                        .withEnv("TF_VAR_environment", "staging")
                        .withEnv("TF_VAR_image_repository", repository)
                        // Floci's migration step takes the files from the commit, so the release is only a name.

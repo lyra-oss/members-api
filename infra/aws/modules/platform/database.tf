@@ -1,7 +1,14 @@
 locals {
   # Who the application logs in as. A migration creates it (V3), and it owns nothing.
   database_user = "members_api"
-  database_url  = "jdbc:postgresql://${aws_db_instance.this.endpoint}/${aws_db_instance.this.db_name}?sslmode=require"
+  # The function and the migrations only talk to a server whose certificate is for this name and comes from the CA of
+  # the database. The driver takes the certificate of that CA from the URL, so neither of them needs a file.
+  database_url = join("", [
+    "jdbc:postgresql://${aws_db_instance.this.endpoint}/${aws_db_instance.this.db_name}?sslmode=verify-full",
+    "&sslfactory=org.postgresql.ssl.SingleCertValidatingFactory&sslfactoryarg=${urlencode(file(local.database_ca))}"
+  ])
+  # From https://truststore.pki.rds.amazonaws.com. Each Region has its own, so a plan for another one stops here.
+  database_ca = "${path.module}/rds-ca-rsa2048-g1-${data.aws_region.current.region}.pem"
 }
 
 resource "aws_db_subnet_group" "this" {
@@ -28,6 +35,8 @@ resource "aws_db_instance" "this" {
   username                            = "members"
   manage_master_user_password         = true
   iam_database_authentication_enabled = true
+
+  ca_cert_identifier = "rds-ca-rsa2048-g1" # What signs the certificate of the database: database_ca.
 
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [aws_security_group.database.id]

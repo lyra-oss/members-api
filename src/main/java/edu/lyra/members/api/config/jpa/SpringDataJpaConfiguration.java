@@ -1,6 +1,9 @@
 package edu.lyra.members.api.config.jpa;
 
 import edu.lyra.members.api.MembersApiApplication;
+import org.postgresql.ssl.SingleCertValidatingFactory;
+import org.springframework.aot.hint.MemberCategory;
+import org.springframework.aot.hint.annotation.RegisterReflection;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -10,4 +13,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableJpaRepositories(basePackageClasses = MembersApiApplication.class)
 @EnableTransactionManagement
 @ImportRuntimeHints(HibernateRuntimeHints.class)
+// Only the URL of a database on AWS names it (infra/aws/modules/platform/database.tf): the native image can't see that.
+@RegisterReflection(classes = SingleCertValidatingFactory.class,
+                    memberCategories = MemberCategory.INVOKE_PUBLIC_CONSTRUCTORS)
 class SpringDataJpaConfiguration {}
