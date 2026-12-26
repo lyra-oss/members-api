@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.convert.ConversionFailedException;
@@ -22,15 +23,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.HandlerInterceptor;
 
 import static java.net.URI.create;
 import static java.util.Objects.requireNonNull;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.core.convert.TypeDescriptor.valueOf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ProblemDetailsControllerAdviceTest
@@ -54,6 +59,23 @@ class ProblemDetailsControllerAdviceTest
         assertThat(problemDetail.getTitle()).isEqualTo("Invalid request parameter");
         assertThat(problemDetail.getDetail()).isEqualTo("'not-a-uuid' is not a valid UUID");
         assertThat(problemDetail.getProperties()).containsKey("timestamp");
+    }
+
+    @Test
+    void aQueryStringThatCannotBeReadIsAProblemAndNotAnErrorOfTheServer()
+            throws Exception {
+        final HandlerInterceptor readsAParameter = mock(HandlerInterceptor.class);
+        when(readsAParameter.preHandle(any(), any(), any())).thenThrow(new InvalidParameterException("Invalid chunk"));
+        //@formatter:off
+        MockMvcBuilders.standaloneSetup(new DummyController()).setControllerAdvice(advice)
+                       .addInterceptors(readsAParameter).build()
+                       .perform(post("/dummy"))
+                       .andExpect(status().isBadRequest())
+                       .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                       .andExpect(jsonPath("$.type").value("https://lyra.sagittec.com/problems/invalid-parameter"))
+                       .andExpect(jsonPath("$.title").value("Invalid request parameter"))
+                       .andExpect(jsonPath("$.detail").value("The query string cannot be read"));
+        //@formatter:on
     }
 
     @Test

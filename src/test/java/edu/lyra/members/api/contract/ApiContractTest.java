@@ -10,9 +10,12 @@ import edu.lyra.members.api.config.web.ApiBasePath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
@@ -29,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * and checks that every answer is one that it documents. A finding is a defect of the application or of its
  * description, and comes with the request that shows it.
  *
+ * <p>No request may leave an error of the server in the log either: whatever a client sends is answered, and not logged
+ * with a stack trace.
+ *
  * <p>The requests are always the same ones. To look further, change them or ask for more:
  * {@code ./mvnw test -Dtest=ApiContractTest -Dcontract.seed=7 -Dcontract.examples=200}.
  */
@@ -36,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ContractConfiguration.class)
 @Sql("/contract/test-data.sql")
 @EnabledIf("dockerIsHereOrThisIsCi")
+@ExtendWith(OutputCaptureExtension.class)
 @Tag("spring")
 class ApiContractTest {
 
@@ -56,7 +63,7 @@ class ApiContractTest {
     }
 
     @Test
-    void theApplicationDoesWhatItsDescriptionSays()
+    void theApplicationDoesWhatItsDescriptionSays(final CapturedOutput log)
             throws IOException {
         final String api = "http://%s:%d%s".formatted(HOST, this.port, this.apiBasePath.contextPath());
         //@formatter:off
@@ -78,6 +85,8 @@ class ApiContractTest {
             Files.createDirectories(REPORT.getParent());
             Files.writeString(REPORT, report);
             assertThat(schemathesis.getCurrentContainerInfo().getState().getExitCodeLong()).as(report).isZero();
+            assertThat(log.toString()).as("the log of the application").contains("Tomcat started")
+                                      .doesNotContain("Servlet.service() for servlet");
         }
     }
 
