@@ -61,7 +61,8 @@ class StrictJsonConfigurationTest {
     @ParameterizedTest
     @ValueSource(strings = { "\\ud83d", "A\\ude00B", "\\ude00\\ud83d" })
     void halfOfACharacterIsNotAText(final String text) {
-        assertThatThrownBy(() -> this.mapper.readValue("{\"name\": \"%s\"}".formatted(text), Body.class))
+        final String body = "{\"name\": \"%s\"}".formatted(text);
+        assertThatThrownBy(() -> this.mapper.readValue(body, Body.class))
                 .isInstanceOf(MismatchedInputException.class).hasMessageContaining("half of a character");
     }
 

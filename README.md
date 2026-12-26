@@ -378,11 +378,7 @@ change the version of the pom in a pull request, and CI regenerates the rest.
 ```
 
 CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
-To catch it before pushing, enable the repository's opt-in hooks (including the pre-push check) once per clone:
-
-```shell
-git config core.hooksPath .githooks
-```
+The pre-push hook catches it before (see [Code formatting](#code-formatting)).
 
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a
 build-time artifact (see `OpenApiExportTest`) and as the committed specification.
@@ -407,7 +403,8 @@ A pre-commit hook formats the files being committed. Enable the repository's hoo
 git config core.hooksPath .githooks
 ```
 
-The same setting enables a `commit-msg` hook that requires a
+The same setting enables a `pre-push` hook, which runs `check-changes.sh --quick` and the check of the
+[generated API artifacts](#generated-api-artifacts), and a `commit-msg` hook that requires a
 [Conventional Commits](https://www.conventionalcommits.org/) title (skip it with `SKIP_COMMIT_MSG_CHECK=1 git commit`).
 CI applies the same rule to pull request titles, since `main` only allows squash merges.
 
@@ -517,6 +514,20 @@ compile on a larger one, set the repository variable `NATIVE_RUNNER` to its labe
 Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release.
 `dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
 branch.
+
+### Before a push
+
+One command runs what CI will run for the files that you changed, committed or not, and ends with a list of the results:
+
+```shell
+./scripts/check-changes.sh           # everything this machine can check: some 5 minutes for a change of the code
+./scripts/check-changes.sh --quick   # what takes seconds: formatting, workflows, scripts, migrations, the API's clients
+```
+
+It asks `plan-ci.sh` which checks the files need. What a machine lacks (Docker, the Postman CLI) shows as `NOT RUN`,
+and only CI builds the native image, plans Terraform, and runs CodeQL and SonarCloud. `CheckChangesCoverageTest` fails
+when CI gets a check that this command does not have. The pre-push hook runs the quick ones (see
+[Code formatting](#code-formatting)), and so does Claude Code before it finishes.
 
 ### What fails the build
 

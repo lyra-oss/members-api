@@ -55,6 +55,12 @@ class MutateChangesScriptTest {
     }
 
     @Test
+    void aClassWithNothingToMutateDoesNotFail() {
+        this.repository.commit(KID, "interface Kid {}\n");
+        assertThat(this.mutated()).contains("-DfailWhenNoMutations=false");
+    }
+
+    @Test
     void whatIsNoClassOfTheApplicationMutatesNothing() {
         this.repository.git("rm", "--quiet", KID);
         this.repository.git("commit", "--quiet", "--message", "remove the class");

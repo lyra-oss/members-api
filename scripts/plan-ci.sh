@@ -45,6 +45,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     # The unit tests and what only they use (PlanCiImageTest).
     src/test/java/*Test.java | src/test/java/*Fixture.java | src/test/java/*/api/Workflow.java | \
       src/test/java/*/api/config/web/* | src/test/java/*/api/release/*) code=true logic=true ;;
+    .claude/hooks/*.sh) workflows=true ;; # "lint" checks them.
     # Nothing the build, the tests or the application read.
     *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json | .github/dependabot.yml) ;;
     postman/* | .postman/*) api=true ;;
