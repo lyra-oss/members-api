@@ -47,7 +47,7 @@ public class TeacherService {
      * @return the page of teachers
      */
     public Page<AdultView> findAll(final Pageable pageable) {
-        return this.adultRepository.findTeachers(pageable).map(this.mapper::toView);
+        return this.adultRepository.findByTeacherTrue(Adult.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
     /**

@@ -9,6 +9,8 @@ import java.util.function.IntFunction;
 import org.hibernate.Session;
 import org.hibernate.stat.Statistics;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -63,6 +65,10 @@ abstract class PaginationFixture
                      "%s: the pages must add up to the whole result set, with nothing skipped or repeated".formatted(
                              what));
         assertEquals(expected, seen, "%s: the pages must cover the result set in the promised order".formatted(what));
+    }
+
+    static Pageable inOrder(final ListOrder order, final int page) {
+        return order.of(PageRequest.of(page, PAGE_SIZE));
     }
 
     Statistics clearedStatistics() {

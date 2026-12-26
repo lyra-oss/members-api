@@ -43,7 +43,8 @@ class ClassroomServiceTest
     @Test
     void findAllReturnsAPageOfViews() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.classroomRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(aClassroom(aSchool()))));
+        when(this.classroomRepository.findAll(Classroom.ORDER.of(pageable))).thenReturn(
+                new PageImpl<>(List.of(aClassroom(aSchool()))));
         assertEquals("A", this.service.findAll(pageable).getContent().getFirst().group());
     }
 
@@ -117,7 +118,7 @@ class ClassroomServiceTest
         final UUID     schoolId = school.getId();
         final Pageable pageable = PageRequest.of(0, 20);
         when(this.schoolRepository.existsById(schoolId)).thenReturn(true);
-        when(this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(schoolId, pageable))
+        when(this.classroomRepository.findBySchoolId(schoolId, Classroom.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aClassroom(school))));
         assertEquals(3, this.service.findBySchool(schoolId, pageable).orElseThrow().getContent().getFirst().course());
     }

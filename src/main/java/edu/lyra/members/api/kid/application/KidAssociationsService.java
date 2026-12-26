@@ -46,7 +46,7 @@ public class KidAssociationsService {
         }
         this.policy.authorizeParentListing(parentId);
         return Optional.of(
-                this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable).map(this.mapper::toView));
+                this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)).map(this.mapper::toView));
     }
 
     /**
@@ -129,7 +129,7 @@ public class KidAssociationsService {
             return Optional.empty();
         }
         this.policy.authorizeClassroomListing(classroomId);
-        return Optional.of(this.kidRepository.findByClassroomIdOrderByNameAsc(classroomId, pageable)
+        return Optional.of(this.kidRepository.findByClassroomId(classroomId, Kid.ORDER.of(pageable))
                                              .map(this.mapper::toView));
     }
 

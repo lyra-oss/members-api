@@ -11,6 +11,8 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,30 +45,28 @@ class PaginationTest
     @Test
     void aParentsKidsArePagedInNameOrderAtAConstantCost() {
         assertPaging("a parent's kids", this.kidIdsByName,
-                     page -> this.kidRepository.findByParentIdOrderByNameAsc(this.parentId,
-                                                                             PageRequest.of(page, PAGE_SIZE)),
+                     page -> this.kidRepository.findByParentId(this.parentId, inOrder(Kid.ORDER, page)),
                      Kid::getId);
     }
 
     @Test
     void aClassroomsKidsArePagedAtAConstantCost() {
         assertPaging("a classroom's kids", this.kidIdsByName,
-                     page -> this.kidRepository.findByClassroomIdOrderByNameAsc(this.classroomId,
-                                                                                PageRequest.of(page, PAGE_SIZE)),
+                     page -> this.kidRepository.findByClassroomId(this.classroomId, inOrder(Kid.ORDER, page)),
                      Kid::getId);
     }
 
     @Test
     void parentsArePagedAtAConstantCost() {
         assertPaging("parents", this.parentIds,
-                     page -> this.adultRepository.findParents(PageRequest.of(page, PAGE_SIZE)), Adult::getId);
+                     page -> this.adultRepository.findByParentTrue(inOrder(Adult.ORDER, page)), Adult::getId);
     }
 
     @Test
     void aParentsKidsComeBackInNameOrderAcrossPageBoundaries() {
         final List<String> names = new ArrayList<>();
         for(int page = 0; page * PAGE_SIZE < KIDS; page++) {
-            this.kidRepository.findByParentIdOrderByNameAsc(this.parentId, PageRequest.of(page, PAGE_SIZE))
+            this.kidRepository.findByParentId(this.parentId, inOrder(Kid.ORDER, page))
                               .forEach(kid -> names.add(kid.getName()));
         }
         assertEquals(names.stream().sorted().toList(), names,
@@ -74,9 +74,15 @@ class PaginationTest
     }
 
     @Test
+    void theOrderThatIsAskedForReplacesTheUsualOne() {
+        final Pageable last = Kid.ORDER.of(PageRequest.of(0, KIDS, Sort.by(Sort.Direction.DESC, "name")));
+        assertEquals(this.kidIdsByName.reversed(),
+                     this.kidRepository.findByParentId(this.parentId, last).map(Kid::getId).getContent());
+    }
+
+    @Test
     void anOutOfRangePageIsEmptyAndStillReportsTheRealTotal() {
-        final Page<Kid> page =
-                this.kidRepository.findByParentIdOrderByNameAsc(this.parentId, PageRequest.of(99, PAGE_SIZE));
+        final Page<Kid> page = this.kidRepository.findByParentId(this.parentId, inOrder(Kid.ORDER, 99));
         assertTrue(page.getContent().isEmpty(), "a page past the end must be empty");
         assertEquals(KIDS, page.getTotalElements(), "a page past the end must still report the real total");
     }

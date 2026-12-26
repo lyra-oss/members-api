@@ -20,14 +20,14 @@ public interface KidRepository
         extends CrudRepository<Kid, UUID>, ListPagingAndSortingRepository<Kid, UUID> {
 
     /**
-     * Finds a page of the given parent's kids, ordered by name.
+     * Finds a page of the given parent's kids.
      *
      * @param parentId the parent's id
-     * @param pageable the requested page
+     * @param pageable the requested page, in the order of {@link Kid#ORDER}
      *
      * @return the matching page of kids
      */
-    Page<Kid> findByParentIdOrderByNameAsc(final UUID parentId, final Pageable pageable);
+    Page<Kid> findByParentId(final UUID parentId, final Pageable pageable);
 
     /**
      * Counts the kids linked to the given parent, without loading them.
@@ -48,13 +48,13 @@ public interface KidRepository
     long countByClassroomId(final UUID classroomId);
 
     /**
-     * Finds a page of the kids enrolled in the given classroom, ordered by name.
+     * Finds a page of the kids enrolled in the given classroom.
      *
      * @param classroomId the classroom's id
-     * @param pageable    the requested page
+     * @param pageable    the requested page, in the order of {@link Kid#ORDER}
      *
      * @return the matching page of kids
      */
-    Page<Kid> findByClassroomIdOrderByNameAsc(final UUID classroomId, final Pageable pageable);
+    Page<Kid> findByClassroomId(final UUID classroomId, final Pageable pageable);
 
 }

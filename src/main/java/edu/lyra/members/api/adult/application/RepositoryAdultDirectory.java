@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.AdultSummary;
+import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -34,7 +35,8 @@ class RepositoryAdultDirectory
 
     @Override
     public Page<AdultSummary> findTeachers(final Collection<UUID> adultIds, final Pageable pageable) {
-        return this.adultRepository.findTeachersByIdIn(adultIds, pageable).map(this.mapper::toSummary);
+        return this.adultRepository.findByTeacherTrueAndIdIn(adultIds, Adult.ORDER.of(pageable))
+                                   .map(this.mapper::toSummary);
     }
 
 }

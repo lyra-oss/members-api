@@ -32,7 +32,7 @@ class FetchPlanTest
     void listingParentsCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Adult> parents = this.adultRepository.findParents(FIRST_PAGE).getContent();
+        final List<Adult> parents = this.adultRepository.findByParentTrue(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, parents.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
@@ -43,7 +43,7 @@ class FetchPlanTest
     void listingTeachersCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Adult> teachers = this.adultRepository.findTeachers(FIRST_PAGE).getContent();
+        final List<Adult> teachers = this.adultRepository.findByTeacherTrue(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, teachers.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),

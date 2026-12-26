@@ -38,7 +38,7 @@ class KidClassroomsServiceTest
         final UUID     classroomId = UUID.randomUUID();
         final Pageable pageable    = PageRequest.of(0, 20);
         when(this.classroomDirectory.belongsTo(classroomId, schoolId)).thenReturn(true);
-        when(this.kidRepository.findByClassroomIdOrderByNameAsc(classroomId, pageable))
+        when(this.kidRepository.findByClassroomId(classroomId, Kid.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia", this.associations.findByClassroom(schoolId, classroomId, pageable).orElseThrow()
                                            .getContent().getFirst().name());

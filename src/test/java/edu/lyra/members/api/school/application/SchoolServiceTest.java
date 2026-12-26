@@ -36,7 +36,8 @@ class SchoolServiceTest
     @Test
     void findAllReturnsAPageOfViews() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(aSchool("Gloria Fuertes"))));
+        when(this.repository.findAll(School.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(aSchool("Gloria Fuertes"))));
         assertEquals("Gloria Fuertes", this.service.findAll(pageable).getContent().getFirst().name());
     }
 

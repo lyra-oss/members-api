@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
+import edu.lyra.members.api.config.jpa.ListOrder;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -38,6 +39,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 )
 public class Kid
         extends Auditable {
+
+    /** The usual order of a list of them. */
+    public static final ListOrder ORDER = ListOrder.by("name", "surname");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

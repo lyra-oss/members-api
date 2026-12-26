@@ -52,7 +52,7 @@ class PaginationTeachersTest
     void aClassroomsTeachingStaffIsPagedByName() {
         final Set<UUID> staff = Set.copyOf(this.classroomStaffIds);
         assertPaging("a classroom's teaching staff", this.classroomStaffIds,
-                     page -> this.adultRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
+                     page -> this.adultRepository.findByTeacherTrueAndIdIn(staff, inOrder(Adult.ORDER, page)),
                      Adult::getId);
     }
 
@@ -60,26 +60,24 @@ class PaginationTeachersTest
     void aSchoolsTeachersArePagedByName() {
         final Set<UUID> staff = this.staffMemberRepository.findTeacherIdsBySchoolId(this.schoolId);
         assertPaging("a school's teachers", this.schoolTeacherIds,
-                     page -> this.adultRepository.findTeachersByIdIn(staff, PageRequest.of(page, PAGE_SIZE)),
+                     page -> this.adultRepository.findByTeacherTrueAndIdIn(staff, inOrder(Adult.ORDER, page)),
                      Adult::getId);
     }
 
     @Test
     void allTeachersArePagedByName() {
         assertPaging("teachers", this.schoolTeacherIds,
-                     page -> this.adultRepository.findTeachers(PageRequest.of(page, PAGE_SIZE)), Adult::getId);
+                     page -> this.adultRepository.findByTeacherTrue(inOrder(Adult.ORDER, page)), Adult::getId);
     }
 
     @Test
     void aSchoolsClassroomsArePagedAtAConstantCost() {
         final List<UUID> classrooms =
-                this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(this.schoolId, PageRequest.of(0, 10))
+                this.classroomRepository.findBySchoolId(this.schoolId, Classroom.ORDER.of(PageRequest.of(0, 10)))
                                         .map(Classroom::getId).getContent();
         this.entityManager.clear();
         assertPaging("a school's classrooms", classrooms,
-                     page -> this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(this.schoolId,
-                                                                                             PageRequest.of(page,
-                                                                                                            PAGE_SIZE)),
+                     page -> this.classroomRepository.findBySchoolId(this.schoolId, inOrder(Classroom.ORDER, page)),
                      Classroom::getId);
     }
 

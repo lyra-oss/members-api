@@ -52,7 +52,7 @@ public class ClassroomService {
      * @return the page of classrooms
      */
     public Page<ClassroomView> findAll(final Pageable pageable) {
-        return this.classroomRepository.findAll(pageable).map(this.mapper::toView);
+        return this.classroomRepository.findAll(Classroom.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
     /**
@@ -67,7 +67,7 @@ public class ClassroomService {
         if(! this.schoolRepository.existsById(schoolId)) {
             return Optional.empty();
         }
-        return Optional.of(this.classroomRepository.findBySchoolIdOrderByCourseAscGroupAsc(schoolId, pageable)
+        return Optional.of(this.classroomRepository.findBySchoolId(schoolId, Classroom.ORDER.of(pageable))
                                                    .map(this.mapper::toView));
     }
 

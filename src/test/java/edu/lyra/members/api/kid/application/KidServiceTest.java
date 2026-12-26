@@ -82,7 +82,7 @@ class KidServiceTest
     void findAllReturnsEveryKidToAnAdmin() {
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateAs(UUID.randomUUID(), "admin");
-        when(this.kidRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(aKid())));
+        when(this.kidRepository.findAll(Kid.ORDER.of(pageable))).thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
     }
 
@@ -91,7 +91,7 @@ class KidServiceTest
         final UUID     parentId = UUID.randomUUID();
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateAs(parentId, "parent", "teacher");
-        when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+        when(this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
         verify(this.kidRepository, never()).findAll(any(Pageable.class));

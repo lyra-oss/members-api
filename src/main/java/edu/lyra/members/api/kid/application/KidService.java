@@ -63,10 +63,10 @@ public class KidService {
 
     private Page<Kid> findOwnOrAll(final Pageable pageable) {
         if(AuthenticatedPrincipal.isAdmin()) {
-            return this.kidRepository.findAll(pageable);
+            return this.kidRepository.findAll(Kid.ORDER.of(pageable));
         }
         return AuthenticatedPrincipal.currentId()
-                .map(parentId -> this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+                .map(parentId -> this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
                 .orElseGet(() -> Page.empty(pageable));
     }
 

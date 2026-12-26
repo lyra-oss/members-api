@@ -36,7 +36,7 @@ class KidParentsServiceTest
         final UUID     parentId = UUID.randomUUID();
         final Pageable pageable = PageRequest.of(0, 20);
         when(this.adultDirectory.isParent(parentId)).thenReturn(true);
-        when(this.kidRepository.findByParentIdOrderByNameAsc(parentId, pageable))
+        when(this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia",
                      this.associations.findByParent(parentId, pageable).orElseThrow().getContent().getFirst().name());
@@ -77,7 +77,7 @@ class KidParentsServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
         assertThrows(AccessDeniedException.class, () -> this.associations.findByParent(parentId, pageable));
-        verify(this.kidRepository, never()).findByParentIdOrderByNameAsc(parentId, pageable);
+        verify(this.kidRepository, never()).findByParentId(any(), any());
     }
 
 }
