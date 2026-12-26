@@ -315,8 +315,9 @@ jobs:
     secrets: inherit
 
   infra-tests:
-    name: Test the infrastructure files
-    # The tests that read Terraform files and the access model. When the code changed, "java" runs them with the rest.
+    name: Test the infrastructure files and workflows
+    # The tests that read Terraform files, workflows and the access model. When the code changed, "java" runs them with
+    # the rest.
     needs: changes
     if: needs.changes.outputs.infra-tests == 'true'
     runs-on: ubuntu-24.04-arm

@@ -59,9 +59,9 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     @Test
-    void aWorkflowOutsideThePipelineIsOnlyLinted() {
+    void aWorkflowOutsideThePipelineIsLintedAndHeldToWhatTheTestsAskOfIt() {
         assertThat(plan("full", ".github/workflows/dependabot-fix.yml"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint");
+                .containsExactlyInAnyOrder("dependency-scan", "lint", "infra-tests");
     }
 
     @Test
@@ -96,12 +96,13 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     @Test
-    void everyWorkflowButThoseOfThePipelineIsOnlyLinted() throws IOException {
+    void everyWorkflowButThoseOfThePipelineRunsNoBuild() throws IOException {
         try(Stream<Path> files = Files.list(Path.of(".github/workflows"))) {
             final Set<String> others = files.map(Path::toString).filter(PlanCiScriptTest::isOutsideThePipeline)
                                             .collect(Collectors.toSet());
             assertThat(others).isNotEmpty().allSatisfy(
-                    path -> assertThat(plan("full", path)).containsExactlyInAnyOrder("dependency-scan", "lint"));
+                    path -> assertThat(plan("full", path))
+                            .containsExactlyInAnyOrder("dependency-scan", "lint", "infra-tests"));
         }
     }
 
