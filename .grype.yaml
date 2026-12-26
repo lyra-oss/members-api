@@ -1,0 +1,11 @@
+# Settings of Grype (scripts/scan-dependencies.sh).
+check-for-app-update: false
+by-cve: true # Two sources can have the same one, each with its own id.
+db:
+  update-download-timeout: 10m # Its data is some 230 MB.
+# Accept a vulnerability only when it cannot be fixed yet or does not apply. Say why, and when to look again:
+#
+#   - vulnerability: GHSA-xxxx-xxxx-xxxx
+#     package: {name: tomcat-embed-core}
+#     reason: "The application has no WebSocket; fixed in 11.0.30. Look again on 2027-03-01"
+ignore: []

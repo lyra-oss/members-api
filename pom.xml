@@ -69,7 +69,6 @@
         <!-- Plugin versions -->
         <editorconfig-maven-plugin.version>0.2.0</editorconfig-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
-        <snyk-maven-plugin.version>2.3.0</snyk-maven-plugin.version>
         <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
         <mutation.classes>edu.lyra.members.api.*</mutation.classes>
@@ -465,25 +464,6 @@
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
                 <version>${sonar-maven-plugin.version}</version>
-            </plugin>
-            <plugin>
-                <!-- Run on demand (./mvnw io.snyk:snyk-maven-plugin:test), not bound to the lifecycle. CI
-                     pre-installs the architecture-appropriate CLI where the plugin looks for its own download
-                     (scripts/install-snyk-cli.sh), as that download picks the wrong binary on ARM64 runners. -->
-                <groupId>io.snyk</groupId>
-                <artifactId>snyk-maven-plugin</artifactId>
-                <version>${snyk-maven-plugin.version}</version>
-                <configuration>
-                    <!-- Never replace a CLI that is already installed: on ARM64 runners the plugin's own download is the
-                         x64 build, which overwrote the right one that CI had just installed. A missing CLI is still
-                         downloaded. -->
-                    <cli>
-                        <updatePolicy>never</updatePolicy>
-                    </cli>
-                    <args>
-                        <arg>--sarif-file-output=${project.build.directory}/snyk.sarif</arg>
-                    </args>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

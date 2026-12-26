@@ -1,6 +1,6 @@
 ---
 name: dependency-fix
-description: Fix vulnerable dependencies or a failing dependency update. Use for Snyk findings, GitHub security alerts about dependencies, vulnerable libraries in pom.xml or the Docker image, and broken Dependabot or snyk/fix-* pull requests.
+description: Fix vulnerable dependencies or a failing dependency update. Use for findings of scripts/scan-dependencies.sh (Grype) or Snyk, GitHub security alerts about dependencies, vulnerable libraries in pom.xml or the Docker image, and broken Dependabot or snyk/fix-* pull requests.
 ---
 
 # Dependency fixes

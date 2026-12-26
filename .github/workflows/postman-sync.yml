@@ -29,8 +29,8 @@ jobs:
       - name: Install the Postman CLI
         uses: ./.github/actions/setup-postman-cli
       - name: Generate the mock
-        # Not committed, because CodeQL and Snyk report the code the CLI writes. The push matches it by name with the
-        # one already in the workspace.
+        # Not committed, because CodeQL reports the code the CLI writes. The push matches it by name with
+        # the one already in the workspace.
         run: >
           postman mock generate "postman/specs/Lyra Members API/index.json" --mode stateful
           --output "postman/mocks/Lyra Members API"

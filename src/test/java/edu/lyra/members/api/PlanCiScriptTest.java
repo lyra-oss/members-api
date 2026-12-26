@@ -53,7 +53,7 @@ class PlanCiScriptTest extends PlanCiFixture {
 
     @Test
     void k6DependenciesRunTheTypeCheckButItsScriptsRunTheBuild() {
-        assertThat(plan("full", "src/test/k6/package-lock.json")).containsExactlyInAnyOrder("dependency-scan", "k6");
+        assertThat(plan("full", "src/test/k6/package-lock.json")).containsExactly("k6");
         assertThat(plan("full", "src/test/k6/smoke.ts")).contains("java", "native");
     }
 
@@ -78,7 +78,8 @@ class PlanCiScriptTest extends PlanCiFixture {
     @Test
     void onlyWhatCanBringAVulnerabilityScansTheDependencies() {
         assertThat(plan("full", "pom.xml")).contains("dependency-scan");
-        assertThat(plan("full", "scripts/snyk-scan.sh")).contains("dependency-scan").doesNotContain("java");
+        assertThat(plan("full", ".grype.yaml")).containsExactly("dependency-scan");
+        assertThat(plan("full", "scripts/scan-dependencies.sh")).contains("dependency-scan", "java");
         assertThat(plan("full", "src/main/java/A.java")).contains("java").doesNotContain("dependency-scan");
     }
 

@@ -1,12 +1,13 @@
 name: Snyk weekly fix
 
-# Every Friday, scans the dependencies with Snyk (transitive ones included). If it finds vulnerabilities, a remote
-# Claude agent (claude-code-action, authenticated through workload identity federation - no static API key) updates
-# pom.xml following .github/snyk-fix-instructions.md, pushes a snyk/fix-<date> branch and opens a pull request.
+# Every Friday, looks for vulnerable dependencies (transitive ones included) with Grype and with Snyk, which only this
+# job uses (scripts/find-vulnerabilities.sh says why). If a new version fixes one, a remote Claude agent
+# (claude-code-action, authenticated through workload identity federation - no static API key) updates pom.xml following
+# .github/snyk-fix-instructions.md, pushes a snyk/fix-<date> branch and opens a pull request.
 #
-# From there the Dependabot pipeline takes over: "CI" runs on the pull request (the Snyk scans report to code
-# scanning, which the ruleset gates on), dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs
-# the branch if the build fails.
+# From there the Dependabot pipeline takes over: "CI" runs on the pull request, and fails if the new versions bring
+# other vulnerabilities; dependabot-auto-merge.yml enables auto-merge, and dependabot-fix.yml repairs the branch if the
+# build fails.
 #
 # A second job scans the image that main published with OSV-Scanner: a vulnerability can turn up when nothing changes.
 #
@@ -36,14 +37,14 @@ jobs:
       pull-requests: write
       actions: read
     steps:
-      - name: Skip when a Snyk fix PR is already open
+      - name: Skip when a fix PR is already open
         id: open-pr
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName \
             --jq '[.[] | select(.headRefName | startswith("snyk/fix-"))] | length')
-          echo "A Snyk fix PR is already open: $open"
+          echo "A fix PR is already open: $open"
           echo "skip=$([ "$open" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Checkout code
         if: steps.open-pr.outputs.skip != 'true'
@@ -58,35 +59,12 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           cache: 'maven'
-      - name: Install the Snyk CLI
-        if: steps.open-pr.outputs.skip != 'true'
-        id: snyk
-        run: echo "executable=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_OUTPUT"
-      - name: Scan the dependencies with Snyk
+      - name: Look for vulnerable dependencies with Grype and Snyk
         if: steps.open-pr.outputs.skip != 'true'
         id: scan
-        # The CLI's exit code 1 just means "vulnerabilities found", which is what this job reacts to; real failures
-        # (exit code 2 or more, e.g. a bad token) still fail the step.
         run: |
-          status=0
-          ${{ steps.snyk.outputs.executable }} test --json-file-output=snyk-report.json || status=$?
-          [ "$status" -le 1 ] || exit "$status"
-          # Condensed view for the agent: one entry per vulnerable package version, with every dependency path to it.
-          # Only fixable findings are kept: those with no fixed version, or only a pre-release one (milestone, alpha,
-          # beta, RC), can't be acted on - they'd make the agent run (and the job fail to produce a PR) every week.
-          jq '[ (if type == "array" then .[] else . end) | .vulnerabilities[]? ]
-              | group_by(.id + "|" + .packageName + "@" + .version)
-              | map({
-                  id: .[0].id, title: .[0].title, severity: .[0].severity,
-                  package: .[0].packageName, version: .[0].version,
-                  cves: (.[0].identifiers.CVE // []),
-                  fixedIn: [.[0].fixedIn[]? | select(test("(?i)[-.](m|alpha|beta|rc|snapshot|ea)[-.]?[0-9]*$") | not)],
-                  paths: (map(.from[1:] | join(" > ")) | unique)
-                })
-              | map(select(.fixedIn | length > 0))' snyk-report.json > snyk-findings.json
-          count=$(jq length snyk-findings.json)
-          echo "Vulnerable packages: $count"
-          echo "count=$count" >> "$GITHUB_OUTPUT"
+          ./scripts/find-vulnerabilities.sh
+          echo "count=$(jq length vulnerability-findings.json)" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -103,10 +81,11 @@ jobs:
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 60
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(jq:*),Bash(git status:*),Bash(git diff:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(./scripts/find-vulnerabilities.sh),Bash(jq:*),Bash(git status:*),Bash(git diff:*),Bash(git checkout:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr create:*),Bash(gh pr list:*)"
           prompt: |
-            Snyk found ${{ steps.scan.outputs.count }} vulnerable dependency version(s) in this project on `main`.
-            The condensed findings are in `snyk-findings.json` (full Snyk output: `snyk-report.json`; both untracked).
+            Grype and Snyk found ${{ steps.scan.outputs.count }} vulnerabilities of this project's dependencies on
+            `main` that a new version fixes. They are in `vulnerability-findings.json` (untracked; the full reports are
+            `target/grype.json` and `target/snyk.json`).
 
             Read and follow `.github/snyk-fix-instructions.md` exactly: it defines the order of precedence (1. update
             a version property, 2. add a `<dependencyManagement>` entry), the rules about not forcing transitive
@@ -119,7 +98,7 @@ jobs:
             2. Make the changes and verify them as the instructions say.
             3. Commit (message starting `fix(deps):`), push the branch
                (`git push origin snyk/fix-${{ steps.scan.outputs.date }}`) and open a pull request against `main`
-               with `gh pr create`, titled `fix(deps): Fix Snyk vulnerabilities (${{ steps.scan.outputs.date }})`,
+               with `gh pr create`, titled `fix(deps): fix vulnerable dependencies (${{ steps.scan.outputs.date }})`,
                with the full dependency-review summary the instructions ask for (fixes, overrides removed,
                overrides kept, not fixed, verification) as its description. Do not enable auto-merge yourself; a workflow does it.
 

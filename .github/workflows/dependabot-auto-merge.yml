@@ -2,7 +2,7 @@ name: Dependabot auto-merge
 
 # Enables auto-merge on Dependabot's Maven, npm and GitHub Actions PRs. GitHub then merges one only once the ruleset's
 # required checks pass (ci.yml's "CI result", which every one of them reports); a failing Maven one gets a fix attempt
-# from dependabot-fix.yml. The same applies to the weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, snyk/fix-*).
+# from dependabot-fix.yml. The same applies to the weekly vulnerability-fix PRs (snyk-weekly-fix.yml, snyk/fix-*).
 #
 # A PR qualifies by its branch prefix together with the labels Dependabot gives that ecosystem.
 #
@@ -48,7 +48,7 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   auto-merge-snyk:
-    name: Enable auto-merge (Snyk fix)
+    name: Enable auto-merge (vulnerability fix)
     # Same-repository branches only: pushing a snyk/fix-* branch needs write access, and a fork can't spoof the prefix.
     if: >-
       startsWith(github.head_ref, 'snyk/fix-')

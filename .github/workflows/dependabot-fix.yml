@@ -3,11 +3,11 @@ name: Dependabot fix
 # When Maven verify fails on a Dependabot Maven PR, a remote Claude agent (claude-code-action, authenticated through
 # workload identity federation - no static API key) tries to fix the code and pushes the fix to the Dependabot branch.
 # The push re-runs "CI"; with auto-merge already enabled the PR merges once the required check ("CI result") passes.
-# The weekly Snyk vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*) get the same treatment, with a prompt
+# The weekly vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*) get the same treatment, with a prompt
 # that also enforces the POM conventions in .github/snyk-fix-instructions.md.
 #
 # Runs from the default branch (workflow_run), which is what lets it use OIDC; the Anthropic federation rule is pinned
-# to this file's path on main, and the job condition below restricts it to Dependabot Maven and Snyk fix branches.
+# to this file's path on main, and the job condition below restricts it to Dependabot Maven and snyk/fix-* branches.
 #
 # The second job, regenerate-api-artifacts, lives here for the same reason (the federation rule is pinned to this path):
 # when a build on any other same-repository branch fails because the committed Postman files or k6 client no
@@ -62,8 +62,8 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           # Dependabot branches: only PRs authored by Dependabot itself are ever touched (a lookalike branch name from
-          # anyone else is skipped). Snyk branches: the job condition already restricts to same-repository branches,
-          # whose pushers all have write access, so any open PR for the branch qualifies.
+          # anyone else is skipped). snyk/fix-* branches: the job condition already restricts to same-repository
+          # branches, whose pushers all have write access, so any open PR for the branch qualifies.
           author_filter=(--author 'app/dependabot')
           if [[ "$BRANCH" == snyk/fix-* ]]; then author_filter=(); fi
           number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open "${author_filter[@]}" --json number --jq '.[0].number // empty')
@@ -104,14 +104,9 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           cache: 'maven'
-      - name: Install the Snyk CLI
-        if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
-        run: ./scripts/install-snyk-cli.sh
-      - name: Fix the failure with Claude (Snyk fix PR)
+      - name: Fix the failure with Claude (vulnerability fix PR)
         if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           anthropic_federation_rule_id: fdrl_0176YYryFpth7MxerLqFvmmH
           anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
@@ -121,10 +116,10 @@ jobs:
           allowed_bots: '*'
           claude_args: >-
             --max-turns 40
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(jq:*),Bash(gh run view:*),Bash(gh run list:*),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(./scripts/scan-dependencies.sh),Bash(jq:*),Bash(gh run view:*),Bash(gh run list:*),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
           prompt: |
             Pull request #${{ steps.pr.outputs.number }} (branch `${{ github.event.workflow_run.head_branch }}`) updates
-            Maven dependencies to fix Snyk-reported vulnerabilities and its "CI" run failed:
+            Maven dependencies to fix vulnerabilities and its "CI" run failed:
             ${{ github.event.workflow_run.html_url }}
             (this is automated fix attempt ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}).
 
@@ -132,10 +127,10 @@ jobs:
             <dependencyManagement>; no redundant transitive overrides). Then:
 
             1. Read the failed job logs with `gh run view ${{ github.event.workflow_run.id }} --log-failed`.
-            2. Work out why the build failed: either the Snyk dependency scan still reports vulnerabilities
-               (the bump was insufficient or conflicts with another version) or the bump broke compilation/tests
-               (API changes, behaviour changes, architecture/mutation tests...). Reproduce with `./mvnw -B verify`
-               (and `./mvnw -B io.snyk:snyk-maven-plugin:test` for the scan).
+            2. Work out why the build failed: either the new versions bring other vulnerabilities (the
+               "Scan the dependencies" job names them, and the versions that fix them) or the bump broke
+               compilation/tests (API changes, behaviour changes, architecture/mutation tests...). Reproduce with `./mvnw -B verify`
+               (and `./scripts/scan-dependencies.sh` for the scan).
             3. Fix it minimally, following the instructions file. Follow the repository's CLAUDE.md.
             4. Re-run until both pass (the `-Dit.image` integration tests need Docker/image and may be skipped
                locally; unit tests, ArchUnit and JaCoCo checks must pass).
