@@ -53,7 +53,8 @@ class ParentController {
 
     @Operation(summary = "Register a parent",
                description = "Registers the caller as a parent and returns it, with its URI in the Location " +
-                             "header.")
+                             "header. Forbidden to someone whose parent role an admin removed: only an admin " +
+                             "gives it back.")
     @ApiResponse(responseCode = "409", description = "Already registered, or the e-mail address is taken")
     @SecurityRequirement(name = "oauth2", scopes = "parents.create")
     @PostMapping
@@ -76,8 +77,8 @@ class ParentController {
     }
 
     @Operation(summary = "Delete a parent",
-               description = "Removes the parent role; the adult is kept. Fails while they still " +
-                             "have kids linked.")
+               description = "Removes the parent role; the adult is kept. If an admin does it, only an admin " +
+                             "gives the role back. Fails while they still have kids linked.")
     @ApiResponse(responseCode = "409", description = "The parent still has kids linked")
     @SecurityRequirement(name = "oauth2", scopes = "parents.delete")
     @DeleteMapping("/{id}")

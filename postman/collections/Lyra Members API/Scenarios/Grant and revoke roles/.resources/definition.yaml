@@ -1,5 +1,6 @@
 $kind: collection
 description: |-
   A registered teacher and a registered parent are people first: an admin looks them up, gives the teacher the
-  parent role and the parent the teacher role, and takes both back.
+  parent role and the parent the teacher role, and takes both back. Whoever loses a role to an admin cannot
+  register for it again: only an admin gives it back.
 order: 5000

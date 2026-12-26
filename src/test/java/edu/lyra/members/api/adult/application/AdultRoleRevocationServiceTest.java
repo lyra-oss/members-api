@@ -39,6 +39,7 @@ class AdultRoleRevocationServiceTest
         assertTrue(this.service.revokeParentRole(adult.getId()));
         verify(this.roleRevocation).verify(adult.getId(), Role.PARENT);
         assertFalse(adult.isParent());
+        assertTrue(adult.isParentRevoked());
         assertTrue(adult.isTeacher());
         verify(this.adultRepository).save(adult);
         verify(this.adultRepository, never()).delete(any());
@@ -62,6 +63,7 @@ class AdultRoleRevocationServiceTest
         assertTrue(this.service.revokeTeacherRole(adult.getId()));
         verify(this.roleRevocation).verify(adult.getId(), Role.TEACHER);
         assertFalse(adult.isTeacher());
+        assertTrue(adult.isTeacherRevoked());
         assertTrue(adult.isParent());
         verify(this.adultRepository).save(adult);
         verify(this.adultRepository, never()).delete(any());

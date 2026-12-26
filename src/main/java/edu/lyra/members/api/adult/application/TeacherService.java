@@ -51,7 +51,8 @@ public class TeacherService {
     }
 
     /**
-     * Registers the authenticated caller as a teacher, keeping their identity if they already have an account.
+     * Registers the authenticated caller as a teacher, keeping their identity if they already have an account. Whoever
+     * lost the role to an admin cannot take it back like this.
      *
      * @param command the caller's data
      *
@@ -68,6 +69,7 @@ public class TeacherService {
         if(adult.isTeacher()) {
             throw new AlreadyRegisteredException("Adult %s is already registered as a teacher".formatted(subject));
         }
+        this.policy.authorizeRegistration(adult);
         adult.setTeacher(true);
         final Adult saved = this.adultRepository.save(adult);
         log.debug("Created teacher {}", saved.getId());
@@ -92,7 +94,7 @@ public class TeacherService {
     }
 
     /**
-     * Removes the teacher role; the account itself is kept.
+     * Removes the teacher role; the account itself is kept. If an admin does it, only an admin gives the role back.
      *
      * @param id the teacher's id
      *
@@ -107,6 +109,7 @@ public class TeacherService {
         final Adult teacher = found.get();
         this.policy.authorizeDelete(teacher);
         teacher.setTeacher(false);
+        teacher.setTeacherRevoked(AuthenticatedPrincipal.isAdmin());
         this.adultRepository.save(teacher);
         return true;
     }

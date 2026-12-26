@@ -2,7 +2,7 @@ $kind: http-example
 auth:
   type: bearer
   credentials:
-    token: "{{token_admin}}"
+    token: "{{token_parent}}"
 request:
   url: "{{baseUrl}}/parents/:id"
   method: DELETE

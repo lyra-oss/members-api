@@ -66,6 +66,19 @@ class TeacherWriteServiceTest
     }
 
     @Test
+    void registerIsRefusedWhenThePolicySaysSo() {
+        final Adult adult = aTeacher();
+        adult.setTeacher(false);
+        authenticateAs(adult.getId());
+        when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRegistration(adult);
+        final RegisterAdultCommand command = new RegisterAdultCommand("Someone", "Else", "someone@example.com");
+        assertThrows(AccessDeniedException.class, () -> this.service.register(command));
+        assertFalse(adult.isTeacher());
+        verify(this.adultRepository, never()).save(any());
+    }
+
+    @Test
     void updateReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());

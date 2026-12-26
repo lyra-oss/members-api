@@ -951,7 +951,7 @@
           "Adults"
         ],
         "summary": "Grant the teacher role",
-        "description": "Makes the adult a teacher, eligible to be assigned to a school. Admin only.",
+        "description": "Makes the adult a teacher, eligible to be assigned to a school, also after an admin removed that role. Admin only.",
         "operationId": "adultGrantTeacherRole",
         "parameters": [
           {
@@ -1033,7 +1033,7 @@
           "Adults"
         ],
         "summary": "Revoke the teacher role",
-        "description": "Removes the adult's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.",
+        "description": "Removes the adult's teacher role, which they cannot take back by registering. Admin only. Fails while they are still assigned to a classroom or a school.",
         "operationId": "adultRevokeTeacherRole",
         "parameters": [
           {
@@ -1117,7 +1117,7 @@
           "Adults"
         ],
         "summary": "Grant the parent role",
-        "description": "Makes the adult a parent. Admin only.",
+        "description": "Makes the adult a parent, also after an admin removed that role. Admin only.",
         "operationId": "adultGrantParentRole",
         "parameters": [
           {
@@ -1199,7 +1199,7 @@
           "Adults"
         ],
         "summary": "Revoke the parent role",
-        "description": "Removes the adult's parent role. Admin only. Fails while they still have kids linked.",
+        "description": "Removes the adult's parent role, which they cannot take back by registering. Admin only. Fails while they still have kids linked.",
         "operationId": "adultRevokeParentRole",
         "parameters": [
           {
@@ -1402,7 +1402,7 @@
           "Teachers"
         ],
         "summary": "Register a teacher",
-        "description": "Registers the caller as a teacher and returns it, with its URI in the Location header.",
+        "description": "Registers the caller as a teacher and returns it, with its URI in the Location header. Forbidden to someone whose teacher role an admin removed: only an admin gives it back.",
         "operationId": "teacherCreate",
         "requestBody": {
           "content": {
@@ -1822,7 +1822,7 @@
           "Parents"
         ],
         "summary": "Register a parent",
-        "description": "Registers the caller as a parent and returns it, with its URI in the Location header.",
+        "description": "Registers the caller as a parent and returns it, with its URI in the Location header. Forbidden to someone whose parent role an admin removed: only an admin gives it back.",
         "operationId": "parentCreate",
         "requestBody": {
           "content": {
@@ -2460,7 +2460,7 @@
           "Teachers"
         ],
         "summary": "Delete a teacher",
-        "description": "Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.",
+        "description": "Removes the teacher role; the adult is kept. If an admin does it, only an admin gives the role back. Fails while they are still assigned to a classroom or a school.",
         "operationId": "teacherDelete",
         "parameters": [
           {
@@ -2970,7 +2970,7 @@
           "Parents"
         ],
         "summary": "Delete a parent",
-        "description": "Removes the parent role; the adult is kept. Fails while they still have kids linked.",
+        "description": "Removes the parent role; the adult is kept. If an admin does it, only an admin gives the role back. Fails while they still have kids linked.",
         "operationId": "parentDelete",
         "parameters": [
           {

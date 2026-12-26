@@ -91,11 +91,26 @@ Feature: Roles across the whole application
         And "Marta" "Ibáñez" holds the parent role
         And "Marta" "Ibáñez" holds the teacher role
 
-    Scenario: An adult who loses every role keeps their account and can register again
+    Scenario: A teacher whose role an admin removed gets it back from an admin alone
         Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
         And "Marta" "Ibáñez" is no longer a teacher
         And I am authenticated as "marta.ibanez@example.com" with "teachers.create" scope
-        And the teacher's name is "Someone"
+        And the teacher's name is "Marta"
+        And the teacher's surname is "Ibáñez"
+        And the teacher's e-mail address is "marta.ibanez@example.com"
+        When I register as a teacher
+        Then I receive a forbidden error
+        And "Marta" "Ibáñez" does not hold the teacher role
+        Given I am authenticated as an admin with "adults.update" scope
+        When I make "Marta" "Ibáñez" a teacher
+        Then "Marta" "Ibáñez" holds the teacher role
+
+    Scenario: An adult who gives up every role keeps their account and can register again
+        Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
+        And I am authenticated as "marta.ibanez@example.com" with "teachers.create,teachers.delete" scope
+        When I delete teacher "Marta" "Ibáñez"
+        Then "Marta" "Ibáñez" does not hold the teacher role
+        Given the teacher's name is "Someone"
         And the teacher's surname is "Else"
         And the teacher's e-mail address is "someone.else@example.com"
         When I register as a teacher

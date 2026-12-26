@@ -47,7 +47,7 @@ class AdultController {
     }
 
     @Operation(summary = "Grant the parent role",
-               description = "Makes the adult a parent. Admin only.")
+               description = "Makes the adult a parent, also after an admin removed that role. Admin only.")
     @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @PutMapping("/{id}/parent")
     ResponseEntity<Void> grantParentRole(final @PathVariable UUID id) {
@@ -56,7 +56,8 @@ class AdultController {
     }
 
     @Operation(summary = "Grant the teacher role",
-               description = "Makes the adult a teacher, eligible to be assigned to a school. Admin only.")
+               description = "Makes the adult a teacher, eligible to be assigned to a school, also after an admin " +
+                             "removed that role. Admin only.")
     @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @PutMapping("/{id}/teacher")
     ResponseEntity<Void> grantTeacherRole(final @PathVariable UUID id) {
@@ -65,7 +66,8 @@ class AdultController {
     }
 
     @Operation(summary = "Revoke the parent role",
-               description = "Removes the adult's parent role. Admin only. Fails while they still have kids linked.")
+               description = "Removes the adult's parent role, which they cannot take back by registering. Admin " +
+                             "only. Fails while they still have kids linked.")
     @ApiResponse(responseCode = "409", description = "The adult still has kids linked")
     @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @DeleteMapping("/{id}/parent")
@@ -75,8 +77,8 @@ class AdultController {
     }
 
     @Operation(summary = "Revoke the teacher role",
-               description = "Removes the adult's teacher role. Admin only. Fails while they are still assigned to " +
-                             "a classroom or a school.")
+               description = "Removes the adult's teacher role, which they cannot take back by registering. Admin " +
+                             "only. Fails while they are still assigned to a classroom or a school.")
     @ApiResponse(responseCode = "409", description = "The adult is still assigned to a classroom or a school")
     @SecurityRequirement(name = "oauth2", scopes = "adults.update")
     @DeleteMapping("/{id}/teacher")
