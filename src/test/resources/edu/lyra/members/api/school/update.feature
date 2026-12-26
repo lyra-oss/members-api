@@ -1,7 +1,7 @@
 Feature: School updates
 
     In order to keep school records accurate
-    As Lyra
+    As a Lyra administrator
     I want to update a school's details
 
     Background:

@@ -10,8 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
- * Who may do what with a kid. An admin may do everything. Anyone else needs the matching token role and a relation to
- * the kid:
+ * Who may do what with a kid. An admin may do everything. Anyone else needs a relation to the kid:
  * <ul>
  *     <li>their <b>parent</b> reads, edits and deletes them;</li>
  *     <li>the <b>tutor</b> of their classroom reads and edits them, and moves them in or out;</li>
@@ -49,7 +48,7 @@ class KidPolicy {
 
     /**
      * Authorizes each kind of change on its own: only an admin changes the parent, moving needs the rights of an
-     * enrolment, and anything else needs the right to edit the kid as they are now.
+     * enrollment, and anything else needs the right to edit the kid as they are now.
      */
     void authorizeUpdate(final Kid kid, final UpdateKidCommand command) {
         log.debug("Authorizing update of kid {}", kid.getId());

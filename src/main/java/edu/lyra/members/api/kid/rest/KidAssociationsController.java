@@ -28,7 +28,7 @@ class KidAssociationsController {
     private final KidAdapter adapter;
 
     @Operation(summary = "List a parent's kids",
-               description = "Returns a page of the kids linked to one parent.")
+               description = "Returns a page of the kids linked to one parent, for an admin or that parent.")
     @SecurityRequirement(name = "oauth2", scopes = { "parents.read", "kids.read" })
     @GetMapping("/parents/{parentId}/kids")
     ResponseEntity<PagedModel<KidModel>> findByParent(

@@ -48,6 +48,17 @@ public class ListingFeatures
         assertFalse(names.contains(fullName), "Did not expect %s among %s".formatted(fullName, names));
     }
 
+    @Then("page {int} holds {int} of the {int} {word}")
+    public void pageHolds(final int number, final int size, final int total, final String collection)
+            throws Exception {
+        final String   body = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
+                                                  .getResponse().getContentAsString();
+        final JsonNode page = OBJECT_MAPPER.readTree(body);
+        assertEquals(number, page.path("page").path("number").asInt());
+        assertEquals(total, page.path("page").path("totalElements").asInt());
+        assertEquals(size, page.path("_embedded").path(collection).size());
+    }
+
     @Then("the account of {string} {string} keeps that name")
     public void theAccountKeepsThatName(final String name, final String surname) {
         final Adult adult = this.adultRepository.findById(this.idOf("adult:" + name + " " + surname)).orElseThrow();
@@ -70,7 +81,8 @@ public class ListingFeatures
             throws Exception {
         final String body = this.scenarioContext.getResultActions().andExpect(status().isOk()).andReturn()
                                                 .getResponse().getContentAsString();
-        assertFalse(OBJECT_MAPPER.readTree(body).path("_links").has(relation), "Unexpected %s link".formatted(relation));
+        assertFalse(OBJECT_MAPPER.readTree(body).path("_links").has(relation),
+                    "Unexpected %s link".formatted(relation));
     }
 
 }

@@ -1,7 +1,7 @@
 Feature: Classroom updates
 
     In order to keep classroom records accurate
-    As Lyra
+    As a tutor, school director or Lyra administrator
     I want to update a classroom's details
 
     Background:

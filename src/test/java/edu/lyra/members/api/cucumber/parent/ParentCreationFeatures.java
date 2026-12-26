@@ -1,11 +1,5 @@
 package edu.lyra.members.api.cucumber.parent;
 
-import java.util.List;
-import java.util.UUID;
-
-import edu.lyra.members.api.adult.domain.Adult;
-import edu.lyra.members.api.adult.domain.AdultRepository;
-import edu.lyra.members.api.config.security.TokenClaims;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import io.cucumber.java.Before;
@@ -13,10 +7,6 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import tools.jackson.databind.node.ObjectNode;
 
 import static edu.lyra.members.api.ApiRoot.API_PATH;
@@ -29,9 +19,6 @@ public class ParentCreationFeatures
 
     @Autowired
     private KidRepository kidRepository;
-
-    @Autowired
-    private AdultRepository adultRepository;
 
     @Before(order = - 10)
     public void cleanRepositories() {
@@ -99,33 +86,8 @@ public class ParentCreationFeatures
         this.body.put("mail", "   ");
     }
 
-    @And("I already have an account")
-    public void iAlreadyHaveAnAccount() {
-        final UUID   subject = UUID.randomUUID();
-        final Adult parent  = Adult.builder().id(subject).name(this.body.get("name").asString())
-                                    .surname(this.body.get("surname").asString()).mail(this.body.get("mail").asString())
-                                    .parent(true).build();
-        this.saveAsSelf(subject, parent);
-    }
-
-    private void saveAsSelf(final UUID subject, final Adult parent) {
-        final Authentication previousAuthentication = SecurityContextHolder.getContext().getAuthentication();
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "none")
-                           .claim(TokenClaims.ID, subject.toString())
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-        try {
-            this.adultRepository.save(parent);
-        } finally {
-            SecurityContextHolder.getContext().setAuthentication(previousAuthentication);
-        }
-    }
-
-    @When("I click on \"Create account\"")
-    public void createAccount()
+    @When("I register as a parent")
+    public void registerAsAParent()
             throws Exception {
         this.performWithBody(post(API_PATH + "/parents"), this.body);
     }

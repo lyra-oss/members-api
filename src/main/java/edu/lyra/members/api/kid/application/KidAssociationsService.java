@@ -71,7 +71,7 @@ public class KidAssociationsService {
     }
 
     /**
-     * Enrols a kid in a classroom.
+     * Enrolls a kid in a classroom.
      *
      * @param classroomId the classroom's id
      * @param kidId       the kid's id

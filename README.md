@@ -74,23 +74,23 @@ teacher is the application's own data, read through the caller's id, so no polic
 roles `parent` and `teacher` exist to grant permissions; the sign-up work will keep them in step with the database
 (see the `@planned` scenarios in `src/test/resources/edu/lyra/members/api/adult/sign-up.feature`):
 
-| Role      | Entitlement                                                                                                                                                                                                                                                                                                                                   |
-|-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `admin`   | Full access: anything below, plus creating, changing and deleting schools, appointing directors, administering people and listing parents.                                                                                                                                                                                                    |
-| `parent`  | Can read and change only their own account and their own kids, and register or delete those kids. Only an admin hands a kid over to another parent.                                                                                                                                                                                           |
-| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`). As a classroom's **tutor**, can also update those kids, enrol and remove them, and manage its teaching staff. Can read and change only their own teacher account, join a school while they have none, and leave their own. |
+| Role      | Entitlement                                                                                                                                                                                                                                                                                                                                                         |
+|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `admin`   | Full access: anything below, plus creating, changing and deleting schools, appointing directors, administering people and listing parents.                                                                                                                                                                                                                          |
+| `parent`  | Can read and change only their own account and their own kids, and register or delete those kids. Only an admin hands a kid over to another parent.                                                                                                                                                                                                                 |
+| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`). As a classroom's **tutor**, can also update those kids, enroll and remove them, change the classroom and manage its teaching staff. Can read and change only their own teacher account, join a school while they have none, and leave their own. |
 
 `GET /kids` lists the caller's own children, so someone who is both a parent and a teacher finds their pupils through
 the classroom, not there. An admin gets every kid.
 
-A scope alone is not enough to read, register or change a parent or a kid, not even one under the caller's own id:
-that also takes the `parent` role, and changing a teacher account takes the `teacher` role. Whatever creates users in
-the identity provider must grant them. A caller with neither role can still register as a parent or a teacher.
+A scope alone is not enough to register a kid or to use an account at `/parents` or `/teachers`, not even the caller's
+own: the application must also have the caller as a parent or as a teacher, whatever the token says. A caller who is not
+one yet registers with `POST /parents` or `POST /teachers`, which takes only the permission.
 
 A school may have a **director**: a member of its staff, appointed and removed by an admin
-(`PUT /schools/{id}/director/{teacherId}`, `DELETE /schools/{id}/director`). Signed in with the `teacher` role, the
+(`PUT /schools/{id}/director/{teacherId}`, `DELETE /schools/{id}/director`). With the permissions of a teacher, the
 director runs that school: they take in teachers who have no school, remove its staff, create, manage and delete its
-classrooms, and read, enrol and remove its pupils. Only they and an admin create or delete classrooms. They cannot
+classrooms, and read, enroll and remove its pupils. Only they and an admin create or delete classrooms. They cannot
 edit or delete a kid, move a teacher from another school, or change the school itself.
 
 Moving a kid who is already in a classroom takes those rights over both classrooms, so nobody but an admin can take a
@@ -226,7 +226,7 @@ flag: the account and its other role stay. Removal is refused (`409`) while anyt
 | The teacher role             | Take them out of every classroom, then out of their school     |
 | A teacher from their school  | Take them out of every classroom, and end their directorship   |
 | A school                     | Delete its classrooms and remove its staff                     |
-| A classroom                  | Delete its kids, or move them to another classroom             |
+| A classroom                  | Take its kids out of it, or move them to another classroom     |
 
 ## Architecture
 
@@ -311,7 +311,7 @@ A [Postman](https://www.postman.com/) collection is the API's live, testable doc
 folder format under `postman/collections/Lyra Members API/` and is published to the team's Postman workspace from
 `main` (`.postman/resources.yaml`, `.github/workflows/postman-sync.yml`). It has two parts:
 
-- **Scenarios** - complete, self-checking stories through the API (set up a school, register a teacher, enrol a kid,
+- **Scenarios** - complete, self-checking stories through the API (set up a school, register a teacher, enroll a kid,
   grant and revoke roles, handle errors). Each creates the data it needs, asserts every response and removes what it
   created, so it can be run again right away. They are defined in `src/test/resources/postman/scenarios.yaml`.
 - **Endpoints** - every operation, grouped by resource, with its description, required scope, example request body

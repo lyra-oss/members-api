@@ -68,7 +68,8 @@ class ClassroomController {
     }
 
     @Operation(summary = "Update a classroom",
-               description = "Partially updates a classroom's course and group.")
+               description = "Partially updates a classroom's course and group, for an admin, its tutor or the " +
+                             "school's director.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PatchMapping("/{id}")

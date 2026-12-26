@@ -1,7 +1,7 @@
 Feature: Managing an adult's roles
 
     In order to let an adult act as a parent, a teacher, or both, independently of how they first registered
-    As an admin
+    As a Lyra administrator
     I want to grant and revoke their roles
 
     Background:
@@ -26,7 +26,6 @@ Feature: Managing an adult's roles
         And I am authenticated as an admin with "adults.update" scope
         When I make "José" "García" a parent
         Then "José" "García" holds the parent role
-        And I am authenticated as an admin with "adults.update" scope
         When I make "José" "García" a teacher
         Then "José" "García" holds the teacher role
         And "José" "García" holds the parent role

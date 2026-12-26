@@ -92,6 +92,18 @@ public class AdultRoleFeatures
                                          API_PATH + "/teachers/" + this.idOf("adult:" + name + " " + surname));
     }
 
+    @Given("{string} {string} is no longer a parent")
+    public void isNoLongerAParent(final String name, final String surname)
+            throws Exception {
+        this.performAsAdmin(delete(this.adultLocation(name, surname) + "/parent"), "adults.update");
+    }
+
+    @Given("{string} {string} is no longer a teacher")
+    public void isNoLongerATeacher(final String name, final String surname)
+            throws Exception {
+        this.performAsAdmin(delete(this.adultLocation(name, surname) + "/teacher"), "adults.update");
+    }
+
     @Given("{string} {string} has a kid named {string} {string} born on {string}")
     public void hasAKid(
             final String name,

@@ -1,7 +1,7 @@
 Feature: Classroom teaching staff
 
     In order to manage who teaches each classroom
-    As Lyra
+    As a tutor, school director or Lyra administrator
     I want to assign teachers and a tutor to a classroom
 
     Background:

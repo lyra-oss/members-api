@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns a page of the kids linked to one parent.
+  Returns a page of the kids linked to one parent, for an admin or that parent.
 
   **Required scopes:** `parents.read`, `kids.read`
 

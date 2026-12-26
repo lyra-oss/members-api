@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Takes the teacher off the classroom's teaching staff. Does not change its tutor.
+  Takes the teacher off the classroom's teaching staff, for an admin, its tutor or the school's director. Does not change its tutor.
 
   **Required scope:** `classrooms.update`
 

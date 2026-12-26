@@ -1,14 +1,13 @@
-Feature: Kids' creation
+Feature: Kids' registration
 
-    In order to let parents register their kids in Lyra
-    As Lyra
-    I want to provide creation services for kids
+    In order to use Lyra for my kids
+    As a parent
+    I want to register them
 
     Background:
-        Given my name is "Esteban"
-        And my surname is "Cristóbal"
-        And my e-mail address is "esteban.cristobal@example.com"
-        And I already have an account
+        Given the following parents exist:
+            | name    | surname   | mail                          |
+            | Esteban | Cristóbal | esteban.cristobal@example.com |
         And I am authenticated as "esteban.cristobal@example.com" with "kids.create" scope
 
     Scenario: Add a kid to a parent

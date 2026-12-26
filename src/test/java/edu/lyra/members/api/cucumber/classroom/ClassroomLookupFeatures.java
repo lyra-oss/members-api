@@ -80,19 +80,6 @@ public class ClassroomLookupFeatures
         }
     }
 
-    @Then("I receive a page of {int} classrooms out of a total of {int}")
-    public void receivePageOfClassrooms(final int expectedSize, final int expectedTotal)
-            throws Exception {
-        //@formatter:off
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                                                                     .andExpect(status().isOk())
-                                                                     .andReturn().getResponse();
-        final JsonNode body = OBJECT_MAPPER.readTree(response.getContentAsString());
-        assertEquals(expectedTotal, body.path("page").path("totalElements").asInt());
-        assertEquals(expectedSize, body.path("_embedded").path("classrooms").size());
-        //@formatter:on
-    }
-
     @Then("I receive the details of classroom for course {int} group {string}")
     public void receiveClassroomDetails(final int course, final String group)
             throws Exception {

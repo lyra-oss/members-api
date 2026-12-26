@@ -43,7 +43,8 @@ class KidController {
     }
 
     @Operation(summary = "Get a kid",
-               description = "Returns one kid by id, if visible to the caller.")
+               description = "Returns one kid by id, for an admin, their parent, or whoever teaches, tutors or " +
+                             "directs their classroom.")
     @SecurityRequirement(name = "oauth2", scopes = "kids.read")
     @GetMapping("/{id}")
     ResponseEntity<KidModel> get(final @PathVariable UUID id) {
@@ -52,8 +53,8 @@ class KidController {
     }
 
     @Operation(summary = "Register a kid",
-               description = "Registers a kid and returns it, with its URI in the Location header. The caller must " +
-                             "already be a registered parent and hold the parent role.")
+               description = "Registers a kid of the caller, who must be a parent, and returns it, with its URI in " +
+                             "the Location header.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @ApiResponse(responseCode = "422", description = "The date of birth is not in the past")
     @SecurityRequirement(name = "oauth2", scopes = "kids.create")
@@ -66,8 +67,9 @@ class KidController {
     }
 
     @Operation(summary = "Update a kid",
-               description = "Partially updates a kid; fields left out are unchanged. Can also relink the kid to " +
-                             "another parent or classroom.")
+               description = "Partially updates a kid, for an admin, their parent or their classroom's tutor; fields " +
+                             "left out are unchanged. Only an admin gives the kid another parent, and another " +
+                             "classroom takes the rights of an enrollment.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @ApiResponse(responseCode = "422", description = "The new parent or classroom does not exist, or the " +
                                                   "date of birth is not in the past")

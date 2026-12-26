@@ -11,6 +11,7 @@
 #     keeps both in step. Nothing else synchronizes them.
 #   * The Auth0 roles still carry the permissions; the adult row's parent and teacher flags are what the policies
 #     read. The policies read only the admin role from the token.
+#     Here, "holds the role" is that flag, as in the other features, and "Auth0 gives the role" is the other one.
 #   * The two systems cannot commit together, so each operation has an order and undoes its first half when the
 #     second fails.
 @planned
@@ -25,7 +26,7 @@ Feature: Signing up and keeping Auth0 and the database in step
         When "Pablo" "Ruiz" signs up as a parent with that e-mail
         Then I receive a confirmation that the account has been created
         And Auth0 has a user with that e-mail holding the "parent" role
-        And "Pablo" "Ruiz" holds the parent role in the database
+        And "Pablo" "Ruiz" holds the parent role
         And the "lyra_id" of the Auth0 user is the id of the adult
 
     Scenario: The Auth0 user is created before the adult, and removed if the adult cannot be saved
@@ -58,19 +59,21 @@ Feature: Signing up and keeping Auth0 and the database in step
         And Auth0 still has a single user with that e-mail
 
     Scenario: A person who signs up cannot choose to be an administrator
-        When "Pablo" "Ruiz" signs up asking for the "admin" role
+        Given nobody is registered with the e-mail "pablo.ruiz@example.com"
+        When "Pablo" "Ruiz" signs up with that e-mail asking for the "admin" role
         Then I receive a bad request error
         And Auth0 has no user with that e-mail
 
     Scenario: A person who signs up cannot choose their own id
-        When "Pablo" "Ruiz" signs up with an id of their own choosing
+        Given nobody is registered with the e-mail "pablo.ruiz@example.com"
+        When "Pablo" "Ruiz" signs up with that e-mail and an id of their own choosing
         Then the adult is created with an id the service generated
 
     Scenario: A new account can log in and use what its role allows
         Given "Pablo" "Ruiz" signed up as a parent
         When "Pablo" "Ruiz" logs in
         Then the access token carries the permissions of the parent role
-        And the access token carries no role but the ones the person holds as admin
+        And the access token does not carry the admin role
         And "Pablo" "Ruiz" can add a kid
 
     Scenario: An admin grants a role in Auth0 and in the database
@@ -79,7 +82,7 @@ Feature: Signing up and keeping Auth0 and the database in step
         When I make "Marta" "Ibáñez" a teacher
         Then I receive a confirmation that the role has been successfully granted
         And Auth0 gives "Marta" "Ibáñez" the "teacher" role
-        And "Marta" "Ibáñez" holds the teacher role in the database
+        And "Marta" "Ibáñez" holds the teacher role
 
     Scenario: A grant that Auth0 refuses changes nothing in the database
         Given an adult named "Marta" "Ibáñez" exists with e-mail "marta.ibanez@example.com"
@@ -87,68 +90,88 @@ Feature: Signing up and keeping Auth0 and the database in step
         And Auth0 refuses to change roles
         When I make "Marta" "Ibáñez" a teacher
         Then I receive a server error
-        And "Marta" "Ibáñez" does not hold the teacher role in the database
+        And "Marta" "Ibáñez" does not hold the teacher role
 
     Scenario: An admin revokes a parent in Auth0 and in the database
-        Given a parent named "Pablo" "Ruiz" without kids exists
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And "Pablo" "Ruiz" has been made a parent
         And I am authenticated as an admin with "adults.update" scope
-        When I remove the parent role from "Pablo" "Ruiz"
+        When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a confirmation that the role has been successfully revoked
         And Auth0 no longer gives "Pablo" "Ruiz" the "parent" role
-        And "Pablo" "Ruiz" does not hold the parent role in the database
+        And "Pablo" "Ruiz" does not hold the parent role
 
     Scenario: A revocation needs both changes to succeed
-        Given a parent named "Pablo" "Ruiz" without kids exists
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And "Pablo" "Ruiz" has been made a parent
         And I am authenticated as an admin with "adults.update" scope
         And Auth0 refuses to change roles
-        When I remove the parent role from "Pablo" "Ruiz"
+        When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a server error
-        And "Pablo" "Ruiz" still holds the parent role in the database
+        And "Pablo" "Ruiz" holds the parent role
 
     Scenario: A revocation the database cannot save restores the Auth0 role
-        Given a parent named "Pablo" "Ruiz" without kids exists
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And "Pablo" "Ruiz" has been made a parent
         And I am authenticated as an admin with "adults.update" scope
         And the database refuses to save the adult
-        When I remove the parent role from "Pablo" "Ruiz"
+        When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a server error
         And Auth0 still gives "Pablo" "Ruiz" the "parent" role
 
     Scenario: A parent with kids keeps the role in both places
-        Given a parent named "Pablo" "Ruiz" with a kid exists
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And "Pablo" "Ruiz" has been made a parent
+        And "Pablo" "Ruiz" has a kid named "Alicia" "Ruiz" born on "2019-12-12"
         And I am authenticated as an admin with "adults.update" scope
-        When I remove the parent role from "Pablo" "Ruiz"
+        When I revoke "Pablo" "Ruiz"'s parent role
         Then I receive a conflict error
         And Auth0 still gives "Pablo" "Ruiz" the "parent" role
-        And "Pablo" "Ruiz" still holds the parent role in the database
+        And "Pablo" "Ruiz" holds the parent role
 
     Scenario: A teacher in charge of a classroom keeps the role in both places
-        Given a teacher named "Marta" "Ibáñez" tutoring a classroom exists
+        Given a school named "Gloria Fuertes" exists
+        And a teacher named "Marta" "Ibáñez" exists at school "Gloria Fuertes" with e-mail "marta.ibanez@example.com"
+        And "Marta" "Ibáñez" tutors a classroom
         And I am authenticated as an admin with "adults.update" scope
-        When I remove the teacher role from "Marta" "Ibáñez"
+        When I revoke "Marta" "Ibáñez"'s teacher role
         Then I receive a conflict error
         And Auth0 still gives "Marta" "Ibáñez" the "teacher" role
-        And "Marta" "Ibáñez" still holds the teacher role in the database
+        And "Marta" "Ibáñez" holds the teacher role
 
     Scenario: Revoking one role leaves the other in both places
-        Given an adult named "José" "García" holds the parent and teacher roles
+        Given an adult named "José" "García" exists with e-mail "jose.garcia@example.com"
+        And "José" "García" has been made a parent
+        And "José" "García" has been made a teacher
         And I am authenticated as an admin with "adults.update" scope
-        When I remove the parent role from "José" "García"
+        When I revoke "José" "García"'s parent role
         Then Auth0 still gives "José" "García" the "teacher" role
-        And "José" "García" holds the teacher role in the database
+        And "José" "García" holds the teacher role
 
     Scenario: Someone whose Auth0 role is missing cannot use the endpoints of that role
-        Given an adult named "Pablo" "Ruiz" holds the parent role in the database only
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And "Pablo" "Ruiz" has been made a parent
+        And Auth0 does not give "Pablo" "Ruiz" the "parent" role
         And I am authenticated as "pablo.ruiz@example.com" without the permissions of any role
-        When I add a kid to my account
+        And the kid name is "Alicia"
+        And the kid surname is "Ruiz"
+        And the kid birth date is "2019-12-12"
+        When I add the kid to my account
         Then I receive a forbidden error
 
     Scenario: Someone whose Auth0 role remains after the database revoked it cannot act as that role
-        Given an adult named "Pablo" "Ruiz" holds the parent role in Auth0 only
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And Auth0 gives "Pablo" "Ruiz" the "parent" role
         And I am authenticated as "pablo.ruiz@example.com" with "kids.create" scope
-        When I add a kid to my account
+        And the kid name is "Alicia"
+        And the kid surname is "Ruiz"
+        And the kid birth date is "2019-12-12"
+        When I add the kid to my account
         Then I receive a forbidden error
 
     Scenario: The service never lets the two roles drift apart silently
-        Given an adult named "Pablo" "Ruiz" holds the parent role in the database only
+        Given an adult named "Pablo" "Ruiz" exists with e-mail "pablo.ruiz@example.com"
+        And "Pablo" "Ruiz" has been made a parent
+        And Auth0 does not give "Pablo" "Ruiz" the "parent" role
         When the roles of Auth0 and the database are compared
         Then the difference is reported for "Pablo" "Ruiz"

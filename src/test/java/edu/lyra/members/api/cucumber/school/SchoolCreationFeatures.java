@@ -39,7 +39,7 @@ public class SchoolCreationFeatures
         this.body.put("name", "   ");
     }
 
-    @When("I click on \"Create school\"")
+    @When("I create the school")
     public void createSchool()
             throws Exception {
         this.performWithBody(post(API_PATH + "/schools"), this.body);

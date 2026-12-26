@@ -1,8 +1,8 @@
 Feature: Classrooms' creation
 
-    In order to organize a school's students
-    As Lyra
-    I want to provide creation services for classrooms
+    In order to organize a school's kids
+    As a school director or Lyra administrator
+    I want to create classrooms
 
     Background:
         Given a school named "Gloria Fuertes" exists
@@ -47,7 +47,7 @@ Feature: Classrooms' creation
         When I create a classroom for course 1 group "A" at school "Gloria Fuertes"
         Then I receive a confirmation that the classroom has been successfully created
 
-    Scenario: A teacher cannot create a classroom to tutor it and reach its pupils
+    Scenario: A teacher cannot create a classroom to tutor it and reach its kids
         Given a teacher named "Marta" "Ibáñez" exists at school "Gloria Fuertes" with e-mail "marta.ibanez@example.com"
         And I am authenticated as teacher "Marta Ibáñez" with "classrooms.create" scope
         When I create a classroom for course 1 group "A" at school "Gloria Fuertes" with tutor "Marta Ibáñez"

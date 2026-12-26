@@ -22,11 +22,11 @@
     },
     {
       "name": "Teachers",
-      "description": "Teachers, each belonging to one school"
+      "description": "Teachers, each working at one school at most. Only an admin or the teacher changes or deletes one."
     },
     {
       "name": "Parents",
-      "description": "Parents, linked to the kids they look after"
+      "description": "Parents, linked to the kids they look after. Only an admin or the parent sees, changes or deletes one."
     },
     {
       "name": "Kids",
@@ -48,7 +48,7 @@
           "Schools"
         ],
         "summary": "Assign a teacher to a school",
-        "description": "Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.",
+        "description": "Makes the school the teacher's workplace. While they have no school, the teacher or the school's director can do it; an admin can also move them from another one.",
         "operationId": "schoolAssociationsAssignTeacher",
         "parameters": [
           {
@@ -106,7 +106,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The teacher still has a classroom elsewhere, or another request changed the same data at the same time",
+            "description": "The teacher directs another school or is in a classroom there, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -140,7 +140,7 @@
           "Schools"
         ],
         "summary": "Remove a teacher from a school",
-        "description": "Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.",
+        "description": "Removes the teacher from the school's staff, for an admin, that teacher or the school's director. Fails while they direct the school or are assigned to a classroom.",
         "operationId": "schoolAssociationsUnassignTeacher",
         "parameters": [
           {
@@ -443,7 +443,7 @@
           "Classrooms"
         ],
         "summary": "Set a classroom's tutor",
-        "description": "Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.",
+        "description": "Makes a teacher the classroom's tutor, for an admin, its current tutor or the school's director. The teacher must belong to the classroom's school.",
         "operationId": "classroomAssociationsSetTutor",
         "parameters": [
           {
@@ -558,7 +558,7 @@
           "Classrooms"
         ],
         "summary": "Add a teacher to a classroom",
-        "description": "Assigns a teacher to the classroom. The teacher must belong to the classroom's school.",
+        "description": "Assigns a teacher to the classroom, for an admin, its tutor or the school's director. The teacher must belong to the classroom's school.",
         "operationId": "classroomAssociationsAddTeacher",
         "parameters": [
           {
@@ -671,7 +671,7 @@
           "Classrooms"
         ],
         "summary": "Remove a teacher from a classroom",
-        "description": "Takes the teacher off the classroom's teaching staff. Does not change its tutor.",
+        "description": "Takes the teacher off the classroom's teaching staff, for an admin, its tutor or the school's director. Does not change its tutor.",
         "operationId": "classroomAssociationsRemoveTeacher",
         "parameters": [
           {
@@ -2036,7 +2036,7 @@
           "Kids"
         ],
         "summary": "Register a kid",
-        "description": "Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent and hold the parent role.",
+        "description": "Registers a kid of the caller, who must be a parent, and returns it, with its URI in the Location header.",
         "operationId": "kidCreate",
         "requestBody": {
           "content": {
@@ -3152,7 +3152,7 @@
           "Kids"
         ],
         "summary": "Get a kid",
-        "description": "Returns one kid by id, if visible to the caller.",
+        "description": "Returns one kid by id, for an admin, their parent, or whoever teaches, tutors or directs their classroom.",
         "operationId": "kidGet",
         "parameters": [
           {
@@ -3307,7 +3307,7 @@
           "Kids"
         ],
         "summary": "Update a kid",
-        "description": "Partially updates a kid; fields left out are unchanged. Can also relink the kid to another parent or classroom.",
+        "description": "Partially updates a kid, for an admin, their parent or their classroom's tutor; fields left out are unchanged. Only an admin gives the kid another parent, and another classroom takes the rights of an enrollment.",
         "operationId": "kidUpdate",
         "parameters": [
           {
@@ -3583,7 +3583,7 @@
           "Classrooms"
         ],
         "summary": "Update a classroom",
-        "description": "Partially updates a classroom's course and group.",
+        "description": "Partially updates a classroom's course and group, for an admin, its tutor or the school's director.",
         "operationId": "classroomUpdate",
         "parameters": [
           {
@@ -4175,7 +4175,7 @@
           "Kids"
         ],
         "summary": "List a parent's kids",
-        "description": "Returns a page of the kids linked to one parent.",
+        "description": "Returns a page of the kids linked to one parent, for an admin or that parent.",
         "operationId": "kidAssociationsFindByParent",
         "parameters": [
           {
@@ -4840,7 +4840,7 @@
           "Classrooms"
         ],
         "summary": "Remove a classroom's tutor",
-        "description": "Leaves the classroom without a tutor.",
+        "description": "Leaves the classroom without a tutor, for an admin, that tutor or the school's director.",
         "operationId": "classroomAssociationsRemoveTutor",
         "parameters": [
           {

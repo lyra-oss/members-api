@@ -40,8 +40,11 @@ final class OpenApiTags {
         final Map<String, Tag> tags = new LinkedHashMap<>();
         tags.put("root", new Tag().name("Root").description("Entry point listing links to every collection"));
         tags.put("school", new Tag().name("Schools").description("Schools that group classrooms and teachers"));
-        tags.put("teacher", new Tag().name("Teachers").description("Teachers, each belonging to one school"));
-        tags.put("parent", new Tag().name("Parents").description("Parents, linked to the kids they look after"));
+        tags.put("teacher", new Tag().name("Teachers").description(
+                "Teachers, each working at one school at most. Only an admin or the teacher changes or deletes one."));
+        tags.put("parent", new Tag().name("Parents").description(
+                "Parents, linked to the kids they look after. Only an admin or the parent sees, changes or deletes " +
+                "one."));
         tags.put("kid", new Tag().name("Kids").description(
                 "Kids, linked to a parent and enrolled in a classroom; a caller only sees the kids their role allows"));
         tags.put("classroom", new Tag().name("Classrooms").description(

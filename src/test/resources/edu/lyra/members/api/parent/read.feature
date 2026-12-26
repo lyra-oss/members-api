@@ -1,8 +1,8 @@
 Feature: Parents directory
 
     In order to look up registered parents
-    As Lyra
-    I want to list and retrieve parent records
+    As a parent or Lyra administrator
+    I want to list and retrieve the parent records I am entitled to see
 
     Background:
         Given the following parents exist:
@@ -24,13 +24,15 @@ Feature: Parents directory
             | Lucía   | Moreno    | lucia.moreno@example.com      |
             | Diego   | Torres    | diego.torres@example.com      |
 
-    Scenario: List parents with pagination
-        When I request the list of parents with page size 2 and page number 0
-        Then I receive a page of 2 parents out of a total of 5
+    Scenario Outline: List parents with pagination, page <page>
+        When I request the list of parents with page size 2 and page number <page>
+        Then page <page> holds <size> of the 5 parents
 
-    Scenario: List parents with pagination, second page
-        When I request the list of parents with page size 2 and page number 1
-        Then I receive a page of 2 parents out of a total of 5
+        Examples:
+            | page | size |
+            | 0    | 2    |
+            | 1    | 2    |
+            | 2    | 1    |
 
     Scenario: Get a parent
         When I request parent "Esteban" "Cristóbal"

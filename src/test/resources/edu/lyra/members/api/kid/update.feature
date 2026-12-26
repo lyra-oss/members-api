@@ -1,7 +1,7 @@
 Feature: Kid record updates
 
     In order to keep kid records accurate
-    As a parent, tutor, or Lyra administrator
+    As a parent, tutor or Lyra administrator
     I want to update a kid's record
 
     Background:

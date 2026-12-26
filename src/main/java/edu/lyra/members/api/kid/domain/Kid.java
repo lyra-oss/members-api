@@ -21,7 +21,7 @@ import lombok.ToString;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * A child enrolled at Lyra, linked to a parent and optionally a classroom, both referenced by id.
+ * A child registered in Lyra, with a parent and optionally a classroom, both referenced by id.
  *
  * @author Esteban Cristóbal Rodríguez
  * @see Auditable

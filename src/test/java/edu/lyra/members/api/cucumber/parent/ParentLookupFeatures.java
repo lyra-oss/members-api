@@ -104,19 +104,6 @@ public class ParentLookupFeatures
         }
     }
 
-    @Then("I receive a page of {int} parents out of a total of {int}")
-    public void receivePageOfParents(final int expectedSize, final int expectedTotal)
-            throws Exception {
-        //@formatter:off
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                                                                     .andExpect(status().isOk())
-                                                                     .andReturn().getResponse();
-        final JsonNode body = OBJECT_MAPPER.readTree(response.getContentAsString());
-        assertEquals(expectedTotal, body.path("page").path("totalElements").asInt());
-        assertEquals(expectedSize, body.path("_embedded").path("parents").size());
-        //@formatter:on
-    }
-
     @Then("I receive the details of parent {string} {string}")
     public void receiveParentDetails(final String name, final String surname)
             throws Exception {
