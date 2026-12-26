@@ -109,10 +109,10 @@ class CheckChangesScriptTest {
         return result.output();
     }
 
-    /** The lines of the final list, without the seconds. */
+    /** The final list without the seconds: a name takes 24 characters and the seconds 5, and then comes the outcome. */
     private static List<String> checksOf(final String output) {
-        return output.lines().filter(line -> line.matches(".* +\\d+s  .*"))
-                     .map(line -> line.replaceFirst(" +\\d+s +", " ")).toList();
+        return output.lines().filter(line -> line.startsWith("s  ", 29))
+                     .map(line -> line.substring(0, 24).strip() + " " + line.substring(32)).toList();
     }
 
     private void executable(final String file, final String content) {

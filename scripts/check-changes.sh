@@ -23,15 +23,16 @@ if [[ -z $files ]]; then
 fi
 
 plan=$(CI_MODE=full ./scripts/plan-ci.sh <<< "$files")
-needs() { grep -qx "$1=true" <<< "$plan"; }
+needs() { local job=$1; grep -qx "$job=true" <<< "$plan"; }
 rm -rf target/checks
 mkdir -p target/checks
 summary="" failed=false
 
 available() {
-  case "$1" in
+  local tool=$1
+  case "$tool" in
     docker) docker info > /dev/null 2>&1 ;;
-    *) command -v "$1" > /dev/null ;;
+    *) command -v "$tool" > /dev/null ;;
   esac
 }
 

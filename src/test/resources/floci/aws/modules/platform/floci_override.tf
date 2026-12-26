@@ -5,7 +5,9 @@ resource "aws_codebuild_project" "migrations" {
   environment {
     type         = "LINUX_CONTAINER"
     compute_type = "BUILD_GENERAL1_SMALL"
-    image        = "public.ecr.aws/docker/library/maven:3-eclipse-temurin-25"
+    # The image of migrations.tf from Docker Hub, as the emulator and its database: outside AWS, ECR Public limits what
+    # an address downloads, and GitHub's runners share theirs.
+    image = "maven:3-eclipse-temurin-25"
 
     environment_variable {
       name  = "FLYWAY_URL"
