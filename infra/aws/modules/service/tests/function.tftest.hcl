@@ -25,10 +25,6 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
 
   assert {
     condition = nonsensitive(aws_lambda_function.api.environment[0].variables) == tomap({
-      LOGGING_STRUCTURED_FORMAT_CONSOLE                    = "ecs"
-      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED               = "false"
-      SERVER_FORWARD_HEADERS_STRATEGY                      = "native"
-      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE           = "2"
       SPRING_DATASOURCE_URL                                = var.database.url
       SPRING_DATASOURCE_USERNAME                           = "members_api"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/"
@@ -39,12 +35,12 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
 
 run "lets_the_deployment_change_a_setting" {
   variables {
-    environment = { SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "1" }
+    environment = { SPRING_DATASOURCE_USERNAME = "other" }
   }
 
   assert {
     condition = (
-      nonsensitive(aws_lambda_function.api.environment[0].variables)["SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE"] == "1"
+      nonsensitive(aws_lambda_function.api.environment[0].variables)["SPRING_DATASOURCE_USERNAME"] == "other"
     )
     error_message = "The deployment's value wins."
   }

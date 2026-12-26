@@ -27,6 +27,13 @@ class SpringSecurityConfigurationTest
         this.perform(get(this.base() + "/actuator/health")).andExpect(status().isOk());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "liveness", "readiness" })
+    void theProbesOfAPlatformAnswerWithoutAuthentication(final String probe)
+            throws Exception {
+        this.perform(get(this.base() + "/actuator/health/" + probe)).andExpect(status().isOk());
+    }
+
     @Test
     void testActuatorInfoPermitsAllWithoutAuthentication()
             throws Exception {

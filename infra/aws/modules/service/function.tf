@@ -1,17 +1,8 @@
 locals {
   name = "${var.name}-${var.major}"
 
-  # What running on Lambda asks of the application, whatever the environment.
+  # What only the deployment knows. What running on Lambda asks of the application is in its application.properties.
   lambda_environment = {
-    # One line of JSON per entry, stack trace included. CloudWatch finds the fields in it, and only this format prints
-    # who made the request (JwtMdcFilter).
-    LOGGING_STRUCTURED_FORMAT_CONSOLE = "ecs"
-    # Lambda freezes the process between requests, so nothing can be sent periodically.
-    MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED = "false"
-    # API Gateway terminates TLS. Without this the links in the answers start with http.
-    SERVER_FORWARD_HEADERS_STRATEGY = "native"
-    # An instance of the function serves one request at a time, and each has a pool of its own.
-    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "2"
     # Without a password the application logs in with IAM (IamDatabaseLogin), which needs TLS.
     SPRING_DATASOURCE_URL      = var.database.url
     SPRING_DATASOURCE_USERNAME = var.database.user
