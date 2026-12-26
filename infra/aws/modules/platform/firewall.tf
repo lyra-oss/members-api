@@ -1,44 +1,34 @@
-resource "aws_security_group" "function" {
-  name        = "${var.name}-function"
-  description = "The function: reaches the database and HTTPS, and nothing reaches it"
+# Who reaches the database. Both also go out on HTTPS, and nothing reaches either of them.
+locals {
+  clients = {
+    function   = "The function: reaches the database and, for the token issuer, HTTPS"
+    migrations = "The migrations: reach the database and, for the source and Maven Central, HTTPS"
+  }
+}
+
+resource "aws_security_group" "client" {
+  for_each = local.clients
+
+  name        = "${var.name}-${each.key}"
+  description = each.value
   vpc_id      = aws_vpc.this.id
 }
 
-resource "aws_vpc_security_group_egress_rule" "function_to_https" {
-  security_group_id = aws_security_group.function.id
-  description       = "The token issuer"
+resource "aws_vpc_security_group_egress_rule" "https" {
+  for_each = local.clients
+
+  security_group_id = aws_security_group.client[each.key].id
+  description       = "HTTPS"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
 }
 
-resource "aws_vpc_security_group_egress_rule" "function_to_database" {
-  security_group_id            = aws_security_group.function.id
-  description                  = "The database"
-  referenced_security_group_id = aws_security_group.database.id
-  ip_protocol                  = "tcp"
-  from_port                    = 5432
-  to_port                      = 5432
-}
+resource "aws_vpc_security_group_egress_rule" "database" {
+  for_each = local.clients
 
-resource "aws_security_group" "migrations" {
-  name        = local.migrations_name
-  description = "The migrations: reach the database and HTTPS, and nothing reaches them"
-  vpc_id      = aws_vpc.this.id
-}
-
-resource "aws_vpc_security_group_egress_rule" "migrations_to_https" {
-  security_group_id = aws_security_group.migrations.id
-  description       = "The source and Maven Central"
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
-}
-
-resource "aws_vpc_security_group_egress_rule" "migrations_to_database" {
-  security_group_id            = aws_security_group.migrations.id
+  security_group_id            = aws_security_group.client[each.key].id
   description                  = "The database"
   referenced_security_group_id = aws_security_group.database.id
   ip_protocol                  = "tcp"
@@ -48,23 +38,16 @@ resource "aws_vpc_security_group_egress_rule" "migrations_to_database" {
 
 resource "aws_security_group" "database" {
   name        = "${var.name}-database"
-  description = "The database: only the function and the migrations reach it"
+  description = "The database: only its clients reach it"
   vpc_id      = aws_vpc.this.id
 }
 
-resource "aws_vpc_security_group_ingress_rule" "database_from_function" {
-  security_group_id            = aws_security_group.database.id
-  description                  = "The function"
-  referenced_security_group_id = aws_security_group.function.id
-  ip_protocol                  = "tcp"
-  from_port                    = 5432
-  to_port                      = 5432
-}
+resource "aws_vpc_security_group_ingress_rule" "database" {
+  for_each = local.clients
 
-resource "aws_vpc_security_group_ingress_rule" "database_from_migrations" {
   security_group_id            = aws_security_group.database.id
-  description                  = "The migrations"
-  referenced_security_group_id = aws_security_group.migrations.id
+  description                  = "From the ${each.key}"
+  referenced_security_group_id = aws_security_group.client[each.key].id
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432

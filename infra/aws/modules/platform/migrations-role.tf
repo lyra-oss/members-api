@@ -59,7 +59,7 @@ resource "aws_iam_role_policy" "migrations" {
         Action = "ec2:CreateNetworkInterface"
         Resource = concat(
           [for subnet in aws_subnet.private : "${local.ec2_arn}:subnet/${subnet.id}"],
-          ["${local.ec2_arn}:security-group/${aws_security_group.migrations.id}"],
+          ["${local.ec2_arn}:security-group/${aws_security_group.client["migrations"].id}"],
           ["${local.ec2_arn}:network-interface/*"]
         )
       },

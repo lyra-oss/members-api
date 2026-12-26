@@ -41,9 +41,7 @@ void main(final String[] args)
     Files.deleteIfExists(DRAFT);
 
     // The test fails when it finds a draft: that is what it is for in CI, and here it is how the draft is made.
-    new ProcessBuilder("./mvnw", "-B", "-q", "-Dmaven.build.cache.enabled=false", "-Dtest=NONE",
-                       "-Dsurefire.failIfNoSpecifiedTests=false", "-Dit.test=MigrationDraftIT", "-Djacoco.skip=true",
-                       "-Dmaven.javadoc.skip=true", "-Dcyclonedx.skip=true", "verify")
+    new ProcessBuilder("./scripts/run-schema-checks.sh", "MigrationDraftIT")
             .redirectErrorStream(true).redirectOutput(LOG.toFile()).start().waitFor();
 
     if(! Files.exists(DRAFT)) {

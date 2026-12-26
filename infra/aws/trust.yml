@@ -32,7 +32,7 @@ Resources:
       Url: https://token.actions.githubusercontent.com
       ClientIdList: [ sts.amazonaws.com ]
 
-  # A plan also runs for a pull request, whose code nobody has approved: it can look, and change nothing.
+  # A plan changes nothing, so its login can only look.
   Plan:
     Type: AWS::IAM::Role
     Properties:

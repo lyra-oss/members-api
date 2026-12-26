@@ -1,8 +1,5 @@
 package edu.lyra.members.api.schema;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,17 +35,7 @@ final class SchemaDescription {
     }
 
     static List<String> of(final String url) {
-        final List<String> lines = new ArrayList<>();
-        try(var connection = SchemaDatabases.connect(url);
-            var statement = connection.createStatement();
-            ResultSet rows = statement.executeQuery(QUERY)) {
-            while(rows.next()) {
-                lines.add(rows.getString(1));
-            }
-        } catch(final SQLException e) {
-            throw new IllegalStateException(e);
-        }
-        return lines;
+        return SchemaDatabases.jdbc(url).queryForList(QUERY, String.class);
     }
 
     static String differences(final List<String> expected, final List<String> actual) {

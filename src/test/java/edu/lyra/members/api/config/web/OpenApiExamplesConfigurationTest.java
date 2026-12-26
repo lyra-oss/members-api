@@ -32,6 +32,11 @@ class OpenApiExamplesConfigurationTest {
         schemas.put("TeacherSummaryModel", model(relation));
         schemas.put("PagedModelTeacherSummaryModel", new ObjectSchema());
         schemas.put("RootModel", new ObjectSchema());
+        return withExamples(schemas);
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static OpenAPI withExamples(final Map<String, Schema> schemas) {
         final OpenAPI api = new OpenAPI().components(new Components().schemas(schemas));
         // A version that no build has: the links follow the configured path, whatever it is.
         new OpenApiExamplesConfiguration().schemaExamples(new ApiBasePath("/v7")).customise(api);
@@ -60,6 +65,22 @@ class OpenApiExamplesConfigurationTest {
         final OpenAPI api = describe(null);
         assertThat(String.valueOf(api.getComponents().getSchemas().get("PagedModelTeacherSummaryModel").getExample()))
                 .contains("http://localhost/v7/teachersummarys?page=0&size=20");
+    }
+
+    @Test
+    void aSchemaWithNothingToShowGetsNoExample() {
+        final OpenAPI api = withExamples(Map.of(
+                "Empty", new ObjectSchema(),
+                "Undocumented", new ObjectSchema().addProperty("name", new StringSchema())));
+
+        assertThat(api.getComponents().getSchemas().values()).extracting(Schema::getExample).containsOnlyNulls();
+    }
+
+    @Test
+    void anObjectThatIsNoModelHasNoLinkToItself() {
+        final OpenAPI api = withExamples(Map.of("TeacherRequest", model(null)));
+
+        assertThat(api.getComponents().getSchemas().get("TeacherRequest").getExample()).isEqualTo(Map.of("id", "42"));
     }
 
 }
