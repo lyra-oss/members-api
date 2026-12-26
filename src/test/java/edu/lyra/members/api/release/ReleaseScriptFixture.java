@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A release branch at 0.1.0-SNAPSHOT in a repository of its own, to run scripts/Release.java on. */
+/** A release branch at 0.1.0-SNAPSHOT in a repository of its own, to run scripts/release/Release.java on. */
 abstract class ReleaseScriptFixture {
 
     TinyRepository repository;

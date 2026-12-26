@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/OpenVersionPullRequest.java asks of GitHub, with a "gh" that only writes down what it is asked. */
+/** What scripts/release/OpenVersionPullRequest.java asks of GitHub, with a "gh" that only writes it down. */
 class OpenVersionPullRequestScriptTest {
 
     @Test

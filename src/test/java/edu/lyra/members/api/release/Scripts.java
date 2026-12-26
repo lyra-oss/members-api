@@ -13,8 +13,8 @@ import javax.tools.ToolProvider;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The Java scripts of {@code scripts}, compiled once for all the tests: {@code java scripts/Name.java} compiles one
- * every time, which takes ten times as long as running it.
+ * The scripts of {@code scripts/release}, compiled once for all the tests: {@code java scripts/release/Name.java}
+ * compiles one every time, which takes ten times as long as running it.
  */
 final class Scripts {
 
@@ -31,7 +31,7 @@ final class Scripts {
         final JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         final StringWriter messages = new StringWriter();
         try(var files = compiler.getStandardFileManager(null, null, null);
-            Stream<Path> scripts = Files.list(Path.of("scripts"))) {
+            Stream<Path> scripts = Files.list(Path.of("scripts", "release"))) {
             final Path classes = Files.createTempDirectory(Path.of("target"), "scripts").toAbsolutePath();
             final List<Path> sources = scripts.filter(script -> script.toString().endsWith(".java")).toList();
             final boolean compiled = compiler.getTask(messages, files, null, List.of("-d", classes.toString()), null,

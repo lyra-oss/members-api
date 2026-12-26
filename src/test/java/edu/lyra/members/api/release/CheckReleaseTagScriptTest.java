@@ -8,7 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/CheckReleaseTag.java lets the tag of a release publish. */
+/** What scripts/release/CheckReleaseTag.java lets the tag of a release publish. */
 class CheckReleaseTagScriptTest {
 
     private TinyRepository repository;

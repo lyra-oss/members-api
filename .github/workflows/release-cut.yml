@@ -29,10 +29,10 @@ jobs:
       - uses: ./.github/actions/setup-java-build
       - name: Read the versions
         id: versions
-        run: java scripts/Release.java cut >> "$GITHUB_OUTPUT"
+        run: java scripts/release/Release.java cut >> "$GITHUB_OUTPUT"
       - name: Check that no earlier release's migration is missing
         # Before the branch exists: its candidates would be refused for it.
-        run: java scripts/CheckReleaseMigrations.java
+        run: java scripts/release/CheckReleaseMigrations.java
       - name: Move the pom to the next version
         env:
           NEXT: ${{ steps.versions.outputs.next }}
@@ -54,4 +54,4 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           NEXT: ${{ steps.versions.outputs.next }}
-        run: java scripts/OpenVersionPullRequest.java main "$NEXT"
+        run: java scripts/release/OpenVersionPullRequest.java main "$NEXT"

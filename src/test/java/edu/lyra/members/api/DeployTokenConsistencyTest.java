@@ -17,17 +17,13 @@ class DeployTokenConsistencyTest
 
     private static final String TOKEN = "secrets.TF_DEPLOY_TOKEN";
 
-    /** The environments that hold it: a job names one, or takes the one of a deployment. */
-    private static final List<String> HOLDERS = List.of("infrastructure", "staging", "production");
-
     @Test
-    void onlyAJobOfAnEnvironmentThatHoldsItUsesTheToken() {
-        final Map<String, String> environments = new TreeMap<>();
-        Workflow.all().forEach(workflow -> environments.putAll(workflow.environmentsOfTheJobsWith(TOKEN)));
+    void everyJobWithTheTokenRunsInAnEnvironmentThatTakesMainAlone() {
+        final Map<String, String> jobs = new TreeMap<>();
+        Workflow.all().forEach(workflow -> jobs.putAll(workflow.environmentsOfTheJobsWith(TOKEN)));
 
-        assertThat(environments).isNotEmpty().allSatisfy(
-                (job, environment) -> assertThat(environment).as(job)
-                                                             .isIn("infrastructure", "${{ inputs.environment }}"));
+        assertThat(jobs).isNotEmpty().allSatisfy((job, environment) -> assertThat(named(environment))
+                .as(job).isNotEmpty().allSatisfy(this::takesMainAlone));
     }
 
     // Set for a whole workflow, it would reach the jobs that have no environment.
@@ -36,12 +32,17 @@ class DeployTokenConsistencyTest
         assertThat(Workflow.all()).noneMatch(workflow -> workflow.common().toString().contains(TOKEN));
     }
 
-    @Test
-    void thoseEnvironmentsTakeMainAlone() {
-        final String environments = read("infra/github/modules/repository/environments.tf");
-        for(final String name : HOLDERS) {
-            assertThat(environments).containsPattern(name + "\\s*= \\{ branches = \\[\"main\"]");
-        }
+    private void takesMainAlone(final String environment) {
+        assertThat(read("infra/github/modules/repository/environments.tf"))
+                .containsPattern("\\b" + environment + "\\s*= \\{ branches = \\[\"main\"]");
+    }
+
+    // The names behind what a job says: a deployment runs in the environment that it is asked for.
+    private static List<String> named(final String environment) {
+        assertThat(environment).isNotEmpty();
+        return environment.equals("${{ inputs.environment }}")
+               ? List.of(valueIn(".github/workflows/deploy.yml", "options: \\[ ([^\\]]+) \\]").split(", "))
+               : List.of(environment);
     }
 
 }

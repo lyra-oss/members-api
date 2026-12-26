@@ -32,7 +32,7 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
 
     @Test
     void theDeploymentExpectsTheSignatureOfTheWorkflowThatAttestsTheImage() {
-        final String signer = valueIn("scripts/CopyReleaseImage.java", "\"/(.github/workflows/\\S+)\"");
+        final String signer = valueIn("scripts/release/CopyReleaseImage.java", "\"/(.github/workflows/\\S+)\"");
 
         assertThat(read(signer)).contains("subject-digest: ${{ steps.promote.outputs.digest }}");
     }
@@ -45,14 +45,6 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
         assertThat(read(".github/workflows/retire-aws.yml"))
                 .contains("[\"" + String.join("\",\"", environments) + "\"]")
                 .contains("group: 'deploy-${{ matrix.environment }}'");
-    }
-
-    @Test
-    void everyEnvironmentToDeployToTakesTheWorkflowOfMain() {
-        final String environments = read("infra/github/modules/repository/environments.tf");
-        for(final String name : valueIn(DEPLOY, "options: \\[ ([^\\]]+) \\]").split(", ")) {
-            assertThat(environments).containsPattern(name + "\\s*= \\{ branches = \\[\"main\"]");
-        }
     }
 
 }

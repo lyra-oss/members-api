@@ -2,7 +2,7 @@
  * Verifies that publish.yml published the image of a release from its tag and commit, and copies it from the GitHub
  * registry to ECR, under "sha-<commit>".
  *
- *     java scripts/CopyReleaseImage.java <version> <repository in ECR>
+ *     java scripts/release/CopyReleaseImage.java <version> <repository in ECR>
  *
  * Prints "release=<version>@<commit>" for $GITHUB_OUTPUT. It needs a full clone, "docker" logged in to both registries,
  * "gh" with a token that reads attestations, and GITHUB_REPOSITORY.
@@ -12,7 +12,7 @@ import java.util.Optional;
 
 void main(final String[] args) {
     if(args.length != 2) {
-        Commands.fail("Usage: java scripts/CopyReleaseImage.java <version> <repository in ECR>");
+        Commands.fail("Usage: java scripts/release/CopyReleaseImage.java <version> <repository in ECR>");
     }
     final ReleaseVersion version = ReleaseVersion.of(args[0]).orElseGet(
             () -> Commands.fail("\"" + args[0] + "\" is no release: X.Y.Z or X.Y.Z-RCn"));

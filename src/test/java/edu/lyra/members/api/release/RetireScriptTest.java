@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/Retire.java agrees to retire. */
+/** What scripts/release/Retire.java agrees to retire. */
 class RetireScriptTest extends RetireScriptFixture {
 
     @Test

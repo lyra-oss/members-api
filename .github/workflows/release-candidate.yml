@@ -34,7 +34,7 @@ jobs:
         run: |
           tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
           if [ "$tip" != "$GITHUB_SHA" ]; then echo "$GITHUB_REF_NAME has moved on to $tip"; exit 0; fi
-          java scripts/Release.java candidate >> "$GITHUB_OUTPUT"
+          java scripts/release/Release.java candidate >> "$GITHUB_OUTPUT"
       - name: Tag the candidate
         if: steps.versions.outputs.version != ''
         uses: ./.github/actions/push-release-tag

@@ -76,4 +76,4 @@ jobs:
           ENVIRONMENT: ${{ inputs.environment }}
           ONLY_NEWER: ${{ inputs.only-newer }}
           TF_VAR_image_repository: ${{ needs.image.outputs.url }}
-        run: java scripts/Deploy.java "$RELEASE" "$ENVIRONMENT" "$ONLY_NEWER" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: java scripts/release/Deploy.java "$RELEASE" "$ENVIRONMENT" "$ONLY_NEWER" | tee -a "$GITHUB_STEP_SUMMARY"

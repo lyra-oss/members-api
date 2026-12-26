@@ -184,7 +184,7 @@ jobs:
       - name: Check the tag is a release
         # Before anything is published, because a tag never moves and a release can't be changed.
         if: needs.changes.outputs.release == 'true'
-        run: java scripts/CheckReleaseTag.java "$GITHUB_REF_NAME"
+        run: java scripts/release/CheckReleaseTag.java "$GITHUB_REF_NAME"
       - name: Check that no applied migration changed
         # A change may only add files to src/main/resources/db/migration, compared with what was there before it and
         # with every release (see the script).
@@ -194,7 +194,7 @@ jobs:
       - name: Check that no earlier release's migration is missing
         # On a release branch, before the candidate job tags the commit (see the script).
         if: needs.changes.outputs.candidate == 'true'
-        run: java scripts/CheckReleaseMigrations.java
+        run: java scripts/release/CheckReleaseMigrations.java
       - name: Check the formatting
         run: ./mvnw -B editorconfig:check
       - name: Build and run the unit tests

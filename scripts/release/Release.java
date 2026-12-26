@@ -1,9 +1,10 @@
 /*
  * The versions that a release takes, from the pom and the tags. It prints "key=value" lines for $GITHUB_OUTPUT.
  *
- *     java scripts/Release.java cut        on main: the release branch to create, and the version main moves to
- *     java scripts/Release.java candidate  on a release branch: the next candidate, or nothing if there is none to make
- *     java scripts/Release.java final      on a release branch: the final version, if the last candidate is this commit
+ *     java scripts/release/Release.java cut        on main: the release branch to create, and main's next version
+ *     java scripts/release/Release.java candidate  on a release branch: the next candidate, or nothing if none is due
+ *     java scripts/release/Release.java final      on a release branch: the final version, if this commit is the last
+ *                                                  candidate
  *
  * It needs the tags: a full clone.
  */
@@ -27,7 +28,7 @@ void main(final String[] args)
             IO.println("development=" + release.snapshot());
             IO.println("next=" + release.withPatch(release.patch() + 1).snapshot());
         }
-        default -> Commands.fail("Usage: java scripts/Release.java cut|candidate|final");
+        default -> Commands.fail("Usage: java scripts/release/Release.java cut|candidate|final");
     }
 }
 

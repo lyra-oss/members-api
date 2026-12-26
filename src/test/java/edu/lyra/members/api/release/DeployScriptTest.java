@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/Deploy.java lets a deployment do, and what it leaves running. */
+/** What scripts/release/Deploy.java lets a deployment do, and what it leaves running. */
 class DeployScriptTest extends AwsEnvironmentFixture {
 
     @BeforeEach

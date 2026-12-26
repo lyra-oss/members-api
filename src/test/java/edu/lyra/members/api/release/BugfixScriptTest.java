@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/Bugfix.java accepts, and the branch it asks GitHub for. */
+/** What scripts/release/Bugfix.java accepts, and the branch it asks GitHub for. */
 class BugfixScriptTest {
 
     private static final String POM = "<project><version>%s</version><scm><tag>%s</tag></scm></project>\n";

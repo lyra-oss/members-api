@@ -8,7 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Which migrations of earlier releases scripts/CheckReleaseMigrations.java requires of a commit to release. */
+/** Which migrations of earlier releases scripts/release/CheckReleaseMigrations.java requires of a commit to release. */
 class CheckReleaseMigrationsScriptTest {
 
     private static final String FOLDER = "src/main/resources/db/migration/";

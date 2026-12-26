@@ -41,7 +41,7 @@ jobs:
         env:
           TICKET: ${{ inputs.ticket }}
           VERSION: ${{ inputs.version }}
-        run: java scripts/Bugfix.java plan "$TICKET" "$VERSION" >> "$GITHUB_OUTPUT"
+        run: java scripts/release/Bugfix.java plan "$TICKET" "$VERSION" >> "$GITHUB_OUTPUT"
       - name: Move the released pom to the next patch version
         env:
           TAG: ${{ steps.bugfix.outputs.tag }}
@@ -66,5 +66,6 @@ jobs:
           BRANCH: ${{ steps.bugfix.outputs.branch }}
           INTO: ${{ steps.bugfix.outputs.into }}
         run: |
-          (cd "$RUNNER_TEMP/released" && java "$GITHUB_WORKSPACE/scripts/Bugfix.java" create "$TICKET" "$VERSION")
+          cd "$RUNNER_TEMP/released"
+          java "$GITHUB_WORKSPACE/scripts/release/Bugfix.java" create "$TICKET" "$VERSION"
           echo "Created \`$BRANCH\`. Open its pull request against \`$INTO\`." >> "$GITHUB_STEP_SUMMARY"

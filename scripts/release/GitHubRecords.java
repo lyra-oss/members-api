@@ -1,4 +1,4 @@
-/* What GitHub holds of the releases, as scripts/Retire.java lists it, and the deletion of attestations. */
+/* What GitHub holds of the releases, as Retire.java lists it, and the deletion of attestations. */
 import java.util.List;
 import java.util.function.Function;
 

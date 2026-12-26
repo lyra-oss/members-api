@@ -1,7 +1,7 @@
 /*
  * Deploys a release to an environment on AWS, in place of what its major version runs there.
  *
- *     java scripts/Deploy.java <version>@<commit> <environment> <only newer: true|false>
+ *     java scripts/release/Deploy.java <version>@<commit> <environment> <only newer: true|false>
  *
  * A deployment that a release starts by itself only moves forward: a patch of an older minor version must not replace a
  * newer one. One that a person starts may go back. Production takes final versions alone. It needs what
@@ -13,7 +13,7 @@ import java.util.SortedMap;
 
 void main(final String[] args) {
     if(args.length != 3 || ! List.of("true", "false").contains(args[2])) {
-        Commands.fail("Usage: java scripts/Deploy.java <version>@<commit> <environment> <true|false>");
+        Commands.fail("Usage: java scripts/release/Deploy.java <version>@<commit> <environment> <true|false>");
     }
     final ReleasedCommit release = ReleasedCommit.parse(args[0]);
     final String name = args[1];

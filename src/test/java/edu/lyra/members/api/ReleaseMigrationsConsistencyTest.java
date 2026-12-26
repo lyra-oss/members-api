@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ReleaseMigrationsConsistencyTest
         extends InfrastructureFixture {
 
-    private static final String CHECK = "run: java scripts/CheckReleaseMigrations.java";
+    private static final String CHECK = "run: java scripts/release/CheckReleaseMigrations.java";
 
     @ParameterizedTest
     @CsvSource({

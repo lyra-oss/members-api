@@ -3,7 +3,7 @@ name: Publish
 # Called by ci.yml, once the image of a commit on main or of a release tag has passed its tests: publishes that image
 # and, for a release, makes its GitHub release and starts its deployment.
 #
-# What verifies a release asks for the signature of this workflow (scripts/CopyReleaseImage.java and
+# What verifies a release asks for the signature of this workflow (scripts/release/CopyReleaseImage.java and
 # infra/aws/modules/platform/migrations-package.tf), and no job of ci.yml can sign in its name.
 on:
   workflow_call:
