@@ -48,7 +48,7 @@ class KidPolicy {
 
     /**
      * Authorizes each kind of change on its own: only an admin changes the parent, moving needs the rights of an
-     * enrolment, and anything else needs the right to edit the kid as they are now.
+     * enrollment, and anything else needs the right to edit the kid as they are now.
      */
     void authorizeUpdate(final Kid kid, final UpdateKidCommand command) {
         log.debug("Authorizing update of kid {}", kid.getId());

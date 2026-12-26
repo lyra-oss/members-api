@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the parent role, for an admin or that parent; the adult is kept. Fails while they still have kids linked.
+  Removes the parent role; the adult is kept. Fails while they still have kids linked.
 
   **Required scope:** `parents.delete`
 
@@ -24,9 +24,7 @@ auth:
     token: "{{token_admin}}"
 scripts:
   - type: afterResponse
-    code: |-
-      pm.test('Responds 409 Conflict', () => pm.response.to.have.status(409));
-      pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
+    code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
-examples: ./.resources/Delete a parent that still has kids.resources/examples
-order: 17000
+examples: ./.resources/Delete a parent.resources/examples
+order: 20000

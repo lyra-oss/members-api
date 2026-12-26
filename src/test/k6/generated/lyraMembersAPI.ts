@@ -1545,7 +1545,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the teacher role, for an admin or that teacher; the adult is kept. Fails while they are still assigned to a classroom or a school.
+   * Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.
    * @summary Delete a teacher
    */
   teacherDelete(
@@ -1582,7 +1582,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Partially updates a teacher, for an admin or that teacher; fields left out are unchanged.
+   * Partially updates a teacher; fields left out are unchanged.
    * @summary Update a teacher
    */
   teacherUpdate(
@@ -1744,7 +1744,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns one parent by id, for an admin or that parent.
+   * Returns one parent by id.
    * @summary Get a parent
    */
   parentGet(
@@ -1781,7 +1781,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the parent role, for an admin or that parent; the adult is kept. Fails while they still have kids linked.
+   * Removes the parent role; the adult is kept. Fails while they still have kids linked.
    * @summary Delete a parent
    */
   parentDelete(
@@ -1818,7 +1818,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Partially updates a parent, for an admin or that parent; fields left out are unchanged.
+   * Partially updates a parent; fields left out are unchanged.
    * @summary Update a parent
    */
   parentUpdate(

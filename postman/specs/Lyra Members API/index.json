@@ -22,11 +22,11 @@
     },
     {
       "name": "Teachers",
-      "description": "Teachers, each working at one school at most"
+      "description": "Teachers, each working at one school at most. Only an admin or the teacher changes or deletes one."
     },
     {
       "name": "Parents",
-      "description": "Parents, linked to the kids they look after"
+      "description": "Parents, linked to the kids they look after. Only an admin or the parent sees, changes or deletes one."
     },
     {
       "name": "Kids",
@@ -2460,7 +2460,7 @@
           "Teachers"
         ],
         "summary": "Delete a teacher",
-        "description": "Removes the teacher role, for an admin or that teacher; the adult is kept. Fails while they are still assigned to a classroom or a school.",
+        "description": "Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.",
         "operationId": "teacherDelete",
         "parameters": [
           {
@@ -2542,7 +2542,7 @@
           "Teachers"
         ],
         "summary": "Update a teacher",
-        "description": "Partially updates a teacher, for an admin or that teacher; fields left out are unchanged.",
+        "description": "Partially updates a teacher; fields left out are unchanged.",
         "operationId": "teacherUpdate",
         "parameters": [
           {
@@ -2897,7 +2897,7 @@
           "Parents"
         ],
         "summary": "Get a parent",
-        "description": "Returns one parent by id, for an admin or that parent.",
+        "description": "Returns one parent by id.",
         "operationId": "parentGet",
         "parameters": [
           {
@@ -2970,7 +2970,7 @@
           "Parents"
         ],
         "summary": "Delete a parent",
-        "description": "Removes the parent role, for an admin or that parent; the adult is kept. Fails while they still have kids linked.",
+        "description": "Removes the parent role; the adult is kept. Fails while they still have kids linked.",
         "operationId": "parentDelete",
         "parameters": [
           {
@@ -3052,7 +3052,7 @@
           "Parents"
         ],
         "summary": "Update a parent",
-        "description": "Partially updates a parent, for an admin or that parent; fields left out are unchanged.",
+        "description": "Partially updates a parent; fields left out are unchanged.",
         "operationId": "parentUpdate",
         "parameters": [
           {

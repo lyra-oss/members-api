@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Partially updates a teacher, for an admin or that teacher; fields left out are unchanged.
+  Partially updates a teacher; fields left out are unchanged.
 
   **Required scope:** `teachers.update`
 

@@ -23,7 +23,7 @@ class KidAssociationsPolicy {
      * Moving a kid takes rights over the classroom they join and over the one they leave, if any.
      */
     void authorizeEnrolment(final Kid kid, final UUID classroomId) {
-        log.debug("Authorizing the enrolment of kid {} into classroom {}", kid.getId(), classroomId);
+        log.debug("Authorizing the enrollment of kid {} into classroom {}", kid.getId(), classroomId);
         final UUID    current = kid.getClassroomId();
         final boolean mayMove = AuthenticatedPrincipal.isAdmin() ||
                                 this.roles.managesRosterOf(classroomId) &&

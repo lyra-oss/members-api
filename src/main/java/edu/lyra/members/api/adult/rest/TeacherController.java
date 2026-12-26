@@ -64,8 +64,7 @@ class TeacherController {
     }
 
     @Operation(summary = "Update a teacher",
-               description = "Partially updates a teacher, for an admin or that teacher; fields left out are " +
-                             "unchanged.")
+               description = "Partially updates a teacher; fields left out are unchanged.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
     @PatchMapping("/{id}")
@@ -76,8 +75,8 @@ class TeacherController {
     }
 
     @Operation(summary = "Delete a teacher",
-               description = "Removes the teacher role, for an admin or that teacher; the adult is kept. Fails while " +
-                             "they are still assigned to a classroom or a school.")
+               description = "Removes the teacher role; the adult is kept. Fails while they are still " +
+                             "assigned to a classroom or a school.")
     @ApiResponse(responseCode = "409", description = "The teacher is still assigned to a classroom or a school")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.delete")
     @DeleteMapping("/{id}")
