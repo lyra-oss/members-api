@@ -1,6 +1,6 @@
 /*
- * Verifies that ci.yml built the image of a release from its tag and commit, and copies it from the GitHub registry to
- * ECR, under "sha-<commit>".
+ * Verifies that publish.yml published the image of a release from its tag and commit, and copies it from the GitHub
+ * registry to ECR, under "sha-<commit>".
  *
  *     java scripts/CopyReleaseImage.java <version> <repository in ECR>
  *
@@ -22,7 +22,7 @@ void main(final String[] args) {
     final ReleasedCommit release = ReleasedCommit.of(version);
     final String built = this.digest(GitHub.images() + ":" + version);
     final String image = GitHub.images() + "@" + built;
-    this.requireThatCiBuiltIt(image, release);
+    this.requireThatThisRepositoryPublishedIt(image, release);
     final String copied = this.copy(image, target.image(release));
     if(! copied.equals(built)) {
         Commands.fail("ECR has " + copied + " for this commit, not " + built);
@@ -30,9 +30,9 @@ void main(final String[] args) {
     IO.println("release=" + release);
 }
 
-void requireThatCiBuiltIt(final String image, final ReleasedCommit release) {
+void requireThatThisRepositoryPublishedIt(final String image, final ReleasedCommit release) {
     Commands.show(Map.of(), "gh", "attestation", "verify", "oci://" + image, "--repo", GitHub.nameWithOwner(),
-                  "--signer-workflow", GitHub.nameWithOwner() + "/.github/workflows/ci.yml",
+                  "--signer-workflow", GitHub.nameWithOwner() + "/.github/workflows/publish.yml",
                   "--source-ref", "refs/tags/" + release.version().tag(), "--source-digest", release.commit(),
                   "--deny-self-hosted-runners");
 }

@@ -187,7 +187,7 @@ On AWS the database has no address outside its network, so CodeBuild runs the st
 part of a release (`infra/aws/modules/service/schema.tf`). Before it migrates, the build:
 
 1. Downloads the release's migration package (the migrations, the pom and the Maven wrapper) and its attestation from
-   the GitHub release, and verifies with `gh attestation verify` that `ci.yml` built it from the release's tag and
+   the GitHub release, and verifies with `gh attestation verify` that `publish.yml` built it from the release's tag and
    commit. It needs no login to GitHub. The commands are held in Terraform
    (`infra/aws/modules/platform/migrations-package.tf`), not in the package that they judge.
 2. Stops if the database has applied a migration that is neither on `main` nor in a `v*` tag, candidates included:
@@ -681,8 +681,8 @@ The workflow [*Deploy a release*](.github/workflows/deploy.yml) deploys one rele
 candidates included, starts it for staging by itself. A final version starts it for production too, once that is on,
 where it waits for an approval; production takes no candidate. **Run workflow** on `main` starts it for any release. It:
 
-1. applies the registry, verifies with `gh attestation verify` that `ci.yml` built the image from the release's tag and
-   commit, and copies it to ECR under `sha-<commit>`;
+1. applies the registry, verifies with `gh attestation verify` that `publish.yml` published the image from the release's
+   tag and commit, and copies it to ECR under `sha-<commit>`;
 2. applies the environment with what runs, and this release in place of its major version's. The database is migrated
    first ([the migration step](#the-migration-step));
 3. checks that the health endpoint answers, and that the entry point is found.
@@ -732,9 +732,8 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                           |
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                  |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                       |
-| `publish`         | code on `main`, a release tag                  | gives the tested image its version and attests it; on `main`, keeps only the latest                                  |
-| `release`         | a release tag                                  | attests the migration package, creates the GitHub release and starts its deployment                                  |
-| `candidate`       | a push to a release branch                     | tags the next release candidate, once the checks passed                                                              |
+| `publish`         | code on `main`, a release tag                  | [`publish.yml`](.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag          |
+| `candidate`       | a push to a release branch                     | [`release-candidate.yml`](.github/workflows/release-candidate.yml): tags the next one, once the checks passed        |
 | `CI result`       | always                                         | passes when every job that was needed passed                                                                         |
 
 The branch ruleset requires `CI result` (and the pull request title check) and nothing else. A job that a change does
@@ -759,6 +758,9 @@ On `main` and for a release tag, `native` pushes the verified image as `sha-<com
 - `ghcr.io/lyra-oss/members-api-snapshot`, what `main` publishes. Only the latest image stays, and nothing is published
   when a newer commit has reached `main`.
 - `ghcr.io/lyra-oss/members-api`, the releases. Nothing cleans it up.
+
+For a release tag, `publish` then attests the migration package, creates the GitHub release and starts its deployment.
+Whoever verifies a release asks for the signature of `publish.yml`, so no other workflow can sign one.
 
 An infrastructure change on `main` is applied before `native` runs against the tenant it produced.
 

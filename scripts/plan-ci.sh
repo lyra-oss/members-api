@@ -40,7 +40,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     scripts/auth0-stack.sh | .github/workflows/terraform.yml | .github/workflows/github-settings.yml)
       infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) infra=true code=true workflows=true ;;
-    .github/workflows/ci.yml) code=true workflows=true ;;
+    .github/workflows/ci.yml | .github/workflows/publish.yml) code=true workflows=true ;;
     # Not part of the pipeline itself: actionlint and the tests that read them (in the "infra" group) are their checks.
     .github/workflows/*) workflows=true ;;
     .github/actions/* | scripts/*.sh | .githooks/*) code=true workflows=true ;;

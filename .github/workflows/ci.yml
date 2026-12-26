@@ -441,7 +441,7 @@ jobs:
           docker push "$IMAGE:sha-$GITHUB_SHA"
 
   publish:
-    name: Publish the image
+    name: Publish
     # Once the code and the image have both passed: the image that was tested is the one that is published.
     needs: [ changes, java, native ]
     # Not just "needs.changes.outputs.publish == 'true'": an "if" with no status function also needs every job
@@ -450,203 +450,31 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.changes.outputs.publish == 'true'
       && needs.java.result == 'success' && needs.native.result == 'success' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-      artifact-metadata: write
-    env:
-      IMAGE: ${{ needs.changes.outputs.image }}
-      REFERENCE: ${{ needs.changes.outputs.image }}:${{ needs.native.outputs.version }}
-    outputs:
-      digest: ${{ steps.promote.outputs.digest }}
-    steps:
-      - name: Check this commit is still the tip of main
-        # A newer commit's run publishes its own image; an older run finishing late must not replace it. A release tag
-        # has no newer one.
-        id: tip
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "current=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$tip" = "$GITHUB_SHA" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; else
-            echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "main has moved on to $tip: nothing to publish for $GITHUB_SHA"
-          fi
-      - name: Checkout code
-        if: steps.tip.outputs.current == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Log in to the Container registry
-        if: steps.tip.outputs.current == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Give the image its version
-        # The same manifest under a second tag: the digest, and so what was tested and scanned, does not change, and
-        # the tested image is the only one stored. With one source, the command would otherwise wrap it in a new image
-        # index: another digest, and another version to keep.
-        id: promote
-        if: steps.tip.outputs.current == 'true'
-        run: |
-          source="$IMAGE:sha-$GITHUB_SHA"
-          tested=$(docker buildx imagetools inspect "$source" --format '{{json .Manifest}}' | jq -r .digest)
-          # A release's version never moves: publishing it again may only give it the same image.
-          if [[ $GITHUB_REF_TYPE == tag ]]; then
-            published=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' 2>/dev/null |
-              jq -r .digest)
-            if [[ -n $published && $published != "$tested" ]]; then
-              echo "$REFERENCE is already $published, not the tested image $tested" >&2
-              exit 1
-            fi
-          fi
-          docker buildx imagetools create --prefer-index=false --tag "$REFERENCE" "$source"
-          digest=$(docker buildx imagetools inspect "$REFERENCE" --format '{{json .Manifest}}' | jq -r .digest)
-          if [[ $digest != "$tested" ]]; then
-            echo "The version tag points to $digest, not to the tested image $tested" >&2
-            exit 1
-          fi
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - name: Attest build provenance
-        if: steps.tip.outputs.current == 'true'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.promote.outputs.digest }}
-          push-to-registry: true
-      - name: Clean up old Docker images
-        # Only the latest snapshot stays; releases are another package, which this never touches. The setting counts
-        # package versions, not images, and one published image is three of them (seen in the registry): the image
-        # itself, and its attestation, which is an index tagged "sha256-<digest>" and the manifest behind it. The image
-        # is the oldest of the three, so "2" kept the two attestation versions and deleted the image. "3" keeps all
-        # three, and the image's digest is also ignored, so that a miscount can never delete it.
-        if: steps.tip.outputs.current == 'true' && github.ref == 'refs/heads/main'
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
-        with:
-          package-name: 'members-api-snapshot'
-          package-type: 'container'
-          min-versions-to-keep: 3
-          ignore-versions: '^${{ steps.promote.outputs.digest }}$'
-      - name: List the package versions
-        # What the registry holds after the cleanup (id, creation time, digest, tags), to check it against the above.
-        if: steps.tip.outputs.current == 'true'
-        continue-on-error: true
-        run: >
-          gh api --paginate "orgs/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}/versions?per_page=100"
-          --jq '.[] | [.id, .created_at, .name, (.metadata.container.tags | join(","))] | @tsv'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Monitor the published image in Snyk
-        # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
-        # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
-        if: steps.tip.outputs.current == 'true'
-        # Nor may one stop a release, whose GitHub release waits for this job.
-        continue-on-error: ${{ github.ref_type == 'tag' }}
-        run: |
-          docker pull "$REFERENCE"
-          ./scripts/snyk-scan.sh run container monitor "$REFERENCE"
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-
-  release:
-    name: Publish the GitHub release
-    # Last of all, once the image of a release tag is published and attested: a release can't be changed afterwards.
-    needs: [ changes, publish ]
-    if: >-
-      ${{ !cancelled() && needs.changes.outputs.release == 'true' && needs.publish.result == 'success' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
     permissions:
       actions: write
+      artifact-metadata: write
+      attestations: write
       contents: write
       id-token: write
-      attestations: write
-    env:
-      TAG: ${{ github.ref_name }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Package the migrations
-        # All that the migration step runs, which verifies it first (infra/aws/modules/platform/migrations-package.tf).
-        run: tar -czf "members-api-migrations-$TAG.tar.gz" pom.xml mvnw .mvn src/main/resources/db/migration
-      - name: Attest the migration package
-        id: attest
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
-        with:
-          subject-path: members-api-migrations-${{ github.ref_name }}.tar.gz
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ needs.publish.outputs.digest }}
-          IMAGE: ${{ needs.changes.outputs.image }}
-          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is released already"; exit 0; fi
-          # The attestation too, so that AWS can verify the package without a login to GitHub.
-          cp "$BUNDLE" "members-api-migrations-$TAG.sigstore.json"
-          candidate=()
-          if [[ $TAG == *-RC* ]]; then candidate=(--prerelease); fi
-          gh release create "$TAG" "members-api-migrations-$TAG.tar.gz" "members-api-migrations-$TAG.sigstore.json" \
-            --verify-tag --generate-notes --notes "Image: \`$IMAGE@$DIGEST\`" "${candidate[@]}"
-      - name: Deploy it
-        # Once there are AWS accounts (README, "Releasing to AWS"): to staging, and a final version to production too,
-        # where it waits for an approval. A run started with this token does start: only
-        # "workflow_dispatch" and "repository_dispatch" may. On main, whose workflow the accounts trust.
-        if: vars.AWS_DEPLOY == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PRODUCTION: ${{ vars.AWS_PRODUCTION }}
-        run: |
-          gh workflow run deploy.yml --ref main -f version="${TAG#v}" -f environment=staging -f only-newer=true
-          if [[ $PRODUCTION == true && $TAG != *-RC* ]]; then
-            gh workflow run deploy.yml --ref main -f version="${TAG#v}" -f environment=production -f only-newer=true
-          fi
+      packages: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      image: ${{ needs.changes.outputs.image }}
+      version: ${{ needs.native.outputs.version }}
+      release: ${{ needs.changes.outputs.release == 'true' }}
+    secrets:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
   candidate:
-    name: Tag a release candidate
+    name: Release candidate
     # A push to a release branch whose checks passed. Nothing happens until the release GitHub App exists (README,
     # "Versions and releases").
     needs: [ changes, lint, dependency-scan, java, terraform, native ]
     if: >-
       ${{ !cancelled() && needs.changes.outputs.candidate == 'true' && vars.RELEASE_APP_CLIENT_ID != ''
       && !contains(needs.*.result, 'failure') && needs.java.result == 'success' && needs.native.result == 'success' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
-    environment: release
-    # One candidate at a time for a branch, and only the newest waiting run is kept.
-    concurrency:
-      group: candidate-${{ github.ref }}
-      cancel-in-progress: false
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
-      - name: Work out the candidate
-        # None for a commit that the branch has moved past (the newer one's run makes it), that has one already, or
-        # whose version is released.
-        id: versions
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
-          if [ "$tip" != "$GITHUB_SHA" ]; then echo "$GITHUB_REF_NAME has moved on to $tip"; exit 0; fi
-          java scripts/Release.java candidate >> "$GITHUB_OUTPUT"
-      - name: Tag the candidate
-        if: steps.versions.outputs.version != ''
-        uses: ./.github/actions/push-release-tag
-        with:
-          version: ${{ steps.versions.outputs.version }}
-          development: ${{ steps.versions.outputs.development }}
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+    uses: ./.github/workflows/release-candidate.yml
+    secrets: inherit
 
   result:
     name: ${{ github.event_name == 'pull_request' && 'CI result' || 'CI result (branch)' }}
@@ -656,8 +484,7 @@ jobs:
     if: always()
     needs:
       [
-        changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish, release,
-        candidate
+        changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish, candidate
       ]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
