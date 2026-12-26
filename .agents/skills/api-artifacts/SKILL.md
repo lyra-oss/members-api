@@ -51,7 +51,7 @@ edits made in the Postman app are overwritten the next time the collection is re
 
 - The mock knows only what the OpenAPI description says, so it doesn't follow the business rules (most `409`s) and must
   never replace a test against the application. When it accepts something the API rejects, correct the description.
-- Don't commit a generated mock: CodeQL and Snyk report the code the Postman CLI writes, which nobody here can correct.
+- Don't commit a generated mock: CodeQL reports the code the Postman CLI writes, which nobody here can correct.
   `postman-sync.yml` generates it from the specification before it publishes the workspace.
 - Generation must stay deterministic (same input, same bytes): no random ids, timestamps or `Map.of` with several
   entries in anything that reaches the OpenAPI description or the generator - `--check` is a plain diff.

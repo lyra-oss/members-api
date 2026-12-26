@@ -31,8 +31,7 @@ while IFS= read -r file || [[ -n $file ]]; do
   [[ -n $file ]] && seen=$((seen + 1))
   # What the scan of the dependencies reads: nothing else can bring a vulnerability.
   case "$file" in
-    '*' | pom.xml | src/test/k6/package*.json | scripts/snyk-scan.sh | scripts/install-snyk-cli.sh | \
-      .github/workflows/ci.yml) dependencies=true ;;
+    '*' | pom.xml | .grype.yaml | scripts/scan-dependencies.sh | .github/workflows/ci.yml) dependencies=true ;;
     *) ;;
   esac
   case "$file" in
@@ -54,7 +53,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     # Read by the tests that hold the Terraform files to the code (they run in the "infra" group), or by nothing.
     infra/* | .terraformignore) infra=true ;;
     osv-scanner.toml) image=true ;; # What the scan of the image accepts.
-    scripts/snyk-scan.sh | scripts/install-snyk-cli.sh) workflows=true ;;
+    .grype.yaml) ;; # Only the scan of the dependencies reads it.
     scripts/auth0-stack.sh | scripts/scan-infrastructure.sh | .github/workflows/terraform.yml | \
       .github/workflows/github-settings.yml) infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) build; infra=true workflows=true ;;

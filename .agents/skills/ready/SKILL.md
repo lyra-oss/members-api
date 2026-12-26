@@ -14,5 +14,5 @@ Stop and report at the first step that fails and that you can't fix within the s
 4. If on `main`, create a branch. Commit in logical commits, following **Commits** in `.claude/CLAUDE.md`.
 5. Push and open a pull request, following **Pull requests** in `.claude/CLAUDE.md`. Describe what changed, why, and
    what was not verified.
-6. Watch the workflows, SonarCloud and Snyk. Fix what the change caused; report anything else. Never merge the pull
+6. Watch the workflows and SonarCloud. Fix what the change caused; report anything else. Never merge the pull
    request yourself.

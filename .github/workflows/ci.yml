@@ -107,48 +107,27 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    env:
-      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-      # Dependabot's token can't always write security events: its upload may fail without failing the build.
-      DEPENDENCY_UPDATE: ${{ needs.changes.outputs.dependency-update }}
     steps:
-      # Only for a change of the dependencies: nothing else can bring a vulnerability, and Snyk counts its tests. The
-      # findings go to code scanning and do not fail the build (scripts/snyk-scan.sh).
+      # Only for a change of the dependencies: nothing else can bring a vulnerability. The weekly job
+      # (snyk-weekly-fix.yml) looks for those that turn up when nothing changes.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # The dependencies are compared with those before the change.
+          fetch-depth: 0
       - uses: ./.github/actions/setup-java-build
-      - name: Install the Snyk CLI
-        # snyk/actions/setup downloads the x64 binary, which can't run on this ARM64 runner.
-        run: echo "SNYK_EXECUTABLE=$(./scripts/install-snyk-cli.sh)" >> "$GITHUB_ENV"
-      - name: Scan the npm dependencies (k6 scripts)
-        run: ./scripts/snyk-scan.sh run test --file=src/test/k6/package.json --sarif-file-output=snyk-npm-k6.sarif
-      - name: Upload the npm results to GitHub
-        if: always() && hashFiles('snyk-npm-k6.sarif') != ''
-        continue-on-error: ${{ env.DEPENDENCY_UPDATE == 'true' }}
+      - name: Look for vulnerabilities that the change brings
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+        run: ./scripts/scan-dependencies.sh "$BASE"
+      - name: Upload the results to GitHub
+        if: always() && hashFiles('target/grype.sarif') != ''
+        # Dependabot's token can't write security events: the results are in the log.
+        continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
-          sarif_file: snyk-npm-k6.sarif
-          category: snyk-npm-k6
-      - name: Scan the Maven dependencies
-        id: maven
-        # The plugin's exit code is the CLI's: 1 means "vulnerabilities found", which is not a failure here.
-        continue-on-error: true
-        run: ./mvnw -B io.snyk:snyk-maven-plugin:test
-      - name: Fail if Snyk produced no Maven report
-        if: steps.maven.outcome == 'failure' && hashFiles('target/snyk.sarif') == ''
-        run: |
-          echo "::error::The Snyk Maven scan failed without a report (a bad token, or no network)"
-          exit 1
-      - name: Sanitize the Maven results
-        if: hashFiles('target/snyk.sarif') != ''
-        run: ./scripts/snyk-scan.sh sanitize target/snyk.sarif
-      - name: Upload the Maven results to GitHub
-        if: hashFiles('target/snyk.sarif') != ''
-        continue-on-error: ${{ env.DEPENDENCY_UPDATE == 'true' }}
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
-        with:
-          sarif_file: target/snyk.sarif
-          category: snyk-maven
+          sarif_file: target/grype.sarif
+          category: grype
 
   java:
     name: Build and test
@@ -229,7 +208,7 @@ jobs:
           npm ci --ignore-scripts
           npm run typecheck
       - name: Run the mutation tests
-        # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for, and a change to a
+        # Dependency updates (Dependabot, the weekly fixes) change no code the tests were written for, and a change to a
         # script or a workflow changes neither the mutated code nor the tests that catch the mutants.
         if: needs.changes.outputs.mutation == 'true'
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage

@@ -463,7 +463,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | Job               | Runs for                                       | What it does                                                                                                                |
 |-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
-| `dependency-scan` | `pom.xml`, k6's npm files                      | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                       |
+| `dependency-scan` | `pom.xml`                                      | Grype on the libraries that the application ships                                                                           |
 | `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar                   |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks and apply on `main`; `terraform-plan`, checks and plan elsewhere |
@@ -521,6 +521,7 @@ branch.
 |---------------------------------------------------|------------------------------------------------------------------------------------|
 | Coverage (JaCoCo)                                 | less than 90 % of the lines or branches is covered, overall or in new code         |
 | Mutation tests (PIT)                              | a mutant survives                                                                  |
+| Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
 | The image (OSV-Scanner)                           | it has a critical vulnerability (CVSS 9.0) that the distribution has already fixed |
 | `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |
 | Migrations (Squawk)                               | a new one would lock or break a live version                                       |
@@ -530,14 +531,19 @@ branch.
 
 CodeQL runs outside `ci.yml`, in GitHub's own setup, and the branch ruleset stops the merge.
 
-The dependencies fail no build: `dependency-scan` and Dependabot report what they find, and every Friday
-`snyk-weekly-fix.yml` opens a pull request that fixes it. It also scans the published image, because a vulnerability can
-turn up when nothing changes. To accept one of the image for a while, add it to `osv-scanner.toml` with a reason and a
-date. The results of the scans are in the repository's code scanning alerts. To run them, with Docker:
+A vulnerability can turn up when nothing changes, which must not stop whoever changes something else. So every Friday
+`snyk-weekly-fix.yml` looks for them in the dependencies, and opens a pull request with the versions that fix them. It
+also scans the published image. For the dependencies it asks Snyk too, the only place that uses it: Snyk knows some new
+vulnerabilities before the public data that Grype reads says which versions have them. Once a week is far from its limit
+of tests. To stop using it, delete the secret `SNYK_TOKEN`: Grype then looks alone.
+
+To accept a vulnerability for a while, add it to `.grype.yaml` (dependencies) or `osv-scanner.toml` (the image) with a
+reason and a date. The results of the scans are in the repository's code scanning alerts. To run them:
 
 ```shell
-./scripts/scan-image.sh <reference>
-./scripts/scan-infrastructure.sh
+./scripts/scan-dependencies.sh          # compared with origin/main; downloads some 230 MB of data once a day
+./scripts/scan-image.sh <reference>     # needs Docker
+./scripts/scan-infrastructure.sh        # needs Docker
 ```
 
 ## Testing
