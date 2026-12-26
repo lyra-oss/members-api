@@ -23,12 +23,8 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
     @Test
     void theJobsThatLogInToAwsRunAsItTrustsThem() {
         // A job with an environment shows AWS the environment in place of the branch.
-        for(final String workflow : new String[]{"deploy-image.yml\n  image:", "retire-aws.yml\n  images:"}) {
-            final String[] fileAndJob = workflow.split("\n");
-            final String   content    = read(".github/workflows/" + fileAndJob[0]);
-            assertThat(content.substring(content.indexOf("\n" + fileAndJob[1] + "\n")))
-                    .doesNotContain("\n    environment:");
-        }
+        assertThat(Workflow.named("deploy-image.yml").jobs().get("image")).doesNotContainKey("environment");
+        assertThat(Workflow.named("retire-aws.yml").jobs().get("images")).doesNotContainKey("environment");
         assertThat(read(DEPLOY)).contains("github.ref == 'refs/heads/main'")
                                 .contains("\n    environment: ${{ inputs.environment }}");
         assertThat(read("infra/aws/modules/registry/push.tf")).contains("members-api:ref:refs/heads/main");

@@ -1,10 +1,8 @@
 package edu.lyra.members.api;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,13 +21,19 @@ class DeployTokenConsistencyTest
     private static final List<String> HOLDERS = List.of("infrastructure", "staging", "production");
 
     @Test
-    void onlyAJobOfAnEnvironmentThatHoldsItUsesTheToken()
-            throws IOException {
-        try(Stream<Path> files = Files.list(Path.of(".github/workflows"))) {
-            assertThat(files.map(Path::toString).filter(file -> read(file).contains(TOKEN)))
-                    .isNotEmpty()
-                    .allSatisfy(DeployTokenConsistencyTest::usesItFromAnEnvironment);
-        }
+    void onlyAJobOfAnEnvironmentThatHoldsItUsesTheToken() {
+        final Map<String, String> environments = new TreeMap<>();
+        Workflow.all().forEach(workflow -> environments.putAll(workflow.environmentsOfTheJobsWith(TOKEN)));
+
+        assertThat(environments).isNotEmpty().allSatisfy(
+                (job, environment) -> assertThat(environment).as(job)
+                                                             .isIn("infrastructure", "${{ inputs.environment }}"));
+    }
+
+    // Set for a whole workflow, it would reach the jobs that have no environment.
+    @Test
+    void noWorkflowGivesTheTokenToAllItsJobs() {
+        assertThat(Workflow.all()).noneMatch(workflow -> workflow.common().toString().contains(TOKEN));
     }
 
     @Test
@@ -38,18 +42,6 @@ class DeployTokenConsistencyTest
         for(final String name : HOLDERS) {
             assertThat(environments).containsPattern(name + "\\s*= \\{ branches = \\[\"main\"]");
         }
-    }
-
-    private static void usesItFromAnEnvironment(final String workflow) {
-        final String[] parts = read(workflow).split("\njobs:\n", 2);
-
-        // Set for the whole workflow, it would reach the jobs that have no environment.
-        assertThat(parts[0]).as(workflow).doesNotContain(TOKEN);
-        assertThat(parts[1].split("\n(?=  [a-z][a-z-]*:\n)"))
-                .filteredOn(job -> job.contains(TOKEN))
-                .allSatisfy(job -> assertThat(job)
-                        .as(workflow)
-                        .containsPattern("\n    environment: (infrastructure|\\$\\{\\{ inputs\\.environment }})\n"));
     }
 
 }

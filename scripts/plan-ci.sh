@@ -40,8 +40,8 @@ while IFS= read -r file || [[ -n $file ]]; do
     scripts/auth0-stack.sh | .github/workflows/terraform.yml | .github/workflows/github-settings.yml)
       infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) infra=true code=true workflows=true ;;
-    # Workflows that are not part of the pipeline itself: actionlint is their only check.
     .github/workflows/ci.yml) code=true workflows=true ;;
+    # Not part of the pipeline itself: actionlint and the tests that read them (in the "infra" group) are their checks.
     .github/workflows/*) workflows=true ;;
     .github/actions/* | scripts/*.sh | .githooks/*) code=true workflows=true ;;
     *) code=true ;;
@@ -74,7 +74,7 @@ echo "analysis=$analysis"
 # SonarCloud analyses main and pull requests only.
 echo "sonar=$(both "$analysis" "$(neither "${CI_RELEASE_PUSH:-false}" "${CI_RELEASE_TAG:-false}")")"
 echo "terraform=$(both "$live" "$infra")"
-echo "infra-tests=$(both "$live" "$(without_code "$infra")")"
+echo "infra-tests=$(both "$live" "$(without_code "$(either "$infra" "$workflows")")")"
 echo "api-artifacts=$(both "$full" "$(without_code "$api")")"
 echo "k6=$(both "$live" "$(without_code "$k6deps")")"
 published=$(either "${CI_MAIN_PUSH:-false}" "${CI_RELEASE_TAG:-false}")
