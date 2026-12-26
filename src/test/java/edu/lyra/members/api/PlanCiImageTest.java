@@ -41,6 +41,13 @@ class PlanCiImageTest extends PlanCiFixture {
     }
 
     @Test
+    void theContractTestRunsTheJavaBuildAlone() {
+        assertThat(plan("full", "src/test/java/edu/lyra/members/api/contract/ApiContractTest.java",
+                        "src/test/resources/contract/schemathesis.toml"))
+                .containsExactlyInAnyOrder("dependency-scan", "java", "analysis", "sonar");
+    }
+
+    @Test
     void everyClassTheIntegrationTestsUseBuildsTheImage() {
         final Set<JavaClass> used = new HashSet<>();
         new ClassFileImporter().withImportOption(new ImportOption.OnlyIncludeTests())

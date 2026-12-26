@@ -54,6 +54,9 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
 - Full check: `./mvnw verify` (needs Docker). CI also requires that no mutant survives, and 90% line and branch coverage
   both overall and on new code.
+- `./mvnw test -Dtest=ApiContractTest -Dmaven.build.cache.enabled=false` (about a minute, needs Docker) compares the
+  application with its OpenAPI description. Run it after any change to the API. A finding is a defect of one of the two:
+  correct it, and never exclude a check or an operation.
 - `./scripts/mutate-changes.sh` runs the mutation tests of the changed classes alone: use it before a push. CI runs
   all of them, since a changed test can stop catching a mutant of another class.
 - Keep mutation testing fast: it only runs the tests that don't boot Spring.

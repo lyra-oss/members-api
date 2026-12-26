@@ -38,7 +38,12 @@ edits made in the Postman app are overwritten the next time the collection is re
 3. **Regenerate and commit the result:** `./scripts/generate-api-artifacts.sh`. Review the diff - it should contain
    exactly the change you intended. `./scripts/generate-api-artifacts.sh --check` verifies without writing (the
    opt-in `.githooks/pre-push` hook, CI and the autofix workflow all run it).
-4. **Run the scenarios against the real deliverable** when you changed behavior, not just documentation:
+4. **Compare the application with its description** (needs Docker):
+   `./mvnw test -Dtest=ApiContractTest -Dmaven.build.cache.enabled=false`. It sends requests generated from the
+   description and fails when an answer is not one it documents. Correct the side that is wrong; never exclude the
+   finding. A new resource needs its rows in `src/test/resources/contract/test-data.sql` and its ids in
+   `schemathesis.toml` beside it, or its operations only answer 404.
+5. **Run the scenarios against the real deliverable** when you changed behavior, not just documentation:
    `./mvnw -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=PostmanCollectionIT verify` (needs
    Docker). A failing step means either the code or the scenario is wrong - never weaken an assertion to make it pass.
 
