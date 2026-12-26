@@ -26,10 +26,11 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 /**
  * The responses every operation shares are derived from how it is declared, instead of repeating them on every
  * controller method: {@code 201 Created} (with its {@code Location} header) for a {@code POST}, {@code 204 No
- * Content} for any other method returning a bodiless {@link ResponseEntity}, {@code 401}/{@code 403} for every
- * secured operation, {@code 400} for every operation taking a request body or a parameter, and {@code 404} for every
+ * Content} for any other method returning a bodiless {@link ResponseEntity}, which changes a resource and so can also
+ * end in a {@code 409} when another request changes it at the same time, {@code 401}/{@code 403} for every secured
+ * operation, {@code 400} for every operation taking a request body or a parameter, and {@code 404} for every
  * {@link ResponseEntity} that is {@code 404} when its resource is missing. Only the responses specific to one
- * operation (a {@code 409} conflict, say) are declared on its controller method.
+ * operation (a {@code 409} for another reason, say) are declared on its controller method.
  *
  * @author Esteban Cristóbal Rodríguez
  */
@@ -54,6 +55,7 @@ class StandardResponses
         } else if(entity && Void.class.equals(returnType.getGeneric(0).resolve())) {
             responses.remove("200");
             responses.addApiResponse("204", new ApiResponse().description("No Content"));
+            responses.addApiResponse("409", this.withConcurrentChange(responses.get("409")));
         }
         if(entity && ! post) {
             responses.addApiResponse("404", new ApiResponse().description("No resource exists with the given id"));
@@ -90,6 +92,12 @@ class StandardResponses
         created.addHeaderObject("Location", new Header().description("URI of the created resource")
                                                         .schema(new StringSchema().format("uri")));
         responses.addApiResponse("201", created);
+    }
+
+    private ApiResponse withConcurrentChange(final ApiResponse conflict) {
+        return new ApiResponse().description(
+                conflict == null ? "Another request changed the same data at the same time; try again" :
+                conflict.getDescription() + ", or another request changed the same data at the same time");
     }
 
     // A client that does not ask for plain JSON gets the same body with the type of its links.

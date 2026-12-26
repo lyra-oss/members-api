@@ -48,6 +48,24 @@ class StandardResponsesTest
     }
 
     @Test
+    void aChangeCanMeetAnotherOneOfTheSameData() {
+        final ApiResponse conflict = this.run("remove", this.withOk()).getResponses().get("409");
+        assertEquals("Another request changed the same data at the same time; try again", conflict.getDescription());
+        assertNotNull(conflict.getContent().get("application/problem+json"));
+        assertNull(this.run("get", this.withOk()).getResponses().get("409"));
+        assertNull(this.run("create", this.withOk()).getResponses().get("409"));
+    }
+
+    @Test
+    void theOwnReasonForAConflictOfAChangeStays() {
+        final Operation operation = this.withOk();
+        operation.getResponses().addApiResponse("409", new ApiResponse().description("The parent still has kids"));
+        this.run("remove", operation);
+        assertEquals("The parent still has kids, or another request changed the same data at the same time",
+                     operation.getResponses().get("409").getDescription());
+    }
+
+    @Test
     void anEntityWithABodyKeepsItsOkAndGainsNotFound() {
         final Operation operation = this.run("get", this.withOk());
         assertNotNull(operation.getResponses().get("200"));

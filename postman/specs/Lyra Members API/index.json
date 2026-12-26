@@ -106,7 +106,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The teacher still has a classroom elsewhere",
+            "description": "The teacher still has a classroom elsewhere, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -198,7 +198,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The teacher directs the school or is in a classroom",
+            "description": "The teacher directs the school or is in a classroom, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -290,6 +290,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
             "description": "The teacher does not work at the school",
@@ -386,7 +407,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "A resource with the same unique values already exists",
+            "description": "A resource with the same unique values already exists, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -478,6 +499,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
             "description": "The teacher does not belong to the classroom's school",
@@ -573,6 +615,27 @@
           "404": {
             "description": "No resource exists with the given id"
           },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "The teacher does not belong to the classroom's school",
             "content": {
@@ -664,6 +727,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -737,6 +821,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -808,6 +913,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -871,6 +997,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -934,7 +1081,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The adult is still assigned to a classroom or a school",
+            "description": "The adult is still assigned to a classroom or a school, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1016,6 +1163,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1079,7 +1247,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The adult still has kids linked",
+            "description": "The adult still has kids linked, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2340,7 +2508,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The teacher is still assigned to a classroom or a school",
+            "description": "The teacher is still assigned to a classroom or a school, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2438,7 +2606,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "A resource with the same unique values already exists",
+            "description": "A resource with the same unique values already exists, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2595,7 +2763,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The school still has classrooms or teachers linked",
+            "description": "The school still has classrooms or teachers linked, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2691,6 +2859,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2829,7 +3018,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The parent still has kids linked",
+            "description": "The parent still has kids linked, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2927,7 +3116,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "A resource with the same unique values already exists",
+            "description": "A resource with the same unique values already exists, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3082,6 +3271,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3161,7 +3371,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "A resource with the same unique values already exists",
+            "description": "A resource with the same unique values already exists, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3339,7 +3549,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "The classroom still has kids enrolled",
+            "description": "The classroom still has kids enrolled, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3437,7 +3647,7 @@
             "description": "No resource exists with the given id"
           },
           "409": {
-            "description": "A resource with the same unique values already exists",
+            "description": "A resource with the same unique values already exists, or another request changed the same data at the same time",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4592,6 +4802,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4655,6 +4886,27 @@
           },
           "404": {
             "description": "No resource exists with the given id"
+          },
+          "409": {
+            "description": "Another request changed the same data at the same time; try again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [

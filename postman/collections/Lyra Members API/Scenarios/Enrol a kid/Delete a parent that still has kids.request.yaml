@@ -11,7 +11,7 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-  | 409 | The parent still has kids linked |
+  | 409 | The parent still has kids linked, or another request changed the same data at the same time |
 url: "{{baseUrl}}/parents/:id"
 method: DELETE
 headers:

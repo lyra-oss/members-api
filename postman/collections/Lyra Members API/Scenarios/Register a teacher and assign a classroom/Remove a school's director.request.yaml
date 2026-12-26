@@ -11,6 +11,7 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
+  | 409 | Another request changed the same data at the same time; try again |
 url: "{{baseUrl}}/schools/:id/director"
 method: DELETE
 headers:
