@@ -41,7 +41,7 @@ class RetireFromAwsFilterTest {
     }
 
     private String jq(final String filter, final String name, final String value, final String input) {
-        final TinyRepository scratch = new TinyRepository(this.directory);
+        final TinyRepository scratch = new TinyRepository(this.directory, new FakeCommands(this.directory));
         final TinyRepository.Result result = scratch.run(List.of(
                 "bash", "-c", "jq -c --argjson \"$1\" \"$2\" -f \"$3\" <<< \"$4\"", "jq",
                 name, value, ACTIONS.resolve(filter).toString(), input));

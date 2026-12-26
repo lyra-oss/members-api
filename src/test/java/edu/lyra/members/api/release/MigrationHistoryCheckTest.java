@@ -24,7 +24,7 @@ class MigrationHistoryCheckTest {
 
     @Test
     void takesTheMigrationsOfMainAndTheTagsButNoCallbackOrLink(@TempDir final Path directory) throws IOException {
-        final TinyRepository repository = TinyRepository.in(Files.createDirectory(directory.resolve("repository")));
+        final TinyRepository repository = TinyRepository.in(directory);
         repository.commit(MIGRATIONS + "V1__one.sql", "select 1;");
         repository.git("checkout", "--quiet", "-b", "tagged");
         repository.commit(MIGRATIONS + "V2__two.sql", "select 2;");

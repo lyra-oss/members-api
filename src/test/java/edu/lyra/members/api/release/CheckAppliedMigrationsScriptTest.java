@@ -16,14 +16,11 @@ class CheckAppliedMigrationsScriptTest {
 
     private static final String FIRST = "src/main/resources/db/migration/V1__first.sql";
 
-    @TempDir
-    private Path directory;
-
     private TinyRepository repository;
 
     @BeforeEach
-    void aReleasedMigration() {
-        this.repository = TinyRepository.in(this.directory);
+    void aReleasedMigration(@TempDir final Path directory) {
+        this.repository = TinyRepository.in(directory);
         this.repository.commit(FIRST, "create table first();\n");
         this.repository.git("tag", "v0.1.0");
     }
