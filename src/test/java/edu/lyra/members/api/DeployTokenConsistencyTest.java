@@ -22,8 +22,8 @@ class DeployTokenConsistencyTest
         final Map<String, String> jobs = new TreeMap<>();
         Workflow.all().forEach(workflow -> jobs.putAll(workflow.environmentsOfTheJobsWith(TOKEN)));
 
-        assertThat(jobs).isNotEmpty().allSatisfy(
-                (job, environment) -> assertThat(named(environment)).as(job).allSatisfy(this::takesMainAlone));
+        assertThat(jobs).isNotEmpty().allSatisfy((job, environment) -> assertThat(named(environment))
+                .as(job).isNotEmpty().allSatisfy(this::takesMainAlone));
     }
 
     // Set for a whole workflow, it would reach the jobs that have no environment.
