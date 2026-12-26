@@ -70,8 +70,8 @@ public class Classroom
 
     @Setter
     @Exclude
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "SCHOOL_ID", foreignKey = @ForeignKey(name = "FK_CLASSROOMS_SCHOOL"))
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "SCHOOL_ID", nullable = false, foreignKey = @ForeignKey(name = "FK_CLASSROOMS_SCHOOL"))
     private School school;
 
     @Setter
