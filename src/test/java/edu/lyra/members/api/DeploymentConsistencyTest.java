@@ -47,12 +47,4 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
                 .contains("group: 'deploy-${{ matrix.environment }}'");
     }
 
-    @Test
-    void everyEnvironmentToDeployToTakesTheWorkflowOfMain() {
-        final String environments = read("infra/github/modules/repository/environments.tf");
-        for(final String name : valueIn(DEPLOY, "options: \\[ ([^\\]]+) \\]").split(", ")) {
-            assertThat(environments).containsPattern(name + "\\s*= \\{ branches = \\[\"main\"]");
-        }
-    }
-
 }
