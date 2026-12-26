@@ -58,6 +58,18 @@ class StrictJsonConfigurationTest {
         assertThatThrownBy(() -> this.mapper.readValue(body, Body.class)).isInstanceOf(JacksonException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "\\ud83d", "A\\ude00B", "\\ude00\\ud83d" })
+    void halfOfACharacterIsNotAText(final String text) {
+        assertThatThrownBy(() -> this.mapper.readValue("{\"name\": \"%s\"}".formatted(text), Body.class))
+                .isInstanceOf(MismatchedInputException.class).hasMessageContaining("half of a character");
+    }
+
+    @Test
+    void aWholeCharacterIsAText() {
+        assertThat(this.mapper.readValue("{\"name\": \"\\ud83d\\ude00\"}", Body.class).name()).isEqualTo("😀");
+    }
+
     @Test
     void theRefusalSaysWhy() {
         assertThatThrownBy(() -> this.mapper.readValue("{\"name\": null}", Body.class))

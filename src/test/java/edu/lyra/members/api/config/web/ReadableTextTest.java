@@ -32,9 +32,9 @@ class ReadableTextTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "", " ", " \u00a0 ", "\t", "A\u0000", "\u0001A", "A\nB", "A\u007f", "A\u0085B", "\ud83d", "A\ude00B"
+            "", " ", " \u00a0 ", "\t", "A\u0000", "\u0001A", "A\nB", "A\u007f", "A\u0085B"
     })
-    void blanksControlCharactersAndHalvesAreNot(final String text) {
+    void blanksAndControlCharactersAreNot(final String text) {
         assertThat(messagesFor(text)).containsExactly("must not be blank or have control characters");
     }
 
