@@ -1,6 +1,7 @@
 package edu.lyra.members.api.config.security;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import edu.lyra.members.api.exceptions.HandlerLookupException;
@@ -57,13 +58,10 @@ class SecurityRequirementAuthorizationManager
         if(! this.isGenuinelyAuthenticated(principal)) {
             return new AuthorizationDecision(false);
         }
-        final SecurityRequirement required = this.resolveRequiredAccess(context.getRequest());
-        if(required == null) {
-            return new AuthorizationDecision(true);
-        }
         final boolean hasEveryScope =
-                Arrays.stream(required.scopes())
-                      .allMatch(scope -> this.hasAuthority(principal, SCOPE_AUTHORITY_PREFIX + scope));
+                this.resolveRequiredAccess(context.getRequest()).stream()
+                    .flatMap(required -> Arrays.stream(required.scopes()))
+                    .allMatch(scope -> this.hasAuthority(principal, SCOPE_AUTHORITY_PREFIX + scope));
         return new AuthorizationDecision(hasEveryScope);
     }
 
@@ -79,22 +77,24 @@ class SecurityRequirementAuthorizationManager
      *
      * @param request the current request
      *
-     * @return the matched method's {@link SecurityRequirement}, or {@code null} when no handler method matches this
-     * exact (HTTP method, path) pair — either because the path is unmapped, or because it is mapped only for a
-     * different HTTP method
+     * @return the matched method's {@link SecurityRequirement}, or empty when no handler method matches this exact
+     * (HTTP method, path) pair — either because the path is unmapped, or because it is mapped only for a different
+     * HTTP method
      */
-    private SecurityRequirement resolveRequiredAccess(final HttpServletRequest request) {
-        final HandlerExecutionChain chain;
+    private Optional<SecurityRequirement> resolveRequiredAccess(final HttpServletRequest request) {
+        final Optional<HandlerExecutionChain> chain;
         try {
-            chain = ThrowingSupplier.of(() -> this.handlerMapping.getHandler(request)).get(HandlerLookupException::new);
+            chain = ThrowingSupplier.of(() -> Optional.ofNullable(this.handlerMapping.getHandler(request)))
+                                    .get(HandlerLookupException::new);
         } catch(final HandlerLookupException failure) {
             if(failure.getCause() instanceof HttpRequestMethodNotSupportedException) {
-                return null;
+                return Optional.empty();
             }
             throw failure;
         }
-        return chain != null && chain.getHandler() instanceof HandlerMethod handlerMethod ?
-               handlerMethod.getMethodAnnotation(SecurityRequirement.class) : null;
+        return chain.map(HandlerExecutionChain::getHandler)
+                    .filter(HandlerMethod.class::isInstance).map(HandlerMethod.class::cast)
+                    .map(handler -> handler.getMethodAnnotation(SecurityRequirement.class));
     }
 
     private boolean hasAuthority(final Authentication authentication, final String authority) {

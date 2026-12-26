@@ -6,6 +6,7 @@ import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How the authenticated user relates to a kid and to a classroom: as their parent, or as a tutor, teacher or director.
@@ -29,7 +30,7 @@ class KidRoles {
         return this.isTutorOf(classroomId) || this.isDirectorOf(classroomId);
     }
 
-    boolean isTutorOf(final UUID classroomId) {
+    boolean isTutorOf(final @Nullable UUID classroomId) {
         return classroomId != null && this.classroomDirectory.tutorOf(classroomId)
                 .filter(AuthenticatedPrincipal::isSelf).isPresent();
     }

@@ -8,6 +8,7 @@ import edu.lyra.members.api.exceptions.ConflictException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,7 @@ class ProblemDetailsControllerAdvice
     }
 
     private ResponseEntity<ProblemDetail> problem(
-            final HttpStatus status, final String problem, final String title, final String detail
+            final HttpStatus status, final String problem, final String title, final @Nullable String detail
     ) {
         return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + problem)
                                    .title(title).detail(detail).build();

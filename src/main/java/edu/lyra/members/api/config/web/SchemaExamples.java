@@ -3,6 +3,7 @@ package edu.lyra.members.api.config.web;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import io.swagger.v3.oas.models.media.Schema;
 
@@ -87,7 +88,8 @@ record SchemaExamples(
         final String              model   = name.substring(PAGED_PREFIX.length());
         final String              rel     = CollectionRelation.of(model, this.schemas);
         final Map<String, Object> example = new LinkedHashMap<>();
-        example.put("_embedded", Map.of(rel, List.of(this.schemas.get(model).getExample())));
+        final Schema<?>           item    = Objects.requireNonNull(this.schemas.get(model), model);
+        example.put("_embedded", Map.of(rel, List.of(item.getExample())));
         example.put(LINKS, self("%s/%s?page=0&size=%d".formatted(this.baseUrl, rel, PAGE_SIZE)));
         final Map<String, Object> page = new LinkedHashMap<>();
         page.put("size", PAGE_SIZE);

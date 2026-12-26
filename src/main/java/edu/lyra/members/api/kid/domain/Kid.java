@@ -18,6 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
@@ -66,6 +67,6 @@ public class Kid
 
     @Setter
     @Column(name = "CLASSROOM_ID")
-    private UUID classroomId;
+    private @Nullable UUID classroomId;
 
 }

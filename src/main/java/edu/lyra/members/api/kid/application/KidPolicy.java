@@ -1,5 +1,6 @@
 package edu.lyra.members.api.kid.application;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
@@ -7,6 +8,7 @@ import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
@@ -55,21 +57,20 @@ class KidPolicy {
         if(AuthenticatedPrincipal.isAdmin()) {
             return;
         }
-        if(isChange(command.parent(), kid.getParentId())) {
+        if(change(command.parent(), kid.getParentId()).isPresent()) {
             throw new AccessDeniedException("Authenticated user cannot bind this kid to a different parent");
         }
-        final boolean moves = isChange(command.classroom(), kid.getClassroomId());
-        if(moves) {
-            this.associations.authorizeEnrolment(kid, command.classroom());
-        }
+        final Optional<UUID> destination = change(command.classroom(), kid.getClassroomId());
+        destination.ifPresent(classroomId -> this.associations.authorizeEnrolment(kid, classroomId));
         final boolean mayEdit = this.roles.isOwnKid(kid) || this.roles.isTutorOf(kid.getClassroomId());
-        if((command.editsDetails() || ! moves) && ! mayEdit) {
+        if((command.editsDetails() || destination.isEmpty()) && ! mayEdit) {
             throw new AccessDeniedException("Authenticated user cannot update this kid");
         }
     }
 
-    private static boolean isChange(final UUID requested, final UUID current) {
-        return requested != null && ! requested.equals(current);
+    /** The id a kid would be linked to in place of the current one, if it is another. */
+    private static Optional<UUID> change(final @Nullable UUID requested, final @Nullable UUID current) {
+        return Optional.ofNullable(requested).filter(id -> ! id.equals(current));
     }
 
     void authorizeDelete(final Kid kid) {

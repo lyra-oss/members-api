@@ -2,6 +2,8 @@ package edu.lyra.members.api.school.application;
 
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A classroom as the application layer exposes it.
  *
@@ -16,5 +18,5 @@ public record ClassroomView(
         UUID id,
         int course,
         String group,
-        UUID tutorId
+        @Nullable UUID tutorId
 ) {}

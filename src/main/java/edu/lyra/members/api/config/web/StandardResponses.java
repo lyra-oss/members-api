@@ -13,6 +13,7 @@ import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.core.ResolvableType;
 import org.springframework.http.ResponseEntity;
@@ -94,7 +95,7 @@ class StandardResponses
         responses.addApiResponse("201", created);
     }
 
-    private ApiResponse withConcurrentChange(final ApiResponse conflict) {
+    private ApiResponse withConcurrentChange(final @Nullable ApiResponse conflict) {
         return new ApiResponse().description(
                 conflict == null ? "Another request changed the same data at the same time; try again" :
                 conflict.getDescription() + ", or another request changed the same data at the same time");

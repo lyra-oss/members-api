@@ -3,6 +3,8 @@ package edu.lyra.members.api.kid.application;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Changes to a kid; a {@code null} component is left as it is.
  *
@@ -15,11 +17,11 @@ import java.util.UUID;
  * @author Esteban Cristóbal Rodríguez
  */
 public record UpdateKidCommand(
-        String name,
-        String surname,
-        LocalDate birthdate,
-        UUID parent,
-        UUID classroom
+        @Nullable String name,
+        @Nullable String surname,
+        @Nullable LocalDate birthdate,
+        @Nullable UUID parent,
+        @Nullable UUID classroom
 ) {
 
     /**

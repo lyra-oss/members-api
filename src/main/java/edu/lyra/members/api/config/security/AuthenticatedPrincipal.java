@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,7 +45,7 @@ public class AuthenticatedPrincipal {
      *
      * @return {@code true} if the principal's id equals {@code id}
      */
-    public boolean isSelf(final UUID id) {
+    public boolean isSelf(final @Nullable UUID id) {
         return AuthenticatedPrincipal.currentId().map(current -> Objects.equals(current, id)).orElse(false);
     }
 

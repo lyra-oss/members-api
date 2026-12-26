@@ -1,5 +1,6 @@
 package edu.lyra.members.api.config.web;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.ReflectionHints;
 import org.springframework.aot.hint.RuntimeHints;
@@ -64,7 +65,7 @@ class HibernateValidatorRuntimeHints
             "org.hibernate.validator.internal.constraintvalidators.bv.number.bound.MaxValidatorForInteger", };
 
     @Override
-    public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {
+    public void registerHints(final RuntimeHints hints, final @Nullable ClassLoader classLoader) {
         final ReflectionHints reflection = hints.reflection();
         reflection.registerTypeIfPresent(classLoader, GENERATED_LOGGER_CLASS,
                                          MemberCategory.INVOKE_DECLARED_CONSTRUCTORS);

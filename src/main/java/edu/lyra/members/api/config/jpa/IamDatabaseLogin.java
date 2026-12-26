@@ -1,11 +1,9 @@
 package edu.lyra.members.api.config.jpa;
 
-import java.util.Properties;
+import java.net.URI;
 
 import com.zaxxer.hikari.HikariCredentialsProvider;
 import com.zaxxer.hikari.util.Credentials;
-import org.postgresql.Driver;
-import org.postgresql.PGProperty;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.rds.RdsUtilities;
@@ -17,6 +15,8 @@ import software.amazon.awssdk.services.rds.RdsUtilities;
  */
 class IamDatabaseLogin
         implements HikariCredentialsProvider {
+
+    private static final int POSTGRES_PORT = 5432;
 
     private final String       username;
     private final String       host;
@@ -35,10 +35,10 @@ class IamDatabaseLogin
             final String region,
             final AwsCredentialsProvider credentials
     ) {
-        final Properties database = Driver.parseURL(url, null);
+        final URI database = URI.create(url.substring("jdbc:".length()));
         this.username = username;
-        this.host     = PGProperty.PG_HOST.getOrDefault(database);
-        this.port     = Integer.parseInt(PGProperty.PG_PORT.getOrDefault(database));
+        this.host     = database.getHost();
+        this.port     = database.getPort() == -1 ? POSTGRES_PORT : database.getPort();
         this.rds      = RdsUtilities.builder().region(Region.of(region)).credentialsProvider(credentials).build();
     }
 

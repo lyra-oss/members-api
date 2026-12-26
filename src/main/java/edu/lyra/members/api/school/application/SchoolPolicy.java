@@ -1,5 +1,6 @@
 package edu.lyra.members.api.school.application;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
@@ -12,6 +13,7 @@ import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomExceptio
 import edu.lyra.members.api.school.exceptions.TeacherIsDirectorException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 
 @Slf4j
@@ -51,15 +53,14 @@ class SchoolPolicy {
         }
     }
 
-    void authorizeStaffAssignment(final School school, final UUID teacherId, final StaffMember current) {
+    void authorizeStaffAssignment(final School school, final UUID teacherId, final @Nullable StaffMember current) {
         log.debug("Authorizing assignment of teacher {} to school {}", teacherId, school.getId());
-        final boolean moves = current != null && ! school.getId().equals(current.getSchool().getId());
-        if(! (AuthenticatedPrincipal.isAdmin() || ! moves && this.isSelfOrDirector(teacherId, school))) {
+        final Optional<School> left = Optional.ofNullable(current).map(StaffMember::getSchool)
+                                              .filter(workplace -> ! school.getId().equals(workplace.getId()));
+        if(! (AuthenticatedPrincipal.isAdmin() || left.isEmpty() && this.isSelfOrDirector(teacherId, school))) {
             throw new AccessDeniedException("Authenticated user cannot assign this teacher to this school");
         }
-        if(moves) {
-            this.verifyFreeToLeave(current.getSchool(), teacherId);
-        }
+        left.ifPresent(workplace -> this.verifyFreeToLeave(workplace, teacherId));
     }
 
     private boolean isSelfOrDirector(final UUID teacherId, final School school) {
