@@ -144,8 +144,11 @@ is beside `database.tf`, which puts it in the URL. To use another CA, change tha
 
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
-made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text, unless
-`LOGGING_STRUCTURED_FORMAT_CONSOLE` is `ecs`.
+made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text.
+
+That is one of the settings that the application has only on AWS, at the end of
+[`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it
+runs on Lambda, so Terraform has nothing to say about them.
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.

@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "lambda",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "description": "The cloud platform for each value of AWS_LAMBDA_INITIALIZATION_TYPE."
+    }
+  ]
+}
