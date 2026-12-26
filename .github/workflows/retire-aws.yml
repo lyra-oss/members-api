@@ -1,7 +1,8 @@
 name: Retire a version from AWS
 
 # Called by retire.yml after its approval: takes the releases out of the environments, then deletes their images in ECR.
-# Two jobs, as one holds the token of HCP Terraform in its environment and the other logs in to AWS by its branch.
+# The jobs that hold the token of HCP Terraform have it from their environment; the last one has none, as it logs in to
+# AWS by its branch.
 on:
   workflow_call:
     inputs:
@@ -13,9 +14,32 @@ on:
 permissions:
   contents: read
 
+env:
+  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
+  TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+
 jobs:
+  registry:
+    name: Apply the image registry
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    environment: infrastructure
+    env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
+    outputs:
+      url: ${{ steps.registry.outputs.url }}
+      role: ${{ steps.registry.outputs.retire-role }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/apply-registry
+        id: registry
+
   environments:
     name: Take it out of ${{ matrix.environment }}
+    needs: registry
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: infrastructure
@@ -28,29 +52,21 @@ jobs:
     # One change of an environment at a time, as for a deployment (deploy.yml).
     concurrency: { group: 'deploy-${{ matrix.environment }}', cancel-in-progress: false, queue: max }
     env:
-      TF_IN_AUTOMATION: 'true'
-      TF_INPUT: 'false'
-      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
-      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
-    outputs:
-      url: ${{ steps.environments.outputs.url }}
-      role: ${{ steps.environments.outputs.role }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: ./.github/actions/retire-from-aws
-        id: environments
         with:
           releases: ${{ inputs.releases }}
-          remove: true
           environments: ${{ matrix.environment }}
+          image-repository: ${{ needs.registry.outputs.url }}
 
   images:
     name: Delete its images
-    needs: environments
+    needs: [ registry, environments ]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions: { contents: read, id-token: write }
@@ -62,5 +78,5 @@ jobs:
       - uses: ./.github/actions/delete-from-ecr
         with:
           releases: ${{ inputs.releases }}
-          url: ${{ needs.environments.outputs.url }}
-          role: ${{ needs.environments.outputs.role }}
+          url: ${{ needs.registry.outputs.url }}
+          role: ${{ needs.registry.outputs.role }}

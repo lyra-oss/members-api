@@ -10,8 +10,6 @@ permissions:
   contents: read
 
 env:
-  TF_IN_AUTOMATION: 'true'
-  TF_INPUT: 'false'
   # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS.
   STACK: infra/auth0
   TEST_USERS: infra/auth0/test-users

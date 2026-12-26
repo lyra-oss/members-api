@@ -1,0 +1,30 @@
+name: Apply the image registry
+description: >-
+  Sets Terraform up and applies the registry of the images on AWS (infra/aws/registry), whose outputs the jobs after it
+  log in with. The job has checked out the repository and has the variables of HCP Terraform and its token.
+
+outputs:
+  url:
+    description: The repository of the images in ECR
+    value: ${{ steps.apply.outputs.url }}
+  push-role:
+    description: The role that pushes an image to it
+    value: ${{ steps.apply.outputs.push-role }}
+  retire-role:
+    description: The role that deletes its images
+    value: ${{ steps.apply.outputs.retire-role }}
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-terraform
+    - name: Apply the image registry
+      id: apply
+      shell: bash
+      run: |
+        terraform -chdir=infra/aws/registry init
+        terraform -chdir=infra/aws/registry apply -auto-approve
+        url=$(terraform -chdir=infra/aws/registry output -raw repository_url)
+        push=$(terraform -chdir=infra/aws/registry output -raw push_role_arn)
+        retire=$(terraform -chdir=infra/aws/registry output -raw retire_role_arn)
+        { echo "url=$url"; echo "push-role=$push"; echo "retire-role=$retire"; } >> "$GITHUB_OUTPUT"

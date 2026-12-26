@@ -20,13 +20,6 @@ on:
 permissions:
   contents: read
 
-env:
-  TF_IN_AUTOMATION: 'true'
-  TF_INPUT: 'false'
-  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
-  TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
-  VERSION: ${{ inputs.version }}
-
 jobs:
   registry:
     name: Apply the image registry
@@ -35,28 +28,23 @@ jobs:
     timeout-minutes: 30
     environment: infrastructure
     env:
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
+      TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
     outputs:
       url: ${{ steps.registry.outputs.url }}
-      role: ${{ steps.registry.outputs.role }}
+      role: ${{ steps.registry.outputs.push-role }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-terraform
-      - name: Apply the image registry
+      - uses: ./.github/actions/apply-registry
         id: registry
-        run: |
-          terraform -chdir=infra/aws/registry init
-          terraform -chdir=infra/aws/registry apply -auto-approve
-          url=$(terraform -chdir=infra/aws/registry output -raw repository_url)
-          role=$(terraform -chdir=infra/aws/registry output -raw push_role_arn)
-          { echo "url=$url"; echo "role=$role"; } >> "$GITHUB_OUTPUT"
 
   image:
     name: Copy the image to ECR
-    # No environment: AWS gives the push role to a job of main by its ref (infra/aws/modules/registry/push.tf).
+    # No environment: AWS gives the push role to a job of main by its ref (infra/aws/modules/registry/trust.tf).
     needs: registry
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
@@ -76,5 +64,6 @@ jobs:
       - uses: ./.github/actions/copy-release-image
         id: copy
         with:
+          version: ${{ inputs.version }}
           url: ${{ needs.registry.outputs.url }}
           role: ${{ needs.registry.outputs.role }}

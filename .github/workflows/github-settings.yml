@@ -16,8 +16,6 @@ jobs:
       group: terraform-github
       cancel-in-progress: false
     env:
-      TF_IN_AUTOMATION: 'true'
-      TF_INPUT: 'false'
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
       TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}

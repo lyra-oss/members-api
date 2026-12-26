@@ -40,6 +40,5 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
-        # bash, for its pipefail: a failed copy must fail the step.
-        shell: bash
+        shell: bash # For its pipefail: a failed copy must fail the step.
         run: java scripts/CopyFix.java "$BRANCH" "$BEFORE" "$AFTER" | tee -a "$GITHUB_STEP_SUMMARY"
