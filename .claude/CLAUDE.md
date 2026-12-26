@@ -70,7 +70,7 @@ Before finishing a change, and always before committing it:
 2. `./mvnw validate editorconfig:check` passes.
 3. `java scripts/CheckCoverage.java` passes after `./mvnw test jacoco:report -Dmaven.build.cache.enabled=false`. Write
    the missing tests; only generated code may be added to `sonar.coverage.exclusions`.
-4. The README and any other affected files are updated.
+4. The README, `docs/` and any other affected files are updated.
 5. Never silence a finding with a change that makes no sense; explain the false positive instead.
 6. Read your own diff (`git diff`, then `git diff --cached`) for leftovers before committing: a line a scripted edit
    duplicated, a line over 120 characters, an import added at the top of the file instead of in its group (`java.*`
@@ -93,8 +93,9 @@ the usual one.
   far, was skipped. After a job that a change can skip (`terraform`), give it `!cancelled()` and test the `result` of
   the jobs it needs; a path-only plan hides this, so check the run on `main` for a change that skips that job.
 - The token that can apply to AWS or to the repository's settings (`TF_DEPLOY_TOKEN`) is a secret of environments that
-  take `main` alone: never a repository secret, and never in a job that a pull request runs (README, "Two HCP Terraform
-  organizations"). A job that logs in to AWS as `main` has no environment, so it takes what it needs from one that has.
+  take `main` alone: never a repository secret, and never in a job that a pull request runs
+  (`docs/infrastructure.md`). A job that logs in to AWS as `main` has no environment, so it takes what it needs from one
+  that has.
 - When something is read from outputs or a service that another run creates (Terraform apply, a deployed tenant), say
   in the pull request what runs first and what the first run does before it exists; do not assume the order.
 - A cached credential must expire: store its expiry and renew it before then.

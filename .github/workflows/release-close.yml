@@ -2,7 +2,7 @@ name: Release the final version
 
 # The "Run workflow" button on a release branch: tags X.Y.Z when the branch is still the commit of its last candidate,
 # and opens the pull request that moves the branch to the next patch version. The tag's CI run publishes the release.
-# It does nothing until the release GitHub App exists (README, "Versions and releases").
+# It does nothing until the release GitHub App exists (docs/releases.md).
 on:
   workflow_dispatch:
 

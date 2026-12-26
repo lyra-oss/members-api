@@ -1,7 +1,7 @@
 name: Deploy a release
 
 # A release starts it from publish.yml, for staging. The "Run workflow" button on main deploys any release again, an
-# older one too: that is the rollback. It does nothing until the AWS accounts exist (README, "Releasing to AWS").
+# older one too: that is the rollback. It does nothing until the AWS accounts exist (docs/infrastructure.md).
 on:
   workflow_dispatch:
     inputs:

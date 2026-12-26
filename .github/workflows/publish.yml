@@ -178,7 +178,7 @@ jobs:
           gh release create "$TAG" "members-api-migrations-$TAG.tar.gz" "members-api-migrations-$TAG.sigstore.json" \
             --verify-tag --generate-notes --notes "Image: \`$IMAGE@$DIGEST\`" "${candidate[@]}"
       - name: Deploy it
-        # Once there are AWS accounts (README, "Releasing to AWS"): to staging, and a final version to production too,
+        # Once there are AWS accounts (docs/infrastructure.md): to staging, and a final version to production too,
         # where it waits for an approval. A run started with this token does start: only
         # "workflow_dispatch" and "repository_dispatch" may. On main, whose workflow the accounts trust.
         if: vars.AWS_DEPLOY == 'true'

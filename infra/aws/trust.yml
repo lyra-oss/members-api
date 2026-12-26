@@ -1,5 +1,5 @@
 # Whom the AWS account trusts. Terraform cannot create this, because it needs it to log in, so it is deployed once, by
-# hand, with AWS CloudFormation (README, "Releasing to AWS"). No key is made: HCP Terraform shows AWS a token that says
+# hand, with AWS CloudFormation (docs/infrastructure.md). No key is made: HCP Terraform shows AWS a token that says
 # which workspace and phase a run is for, GitHub one that says which repository and branch a job is for, and each gets a
 # login that soon ends.
 AWSTemplateFormatVersion: '2010-09-09'

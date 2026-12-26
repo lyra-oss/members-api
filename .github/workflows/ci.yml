@@ -467,8 +467,8 @@ jobs:
 
   candidate:
     name: Release candidate
-    # A push to a release branch whose checks passed. Nothing happens until the release GitHub App exists (README,
-    # "Versions and releases").
+    # A push to a release branch whose checks passed. Nothing happens until the release GitHub App exists
+    # (docs/releases.md).
     needs: [ changes, lint, dependency-scan, java, terraform, native ]
     if: >-
       ${{ !cancelled() && needs.changes.outputs.candidate == 'true' && vars.RELEASE_APP_CLIENT_ID != ''

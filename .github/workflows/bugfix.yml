@@ -2,7 +2,7 @@ name: Start a bugfix branch
 
 # The "Run workflow" button on main, with a ticket and the released version that has the bug: creates bugfix/{ticket}
 # from its tag, at the next patch version. The fix reaches a release through a pull request to release/vX.Y.x. It does
-# nothing until the release GitHub App exists (README, "Versions and releases").
+# nothing until the release GitHub App exists (docs/releases.md).
 on:
   workflow_dispatch:
     inputs:
