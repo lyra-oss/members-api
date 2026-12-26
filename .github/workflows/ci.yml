@@ -233,7 +233,7 @@ jobs:
         # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for, and a change to a
         # script or a workflow changes neither the mutated code nor the tests that catch the mutants.
         if: needs.changes.outputs.mutation == 'true'
-        run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
+        run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage
       - name: Run the SonarCloud analysis
         # Waits for the quality gate on a pull request, so that failing it fails this job (and "CI result"). After a
         # merge it only reports. SonarCloud's free plan analyses a pull request to main only.

@@ -52,8 +52,10 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 ## Build and verify
 
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
-- Full check: `./mvnw verify` (needs Docker). CI also requires a mutation score of 90, and 90% line and branch coverage
+- Full check: `./mvnw verify` (needs Docker). CI also requires that no mutant survives, and 90% line and branch coverage
   both overall and on new code.
+- `./scripts/mutate-changes.sh` runs the mutation tests of the changed classes alone: use it before a push. CI runs
+  all of them, since a changed test can stop catching a mutant of another class.
 - Keep mutation testing fast: it only runs the tests that don't boot Spring.
   - Prove every rule with a plain unit test; one that only a Spring or Cucumber test covers survives.
   - Tag a test that boots Spring `@Tag("spring")`, and don't repeat in it, or in a scenario, what a unit test proves.

@@ -54,6 +54,13 @@ class OpenApiExamplesConfigurationTest {
     }
 
     @Test
+    void theEntryPointLinksToEveryCollection() {
+        final OpenAPI api = describe("teachers");
+        assertThat(api.getComponents().getSchemas().get("RootModel").getExample())
+                .isEqualTo(Map.of("_links", Map.of("teachers", Map.of("href", "http://localhost/v7/teachers"))));
+    }
+
+    @Test
     void theRelationExtensionIsNotLeftInTheDescription() {
         final OpenAPI api = describe("teachers");
         assertThat(api.getComponents().getSchemas().get("TeacherSummaryModel").getExtensions())

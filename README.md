@@ -566,10 +566,11 @@ the k6 scripts count as test code (the pom's `sonar.sources`, `sonar.tests` and 
 that changes only `infra/` is not analysed by it (the `terraform` job runs `tflint` and Snyk IaC there); the merge
 commit is.
 
-CI also requires a mutation score of 90:
+CI also fails when a mutant survives, that is, when no test notices that the code was changed:
 
 ```shell
-./mvnw test-compile org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
+./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+./scripts/mutate-changes.sh   # only the classes changed since origin/main, or whose test changed: about a minute
 ```
 
 Mutants are judged only by the tests that don't boot Spring, which keeps the run to a few minutes. Tag a test that does
