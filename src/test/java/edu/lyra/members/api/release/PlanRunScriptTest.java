@@ -53,6 +53,24 @@ class PlanRunScriptTest {
     }
 
     @Test
+    void mainTakesTheImageOfTheMergeQueueUnlessThereIsNoneOrGitHubCannotSay() {
+        this.repository.commit("src/main/java/A.java", "three\n");
+        final String commit = this.repository.git("rev-parse", "HEAD");
+        final String[] push = {"EVENT=push", "GITHUB_REF=refs/heads/main", "BRANCH=main", "BEFORE=" + this.second,
+                               "GITHUB_SHA=" + commit};
+        this.repository.commands().add("gh", "echo true");
+        assertThat(this.plan(push)).contains("java=true", "native=false", "publish=true");
+        assertThat(this.repository.commands().calls()).last().asString()
+                .contains("orgs/acme/packages/container/members-api-snapshot/versions", "sha-" + commit);
+
+        this.repository.commands().add("gh", "echo false");
+        assertThat(this.plan(push)).contains("native=true", "publish=true");
+
+        this.repository.commands().add("gh", "exit 1");
+        assertThat(this.plan(push)).contains("native=true", "publish=true");
+    }
+
+    @Test
     void aForcePushToMainIsComparedWithTheCommitBeforeIt() {
         assertThat(this.plan("EVENT=push", "GITHUB_REF=refs/heads/main", "BRANCH=main", "BEFORE=" + UNKNOWN))
                 .contains("base=" + this.second + "~1", "terraform=true");

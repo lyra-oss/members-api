@@ -14,7 +14,26 @@ class PlanCiEventsTest extends PlanCiFixture {
     @Test
     void aPushToMainAppliesTheInfrastructureThenTestsTheCodeAndPublishes() {
         assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), "infra/auth0/main.tf"))
-                .containsExactlyInAnyOrder("terraform", "java", "native", "analysis", "sonar", "publish");
+                .containsExactlyInAnyOrder("terraform", "java", "native", "analysis", "sonar", "push", "publish");
+    }
+
+    /** The image is pushed where it was tested, and becomes a version on main or by a release tag alone. */
+    @Test
+    void mainPublishesTheImageThatTheMergeQueueTestedAndBuildsItIfThereIsNone() {
+        final String file = "src/main/java/A.java";
+        assertThat(plan("queue", file)).contains("native", "push").doesNotContain("publish");
+
+        assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true", "CI_IMAGE_READY", "true"), file))
+                .containsExactlyInAnyOrder("java", "analysis", "sonar", "publish");
+        assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), file))
+                .containsExactlyInAnyOrder("java", "analysis", "sonar", "native", "push", "publish");
+        assertThat(plan("full", file)).contains("native").doesNotContain("push", "publish");
+    }
+
+    @Test
+    void theImageIsTestedAgainOnceTheInfrastructureHasChanged() {
+        assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true", "CI_IMAGE_READY", "true"), "infra/auth0/main.tf"))
+                .contains("terraform", "native", "push", "publish");
     }
 
     @Test
@@ -23,10 +42,11 @@ class PlanCiEventsTest extends PlanCiFixture {
         final Set<String> checks = new HashSet<>(plan("full", files));
         assertThat(checks).contains("analysis", "sonar");
         checks.removeAll(Set.of("analysis", "sonar"));
+        checks.add("push");
 
         assertThat(plan("queue", files)).isEqualTo(checks)
                                         .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java",
-                                                                   "native", "mutation");
+                                                                   "native", "push", "mutation");
     }
 
     @Test
@@ -51,7 +71,7 @@ class PlanCiEventsTest extends PlanCiFixture {
     void aReleaseTagRunsEverythingAndPublishesTheRelease() {
         assertThat(plan("full", Map.of("CI_RELEASE_TAG", "true"), "README.md"))
                 .containsExactlyInAnyOrder("lint", "dependency-scan", "terraform", "java", "native", "analysis",
-                                           "mutation", "publish", "release");
+                                           "mutation", "push", "publish", "release");
     }
 
     @Test

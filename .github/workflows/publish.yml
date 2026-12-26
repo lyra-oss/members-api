@@ -57,6 +57,7 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
+      security-events: write
     env:
       IMAGE: ${{ inputs.image }}
       REFERENCE: ${{ inputs.image }}:${{ inputs.version }}
@@ -103,17 +104,18 @@ jobs:
           subject-digest: ${{ steps.promote.outputs.digest }}
           push-to-registry: true
       - name: Clean up old Docker images
-        # Only the latest snapshot stays; releases are another package, which this never touches. The setting counts
-        # package versions, not images, and one published image is three of them (seen in the registry): the image
-        # itself, and its attestation, which is an index tagged "sha256-<digest>" and the manifest behind it. The image
-        # is the oldest of the three, so "2" kept the two attestation versions and deleted the image. "3" keeps all
-        # three, and the image's digest is also ignored, so that a miscount can never delete it.
+        # Only the latest snapshot stays, and what the merge queue is testing; releases are another package, which
+        # this never touches. The setting counts package versions, not images, and one published image is three of
+        # them (seen in the registry): the image itself, and its attestation, which is an index tagged
+        # "sha256-<digest>" and the manifest behind it. The queue tests up to three pull requests at once, each with
+        # an image of one version: six in all. The image's digest is also ignored, so that a miscount can never delete
+        # it, and "main" builds an image of the queue again if it is gone.
         if: ${{ !inputs.release }}
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55
         with:
           package-name: 'members-api-snapshot'
           package-type: 'container'
-          min-versions-to-keep: 3
+          min-versions-to-keep: 6
           ignore-versions: '^${{ steps.promote.outputs.digest }}$'
       - name: List the package versions
         # What the registry holds after the cleanup (id, creation time, digest, tags), to check it against the above.
@@ -123,6 +125,18 @@ jobs:
           --jq '.[] | [.id, .created_at, .name, (.metadata.container.tags | join(","))] | @tsv'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Look for known vulnerabilities in the published image
+        # What the scan of a pull request ("native" in ci.yml) is compared with, once it is in code scanning. Last, and
+        # it stops no release, whose GitHub release waits for this job: the image passed the same scan before.
+        continue-on-error: ${{ inputs.release }}
+        run: ./scripts/scan-image.sh "$REFERENCE"
+      - name: Upload the results to GitHub
+        if: always() && hashFiles('target/osv-image.sarif') != ''
+        continue-on-error: ${{ inputs.release }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: target/osv-image.sarif
+          category: osv-image
 
   release:
     name: Publish the GitHub release

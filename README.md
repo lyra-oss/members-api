@@ -490,11 +490,15 @@ filter on the trigger would leave the required check pending for ever, so there 
 
 What runs depends on the event:
 
-- **Pull request (to `main` or a release branch), push to `main`, manual run:** everything the files call for. A new
-  push to a pull request replaces its run in progress; every commit of `main` gets its run.
+- **Pull request (to `main` or a release branch), manual run:** everything the files call for. A new push to a pull
+  request replaces its run in progress.
 - **Merge queue:** what the pull request ran, on the commit that will be `main`: the pull request on top of all that is
   merged or queued before it. So a pull request needs no update when `main` moves. It sends no report to SonarCloud or
   code scanning, which follow branches and pull requests. A pull request whose checks fail there leaves the queue.
+- **Push to `main`:** what only `main` can do: apply the infrastructure, publish the image that the queue tested, and
+  report to SonarCloud and code scanning, which compare each pull request with that. If the queue tested no image for the
+  commit (an administrator may merge without it), or the infrastructure changed, `native` builds and tests one. Every
+  commit gets its run.
 - **Push to a release branch, or of a release tag (`v*`):** everything, whatever the files, and a later push doesn't
   cancel it. A release branch takes direct pushes, so this run is its check. SonarCloud analyses `main` and pull
   requests to it only.
@@ -503,11 +507,12 @@ What runs depends on the event:
 - **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
 - **Dependabot and `snyk/fix-*` branches:** the same pipeline, without the mutation tests and Sonar.
 
-On `main` and for a release tag, `native` pushes the verified image as `sha-<commit>`; once `java` has passed too,
-`publish` adds the version tag to that same image, so what is published is what was tested. The two go to two packages:
+In the merge queue and for a release tag, `native` pushes the verified image as `sha-<commit>`. The queue's commit becomes
+`main`, and `publish` adds the version tag to that same image, so what is published is what was tested. The two go to two
+packages:
 
-- `ghcr.io/lyra-oss/members-api-snapshot`, what `main` publishes. Only the latest image stays, and nothing is published
-  when a newer commit has reached `main`.
+- `ghcr.io/lyra-oss/members-api-snapshot`, what `main` publishes. Only the latest image and those of the queue stay, and
+  nothing is published when a newer commit has reached `main`.
 - `ghcr.io/lyra-oss/members-api`, the releases. Nothing cleans it up.
 
 For a release tag, `publish` then attests the migration package, creates the GitHub release and starts its deployment.

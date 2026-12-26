@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # What a run of ci.yml is for, from the event that started it: the mode, the commit to compare with and the image to
 # publish, and then the jobs that the changed files call for (scripts/plan-ci.sh). Prints them as "key=value" lines for
-# $GITHUB_OUTPUT, and what it found to the log. It needs the whole history and, for a push to a branch, "gh".
+# $GITHUB_OUTPUT, and what it found to the log. It needs the whole history and, for a push to main or a branch, "gh".
 #
 # Besides GitHub's own variables it takes EVENT, BRANCH (the branch, or the head of the pull request), BASE_REF (the
 # base of the pull request) and BEFORE (the commit that a push replaced, or that a group of the merge queue builds on).
 set -euo pipefail
 
 mode=full base=origin/main range=""
-main_push=false release_push=false release_tag=false dependency_update=false
+main_push=false release_push=false release_tag=false dependency_update=false image_ready=false
 # Releases and what main publishes are two packages: only the second is ever cleaned up.
 image=ghcr.io/lyra-oss/members-api-snapshot
 
@@ -21,6 +21,12 @@ open_pull_requests() {
     --jq '[.[] | .base.ref | select(. == "main" or startswith("release/"))] | length' || echo 0
 }
 
+# Whether the merge queue tested the image of this commit, and so pushed it. If GitHub can't say, it is built again.
+is_image_ready() {
+  gh api "orgs/$GITHUB_REPOSITORY_OWNER/packages/container/${image##*/}/versions?per_page=100" \
+    --jq "any(.[].metadata.container.tags[]; . == \"sha-$GITHUB_SHA\")" || echo false
+}
+
 if [[ $GITHUB_ACTOR == "dependabot[bot]" || $BRANCH == snyk/fix-* ]]; then dependency_update=true; fi
 
 # "base" is what coverage and the migrations are compared with, and "range" what the change touches. Without a range,
@@ -28,7 +34,8 @@ if [[ $GITHUB_ACTOR == "dependabot[bot]" || $BRANCH == snyk/fix-* ]]; then depen
 case "$EVENT:$GITHUB_REF" in
   pull_request:*) base="origin/$BASE_REF" range="origin/$BASE_REF...HEAD" ;;
   merge_group:*) mode=queue base=$BEFORE range="$BEFORE..$GITHUB_SHA" ;;
-  push:refs/heads/main) main_push=true base=$(before_or "$GITHUB_SHA~1") range="$base..$GITHUB_SHA" ;;
+  push:refs/heads/main)
+    main_push=true image_ready=$(is_image_ready) base=$(before_or "$GITHUB_SHA~1") range="$base..$GITHUB_SHA" ;;
   # A new release branch has nothing before it: its commits are main's.
   push:refs/heads/release/*) release_push=true base=$(before_or "$GITHUB_SHA") ;;
   push:refs/tags/v*) release_tag=true base="$GITHUB_SHA~1" image=ghcr.io/lyra-oss/members-api ;;
@@ -48,4 +55,5 @@ echo "dependency-update=$dependency_update"
 echo "base=$base"
 echo "image=$image"
 printf '%s\n' "$files" | CI_MODE=$mode CI_MAIN_PUSH=$main_push CI_RELEASE_PUSH=$release_push \
-  CI_RELEASE_TAG=$release_tag CI_DEPENDENCY_UPDATE=$dependency_update "$(dirname "$0")/plan-ci.sh"
+  CI_RELEASE_TAG=$release_tag CI_DEPENDENCY_UPDATE=$dependency_update CI_IMAGE_READY=$image_ready \
+  "$(dirname "$0")/plan-ci.sh"

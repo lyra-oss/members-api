@@ -58,6 +58,15 @@ class PipelineConsistencyTest extends InfrastructureFixture {
         assertThat(Workflow.named("ci.yml").triggers().get("push").toString()).contains("!gh-readonly-queue/**");
     }
 
+    /** The job of the image may be skipped, so that no job failed is all that says the image was tested. */
+    @Test
+    void nothingIsPublishedIfAnyJobBeforeItFailed() {
+        assertThat(needs("publish")).contains("terraform", "terraform-plan", "java", "native");
+        assertThat(condition("publish")).contains("!contains(needs.*.result, 'failure')",
+                                                  "!contains(needs.*.result, 'cancelled')",
+                                                  "needs.java.result == 'success'");
+    }
+
     @SuppressWarnings("unchecked")
     private static Collection<String> needs(final String job) {
         return (Collection<String>) JOBS.get(job).get("needs");
