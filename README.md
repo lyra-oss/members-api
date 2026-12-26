@@ -267,8 +267,11 @@ A failure the API reports as a problem extends `ConflictException` (409) or `Bus
 problem too: `ProblemReportValve` writes it.
 
 The OpenAPI description says exactly what a request can be. One that it does not allow is a 400; one that it allows, but
-that breaks a rule it can't express (a birthdate in the future) or names something that does not exist, is a 422. What
-keeps the two equal:
+that breaks a rule it can't express (a birthdate in the future) or names something that does not exist, is a 422. When
+two requests change the same data at the same time, one of them can get a 409 (`concurrent-modification`), and may simply
+be tried again.
+
+What keeps the description and the application equal:
 
 - `ReadableText` and `MailAddress`, on every text of a request record.
 - `StrictJsonConfiguration`: a value has the type it is declared with, and is never `null` (leave the field out).
