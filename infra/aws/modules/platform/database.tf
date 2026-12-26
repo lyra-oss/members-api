@@ -16,6 +16,8 @@ resource "aws_db_instance" "this" {
   instance_class = var.database_instance_class
   db_name        = "members"
 
+  auto_minor_version_upgrade = true # In the maintenance window: they fix vulnerabilities.
+
   allocated_storage     = 20
   max_allocated_storage = 100
   storage_type          = "gp3"
