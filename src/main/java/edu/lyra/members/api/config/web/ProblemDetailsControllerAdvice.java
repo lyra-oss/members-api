@@ -5,7 +5,6 @@ import java.util.Map;
 
 import edu.lyra.members.api.exceptions.BusinessRuleException;
 import edu.lyra.members.api.exceptions.ConflictException;
-import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.convert.ConversionFailedException;
@@ -35,11 +34,9 @@ import static org.springframework.http.ResponseEntity.status;
 class ProblemDetailsControllerAdvice
         extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(UnresolvableReferenceException.class)
-    public ResponseEntity<ProblemDetail> handleUnresolvableReferenceException(
-            final UnresolvableReferenceException ex
-    ) {
-        return this.problem(BAD_REQUEST, ex.getProblem(), ex.getTitle(), ex.getMessage());
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
+        return this.problem(CONFLICT, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
     private ResponseEntity<ProblemDetail> problem(
@@ -47,11 +44,6 @@ class ProblemDetailsControllerAdvice
     ) {
         return ProblemDetailBuilder.forStatus(status).type("https://lyra.sagittec.com/problems/" + problem)
                                    .title(title).detail(detail).build();
-    }
-
-    @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
-        return this.problem(CONFLICT, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
     @ExceptionHandler(BusinessRuleException.class)

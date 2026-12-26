@@ -59,10 +59,16 @@ class SchoolDirectorServiceTest
     }
 
     @Test
-    void removeDirectorReturnsFalseWhenThereIsNone() {
+    void removeDirectorIsDoneWhenThereIsNone() {
         final School school = aSchool("Gloria Fuertes");
         when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
-        assertFalse(this.staff.removeDirector(school.getId()));
+        assertTrue(this.staff.removeDirector(school.getId()));
+        verify(this.policy).authorizeDirectorChange(school);
+    }
+
+    @Test
+    void removeDirectorReturnsFalseWhenThereIsNoSchool() {
+        assertFalse(this.staff.removeDirector(UUID.randomUUID()));
         verify(this.repository, never()).save(any());
     }
 

@@ -88,11 +88,12 @@ public class AdultService {
     }
 
     /**
-     * Takes the parent role away from an adult, unless something still depends on it.
+     * Takes the parent role away from an adult, unless something still depends on it. Does nothing more if they are
+     * not one.
      *
      * @param id the adult's id
      *
-     * @return {@code false} if there is no parent with that id
+     * @return {@code false} if there is no such adult
      */
     @Transactional
     public boolean revokeParentRole(final UUID id) {
@@ -103,15 +104,16 @@ public class AdultService {
             this.adultRepository.save(parent);
             log.debug("Revoked the parent role from adult {}", id);
             return true;
-        }).orElse(false);
+        }).orElseGet(() -> this.adultRepository.existsById(id));
     }
 
     /**
-     * Takes the teacher role away from an adult, unless something still depends on it.
+     * Takes the teacher role away from an adult, unless something still depends on it. Does nothing more if they are
+     * not one.
      *
      * @param id the adult's id
      *
-     * @return {@code false} if there is no teacher with that id
+     * @return {@code false} if there is no such adult
      */
     @Transactional
     public boolean revokeTeacherRole(final UUID id) {
@@ -122,7 +124,7 @@ public class AdultService {
             this.adultRepository.save(teacher);
             log.debug("Revoked the teacher role from adult {}", id);
             return true;
-        }).orElse(false);
+        }).orElseGet(() -> this.adultRepository.existsById(id));
     }
 
 }

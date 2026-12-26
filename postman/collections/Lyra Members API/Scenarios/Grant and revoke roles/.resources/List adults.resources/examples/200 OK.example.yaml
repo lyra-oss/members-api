@@ -4,7 +4,7 @@ auth:
   credentials:
     token: "{{token_admin}}"
 request:
-  url: "{{baseUrl}}/adults?page=0&size=20"
+  url: "{{baseUrl}}/adults?page=0&size=20&sort=surname,name,desc"
   method: GET
   headers:
     Accept: application/json
@@ -18,9 +18,9 @@ request:
       disabled: false
       description: The size of the page to be returned
     - key: sort
-      value: ""
-      disabled: true
-      description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+      value: surname,name,desc
+      disabled: false
+      description: Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
 response:
   statusCode: 200
   statusText: OK

@@ -1,10 +1,12 @@
 package edu.lyra.members.api.kid.application;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.kid.exceptions.BirthdateNotInThePastException;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -19,6 +21,20 @@ import static org.mockito.Mockito.when;
 
 class KidUpdateServiceTest
         extends KidServiceFixture {
+
+    @Test
+    void updateOnlyTakesABirthdateInThePast() {
+        final UUID id  = UUID.randomUUID();
+        final Kid  kid = aKid();
+        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        final UpdateKidCommand today = new UpdateKidCommand(null, null, LocalDate.now(), null, null);
+        assertThrows(BirthdateNotInThePastException.class, () -> this.service.update(id, today));
+        verify(this.kidRepository, never()).save(any());
+        when(this.kidRepository.save(kid)).thenReturn(kid);
+        final LocalDate        yesterday = LocalDate.now().minusDays(1);
+        final UpdateKidCommand past      = new UpdateKidCommand(null, null, yesterday, null, null);
+        assertEquals(yesterday, this.service.update(id, past).orElseThrow().birthdate());
+    }
 
     @Test
     void updateKeepsTheLinksTheRequestDoesNotChange() {

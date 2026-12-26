@@ -5,6 +5,7 @@ import java.util.List;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class StandardResponsesTest
         extends StandardResponsesFixture {
@@ -64,9 +66,33 @@ class StandardResponsesTest
         final Operation operation = this.withOk().requestBody(new RequestBody());
         this.run("plain", operation);
         final ApiResponse bad = operation.getResponses().get("400");
-        assertEquals("The request is invalid, or it refers to a resource that does not exist", bad.getDescription());
+        assertEquals("The request is invalid", bad.getDescription());
         assertNotNull(bad.getContent().get("application/problem+json"));
         assertNull(this.run("plain", this.withOk()).getResponses().get("400"));
+    }
+
+    @Test
+    void aParameterGainsABadRequestProblem() {
+        final Operation operation = this.run("plain", this.withOk().addParametersItem(new Parameter().name("size")));
+        final ApiResponse bad = operation.getResponses().get("400");
+        assertEquals("A parameter of the request is invalid", bad.getDescription());
+        assertNotNull(bad.getContent().get("application/problem+json"));
+        assertNull(this.run("plain", this.withOk().parameters(List.of())).getResponses().get("400"));
+    }
+
+    @Test
+    void onlyTheParametersOfAListCanBeTooLong() {
+        final ApiResponse tooLong = this.run("page", this.withOk()).getResponses().get("414");
+        assertEquals("The parameters make the URI too long", tooLong.getDescription());
+        assertNotNull(tooLong.getContent().get("application/problem+json"));
+        assertNull(this.run("plain", this.withOk()).getResponses().get("414"));
+    }
+
+    @Test
+    void aBodyIsAlsoAnsweredAsHal() {
+        final Content content = this.run("plain", this.withOk()).getResponses().get("200").getContent();
+        assertEquals(List.of("application/json", "application/hal+json"), List.copyOf(content.keySet()));
+        assertSame(content.get("application/json"), content.get("application/hal+json"));
     }
 
     @Test

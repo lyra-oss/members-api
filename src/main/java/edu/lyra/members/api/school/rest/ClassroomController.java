@@ -56,7 +56,8 @@ class ClassroomController {
                              "returns it with its URI in the Location header. For an admin or the school's " +
                              "director.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
-    @ApiResponse(responseCode = "422", description = "The tutor does not belong to the classroom's school")
+    @ApiResponse(responseCode = "422", description = "The school or the tutor does not exist, or the tutor does " +
+                                                         "not belong to the school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.create")
     @PostMapping
     ResponseEntity<ClassroomModel> create(final @Valid @RequestBody ClassroomRequest request) {

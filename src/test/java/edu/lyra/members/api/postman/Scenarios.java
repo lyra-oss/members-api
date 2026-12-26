@@ -49,7 +49,8 @@ public record Scenarios(List<Scenario> scenarios) {
      * @param as     the persona calling it, instead of the scenario's
      * @param label  its name, instead of the operation's summary
      * @param note   extra text shown above the request's documentation
-     * @param params path parameters, instead of the {@code {{...Id}}} variable named after the entity
+     * @param params path parameters, instead of the {@code {{...Id}}} variable named after the entity, and query
+     *               parameters, instead of their default
      * @param body   fields overriding the request body's example; a field set to {@code null} is left out
      * @param expect the status the step expects, instead of the operation's success status
      * @param save   the variable receiving the response's id (a string), or a {@code {variable: jsonField}} map

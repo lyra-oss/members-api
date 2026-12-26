@@ -5,6 +5,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PostmanScenarioGeneratorTest
@@ -17,7 +18,8 @@ class PostmanScenarioGeneratorTest
                                                                           .asString();
         // "school" was nulled by the step (left out), "extra" was added, "name" replaced.
         assertEquals("{\n  \"name\": \"Ana\",\n  \"extra\": 1\n}", body);
-        final String create = scenarioStep(collection, "A school", 0).path("request").path("body").path("raw").asString();
+        final String create = scenarioStep(collection, "A school", 0).path("request").path("body").path("raw")
+                                                                     .asString();
         assertTrue(create.contains("\"tutor\": \"{{teacherId}}\""));
         assertTrue(create.contains("\"school\": \"{{schoolId}}\""));
     }
@@ -46,6 +48,16 @@ class PostmanScenarioGeneratorTest
         final String kid = scenarioStep(collection, "A kid", 0).path("event").get(0).path("script").path("exec")
                                                               .toString();
         assertTrue(kid.contains("pm.collectionVariables.set('kidRef', pm.response.json().id);"));
+    }
+
+    @Test
+    void aStepCanGiveQueryParameters() {
+        final String   scenarios = PostmanTestSpec.ALL_COVERED.replace("- op: schoolGet", """
+                - op: schoolGet
+                        params: { page: "2", sort: "name,desc" }""");
+        final JsonNode url       = scenarioStep(generate(scenarios), "A school", 1).path("request").path("url");
+        assertEquals("{{baseUrl}}/schools/:id?page=2&sort=name,desc", url.path("raw").asString());
+        assertFalse(url.path("query").get(1).path("disabled").asBoolean());
     }
 
     @Test

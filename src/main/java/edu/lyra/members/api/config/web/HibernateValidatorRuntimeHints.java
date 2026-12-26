@@ -48,22 +48,20 @@ class HibernateValidatorRuntimeHints
             "org.hibernate.validator.internal.util.logging.Messages_$bundle";
 
     // One entry per constraint-and-target-type combination actually used by a request DTO in this codebase (see
-    // edu.lyra.members.api.*.rest.*Request/*PatchRequest and NotBlankIfPresent, which purely composes @Pattern).
+    // edu.lyra.members.api.*.rest.*Request/*PatchRequest, and ReadableText and MailAddress, which only compose others).
     private static final String[] CONSTRAINT_VALIDATOR_CLASSES = {
-            // @Size(max = ...) String
-            "org.hibernate.validator.internal.constraintvalidators.bv.size.SizeValidatorForCharSequence",
-            // @Email String
+            // @CodePointLength, in every @ReadableText and @MailAddress
+            "org.hibernate.validator.internal.constraintvalidators.hv.CodePointLengthValidator",
+            // @Email, in every @MailAddress
             "org.hibernate.validator.internal.constraintvalidators.bv.EmailValidator",
-            // @Pattern(regexp = ...) String, and every @NotBlankIfPresent (a pure @Pattern composition)
+            // @Pattern(regexp = ...) String, also in every @ReadableText
             "org.hibernate.validator.internal.constraintvalidators.bv.PatternValidator",
-            // @NotNull String
+            // @NotNull
             "org.hibernate.validator.internal.constraintvalidators.bv.NotNullValidator",
             // @Positive Integer/int
             "org.hibernate.validator.internal.constraintvalidators.bv.number.sign.PositiveValidatorForInteger",
             // @Max(...) Integer/int
-            "org.hibernate.validator.internal.constraintvalidators.bv.number.bound.MaxValidatorForInteger",
-            // @Past LocalDate
-            "org.hibernate.validator.internal.constraintvalidators.bv.time.past.PastValidatorForLocalDate", };
+            "org.hibernate.validator.internal.constraintvalidators.bv.number.bound.MaxValidatorForInteger", };
 
     @Override
     public void registerHints(final RuntimeHints hints, final ClassLoader classLoader) {

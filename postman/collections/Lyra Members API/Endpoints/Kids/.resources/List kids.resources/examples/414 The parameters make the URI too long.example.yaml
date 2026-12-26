@@ -1,0 +1,39 @@
+$kind: http-example
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+request:
+  url: "{{baseUrl}}/kids?page=0&size=20"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    - key: page
+      value: "0"
+      disabled: false
+      description: Zero-based page index (0..N)
+    - key: size
+      value: "20"
+      disabled: false
+      description: The size of the page to be returned
+    - key: sort
+      value: ""
+      disabled: true
+      description: Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
+response:
+  statusCode: 414
+  statusText: The parameters make the URI too long
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "URI Too Long",
+        "status": 414,
+        "detail": "A human-readable explanation of what went wrong",
+        "timestamp": "2026-01-15T10:30:00Z"
+      }
+order: 5000

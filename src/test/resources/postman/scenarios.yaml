@@ -7,7 +7,8 @@
 #   label:   request name, instead of the operation's summary. Names are unique in a scenario, so a repeated operation
 #            needs one; they carry no number, because Postman runs the steps in the order they have here
 #   note:    extra text shown above the request's documentation
-#   params:  path parameters; by default {id} and {xId} resolve to the {{...Id}} variable of the entity they name
+#   params:  path parameters; by default {id} and {xId} resolve to the {{...Id}} variable of the entity they name.
+#            Also query parameters, instead of their default ("sort" has none, and is only sent when it is here)
 #   body:    fields overriding the request body's example; a field set to null is left out. A body field naming
 #            another entity (school, tutor, parent, classroom) resolves to that entity's {{...Id}} variable
 #   expect:  expected status, instead of the operation's success status; the step is documented with that response
@@ -154,6 +155,7 @@ scenarios:
         body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
         expect: 409
       - op: adultFindAll
+        params: { sort: "surname,name,desc" }
       - op: adultGet
         params: { id: "{{teacherId}}" }
       - op: adultGrantParentRole
@@ -169,13 +171,22 @@ scenarios:
 
   - name: Handle errors
     description: |
-      Failures are problem-details documents. A request that breaks a validation rule is a 400 naming each offending
-      property, and an id nothing answers to is a 404.
+      Failures are problem-details documents. A request that this specification does not allow is a 400, which names
+      each wrong property. One that it allows, but that breaks a rule or names something that does not exist, is a
+      422. An id nothing answers to is a 404.
     steps:
       - op: schoolCreate
         label: Create a school without a name
         body: { name: "" }
         expect: 400
+      - op: adultFindAll
+        label: Sort adults by a field that they do not have
+        params: { sort: password }
+        expect: 400
+      - op: classroomCreate
+        label: Create a classroom in a school that does not exist
+        body: { school: 00000000-0000-0000-0000-000000000000, tutor: null }
+        expect: 422
       - op: classroomGet
         label: Get a classroom that does not exist
         params: { id: 00000000-0000-0000-0000-000000000000 }

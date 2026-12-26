@@ -7,8 +7,10 @@ description: |-
   | Status | Meaning |
   | --- | --- |
   | 200 | OK |
+  | 400 | A parameter of the request is invalid |
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 414 | The parameters make the URI too long |
 url: "{{baseUrl}}/kids?page=0&size=20"
 method: GET
 headers:
@@ -25,7 +27,7 @@ queryParams:
   - key: sort
     value: ""
     disabled: true
-    description: "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported."
+    description: Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
 auth:
   type: bearer
   credentials:

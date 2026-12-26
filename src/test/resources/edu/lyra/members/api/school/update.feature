@@ -34,4 +34,4 @@ Feature: School updates
     Scenario: Cannot update a school's name to blank
         Given I am authenticated as an admin with "schools.update" scope
         When I update school "Gloria Fuertes"'s name to ""
-        Then I receive an error stating that "name" field is incorrect because "must not be blank"
+        Then I receive an error stating that "name" field is incorrect because "must not be blank or have control characters"

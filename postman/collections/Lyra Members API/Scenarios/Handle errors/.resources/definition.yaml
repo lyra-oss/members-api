@@ -1,5 +1,6 @@
 $kind: collection
 description: |-
-  Failures are problem-details documents. A request that breaks a validation rule is a 400 naming each offending
-  property, and an id nothing answers to is a 404.
+  Failures are problem-details documents. A request that this specification does not allow is a 400, which names
+  each wrong property. One that it allows, but that breaks a rule or names something that does not exist, is a
+  422. An id nothing answers to is a 404.
 order: 6000

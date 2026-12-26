@@ -14,6 +14,7 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.http.HttpStatus;
 
 /**
  * The problem-details bodies every error response of the description refers to.
@@ -25,12 +26,12 @@ final class OpenApiProblems {
     /** The body a request that fails validation is answered with. */
     static final Example VALIDATION_EXAMPLE = new Example().value(validationExample());
 
-    private static final String TITLE         = "title";
-    private static final String STATUS        = "status";
-    private static final String TIMESTAMP     = "timestamp";
-    private static final int    BAD_REQUEST   = 400;
-    private static final int    CONFLICT      = 409;
-    private static final int    UNPROCESSABLE = 422;
+    /** The body a request with a parameter that can't be read is answered with. */
+    static final Example PARAMETER_EXAMPLE = problemExample(HttpStatus.BAD_REQUEST);
+
+    private static final String TITLE     = "title";
+    private static final String STATUS    = "status";
+    private static final String TIMESTAMP = "timestamp";
 
     private OpenApiProblems() {
     }
@@ -51,7 +52,8 @@ final class OpenApiProblems {
                 .addProperty("type", new StringSchema().format("uri").example(
                         "https://lyra.sagittec.com/problems/validation-error"))
                 .addProperty(TITLE, new StringSchema().example("Validation failed"))
-                .addProperty(STATUS, new Schema<Integer>().type("integer").example(BAD_REQUEST))
+                .addProperty(STATUS, new Schema<Integer>().type("integer")
+                                                          .example(HttpStatus.BAD_REQUEST.value()))
                 .addProperty("detail", new StringSchema().description("Human-readable explanation, when there is one"))
                 .addProperty(TIMESTAMP, new StringSchema().format("date-time"))
                 .addProperty("errors", errors));
@@ -60,18 +62,16 @@ final class OpenApiProblems {
 
     /**
      * A {@code @ApiResponse} declared on a controller method without its own content inherits the method's success
-     * body type, which would document a conflict as returning, say, a classroom. Every {@code 409} and {@code 422}
-     * this API returns is a problem-details body instead, so that content is set here.
+     * body type, which would document a conflict as returning, say, a classroom. What the API returns then is a
+     * problem-details body instead, so that content is set here.
      */
     static void describe(final ApiResponses responses) {
-        final ApiResponse conflict = responses.get("409");
-        if(conflict != null) {
-            conflict.setContent(problem(conflict.getDescription(), problemExample(CONFLICT, "Conflict")).getContent());
-        }
-        final ApiResponse unprocessable = responses.get("422");
-        if(unprocessable != null) {
-            unprocessable.setContent(problem(unprocessable.getDescription(),
-                                             problemExample(UNPROCESSABLE, "Unprocessable Content")).getContent());
+        for(final HttpStatus status : List.of(HttpStatus.CONFLICT, HttpStatus.URI_TOO_LONG,
+                                              HttpStatus.UNPROCESSABLE_CONTENT)) {
+            final ApiResponse response = responses.get(String.valueOf(status.value()));
+            if(response != null) {
+                response.setContent(problem(response.getDescription(), problemExample(status)).getContent());
+            }
         }
     }
 
@@ -86,11 +86,11 @@ final class OpenApiProblems {
 
     // Ordered maps (not Map.of, whose iteration order changes from one JVM run to the next): the exported description
     // has to be byte-identical on every run for the committed Postman collection to be regenerable and checkable.
-    private static Example problemExample(final int status, final String title) {
+    private static Example problemExample(final HttpStatus status) {
         final Map<String, Object> problem = new LinkedHashMap<>();
         problem.put("type", "about:blank");
-        problem.put(TITLE, title);
-        problem.put(STATUS, status);
+        problem.put(TITLE, status.getReasonPhrase());
+        problem.put(STATUS, status.value());
         problem.put("detail", "A human-readable explanation of what went wrong");
         problem.put(TIMESTAMP, "2026-01-15T10:30:00Z");
         return new Example().value(problem);
@@ -100,11 +100,11 @@ final class OpenApiProblems {
         final Map<String, String> error = new LinkedHashMap<>();
         error.put("entity", "schoolRequest");
         error.put("property", "name");
-        error.put("message", "must not be blank");
+        error.put("message", "must not be blank or have control characters");
         final Map<String, Object> problem = new LinkedHashMap<>();
         problem.put("type", "https://lyra.sagittec.com/problems/validation-error");
         problem.put(TITLE, "Validation failed");
-        problem.put(STATUS, BAD_REQUEST);
+        problem.put(STATUS, HttpStatus.BAD_REQUEST.value());
         problem.put(TIMESTAMP, "2026-01-15T10:30:00Z");
         problem.put("errors", List.of(error));
         return problem;

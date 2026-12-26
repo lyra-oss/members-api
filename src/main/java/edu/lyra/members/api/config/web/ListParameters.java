@@ -1,0 +1,87 @@
+package edu.lyra.members.api.config.web;
+
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+import org.springframework.core.ResolvableType;
+import org.springframework.hateoas.PagedModel;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.method.HandlerMethod;
+
+/**
+ * What a list accepts to choose a page of it. Spring Data takes any text, and then uses a default instead of a wrong
+ * number, or leaves it to the query to fail on a wrong field.
+ *
+ * @param sortFields the fields it can be sorted by: those it shows of its elements, whose names are the same in the
+ *                   entities
+ *
+ * @author Esteban Cristóbal Rodríguez
+ */
+record ListParameters(List<String> sortFields) {
+
+    /** The query parameter with the number of the page. */
+    static final String PAGE = "page";
+
+    /** The query parameter with the size of the page. */
+    static final String SIZE = "size";
+
+    /** The query parameter with the order of the list. */
+    static final String SORT = "sort";
+
+    /** The largest page, which is also the largest that Spring Data returns. */
+    static final long MAX_SIZE = 2000;
+
+    /** The last page that can be asked for: the query can't skip more elements than an {@code int} can count. */
+    static final long MAX_PAGE = Integer.MAX_VALUE / MAX_SIZE;
+
+    /**
+     * Finds out what the list that a controller method returns accepts.
+     *
+     * @param method the controller method
+     *
+     * @return what it accepts, or empty if the method does not return a page
+     */
+    static Optional<ListParameters> of(final HandlerMethod method) {
+        final ResolvableType returned = ResolvableType.forMethodReturnType(method.getMethod());
+        final boolean        entity   = ResponseEntity.class.equals(returned.resolve());
+        final ResolvableType body     = entity ? returned.getGeneric() : returned;
+        return Optional.ofNullable(body.as(PagedModel.class).getGeneric().resolve()).map(
+                element -> new ListParameters(Stream.of(element.getDeclaredFields())
+                                                    .filter(Predicate.not(Field::isSynthetic)).map(Field::getName)
+                                                    .toList()));
+    }
+
+    /**
+     * Checks the value of a query parameter.
+     *
+     * @param name  the parameter's name
+     * @param value its value
+     *
+     * @return {@code false} if the parameter is one of a list's, and it can't have that value
+     */
+    boolean accept(final String name, final String value) {
+        return switch(name) {
+            case PAGE -> isBetween(0, MAX_PAGE, value);
+            case SIZE -> isBetween(1, MAX_SIZE, value);
+            case SORT -> value.matches(this.sortPattern());
+            default -> true;
+        };
+    }
+
+    private static boolean isBetween(final long minimum, final long maximum, final String value) {
+        return value.matches("\\d{1,10}") && Long.parseLong(value) >= minimum && Long.parseLong(value) <= maximum;
+    }
+
+    /**
+     * Describes a value of {@link #SORT}: some fields, and then the direction that all of them take.
+     *
+     * @return a regular expression that matches the whole value
+     */
+    String sortPattern() {
+        return "^(%1$s)(,(%1$s))*(,(asc|desc))?$".formatted(String.join("|", this.sortFields));
+    }
+
+}

@@ -1,10 +1,10 @@
 package edu.lyra.members.api.school.rest;
 
+import edu.lyra.members.api.config.web.ReadableText;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
 
 record SchoolRequest(
         @Schema(description = "Name of the school", example = "Lyra International School")
-        @NotBlank @Size(max = 100) String name
+        @NotNull @ReadableText(max = 100) String name
 ) {}

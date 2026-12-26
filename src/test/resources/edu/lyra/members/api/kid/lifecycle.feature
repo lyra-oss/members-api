@@ -50,4 +50,4 @@ Feature: Kids and their parents
         And I delete parent "Marta" "Ibáñez"
         And I am authenticated as an admin with "kids.update" scope
         When I update kid "Alicia" "Cristóbal"'s parent to "Marta Ibáñez"
-        Then I receive a bad request error
+        Then I receive an unprocessable content error

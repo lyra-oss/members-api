@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static java.util.UUID.randomUUID;
@@ -17,6 +18,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
@@ -47,6 +49,17 @@ class DisabledMethodsTest {
 
     private String base() {
         return this.apiBasePath.contextPath();
+    }
+
+    @Test
+    void aMethodThatSpringSecurityDoesNotKnowIsDisabledToo()
+            throws Exception {
+        //@formatter:off
+        this.mvc.perform(request(HttpMethod.valueOf("QUERY"), this.base() + "/adults")
+                .with(jwt())
+                .contextPath(this.base()))
+                .andExpect(status().isMethodNotAllowed());
+        //@formatter:on
     }
 
     @Test

@@ -7,10 +7,11 @@ description: |-
   | Status | Meaning |
   | --- | --- |
   | 201 | Created |
-  | 400 | The request is invalid, or it refers to a resource that does not exist |
+  | 400 | The request is invalid |
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 409 | A resource with the same unique values already exists |
+  | 422 | The date of birth is not in the past |
 url: "{{baseUrl}}/kids"
 method: POST
 headers:
