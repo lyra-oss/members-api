@@ -29,7 +29,7 @@ class ApplicationRoleIT {
 
     @Test
     void usesTheRowsOfATableThatALaterMigrationAdds() {
-        SchemaDatabases.execute(url, "create table later (id int)");
+        SchemaDatabases.jdbc(url).execute("create table later (id int)");
 
         assertThatCode(() -> asTheApplication("insert into later values (1)")).doesNotThrowAnyException();
     }
@@ -43,7 +43,7 @@ class ApplicationRoleIT {
     }
 
     private static void asTheApplication(final String sql) {
-        SchemaDatabases.execute(url, "set role members_api; " + sql);
+        SchemaDatabases.jdbc(url).execute("set role members_api; " + sql);
     }
 
 }

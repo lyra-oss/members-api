@@ -1,10 +1,11 @@
 package edu.lyra.members.api.schema;
 
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Puts one row in every table of a database, built from its catalog: a value of the column's type, and for a foreign
@@ -33,40 +34,32 @@ final class RowSeeder {
      * @return the tables it filled
      */
     static List<String> seed(final String url) {
+        final JdbcTemplate                jdbc   = SchemaDatabases.jdbc(url);
         final Map<String, List<String[]>> tables = new LinkedHashMap<>();
         final Map<String, String>         values = new LinkedHashMap<>();
-        try(var connection = SchemaDatabases.connect(url);
-            var statement = connection.createStatement()) {
-            try(var rows = statement.executeQuery(COLUMNS)) {
-                while(rows.next()) {
-                    tables.computeIfAbsent(rows.getString(1), table -> new ArrayList<>())
-                          .add(new String[] {rows.getString(2), valueOf(rows.getString(3), rows.getString(1))});
+        jdbc.query(COLUMNS, column -> {
+            tables.computeIfAbsent(column.getString(1), table -> new ArrayList<>())
+                  .add(new String[] {column.getString(2), valueOf(column.getString(3), column.getString(1))});
+        });
+        jdbc.query(REFERENCES, reference -> {
+            values.put(reference.getString(1) + "." + reference.getString(2),
+                       "(select %s from %s limit 1)".formatted(quote(reference.getString(4)),
+                                                               quote(reference.getString(3))));
+        });
+        final List<String> done = new ArrayList<>();
+        while(done.size() < tables.size()) {
+            final int before = done.size();
+            tables.forEach((table, columns) -> {
+                if(! done.contains(table) && referencesDone(table, values, done)) {
+                    jdbc.execute(insert(table, columns, values));
+                    done.add(table);
                 }
+            });
+            if(done.size() == before) {
+                throw new IllegalStateException("The foreign keys of " + tables.keySet() + " form a cycle.");
             }
-            try(var rows = statement.executeQuery(REFERENCES)) {
-                while(rows.next()) {
-                    values.put(rows.getString(1) + "." + rows.getString(2),
-                               "(select %s from %s limit 1)".formatted(quote(rows.getString(4)),
-                                                                         quote(rows.getString(3))));
-                }
-            }
-            final List<String> done = new ArrayList<>();
-            while(done.size() < tables.size()) {
-                final int before = done.size();
-                for(final var table : tables.entrySet()) {
-                    if(! done.contains(table.getKey()) && referencesDone(table.getKey(), values, done)) {
-                        statement.execute(insert(table.getKey(), table.getValue(), values));
-                        done.add(table.getKey());
-                    }
-                }
-                if(done.size() == before) {
-                    throw new IllegalStateException("The foreign keys of " + tables.keySet() + " form a cycle.");
-                }
-            }
-            return done;
-        } catch(final SQLException e) {
-            throw new IllegalStateException(e);
         }
+        return done;
     }
 
     private static boolean referencesDone(final String table, final Map<String, String> values,
