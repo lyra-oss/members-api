@@ -24,5 +24,7 @@ if [[ ${#classes[@]} -eq 0 ]]; then
   echo "No class changed since $base, nor the test of one."
   exit 0
 fi
+# A class can have nothing to mutate: an interface, or one of those that the pom leaves out.
 exec ./mvnw -B -Dmaven.build.cache.enabled=false test-compile org.pitest:pitest-maven:mutationCoverage \
+  -DfailWhenNoMutations=false \
   "-Dmutation.classes=$(IFS=,; echo "${classes[*]}")"

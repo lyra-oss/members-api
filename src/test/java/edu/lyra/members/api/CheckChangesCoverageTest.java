@@ -1,0 +1,53 @@
+package edu.lyra.members.api;
+
+import java.util.Set;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Holds scripts/check-changes.sh to what CI checks, so that a check added there is known before a push too. */
+@Tag("infra")
+class CheckChangesCoverageTest {
+
+    /** They need what a machine does not have: a native build, a token, or a release. */
+    private static final Set<String> ONLY_IN_CI = Set.of("native", "analysis", "sonar", "publish", "release",
+                                                         "candidate");
+
+    private static final Pattern PLANNED = Pattern.compile("(?m)^echo \"([\\w-]+)=");
+    private static final Pattern SCRIPT  = Pattern.compile("scripts/\\w[\\w-]*\\.(?:sh|java)");
+
+    private static final String CHECKS = InfrastructureFixture.read("scripts/check-changes.sh");
+
+    @Test
+    void everyJobOfThePlanIsCheckedOrIsForCiAlone() {
+        final Set<String> planned = all(PLANNED, InfrastructureFixture.read("scripts/plan-ci.sh"));
+        assertThat(planned).containsAll(ONLY_IN_CI).contains("java", "terraform");
+        planned.removeAll(ONLY_IN_CI);
+        assertThat(planned).isNotEmpty().allSatisfy(job -> assertThat(CHECKS).contains("needs " + job));
+    }
+
+    @Test
+    void everyScriptThatTheJobsRunIsRun() {
+        final Workflow ci = Workflow.named("ci.yml");
+        final Set<String> scripts = all(SCRIPT, ci.jobs().get("java").toString());
+        scripts.addAll(all(SCRIPT, ci.jobs().get("dependency-scan").toString()));
+        scripts.addAll(all(SCRIPT, Workflow.named("terraform.yml").jobs().get("check").toString()));
+        assertThat(scripts).contains("scripts/lint-migrations.sh", "scripts/CheckCoverage.java",
+                                     "scripts/scan-infrastructure.sh")
+                           .allSatisfy(script -> assertThat(CHECKS).contains(script));
+    }
+
+    private static Set<String> all(final Pattern pattern, final String text) {
+        return pattern.matcher(text).results().map(CheckChangesCoverageTest::named).collect(Collectors.toSet());
+    }
+
+    private static String named(final MatchResult match) {
+        return match.group(match.groupCount());
+    }
+
+}

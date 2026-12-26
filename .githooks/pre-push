@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
-# Fails the push when the committed Postman files or k6 client no longer match the code being pushed, so a
-# forgotten regeneration is caught in seconds instead of in CI. It only checks - it never rewrites anything - and only
-# when the pushed commits touch something that can change the generated files. CI re-runs the same check, so skipping
-# this hook (SKIP_API_ARTIFACTS_CHECK=1 git push, or --no-verify) never lets a stale file through.
+# Fails the push when one of the checks that take seconds does (scripts/check-changes.sh --quick), or when the committed
+# Postman files or k6 client no longer match the code being pushed, so that it is known now instead of in CI. It only
+# checks - it never rewrites anything - and looks at the generated files only when the pushed commits touch something
+# that can change them. CI re-runs the same checks, so skipping the second one (SKIP_API_ARTIFACTS_CHECK=1 git push) or
+# the whole hook (--no-verify) never lets a defect through.
 #
 # Opt-in, once per clone:  git config core.hooksPath .githooks
 set -euo pipefail
 
-[ "${SKIP_API_ARTIFACTS_CHECK:-}" = "1" ] && exit 0
 cd "$(git rev-parse --show-toplevel)"
 
 zero=0000000000000000000000000000000000000000
+pushes=false
 relevant='^(postman/|\.postman/|src/main/|src/test/java/edu/lyra/members/api/postman/|src/test/resources/postman/|scripts/generate-api-artifacts\.sh|pom\.xml)'
 needs_check=false
 while read -r _ local_sha _ remote_sha; do
   [ "$local_sha" = "$zero" ] && continue                        # a branch deletion
+  pushes=true
   base="$remote_sha"
   # A new branch has no remote counterpart yet: compare against the default branch instead.
   [ "$base" = "$zero" ] && base=$(git merge-base "$local_sha" origin/main 2>/dev/null || echo "")
@@ -27,7 +29,10 @@ while read -r _ local_sha _ remote_sha; do
   fi
 done
 
-if [ "$needs_check" = true ]; then
+[ "$pushes" = true ] || exit 0
+./scripts/check-changes.sh --quick >&2
+
+if [ "$needs_check" = true ] && [ "${SKIP_API_ARTIFACTS_CHECK:-}" != "1" ]; then
   # --check compares the working tree, so uncommitted generated files would pass it without being pushed.
   uncommitted=$(git status --porcelain -- postman/collections postman/specs src/test/k6/generated)
   if [ -n "$uncommitted" ]; then
@@ -41,7 +46,8 @@ if [ "$needs_check" = true ]; then
   if ! ./scripts/generate-api-artifacts.sh --check >"$log" 2>&1; then
     tail -40 "$log" >&2
     echo >&2
-    echo "pre-push: they are stale. Run ./scripts/generate-api-artifacts.sh, commit the result and push again." >&2
+    echo "pre-push: that check failed. If the files are stale, run ./scripts/generate-api-artifacts.sh, commit the" \
+         "result and push again." >&2
     exit 1
   fi
 fi

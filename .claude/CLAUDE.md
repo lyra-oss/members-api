@@ -52,13 +52,21 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 ## Build and verify
 
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
-- Full check: `./mvnw verify` (needs Docker). CI also requires that no mutant survives, and 90% line and branch coverage
-  both overall and on new code.
+- **`./scripts/check-changes.sh` runs what CI will run for the changed files**, committed or not (some 5 minutes for a
+  change of the code): formatting, linters, unit and contract tests, coverage, mutation tests, migrations, API artifacts
+  and clients, insecure settings, vulnerable dependencies. `--quick` runs only what takes seconds: use it while you work.
+  Read the whole list at its end: a check marked `NOT RUN` proved nothing. In a cloud session, start Docker first
+  (`nohup dockerd > /tmp/dockerd.log 2>&1 &`), or the contract test and the scan of `infra/` don't run.
+- The integration tests (`./mvnw verify`) need Docker and Auth0's secrets. CI also requires that no mutant survives, and
+  90% line and branch coverage both overall and on new code.
 - `./mvnw test -Dtest=ApiContractTest -Dmaven.build.cache.enabled=false` (about a minute, needs Docker) compares the
   application with its OpenAPI description. Run it after any change to the API. A finding is a defect of one of the two:
   correct it, and never exclude a check or an operation.
-- `./scripts/mutate-changes.sh` runs the mutation tests of the changed classes alone: use it before a push. CI runs
-  all of them, since a changed test can stop catching a mutant of another class.
+- `./scripts/mutate-changes.sh` runs the mutation tests of the changed classes alone. CI runs all of them, since a
+  changed test can stop catching a mutant of another class.
+- A check that is added to CI is added to `check-changes.sh` too (`CheckChangesCoverageTest`).
+- A finding of any of these tools is a defect to correct. An exception (`.grype.yaml`, `osv-scanner.toml`,
+  `infra/.checkov.yaml`, `-- squawk-ignore`) needs a reason, a date where the tool takes one, and the user's approval.
 - Keep mutation testing fast: it only runs the tests that don't boot Spring.
   - Prove every rule with a plain unit test; one that only a Spring or Cucumber test covers survives.
   - Tag a test that boots Spring `@Tag("spring")`, and don't repeat in it, or in a scenario, what a unit test proves.
@@ -71,12 +79,12 @@ Before finishing a change, and always before committing it:
 
 1. Check every changed file, including YAML and workflows, for errors and warnings:
    - **With IntelliJ available** (its MCP tools respond and have this project open): its inspections must report none.
-   - **Without IntelliJ**: run `./mvnw test-compile`, plus whatever else applies and is available (Java language server
-     diagnostics, SonarQube analysis, `actionlint`, `shellcheck`, `bash -n`). Say that IntelliJ's inspections were not
-     run and which files were left unchecked; never report them as clean.
-2. `./mvnw validate editorconfig:check` passes.
-3. `java scripts/CheckCoverage.java` passes after `./mvnw test jacoco:report -Dmaven.build.cache.enabled=false`. Write
-   the missing tests; only generated code may be added to `sonar.coverage.exclusions`.
+   - **Without IntelliJ**: use whatever else applies and is available (Java language server diagnostics, SonarQube
+     analysis). Say that IntelliJ's inspections were not run and which files were left unchecked; never report them as
+     clean.
+2. `./scripts/check-changes.sh` passes, and you say which checks it did not run. For coverage, write the missing tests;
+   only generated code may be added to `sonar.coverage.exclusions`.
+3. After the push, read what only CI can tell, even when it passes: the new issues of SonarCloud and CodeQL.
 4. The README, `docs/` and any other affected files are updated.
 5. Never silence a finding with a change that makes no sense; explain the false positive instead.
 6. Read your own diff (`git diff`, then `git diff --cached`) for leftovers before committing: a line a scripted edit
