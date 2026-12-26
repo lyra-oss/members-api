@@ -6,6 +6,7 @@ import java.util.Map;
 import edu.lyra.members.api.exceptions.BusinessRuleException;
 import edu.lyra.members.api.exceptions.ConflictException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.http.HttpHeaders;
@@ -52,11 +53,21 @@ class ProblemDetailsControllerAdvice
 
     @ExceptionHandler(ConversionFailedException.class)
     public ResponseEntity<ProblemDetail> handleConversionFailedException(final ConversionFailedException ex) {
-        return ProblemDetailBuilder.forStatus(BAD_REQUEST).type("https://lyra.sagittec.com/problems/invalid-parameter")
-                                   .title("Invalid request parameter")
-                                   .detail("'%s' is not a valid %s".formatted(ex.getValue(),
-                                                                              ex.getTargetType().getType()
-                                                                                .getSimpleName())).build();
+        return this.invalidParameter("'%s' is not a valid %s".formatted(ex.getValue(), ex.getTargetType().getType()
+                                                                                        .getSimpleName()));
+    }
+
+    private ResponseEntity<ProblemDetail> invalidParameter(final String detail) {
+        return this.problem(BAD_REQUEST, "invalid-parameter", "Invalid request parameter", detail);
+    }
+
+    /**
+     * Tomcat reads the query string only when somebody asks for a parameter, so it can fail this late. Left to it, the
+     * client's mistake is an error with its stack trace in the log.
+     */
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidParameterException() {
+        return this.invalidParameter("The query string cannot be read");
     }
 
     @Override
