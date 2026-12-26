@@ -99,7 +99,7 @@ class CheckApiCompatibilityScriptTest {
     }
 
     private static String specification(final String version, final String title) {
-        return "{\"info\": {\"version\": \"%s\", \"title\": \"%s\"}}\n".formatted(version, title);
+        return "{\"info\": {\"version\": \"%s\", \"title\": \"%s\"}}".formatted(version, title);
     }
 
 }

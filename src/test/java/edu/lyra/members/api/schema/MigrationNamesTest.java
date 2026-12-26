@@ -32,8 +32,11 @@ class MigrationNamesTest {
 
     @Test
     void everyOtherMigrationIsNamedForTheTimeItWasWritten() {
-        assertThat(MigrationFiles.names()).filteredOn(name -> ! NUMBERED.contains(MigrationFiles.version(name)))
-                                          .allSatisfy(MigrationNamesTest::assertNamedForATime);
+        assertThat(MigrationFiles.names()).isNotEmpty().allSatisfy(name -> {
+            if(! NUMBERED.contains(MigrationFiles.version(name))) {
+                assertNamedForATime(name);
+            }
+        });
     }
 
     @Test
