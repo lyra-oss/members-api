@@ -33,10 +33,7 @@ final class Floci
     private static final String HOST          = "floci";
     private static final int    POSTGRES_PORT = 5432;
 
-    /**
-     * @param network the network the emulator is reachable on, at {@link #URL}
-     */
-    Floci(final Network network) {
+    private Floci(final Network network) {
         super(DockerImageName.parse("floci/floci:2.7.0"));
         this.withNetwork(network);
         this.withNetworkAliases(HOST);
@@ -57,6 +54,27 @@ final class Floci
         // The function's log too.
         this.withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(Floci.class)));
         this.waitingFor(Wait.forHttp("/_floci/health").forPort(API_PORT));
+    }
+
+    /**
+     * Starts the emulator.
+     *
+     * @param network the network it is reachable on, at {@link #URL}
+     */
+    static Floci startedOn(final Network network) {
+        final Floci floci = new Floci(network);
+        floci.start();
+        return floci;
+    }
+
+    /**
+     * The application has settings that only count on AWS (application.properties). Without them it answers all the
+     * same, and only its log shows it: one line of JSON per entry, where it is plain text anywhere else.
+     */
+    void checkTheFunctionLogsAsOnAws() {
+        if(! this.getLogs().contains("] {\"@timestamp\":")) {
+            throw new IllegalStateException("The function does not run with the settings for AWS: its log is no JSON");
+        }
     }
 
     /**
