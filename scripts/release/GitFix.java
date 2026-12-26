@@ -1,4 +1,4 @@
-/* The git side of scripts/CopyFix.java: what a commit changes apart from the version, and merging it onto a branch. */
+/* The git side of CopyFix.java: what a commit changes apart from the version, and merging it onto a branch. */
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

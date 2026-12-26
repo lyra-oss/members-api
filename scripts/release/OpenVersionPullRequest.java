@@ -1,7 +1,7 @@
 /*
  * Opens the pull request that moves a branch to its next version, from the pom.xml as changed in the working tree.
  *
- *     java scripts/OpenVersionPullRequest.java <base branch> <version>
+ *     java scripts/release/OpenVersionPullRequest.java <base branch> <version>
  *
  * It needs "gh" with a token of the release app, and GITHUB_REPOSITORY.
  */
@@ -10,7 +10,7 @@ import java.nio.file.Path;
 void main(final String[] args)
         throws Exception {
     if(args.length != 2) {
-        Commands.fail("Usage: java scripts/OpenVersionPullRequest.java <base branch> <version>");
+        Commands.fail("Usage: java scripts/release/OpenVersionPullRequest.java <base branch> <version>");
     }
     final String base    = args[0];
     final String version = args[1];

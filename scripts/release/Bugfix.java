@@ -1,9 +1,9 @@
 /*
  * Starts a bugfix branch from a released version.
  *
- *     java scripts/Bugfix.java plan <ticket> <version>    prints "key=value" lines for $GITHUB_OUTPUT
- *     java scripts/Bugfix.java create <ticket> <version>  makes the branch on GitHub, at the tag of the version, with
- *                                                         the pom.xml of the working directory
+ *     java scripts/release/Bugfix.java plan <ticket> <version>    prints "key=value" lines for $GITHUB_OUTPUT
+ *     java scripts/release/Bugfix.java create <ticket> <version>  makes the branch on GitHub, at the tag of the
+ *                                                                 version, with the pom.xml of the working directory
  *
  * Both need the tags, and check the request. "create" needs "gh" with a token of the release app, and
  * GITHUB_REPOSITORY.
@@ -66,5 +66,5 @@ void create(final String branch, final String tag)
 }
 
 void failWithTheUsage() {
-    Commands.fail("Usage: java scripts/Bugfix.java plan|create <ticket> <version>");
+    Commands.fail("Usage: java scripts/release/Bugfix.java plan|create <ticket> <version>");
 }

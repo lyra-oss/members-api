@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/RetireFromAws.java takes out of the environments and out of ECR. */
+/** What scripts/release/RetireFromAws.java takes out of the environments and out of ECR. */
 class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
 
     private static final String REPOSITORY = "012345678901.dkr.ecr.eu-west-1.amazonaws.com/api";

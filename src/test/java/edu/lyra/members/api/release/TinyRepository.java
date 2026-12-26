@@ -69,7 +69,7 @@ record TinyRepository(
         return result.output().strip();
     }
 
-    /** Runs a Java script of the folder {@code scripts}, by the name of its class. */
+    /** Runs a script of the folder {@code scripts/release}, by the name of its class. */
     Result script(final String name, final String... arguments) {
         return this.run(Scripts.command(name, arguments));
     }

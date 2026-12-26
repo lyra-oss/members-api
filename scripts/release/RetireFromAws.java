@@ -1,12 +1,12 @@
 /*
  * Takes the releases of a retired version out of AWS.
  *
- *     java scripts/RetireFromAws.java plan <releases> <environments>    lists the live versions that would go
- *     java scripts/RetireFromAws.java remove <releases> <environments>  takes them out of the environments
- *     java scripts/RetireFromAws.java images <releases> <repository>    deletes the images of the releases in ECR
+ *     java scripts/release/RetireFromAws.java plan <releases> <environments>    lists the live versions that would go
+ *     java scripts/release/RetireFromAws.java remove <releases> <environments>  takes them out of the environments
+ *     java scripts/release/RetireFromAws.java images <releases> <repository>    deletes their images in ECR
  *
- * The releases are what "scripts/Retire.java releases" prints, and the environments are separated by spaces too. The
- * first two need what AwsEnvironment.java does, and the last one "aws", logged in to the account of the registry.
+ * The releases are what "Retire.java releases" prints, and the environments are separated by spaces too. The first two
+ * need what AwsEnvironment.java does, and the last one "aws", logged in to the account of the registry.
  */
 import java.util.List;
 import java.util.SortedMap;
@@ -60,5 +60,6 @@ void deleteImages(final List<ReleasedCommit> releases, final String name) {
 }
 
 void failWithTheUsage() {
-    Commands.fail("Usage: java scripts/RetireFromAws.java plan|remove|images <releases> <environments or repository>");
+    Commands.fail("Usage: java scripts/release/RetireFromAws.java plan|remove|images <releases> "
+                  + "<environments or repository>");
 }

@@ -29,7 +29,7 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         VERSION: ${{ inputs.version }}
-      run: java scripts/Retire.java artifacts "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      run: java scripts/release/Retire.java artifacts "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
     - name: Create the retirement app's token
       # The only bot that the ruleset of the release tags lets delete them.
       id: token
@@ -44,4 +44,4 @@ runs:
       env:
         GH_TOKEN: ${{ steps.token.outputs.token }}
         VERSION: ${{ inputs.version }}
-      run: java scripts/Retire.java tags "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      run: java scripts/release/Retire.java tags "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"

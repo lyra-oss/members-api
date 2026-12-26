@@ -4,7 +4,7 @@
  * migration of a fix on an older line is brought here first. Those of a newer line are not required, as nothing copies
  * them back.
  *
- *     java scripts/CheckReleaseMigrations.java      on a commit at X.Y.Z-SNAPSHOT, in a full clone
+ *     java scripts/release/CheckReleaseMigrations.java      on a commit at X.Y.Z-SNAPSHOT, in a full clone
  */
 import java.util.List;
 import java.util.Optional;

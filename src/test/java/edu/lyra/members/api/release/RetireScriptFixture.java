@@ -8,7 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A version 0.1.0 with a candidate, on a main that has its migration and a release branch that moved on to 0.1.1, for
- * scripts/Retire.java.
+ * scripts/release/Retire.java.
  */
 abstract class RetireScriptFixture {
 

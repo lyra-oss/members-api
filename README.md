@@ -164,8 +164,8 @@ Rules a migration follows:
   know those of the others: `scripts/check-applied-migrations.sh` is what refuses the removal or the rename.
 - **A release has the migrations of the releases before it, candidates included.** The releases that run share one
   database, so the migration of a fix on an older line is copied to a newer line before the next release of that one:
-  `scripts/CheckReleaseMigrations.java` stops the cut of a release branch, a candidate and a final version until then. A
-  patch of an older line needs none of the newer ones.
+  `scripts/release/CheckReleaseMigrations.java` stops the cut of a release branch, a candidate and a final version until
+  then. A patch of an older line needs none of the newer ones.
 
 ### The migration step
 
@@ -420,7 +420,8 @@ Pushing the tag releases it. Its CI run builds and tests everything, then publis
 `ghcr.io/lyra-oss/members-api:<version>`, attests it and, last, creates the GitHub release, a pre-release for a
 candidate, with the image's digest, a package of the migrations and its attestation. The run refuses, before anything is
 published, a tag that is not the pom's version, or whose commit is not a release branch's with only the pom changed
-(`scripts/CheckReleaseTag.java`). A release is never published over: its tag, its image and its GitHub release stay.
+(`scripts/release/CheckReleaseTag.java`). A release is never published over: its tag, its image and its GitHub release
+stay.
 
 ```bash
 gh attestation verify oci://ghcr.io/lyra-oss/members-api:0.1.0-RC1 --repo lyra-oss/members-api

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/Retire.java deletes on GitHub, and in which order. */
+/** What scripts/release/Retire.java deletes on GitHub, and in which order. */
 class RetireDeletionScriptTest extends RetireScriptFixture {
 
     private static final String PACKAGE = "orgs/acme/packages/container/api/versions/";

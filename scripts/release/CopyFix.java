@@ -1,7 +1,7 @@
 /*
  * Copies what a push added to a release branch, to main and to the newer release lines, in one pull request each.
  *
- *     java scripts/CopyFix.java <release branch> <before> <after>
+ *     java scripts/release/CopyFix.java <release branch> <before> <after>
  *
  * It leaves out a commit that only moves the version, and a commit that is a copy already. A copy keeps the version and
  * the SCM tag of its target. It fails, naming the targets, if a change does not merge or touches a workflow. It needs a
@@ -21,7 +21,7 @@ void main(final String[] args)
     final Matcher source = LINE.matcher(args.length == 3 ? args[0] : "");
     // Commit ids only: git would take anything else that starts with a dash for an option.
     if(! source.matches() || ! ID.matcher(args[1]).matches() || ! ID.matcher(args[2]).matches()) {
-        Commands.fail("Usage: java scripts/CopyFix.java <release branch> <before> <after>");
+        Commands.fail("Usage: java scripts/release/CopyFix.java <release branch> <before> <after>");
     }
     final List<String> fixes = new ArrayList<>();
     for(final String commit : Commands.git("rev-list", "--reverse", args[1] + ".." + args[2]).lines().toList()) {

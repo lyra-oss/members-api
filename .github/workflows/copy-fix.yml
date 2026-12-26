@@ -41,4 +41,4 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         shell: bash # For its pipefail: a failed copy must fail the step.
-        run: java scripts/CopyFix.java "$BRANCH" "$BEFORE" "$AFTER" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: java scripts/release/CopyFix.java "$BRANCH" "$BEFORE" "$AFTER" | tee -a "$GITHUB_STEP_SUMMARY"

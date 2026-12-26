@@ -78,4 +78,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           TARGET: ${{ needs.registry.outputs.url }}
-        run: java scripts/CopyReleaseImage.java "$VERSION" "$TARGET" >> "$GITHUB_OUTPUT"
+        run: java scripts/release/CopyReleaseImage.java "$VERSION" "$TARGET" >> "$GITHUB_OUTPUT"

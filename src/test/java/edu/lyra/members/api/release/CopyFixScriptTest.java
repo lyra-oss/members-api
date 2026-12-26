@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Which pushes scripts/CopyFix.java copies, and where to. */
+/** Which pushes scripts/release/CopyFix.java copies, and where to. */
 class CopyFixScriptTest extends CopyFixScriptFixture {
 
     @Test

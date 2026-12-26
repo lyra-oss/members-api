@@ -3,7 +3,7 @@
  * (X.Y.Z, or X.Y.Z-RCn for a candidate), and the commit is a release branch's commit with only the pom changed, which
  * is what "mvnw release:prepare" tags. So only what a release branch holds is released.
  *
- *     java scripts/CheckReleaseTag.java <tag>
+ *     java scripts/release/CheckReleaseTag.java <tag>
  *
  * It needs the release branches as "origin/release/*": a full clone.
  */

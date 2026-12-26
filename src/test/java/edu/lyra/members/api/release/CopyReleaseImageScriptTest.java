@@ -8,7 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What scripts/CopyReleaseImage.java verifies, and what it accepts as copied. */
+/** What scripts/release/CopyReleaseImage.java verifies, and what it accepts as copied. */
 class CopyReleaseImageScriptTest {
 
     private static final String TARGET = "012345678901.dkr.ecr.eu-west-1.amazonaws.com/api";

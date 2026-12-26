@@ -1,5 +1,5 @@
 # What this version runs, recorded only once its database, function and path are in place: after a failed change it
-# still says what ran before. A deployment starts from it (scripts/Deploy.java). An input of the root would not
+# still says what ran before. A deployment starts from it (scripts/release/Deploy.java). An input of the root would not
 # do: Terraform saves the new value of an output also when the change behind it fails.
 resource "terraform_data" "running" {
   input = { release = var.release, commit = var.commit }

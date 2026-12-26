@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What a copy of scripts/CopyFix.java holds, and when it leaves the copying to a person. */
+/** What a copy of scripts/release/CopyFix.java holds, and when it leaves the copying to a person. */
 class CopyFixContentScriptTest extends CopyFixScriptFixture {
 
     @Test

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Which versions scripts/Release.java gives a cut, a candidate and a final release. */
+/** Which versions scripts/release/Release.java gives a cut, a candidate and a final release. */
 class ReleaseScriptTest extends ReleaseScriptFixture {
 
     @Test

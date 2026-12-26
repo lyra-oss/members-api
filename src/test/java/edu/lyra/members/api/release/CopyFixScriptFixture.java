@@ -7,8 +7,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A release line 0.1 that moved on to 0.1.1, and a main that moved on to 0.2.0, for scripts/CopyFix.java. The pushes
- * are commits on the release branch.
+ * A release line 0.1 that moved on to 0.1.1, and a main that moved on to 0.2.0, for scripts/release/CopyFix.java. The
+ * pushes are commits on the release branch.
  */
 abstract class CopyFixScriptFixture {
 

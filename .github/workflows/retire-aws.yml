@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       releases:
-        description: The releases, as "scripts/Retire.java releases" prints them
+        description: The releases, as "scripts/release/Retire.java releases" prints them
         required: true
         type: string
 
@@ -66,7 +66,7 @@ jobs:
         env:
           ENVIRONMENT: ${{ matrix.environment }}
           TF_VAR_image_repository: ${{ needs.registry.outputs.url }}
-        run: java scripts/RetireFromAws.java remove "$RELEASES" "$ENVIRONMENT" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: java scripts/release/RetireFromAws.java remove "$RELEASES" "$ENVIRONMENT" | tee -a "$GITHUB_STEP_SUMMARY"
 
   images:
     name: Delete its images
@@ -88,4 +88,4 @@ jobs:
         shell: bash # For its pipefail: an image that stays must fail the step.
         env:
           URL: ${{ needs.registry.outputs.url }}
-        run: java scripts/RetireFromAws.java images "$RELEASES" "$URL" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: java scripts/release/RetireFromAws.java images "$RELEASES" "$URL" | tee -a "$GITHUB_STEP_SUMMARY"

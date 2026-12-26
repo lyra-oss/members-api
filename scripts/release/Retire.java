@@ -1,10 +1,11 @@
 /*
  * Removes a version that is no longer supported: the version X.Y.Z and its candidates.
  *
- *     java scripts/Retire.java plan <version>       lists what goes
- *     java scripts/Retire.java releases <version>   names its releases and their commits, for RetireFromAws.java
- *     java scripts/Retire.java artifacts <version>  deletes its images, their attestations and its GitHub releases
- *     java scripts/Retire.java tags <version>       deletes its tags
+ *     java scripts/release/Retire.java plan <version>       lists what goes
+ *     java scripts/release/Retire.java releases <version>   names its releases and commits, for RetireFromAws.java
+ *     java scripts/release/Retire.java artifacts <version>  deletes its images, their attestations and its releases on
+ *                                                           GitHub
+ *     java scripts/release/Retire.java tags <version>       deletes its tags
  *
  * Every one of them first refuses a version whose migrations are not all on main, unchanged, or whose release branch
  * would release it again. It needs a full clone and, to delete, "gh" with a token that may, "docker" logged in to the
@@ -66,5 +67,5 @@ void requireThatTheBranchMovedOn(final ReleaseVersion version) {
 }
 
 <T> T failWithTheUsage() {
-    return Commands.fail("Usage: java scripts/Retire.java plan|releases|artifacts|tags <version X.Y.Z>");
+    return Commands.fail("Usage: java scripts/release/Retire.java plan|releases|artifacts|tags <version X.Y.Z>");
 }
