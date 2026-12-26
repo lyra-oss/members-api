@@ -42,6 +42,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   and data changes Hibernate never writes. Never edit, rename or delete a migration that is on `main`. Every live
   version of the application must keep working on the new schema (add first, drop once no live version uses it), and
   migrations run out of order, so one must not depend on another branch's having run first.
+- `scripts/lint-migrations.sh` (Squawk) must pass: it finds what locks or breaks a live version. Rewrite the migration
+  before you think of `-- squawk-ignore`, which needs its reason in a comment above it.
 - Name every unique constraint and foreign key in the entities: Hibernate looks unique keys up by name when validating.
 - CI writes a missing migration itself (`write-migration` in `dependabot-fix.yml`); review it like any change.
 - Whatever releases the application migrates the database first, at the same commit. On AWS, `terraform_data.schema`

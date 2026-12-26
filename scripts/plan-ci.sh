@@ -57,7 +57,7 @@ while IFS= read -r file || [[ -n $file ]]; do
       .github/actions/auth0-test-credentials/* | scripts/comment-performance.sh | scripts/install-snyk-cli.sh | \
       scripts/snyk-scan.sh) build; workflows=true ;;
     .github/actions/* | scripts/*.sh | .githooks/*) code=true workflows=true ;;
-    scripts/*.java) code=true ;;
+    scripts/*.java | .squawk.toml) code=true ;;
     *) build ;;
   esac
 done
