@@ -130,7 +130,7 @@ jobs:
   settings:
     name: Apply the GitHub settings
     needs: check
-    # Only once its workspace and GitHub App exist (README, "GitHub settings").
+    # Only once its workspace and GitHub App exist (docs/infrastructure.md).
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.MANAGE_GITHUB_SETTINGS == 'true'
     uses: ./.github/workflows/github-settings.yml

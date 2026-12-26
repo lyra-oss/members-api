@@ -2,7 +2,7 @@ name: Cut a release branch
 
 # The "Run workflow" button on main: creates release/vX.Y.x for main's version and opens the pull request that moves
 # main on. The new branch's own CI run makes its first candidate. It does nothing until the release GitHub App exists
-# (README, "Versions and releases").
+# (docs/releases.md).
 on:
   workflow_dispatch:
 

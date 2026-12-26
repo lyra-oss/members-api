@@ -2,7 +2,7 @@ name: Retire a version
 
 # The "Run workflow" button on main, with a version that is no longer supported: deletes its images, their attestations,
 # its GitHub releases and its tags, and those of its candidates, after an approval, and then takes them out of AWS. It
-# cannot be undone. It does nothing until the retirement GitHub App exists (README, "Versions and releases").
+# cannot be undone. It does nothing until the retirement GitHub App exists (docs/releases.md).
 on:
   workflow_dispatch:
     inputs:

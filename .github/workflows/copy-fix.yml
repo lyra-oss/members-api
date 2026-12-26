@@ -1,7 +1,7 @@
 name: Copy a fix
 
 # A push to a release branch: opens pull requests that bring what it added to main and to the newer release lines. It
-# does nothing until the release GitHub App exists (README, "Versions and releases").
+# does nothing until the release GitHub App exists (docs/releases.md).
 on:
   push:
     branches:
