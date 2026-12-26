@@ -72,6 +72,7 @@
         <snyk-maven-plugin.version>2.3.0</snyk-maven-plugin.version>
         <maven-surefire-plugin.version>3.5.5</maven-surefire-plugin.version>
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
+        <mutation.classes>edu.lyra.members.api.*</mutation.classes>
         <pitest-maven-plugin.version>1.31.0</pitest-maven-plugin.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
@@ -649,9 +650,7 @@
                     </dependency>
                 </dependencies>
                 <configuration>
-                    <targetClasses>
-                        <param>edu.lyra.members.api.*</param>
-                    </targetClasses>
+                    <targetClasses>${mutation.classes}</targetClasses>
                     <excludedClasses>
                         <param>**.*Configuration</param>
                         <param>**.*Application</param>
@@ -676,6 +675,9 @@
                     <!-- PIT uses one thread unless told otherwise; the mutants are independent, and the runners have 4. -->
                     <threads>4</threads>
                     <parseSurefireConfig>false</parseSurefireConfig>
+                    <!-- Any mutant that no test catches fails the build. A score would hide a weak class among the rest.
+                         If a mutant changes nothing that a test could see, the code does something it need not. -->
+                    <maxSurviving>0</maxSurviving>
                 </configuration>
             </plugin>
             <plugin>
