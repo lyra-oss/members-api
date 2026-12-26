@@ -3,6 +3,7 @@ package edu.lyra.members.api.config.security;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -58,6 +59,8 @@ class SpringSecurityConfiguration {
     ) {
         //@formatter:off
         return http.authorizeHttpRequests(auth -> auth
+                           .dispatcherTypeMatchers(DispatcherType.ERROR)
+                                   .permitAll()
                            .requestMatchers(ACTUATOR_HEALTH, ACTUATOR_HEALTH_ANY, ACTUATOR_INFO)
                                    .permitAll()
                            .anyRequest()
