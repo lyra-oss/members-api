@@ -10,8 +10,7 @@ import java.nio.file.Path;
 void main(final String[] args)
         throws Exception {
     if(args.length != 2) {
-        System.err.println("Usage: java scripts/OpenVersionPullRequest.java <base branch> <version>");
-        System.exit(1);
+        Commands.fail("Usage: java scripts/OpenVersionPullRequest.java <base branch> <version>");
     }
     final String base    = args[0];
     final String version = args[1];
@@ -20,7 +19,6 @@ void main(final String[] args)
     final String title   = "build: start " + version;
 
     GitHubBranch.withPom(branch, "HEAD", Path.of("pom.xml"), title);
-    GitHubBranch.run("gh", "api", GitHubBranch.repository() + "/pulls", "-f", "title=" + title,
-                     "-f", "head=" + branch, "-f", "base=" + base,
-                     "-f", "body=Moves `" + base + "` to " + version + ". Opened by the release.");
+    GitHub.api(GitHub.repository() + "/pulls", "-f", "title=" + title, "-f", "head=" + branch, "-f", "base=" + base,
+               "-f", "body=Moves `" + base + "` to " + version + ". Opened by the release.");
 }

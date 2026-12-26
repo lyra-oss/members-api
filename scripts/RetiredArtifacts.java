@@ -3,72 +3,68 @@ import java.util.List;
 
 final class RetiredArtifacts {
 
-    private static final String PACKAGE = "members-api";
+    private static final String PACKAGE  = "members-api";
+    private static final String REGISTRY = "ghcr.io/" + GitHub.owner() + "/" + PACKAGE;
+    private static final String VERSIONS = "orgs/" + GitHub.owner() + "/packages/container/" + PACKAGE + "/versions";
 
-    private RetiredArtifacts() {}
+    private final List<String>                tags;
+    private final List<GitHubRecords.Image>   images   = GitHubRecords.images(VERSIONS);
+    private final List<GitHubRecords.Release> releases = GitHubRecords.releases();
 
-    static void remove(final List<String> tags)
-            throws Exception {
-        final String repository = GitHubBranch.repository();
-        final String owner = repository.split("/")[1];
-        final String versions = "orgs/" + owner + "/packages/container/" + PACKAGE + "/versions";
-        final List<GitHubRecords.Row> images = GitHubRecords.rows(versions + "?per_page=100",
-                                      ".[] | [.id, .name, (.metadata.container.tags | join(\" \"))] | @tsv");
-        final List<GitHubRecords.Row> releases = GitHubRecords.rows(repository + "/releases?per_page=100",
-                                        ".[] | [.id, .tag_name, ([.assets[].digest // empty] | join(\" \"))] | @tsv");
-        final List<String> retired = tags.stream().map(tag -> tag.substring(1)).toList();
-        // All of them before anything is deleted.
-        for(final GitHubRecords.Row image : images) {
-            if(image.others().stream().anyMatch(retired::contains)
-               && ! image.others().stream().allMatch(tag -> retired.contains(tag) || tag.startsWith("sha-"))) {
-                throw new IllegalStateException("The image " + image.name() + " is also tagged " + image.others());
-            }
+    // The tags of the releases.
+    RetiredArtifacts(final List<String> tags) {
+        this.tags = tags;
+    }
+
+    void delete() {
+        this.requireThatNoOtherVersionHasTheImages();
+        for(final String tag : this.tags) {
+            this.images.stream().filter(image -> image.tags().contains(version(tag))).forEach(image -> {
+                this.delete(image);
+                IO.println("- Deleted the image of `" + tag + "` and its attestations.");
+            });
+            this.releases.stream().filter(release -> release.tag().equals(tag)).forEach(release -> {
+                release.files().forEach(GitHubRecords::deleteAttestations);
+                GitHub.delete(GitHub.repository() + "/releases/" + release.id());
+                IO.println("- Deleted the GitHub release of `" + tag + "`.");
+            });
         }
-        for(final String tag : tags) {
-            for(final GitHubRecords.Row image : images) {
-                if(image.others().contains(tag.substring(1))) {
-                    removeImage(owner, repository, versions, images, image);
-                    IO.println("- Deleted the image of `" + tag + "` and its attestations.");
-                }
-            }
-            for(final GitHubRecords.Row release : releases) {
-                if(release.name().equals(tag)) {
-                    for(final String file : release.others()) {
-                        GitHubRecords.removeAttestations(owner, repository, file);
-                    }
-                    GitHubBranch.run("gh", "api", "--method", "DELETE", repository + "/releases/" + release.id());
-                    IO.println("- Deleted the GitHub release of `" + tag + "`.");
-                }
+    }
+
+    // All of them before anything is deleted.
+    private void requireThatNoOtherVersionHasTheImages() {
+        final List<String> retired = this.tags.stream().map(RetiredArtifacts::version).toList();
+        for(final GitHubRecords.Image image : this.images) {
+            if(image.tags().stream().anyMatch(retired::contains)
+               && ! image.tags().stream().allMatch(tag -> retired.contains(tag) || tag.startsWith("sha-"))) {
+                Commands.fail("The image " + image.digest() + " is also tagged " + image.tags());
             }
         }
     }
 
     // The image goes last: until it does, a new run finds it by its version, and through it the rest.
-    private static void removeImage(
-            final String owner,
-            final String repository,
-            final String versions,
-            final List<GitHubRecords.Row> images,
-            final GitHubRecords.Row image
-    )
-            throws Exception {
-        GitHubRecords.removeAttestations(owner, repository, image.name());
+    private void delete(final GitHubRecords.Image image) {
+        GitHubRecords.deleteAttestations(image.digest());
         // The registry keeps the attestations of an image in an index tagged after its digest.
-        final String tag = image.name().replace(':', '-');
-        for(final GitHubRecords.Row index : images) {
-            if(index.others().contains(tag)) {
-                final List<String> manifests = GitHubBranch.run(
-                        "docker", "buildx", "imagetools", "inspect", "ghcr.io/" + owner + "/" + PACKAGE + ":" + tag,
-                        "--format", "{{range .Manifest.Manifests}}{{println .Digest}}{{end}}").lines().toList();
-                for(final GitHubRecords.Row manifest : images) {
-                    if(manifests.contains(manifest.name())) {
-                        GitHubRecords.delete(versions + "/" + manifest.id());
-                    }
-                }
-                GitHubRecords.delete(versions + "/" + index.id());
-            }
-        }
-        GitHubRecords.delete(versions + "/" + image.id());
+        final String tag = image.digest().replace(':', '-');
+        this.images.stream().filter(index -> index.tags().contains(tag)).forEach(index -> {
+            final List<String> manifests = Commands.run(
+                    "docker", "buildx", "imagetools", "inspect", REGISTRY + ":" + tag,
+                    "--format", "{{range .Manifest.Manifests}}{{println .Digest}}{{end}}").lines().toList();
+            this.images.stream().filter(manifest -> manifests.contains(manifest.digest()))
+                       .forEach(RetiredArtifacts::deleteVersion);
+            deleteVersion(index);
+        });
+        deleteVersion(image);
+    }
+
+    private static void deleteVersion(final GitHubRecords.Image image) {
+        GitHub.delete(VERSIONS + "/" + image.id());
+    }
+
+    // What its image is tagged with.
+    private static String version(final String tag) {
+        return tag.substring(1);
     }
 
 }
