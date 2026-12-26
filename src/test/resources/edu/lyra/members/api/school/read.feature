@@ -24,13 +24,15 @@ Feature: Schools directory
             | Santa Cecilia    |
             | El Pilar         |
 
-    Scenario: List schools with pagination
-        When I request the list of schools with page size 2 and page number 0
-        Then I receive a page of 2 schools out of a total of 5
+    Scenario Outline: List schools with pagination, page <page>
+        When I request the list of schools with page size 2 and page number <page>
+        Then page <page> holds <size> of the 5 schools
 
-    Scenario: List schools with pagination, second page
-        When I request the list of schools with page size 2 and page number 1
-        Then I receive a page of 2 schools out of a total of 5
+        Examples:
+            | page | size |
+            | 0    | 2    |
+            | 1    | 2    |
+            | 2    | 1    |
 
     Scenario: Get a school
         When I request school "Gloria Fuertes"

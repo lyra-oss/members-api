@@ -70,11 +70,11 @@ Feature: Classrooms and what depends on them
 
     Scenario: A classroom cannot be created with a tutor who is no longer a teacher
         Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
-        And I am authenticated as an admin with "teachers.delete" scope
-        And I delete teacher "Marta" "Ibáñez"
+        And "Marta" "Ibáñez" is no longer a teacher
         And I am authenticated as an admin with "classrooms.create" scope
         When I create a classroom for course 4 group "B" at school "Gloria Fuertes" with tutor "Marta Ibáñez"
         Then I receive an unprocessable content error
+        And the problem is "unresolvable-reference"
 
     Scenario: A teacher who leaves a school is no longer listed among its teachers
         Given "Marta" "Ibáñez" has been removed from school "Gloria Fuertes"
@@ -85,8 +85,7 @@ Feature: Classrooms and what depends on them
 
     Scenario: A teacher taken out of a classroom can no longer list its kids
         Given teacher "Marta Ibáñez" has been added to the classroom
-        And I am authenticated as an admin with "classrooms.update" scope
-        And I remove teacher "Marta Ibáñez" from the classroom
+        And teacher "Marta Ibáñez" has been removed from the classroom
         And I am authenticated as teacher "Marta Ibáñez" with "classrooms.read,kids.read" scope
         When I request the kids of classroom 1 "A" at school "Gloria Fuertes"
         Then I receive a forbidden error

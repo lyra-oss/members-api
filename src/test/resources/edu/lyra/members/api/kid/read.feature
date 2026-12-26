@@ -1,12 +1,11 @@
 Feature: Kids directory
 
     In order to look up registered kids
-    As a parent or teacher
+    As a parent, teacher, school director or Lyra administrator
     I want to list and retrieve the kid records I am entitled to see
 
     Background:
-        Given I am authenticated with "classrooms.read" scope
-        And a school named "Gloria Fuertes" exists
+        Given a school named "Gloria Fuertes" exists
         And the following teachers exist at school "Gloria Fuertes":
             | name  | surname | mail                    |
             | Pablo | Ruiz    | pablo.ruiz@example.com  |
@@ -80,16 +79,16 @@ Feature: Kids directory
             | Alicia | Cristóbal | 2019-12-12 |
             | Bruno  | Cristóbal | 2018-05-20 |
 
-    Scenario: A teacher without children of their own sees none in their own list
+    Scenario: A teacher without kids of their own sees none in their own list
         Given I am authenticated as teacher "Pablo Ruiz" with "kids.read" scope
         When I request the list of kids
         Then the list of kids contains exactly the following kids:
             | name | surname | birthdate |
 
-    Scenario: A teacher who is also a parent sees only their own children in their list
+    Scenario: A teacher who is also a parent sees only their own kids in their list
         Given "Pablo" "Ruiz" has been made a parent
         And kid "Fabio" "Ibáñez" has been handed over to parent "Pablo Ruiz"
-        And I am authenticated as parent and teacher "Pablo Ruiz" with "kids.read" scope
+        And I am authenticated as teacher "Pablo Ruiz" with "kids.read" scope
         When I request the list of kids
         Then the list of kids contains exactly the following kids:
             | name  | surname | birthdate  |
@@ -156,7 +155,7 @@ Feature: Kids directory
         When I request kid "Alicia" "Cristóbal"
         Then I receive a forbidden error
 
-    Scenario: A parent lists their own kids by their account
+    Scenario: A parent lists their own kids under their parent record
         Given I am authenticated as "marta.ibanez@example.com" with "parents.read,kids.read" scope
         When I request the kids of parent "Marta Ibáñez"
         Then the list of kids contains exactly the following kids:

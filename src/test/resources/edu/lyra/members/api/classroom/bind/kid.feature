@@ -1,7 +1,7 @@
 Feature: Classroom kid enrollment
 
     In order to organize kids into classrooms
-    As Lyra
+    As a tutor, school director or Lyra administrator
     I want to enroll a kid into a classroom
 
     Background:

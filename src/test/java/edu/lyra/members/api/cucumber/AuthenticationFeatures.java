@@ -37,7 +37,7 @@ public class AuthenticationFeatures {
 
     @Given("I am authenticated as {string} with {string} scope")
     public void iAmAuthenticatedAsWithScope(final String email, final String scopes) {
-        this.authenticate(this.adultIdByMail(email), scopes, "parent");
+        this.authenticate(this.adultIdByMail(email), scopes);
     }
 
     private String adultIdByMail(final String email) {
@@ -47,17 +47,12 @@ public class AuthenticationFeatures {
 
     @Given("I am authenticated as teacher {string} with {string} scope")
     public void iAmAuthenticatedAsTeacherWithScope(final String teacherName, final String scopes) {
-        this.authenticate(this.teacherId(teacherName), scopes, "teacher");
+        this.authenticate(this.teacherId(teacherName), scopes);
     }
 
     private String teacherId(final String teacherName) {
         final String location = this.scenarioContext.getLocation("teacher:" + teacherName);
         return location.substring(location.lastIndexOf('/') + 1);
-    }
-
-    @Given("I am authenticated as parent and teacher {string} with {string} scope")
-    public void iAmAuthenticatedAsParentAndTeacherWithScope(final String name, final String scopes) {
-        this.authenticate(this.teacherId(name), scopes, "parent", "teacher");
     }
 
     @Given("I am authenticated as an admin with {string} scope")

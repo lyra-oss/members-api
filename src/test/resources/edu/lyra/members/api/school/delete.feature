@@ -1,7 +1,7 @@
 Feature: School deletion
 
     In order to keep school records accurate
-    As Lyra
+    As a Lyra administrator
     I want to delete a school
 
     Background:

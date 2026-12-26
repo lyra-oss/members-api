@@ -2,7 +2,7 @@ Feature: School directors
 
     In order to run each school
     As Lyra
-    I want a director who manages its staff and classrooms and can see its pupils
+    I want a director who manages its staff and classrooms and can see its kids
 
     Background:
         Given a school named "Gloria Fuertes" exists
@@ -57,18 +57,18 @@ Feature: School directors
         When I set teacher "Pablo Ruiz" as the classroom's tutor
         Then I receive a confirmation that the tutor has been successfully set
 
-    Scenario: The director enrols pupils, sees them, and cannot edit them
+    Scenario: The director enrolls kids, sees them, and cannot edit them
         Given I am authenticated as teacher "Marta Ibáñez" with "classrooms.update" scope
         When I enroll kid "Alicia" "Cristóbal" in the classroom
         Then I receive a confirmation that the kid has been successfully enrolled
         Given I am authenticated as teacher "Marta Ibáñez" with "classrooms.read,kids.read" scope
         When I request the kids of classroom 1 "A" at school "Gloria Fuertes"
         Then the listing includes "Alicia Cristóbal"
-        Given I am authenticated as teacher "Marta Ibáñez" with "kids.delete" scope
-        When I delete kid "Alicia" "Cristóbal"
+        Given I am authenticated as teacher "Marta Ibáñez" with "kids.update" scope
+        When I update kid "Alicia" "Cristóbal"'s surname to "Cristóbal Ruiz"
         Then I receive a forbidden error
 
-    Scenario: The director cannot leave or be removed while appointed
+    Scenario: The director cannot be removed from the school while appointed
         Given I am authenticated as an admin with "teachers.update" scope
         When I remove "Marta" "Ibáñez" from school "Gloria Fuertes"
         Then I receive a conflict error

@@ -1,7 +1,7 @@
 Feature: School staffing
 
     In order to know who works at each school
-    As a teacher or Lyra administrator
+    As a teacher, school director or Lyra administrator
     I want to assign teachers to schools and remove them again
 
     Background:

@@ -31,6 +31,13 @@ public class LifecycleFeatures
                 }).orElseThrow());
     }
 
+    @Given("teacher {string} has been removed from the classroom")
+    public void teacherHasBeenRemovedFromTheClassroom(final String teacherName)
+            throws Exception {
+        this.performAsAdmin(delete(this.scenarioContext.getLocation("classroom") + "/teachers/" +
+                                   this.idOf("teacher:" + teacherName)), "classrooms.update");
+    }
+
     @When("I delete classroom for course {int} group {string}")
     public void deleteClassroom(final int course, final String group)
             throws Exception {

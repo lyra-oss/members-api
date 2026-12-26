@@ -14,13 +14,13 @@ Feature: Classroom deletion
         When I delete the classroom
         Then I receive a confirmation that the classroom has been successfully deleted
 
-    Scenario: The school's director can delete it
+    Scenario: The school's director can delete a classroom
         Given "Marta" "Ibáñez" has been appointed director of school "Gloria Fuertes"
         And I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
         When I delete the classroom
         Then I receive a confirmation that the classroom has been successfully deleted
 
-    Scenario: The classroom's tutor cannot delete it
+    Scenario: A classroom's tutor cannot delete it
         Given teacher "Marta Ibáñez" has been set as the classroom's tutor
         And I am authenticated as teacher "Marta Ibáñez" with "classrooms.delete" scope
         When I delete the classroom
