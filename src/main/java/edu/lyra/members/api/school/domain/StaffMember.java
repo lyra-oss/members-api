@@ -42,8 +42,8 @@ public class StaffMember
 
     @Setter
     @ToString.Exclude
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "SCHOOL_ID", foreignKey = @ForeignKey(name = "FK_STAFF_MEMBERS_SCHOOL"))
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "SCHOOL_ID", nullable = false, foreignKey = @ForeignKey(name = "FK_STAFF_MEMBERS_SCHOOL"))
     private School school;
 
     @Builder

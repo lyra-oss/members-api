@@ -155,6 +155,9 @@ Rules a migration follows:
 - **A migration that reached `main` or a release never changes.** Flyway stores its checksum and refuses a changed one;
   the `java` job of CI (`scripts/check-applied-migrations.sh`) refuses the edit, and the pre-commit hook an edit of one
   on `main`. Write a new migration.
+- **A column with data becomes `NOT NULL` in two migrations.** The first adds the constraint as `NOT VALID`, which takes
+  a moment; the second validates it, which reads every row and lets the application work meanwhile. In one migration the
+  table would stay locked until the end.
 - **There is no undo** (it is a paid Flyway feature). To go back, write a migration that does.
 - **`CREATE INDEX CONCURRENTLY` goes in a migration of its own**, since it cannot run in a transaction. Each other
   migration runs in one, and is rolled back whole if it fails.
