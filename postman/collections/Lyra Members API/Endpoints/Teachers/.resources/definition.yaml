@@ -1,3 +1,3 @@
 $kind: collection
-description: Teachers, each belonging to one school
+description: Teachers, each working at one school at most
 order: 3000

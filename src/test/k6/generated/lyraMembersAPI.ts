@@ -597,7 +597,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.
+   * Makes the school the teacher's workplace. While they have no school, the teacher or the school's director can do it; an admin can also move them from another one.
    * @summary Assign a teacher to a school
    */
   schoolAssociationsAssignTeacher(
@@ -637,7 +637,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.
+   * Removes the teacher from the school's staff, for an admin, that teacher or the school's director. Fails while they direct the school or are assigned to a classroom.
    * @summary Remove a teacher from a school
    */
   schoolAssociationsUnassignTeacher(
@@ -755,7 +755,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
+   * Makes a teacher the classroom's tutor, for an admin, its current tutor or the school's director. The teacher must belong to the classroom's school.
    * @summary Set a classroom's tutor
    */
   classroomAssociationsSetTutor(
@@ -795,7 +795,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Assigns a teacher to the classroom. The teacher must belong to the classroom's school.
+   * Assigns a teacher to the classroom, for an admin, its tutor or the school's director. The teacher must belong to the classroom's school.
    * @summary Add a teacher to a classroom
    */
   classroomAssociationsAddTeacher(
@@ -835,7 +835,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Takes the teacher off the classroom's teaching staff. Does not change its tutor.
+   * Takes the teacher off the classroom's teaching staff, for an admin, its tutor or the school's director. Does not change its tutor.
    * @summary Remove a teacher from a classroom
    */
   classroomAssociationsRemoveTeacher(
@@ -1384,7 +1384,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers a kid and returns it, with its URI in the Location header. The caller must already be a registered parent and hold the parent role.
+   * Registers a kid of the caller, who must be a parent, and returns it, with its URI in the Location header.
    * @summary Register a kid
    */
   kidCreate(
@@ -1545,7 +1545,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.
+   * Removes the teacher role, for an admin or that teacher; the adult is kept. Fails while they are still assigned to a classroom or a school.
    * @summary Delete a teacher
    */
   teacherDelete(
@@ -1582,7 +1582,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Partially updates a teacher; fields left out are unchanged.
+   * Partially updates a teacher, for an admin or that teacher; fields left out are unchanged.
    * @summary Update a teacher
    */
   teacherUpdate(
@@ -1744,7 +1744,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns one parent by id.
+   * Returns one parent by id, for an admin or that parent.
    * @summary Get a parent
    */
   parentGet(
@@ -1781,7 +1781,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the parent role; the adult is kept. Fails while they still have kids linked.
+   * Removes the parent role, for an admin or that parent; the adult is kept. Fails while they still have kids linked.
    * @summary Delete a parent
    */
   parentDelete(
@@ -1818,7 +1818,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Partially updates a parent; fields left out are unchanged.
+   * Partially updates a parent, for an admin or that parent; fields left out are unchanged.
    * @summary Update a parent
    */
   parentUpdate(
@@ -1862,7 +1862,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns one kid by id, if visible to the caller.
+   * Returns one kid by id, for an admin, their parent, or whoever teaches, tutors or directs their classroom.
    * @summary Get a kid
    */
   kidGet(
@@ -1936,7 +1936,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Partially updates a kid; fields left out are unchanged. Can also relink the kid to another parent or classroom.
+   * Partially updates a kid, for an admin, their parent or their classroom's tutor; fields left out are unchanged. Only an admin gives the kid another parent, and another classroom takes the rights of an enrollment.
    * @summary Update a kid
    */
   kidUpdate(
@@ -2054,7 +2054,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Partially updates a classroom's course and group.
+   * Partially updates a classroom's course and group, for an admin, its tutor or the school's director.
    * @summary Update a classroom
    */
   classroomUpdate(
@@ -2253,7 +2253,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of the kids linked to one parent.
+   * Returns a page of the kids linked to one parent, for an admin or that parent.
    * @summary List a parent's kids
    */
   kidAssociationsFindByParent(
@@ -2516,7 +2516,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Leaves the classroom without a tutor.
+   * Leaves the classroom without a tutor, for an admin, that tutor or the school's director.
    * @summary Remove a classroom's tutor
    */
   classroomAssociationsRemoveTutor(

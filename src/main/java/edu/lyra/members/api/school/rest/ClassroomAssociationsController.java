@@ -42,7 +42,8 @@ class ClassroomAssociationsController {
     }
 
     @Operation(summary = "Add a teacher to a classroom",
-               description = "Assigns a teacher to the classroom. The teacher must belong to the classroom's school.")
+               description = "Assigns a teacher to the classroom, for an admin, its tutor or the school's director. " +
+                             "The teacher must belong to the classroom's school.")
     @ApiResponse(responseCode = "422", description = "The teacher does not belong to the classroom's school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PutMapping("/classrooms/{id}/teachers/{teacherId}")
@@ -52,8 +53,8 @@ class ClassroomAssociationsController {
     }
 
     @Operation(summary = "Set a classroom's tutor",
-               description = "Makes a teacher the classroom's tutor. The teacher must belong to the classroom's " +
-                             "school.")
+               description = "Makes a teacher the classroom's tutor, for an admin, its current tutor or the school's " +
+                             "director. The teacher must belong to the classroom's school.")
     @ApiResponse(responseCode = "422", description = "The teacher does not belong to the classroom's school")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @PutMapping("/classrooms/{id}/tutor/{teacherId}")
@@ -63,7 +64,8 @@ class ClassroomAssociationsController {
     }
 
     @Operation(summary = "Remove a teacher from a classroom",
-               description = "Takes the teacher off the classroom's teaching staff. Does not change its tutor.")
+               description = "Takes the teacher off the classroom's teaching staff, for an admin, its tutor or the " +
+                             "school's director. Does not change its tutor.")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @DeleteMapping("/classrooms/{id}/teachers/{teacherId}")
     ResponseEntity<Void> removeTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
@@ -72,7 +74,7 @@ class ClassroomAssociationsController {
     }
 
     @Operation(summary = "Remove a classroom's tutor",
-               description = "Leaves the classroom without a tutor.")
+               description = "Leaves the classroom without a tutor, for an admin, that tutor or the school's director.")
     @SecurityRequirement(name = "oauth2", scopes = "classrooms.update")
     @DeleteMapping("/classrooms/{id}/tutor")
     ResponseEntity<Void> removeTutor(final @PathVariable UUID id) {

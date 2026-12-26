@@ -45,9 +45,9 @@ class SchoolAssociationsController {
     }
 
     @Operation(summary = "Assign a teacher to a school",
-               description = "Makes the school the teacher's workplace. A teacher can assign themself while without " +
-                             "a school; an admin can also move them from another one.")
-    @ApiResponse(responseCode = "409", description = "The teacher still has a classroom elsewhere")
+               description = "Makes the school the teacher's workplace. While they have no school, the teacher or " +
+                             "the school's director can do it; an admin can also move them from another one.")
+    @ApiResponse(responseCode = "409", description = "The teacher directs another school or is in a classroom there")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
     @PutMapping("/schools/{id}/teachers/{teacherId}")
     ResponseEntity<Void> assignTeacher(final @PathVariable UUID id, final @PathVariable UUID teacherId) {
@@ -56,8 +56,8 @@ class SchoolAssociationsController {
     }
 
     @Operation(summary = "Remove a teacher from a school",
-               description = "Removes the teacher from the school's staff. Fails while they are still assigned to a " +
-                             "classroom.")
+               description = "Removes the teacher from the school's staff, for an admin, that teacher or the " +
+                             "school's director. Fails while they direct the school or are assigned to a classroom.")
     @ApiResponse(responseCode = "409", description = "The teacher directs the school or is in a classroom")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.update")
     @DeleteMapping("/schools/{id}/teachers/{teacherId}")

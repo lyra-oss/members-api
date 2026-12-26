@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the teacher from the school's staff. Fails while they are still assigned to a classroom.
+  Removes the teacher from the school's staff, for an admin, that teacher or the school's director. Fails while they direct the school or are assigned to a classroom.
 
   **Required scope:** `teachers.update`
 

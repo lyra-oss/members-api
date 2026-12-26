@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns one kid by id, if visible to the caller.
+  Returns one kid by id, for an admin, their parent, or whoever teaches, tutors or directs their classroom.
 
   **Required scope:** `kids.read`
 

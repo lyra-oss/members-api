@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Leaves the classroom without a tutor.
+  Leaves the classroom without a tutor, for an admin, that tutor or the school's director.
 
   **Required scope:** `classrooms.update`
 

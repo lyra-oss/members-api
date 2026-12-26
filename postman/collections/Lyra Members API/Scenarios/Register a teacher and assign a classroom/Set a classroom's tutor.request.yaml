@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes a teacher the classroom's tutor. The teacher must belong to the classroom's school.
+  Makes a teacher the classroom's tutor, for an admin, its current tutor or the school's director. The teacher must belong to the classroom's school.
 
   **Required scope:** `classrooms.update`
 

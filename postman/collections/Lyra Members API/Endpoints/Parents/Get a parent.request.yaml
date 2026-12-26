@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns one parent by id.
+  Returns one parent by id, for an admin or that parent.
 
   **Required scope:** `parents.read`
 

@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes the school the teacher's workplace. A teacher can assign themself while without a school; an admin can also move them from another one.
+  Makes the school the teacher's workplace. While they have no school, the teacher or the school's director can do it; an admin can also move them from another one.
 
   **Required scope:** `teachers.update`
 
@@ -11,7 +11,7 @@ description: |-
   | 401 | The access token is missing or invalid |
   | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
   | 404 | No resource exists with the given id |
-  | 409 | The teacher still has a classroom elsewhere, or another request changed the same data at the same time |
+  | 409 | The teacher directs another school or is in a classroom there, or another request changed the same data at the same time |
 url: "{{baseUrl}}/schools/:id/teachers/:teacherId"
 method: PUT
 headers:

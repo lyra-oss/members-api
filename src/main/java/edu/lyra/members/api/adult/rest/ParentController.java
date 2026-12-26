@@ -43,7 +43,7 @@ class ParentController {
     }
 
     @Operation(summary = "Get a parent",
-               description = "Returns one parent by id.")
+               description = "Returns one parent by id, for an admin or that parent.")
     @SecurityRequirement(name = "oauth2", scopes = "parents.read")
     @GetMapping("/{id}")
     ResponseEntity<ParentModel> get(final @PathVariable UUID id) {
@@ -65,7 +65,7 @@ class ParentController {
     }
 
     @Operation(summary = "Update a parent",
-               description = "Partially updates a parent; fields left out are unchanged.")
+               description = "Partially updates a parent, for an admin or that parent; fields left out are unchanged.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "parents.update")
     @PatchMapping("/{id}")
@@ -76,8 +76,8 @@ class ParentController {
     }
 
     @Operation(summary = "Delete a parent",
-               description = "Removes the parent role; the adult is kept. Fails while they still " +
-                             "have kids linked.")
+               description = "Removes the parent role, for an admin or that parent; the adult is kept. Fails while " +
+                             "they still have kids linked.")
     @ApiResponse(responseCode = "409", description = "The parent still has kids linked")
     @SecurityRequirement(name = "oauth2", scopes = "parents.delete")
     @DeleteMapping("/{id}")

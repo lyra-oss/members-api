@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Partially updates a kid; fields left out are unchanged. Can also relink the kid to another parent or classroom.
+  Partially updates a kid, for an admin, their parent or their classroom's tutor; fields left out are unchanged. Only an admin gives the kid another parent, and another classroom takes the rights of an enrollment.
 
   **Required scope:** `kids.update`
 

@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Partially updates a parent; fields left out are unchanged.
+  Partially updates a parent, for an admin or that parent; fields left out are unchanged.
 
   **Required scope:** `parents.update`
 
