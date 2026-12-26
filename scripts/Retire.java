@@ -2,7 +2,7 @@
  * Removes a version that is no longer supported: the version X.Y.Z and its candidates.
  *
  *     java scripts/Retire.java plan <version>       lists what goes
- *     java scripts/Retire.java releases <version>   names its releases and their commits, as JSON
+ *     java scripts/Retire.java releases <version>   names its releases and their commits, for RetireFromAws.java
  *     java scripts/Retire.java artifacts <version>  deletes its images, their attestations and its GitHub releases
  *     java scripts/Retire.java tags <version>       deletes its tags
  *
@@ -11,6 +11,7 @@
  * registry and GITHUB_REPOSITORY.
  */
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 void main(final String[] args) {
@@ -28,7 +29,9 @@ void main(final String[] args) {
     this.requireThatTheBranchMovedOn(version);
     switch(args[0]) {
         case "plan" -> this.printPlan(version, tags);
-        case "releases" -> IO.println(tags.stream().map(this::release).collect(Collectors.joining(",", "[", "]")));
+        case "releases" -> IO.println(tags.stream().map(ReleaseVersion::ofTag).flatMap(Optional::stream)
+                                          .map(ReleasedCommit::of).map(ReleasedCommit::toString)
+                                          .collect(Collectors.joining(" ")));
         case "artifacts" -> new RetiredArtifacts(tags).delete();
         case "tags" -> tags.forEach(tag -> {
             GitHub.delete(GitHub.repository() + "/git/refs/tags/" + tag);
@@ -43,12 +46,6 @@ void printPlan(final ReleaseVersion version, final List<String> tags) {
     tags.forEach(tag -> IO.println("- `" + tag + "`"));
     IO.println("\nBranches, migrations and the database stay. An AWS environment that runs one of them loses the path"
                + " of that major version.");
-}
-
-// What AWS knows a release by: its version in an environment, and its commit in the image registry.
-String release(final String tag) {
-    return "{\"release\":\"%s\",\"commit\":\"%s\"}".formatted(
-            tag.substring(1), Commands.git("rev-parse", "refs/tags/" + tag + "^{commit}"));
 }
 
 // The database stays, and the versions that are left must find in it nothing that main does not know.

@@ -23,9 +23,8 @@ class RetireScriptTest extends RetireScriptFixture {
         final TinyRepository.Result result = this.retire("releases", "0.1.0");
 
         assertThat(result.status()).as(result.output()).isZero();
-        assertThat(result.output().strip()).matches(
-                "\\[\\{\"release\":\"0\\.1\\.0\",\"commit\":\"[0-9a-f]{40}\"},"
-                + "\\{\"release\":\"0\\.1\\.0-RC1\",\"commit\":\"[0-9a-f]{40}\"}]");
+        final String commit = this.repository.git("rev-parse", "v0.1.0");
+        assertThat(result.output().strip()).isEqualTo("0.1.0@" + commit + " 0.1.0-RC1@" + commit);
     }
 
     @Test

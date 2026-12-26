@@ -32,11 +32,9 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
 
     @Test
     void theDeploymentExpectsTheSignatureOfTheWorkflowThatAttestsTheImage() {
-        final String action = ".github/actions/copy-release-image/action.yml";
-        final String signer = valueIn(action, "--signer-workflow \"\\$GITHUB_REPOSITORY/(\\S+)\"");
+        final String signer = valueIn("scripts/CopyReleaseImage.java", "\"/(.github/workflows/\\S+)\"");
 
         assertThat(read(signer)).contains("subject-digest: ${{ steps.promote.outputs.digest }}");
-        assertThat(read(action)).contains("--source-ref \"refs/tags/v$VERSION\" --source-digest \"$COMMIT\"");
     }
 
     @Test

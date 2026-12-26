@@ -3,12 +3,8 @@ import java.util.List;
 
 final class RetiredArtifacts {
 
-    private static final String PACKAGE  = "members-api";
-    private static final String REGISTRY = "ghcr.io/" + GitHub.owner() + "/" + PACKAGE;
-    private static final String VERSIONS = "orgs/" + GitHub.owner() + "/packages/container/" + PACKAGE + "/versions";
-
     private final List<String>                tags;
-    private final List<GitHubRecords.Image>   images   = GitHubRecords.images(VERSIONS);
+    private final List<GitHubRecords.Image>   images   = GitHubRecords.images();
     private final List<GitHubRecords.Release> releases = GitHubRecords.releases();
 
     // The tags of the releases.
@@ -49,7 +45,7 @@ final class RetiredArtifacts {
         final String tag = image.digest().replace(':', '-');
         this.images.stream().filter(index -> index.tags().contains(tag)).forEach(index -> {
             final List<String> manifests = Commands.run(
-                    "docker", "buildx", "imagetools", "inspect", REGISTRY + ":" + tag,
+                    "docker", "buildx", "imagetools", "inspect", GitHub.images() + ":" + tag,
                     "--format", "{{range .Manifest.Manifests}}{{println .Digest}}{{end}}").lines().toList();
             this.images.stream().filter(manifest -> manifests.contains(manifest.digest()))
                        .forEach(RetiredArtifacts::deleteVersion);
@@ -59,7 +55,7 @@ final class RetiredArtifacts {
     }
 
     private static void deleteVersion(final GitHubRecords.Image image) {
-        GitHub.delete(VERSIONS + "/" + image.id());
+        GitHub.delete(GitHub.imageVersions() + "/" + image.id());
     }
 
     // What its image is tagged with.

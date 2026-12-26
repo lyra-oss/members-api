@@ -1,27 +1,41 @@
 package edu.lyra.members.api.release;
 
-import java.nio.file.Path;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class DeployScriptTest {
-
-    private TinyRepository repository;
+/** What scripts/Deploy.java lets a deployment do, and what it leaves running. */
+class DeployScriptTest extends AwsEnvironmentFixture {
 
     @BeforeEach
-    void aPlaceToRunIt(@TempDir final Path directory) {
-        this.repository = TinyRepository.in(directory);
+    void anEntryPointThatAnswers() {
+        this.repository.commands().add("curl", "printf 401\n");
+    }
+
+    @Test
+    void theFirstReleaseOfAMajorVersionRunsBesideTheOthers() {
+        this.environmentsRun("{" + service("v1", "1.4.0") + "}");
+
+        final TinyRepository.Result result = this.deploy("0.1.0-RC1", "staging", "true");
+
+        assertThat(result.status()).as(result.output()).isZero();
+        assertThat(result.output()).contains("staging runs 0.1.0-RC1 at https://api.example/v0/");
+        assertThat(this.applied()).containsExactly("applied members-api-staging staging {"
+                                                   + service("v0", "0.1.0-RC1") + "," + service("v1", "1.4.0") + "}");
+    }
+
+    @Test
+    void theFirstDeploymentOfAnEnvironmentFindsNoOutputs() {
+        assertThat(this.deploy("0.1.0", "production", "true").status()).isZero();
+        assertThat(this.applied()).containsExactly(
+                "applied members-api-production production {" + service("v0", "0.1.0") + "}");
     }
 
     @ParameterizedTest
     @CsvSource({
-            "0.1.0-RC1,  '',        true,  true",
             "0.1.0-RC2,  0.1.0-RC1, true,  true",
             "0.1.0-RC10, 0.1.0-RC9, true,  true",
             "0.1.0,      0.1.0-RC2, true,  true",
@@ -31,35 +45,57 @@ class DeployScriptTest {
             "0.1.1,      0.2.0-RC1, true,  false",
             "0.1.0,      0.2.0,     false, true",
     })
-    void onlyAPersonGoesBack(final String version, final String running, final String onlyNewer, final String deploys) {
-        final TinyRepository.Result result = this.deploy(version, running, onlyNewer);
+    void onlyAPersonGoesBack(
+            final String version, final String running, final String onlyNewer, final boolean deploys
+    ) {
+        this.environmentsRun("{" + service("v0", running) + "}");
+
+        final TinyRepository.Result result = this.deploy(version, "staging", onlyNewer);
 
         assertThat(result.status()).as(result.output()).isZero();
-        assertThat(result.output().strip()).isEqualTo("deploy=" + deploys);
+        assertThat(this.applied()).hasSize(deploys ? 1 : 0);
+        assertThat(result.output().contains("v0 runs " + running + " in staging: " + version + " is not newer"))
+                .isNotEqualTo(deploys);
     }
 
     @Test
-    void whatIsNoReleaseOrOfAnotherMajorVersionIsRefused() {
-        assertThat(this.deploy("0.1.0-SNAPSHOT", "", "false").output()).contains("is no release");
-        assertThat(this.deploy("1.0.0", "0.2.0", "false").output()).contains("not of the same major version");
-        assertThat(this.deploy("0.1.0", "", "yes").output()).startsWith("Usage:");
-        assertThat(this.deploy("0.1.0", "rc", "true").status()).isEqualTo(1);
+    void whatIsNoReleaseIsRefusedBeforeAnythingRuns() {
+        assertThat(this.deploy("0.1.0-SNAPSHOT", "staging", "false").output()).contains("is no <version>@<commit>");
+        assertThat(this.repository.script("Deploy", "0.1.0", "staging", "true").status()).isEqualTo(1);
+        assertThat(this.deploy("0.1.0", "staging", "yes").output()).startsWith("Usage:");
+        assertThat(this.deploy("0.1.0", "Production", "true").output()).contains("is no environment");
+        assertThat(this.deploy("0.1.0-RC1", "production", "true").output()).contains("final versions alone");
+        assertThat(this.repository.commands().calls()).isEmpty();
     }
 
     @Test
-    void productionTakesFinalVersionsAlone() {
-        assertThat(this.deploy("0.1.0-RC1", "", "true", "production").output()).contains("final versions alone");
-        assertThat(this.deploy("0.1.0", "", "true", "production").output().strip()).isEqualTo("deploy=true");
+    void aDeploymentThatDoesNotAnswerFails() {
+        this.repository.commands().add("curl", "printf 404\n");
+        assertThat(this.deploy("0.1.0", "staging", "true"))
+                .returns(1, TinyRepository.Result::status)
+                .satisfies(result -> assertThat(result.output()).contains("https://api.example/v0/ is not found"));
+
+        this.repository.commands().add("curl", "exit 22\n");
+        assertThat(this.deploy("0.1.0", "staging", "true").status()).isEqualTo(1);
     }
 
-    private TinyRepository.Result deploy(final String version, final String running, final String onlyNewer) {
-        return this.deploy(version, running, onlyNewer, "staging");
+    @Test
+    void aChangeThatFailsIsNotReportedAsDone() {
+        this.repository.commands().add("terraform", """
+                case "$*" in
+                    *" output -json") echo '{}' ;;
+                    *" apply -auto-approve") exit 1 ;;
+                esac
+                """);
+
+        final TinyRepository.Result result = this.deploy("0.1.0", "staging", "true");
+
+        assertThat(result.status()).isEqualTo(1);
+        assertThat(result.output()).doesNotContain("staging runs");
     }
 
-    private TinyRepository.Result deploy(
-            final String version, final String running, final String onlyNewer, final String environment
-    ) {
-        return this.repository.script("Deploy", version, running, onlyNewer, environment);
+    private TinyRepository.Result deploy(final String version, final String environment, final String onlyNewer) {
+        return this.repository.script("Deploy", version + "@" + COMMIT, environment, onlyNewer);
     }
 
 }

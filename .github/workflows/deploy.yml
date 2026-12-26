@@ -26,7 +26,6 @@ env:
   # The organization of what only main may change, apart from the one that pull requests can reach.
   TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
   TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
-  VERSION: ${{ inputs.version }}
 
 jobs:
   image:
@@ -58,7 +57,6 @@ jobs:
       queue: max
     env:
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
-      COMMIT: ${{ needs.image.outputs.commit }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -72,30 +70,10 @@ jobs:
       - uses: ./.github/actions/setup-java-build
       - uses: ./.github/actions/setup-terraform
       - name: Deploy
+        shell: bash # For its pipefail: a deployment that fails must fail the step.
         env:
-          ONLY_NEWER: ${{ inputs.only-newer }}
+          RELEASE: ${{ needs.image.outputs.release }}
           ENVIRONMENT: ${{ inputs.environment }}
+          ONLY_NEWER: ${{ inputs.only-newer }}
           TF_VAR_image_repository: ${{ needs.image.outputs.url }}
-        run: |
-          set -o pipefail
-          export TF_VAR_services TF_VAR_environment=$ENVIRONMENT
-          export TF_WORKSPACE=members-api-$ENVIRONMENT
-          root=infra/aws/environment
-          terraform -chdir=$root init
-          # What runs, as each version last recorded it after a change that worked.
-          running=$(terraform -chdir=$root output -json | jq -c '.services.value // {}')
-          major=v${VERSION%%.*}
-          current=$(jq -r --arg major "$major" '.[$major].release // ""' <<< "$running")
-          decision=$(java scripts/Deploy.java "$VERSION" "$current" "$ONLY_NEWER" "$ENVIRONMENT")
-          if [[ $decision != deploy=true ]]; then
-            echo "$major runs $current: $VERSION is not newer" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          TF_VAR_services=$(jq -c --arg major "$major" --arg release "$VERSION" --arg commit "$COMMIT" \
-            '.[$major] = {release: $release, commit: $commit}' <<< "$running")
-          terraform -chdir=$root apply -auto-approve
-          url=$(terraform -chdir=$root output -raw endpoint)/$major
-          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 6 "$url/actuator/health"
-          # The entry point has a route of its own, which only AWS itself can prove.
-          [[ $(curl --silent --output /dev/null --write-out '%{http_code}' "$url/") != 404 ]]
-          echo "$ENVIRONMENT runs $VERSION at $url/" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: java scripts/Deploy.java "$RELEASE" "$ENVIRONMENT" "$ONLY_NEWER" | tee -a "$GITHUB_STEP_SUMMARY"

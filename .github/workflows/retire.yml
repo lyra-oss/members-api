@@ -50,11 +50,15 @@ jobs:
           java scripts/Retire.java plan "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
           releases=$(java scripts/Retire.java releases "$VERSION")
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/retire-from-aws
+      - uses: ./.github/actions/setup-terraform
         if: vars.AWS_DEPLOY == 'true'
-        with:
-          releases: ${{ steps.releases.outputs.releases }}
-          environments: ${{ vars.AWS_PRODUCTION == 'true' && 'staging production' || 'staging' }}
+      - name: List what AWS loses
+        if: vars.AWS_DEPLOY == 'true'
+        shell: bash # For its pipefail, as above.
+        env:
+          RELEASES: ${{ steps.releases.outputs.releases }}
+          ENVIRONMENTS: ${{ vars.AWS_PRODUCTION == 'true' && 'staging production' || 'staging' }}
+        run: java scripts/RetireFromAws.java plan "$RELEASES" "$ENVIRONMENTS" | tee -a "$GITHUB_STEP_SUMMARY"
 
   remove:
     name: Remove

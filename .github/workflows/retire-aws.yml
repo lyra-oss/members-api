@@ -17,6 +17,7 @@ permissions:
 env:
   TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
   TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
+  RELEASES: ${{ inputs.releases }}
 
 jobs:
   registry:
@@ -58,11 +59,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/retire-from-aws
-        with:
-          releases: ${{ inputs.releases }}
-          environments: ${{ matrix.environment }}
-          image-repository: ${{ needs.registry.outputs.url }}
+      - uses: ./.github/actions/setup-java-build
+      - uses: ./.github/actions/setup-terraform
+      - name: Take it out of the environment
+        shell: bash # For its pipefail: a change that fails must fail the step.
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          TF_VAR_image_repository: ${{ needs.registry.outputs.url }}
+        run: java scripts/RetireFromAws.java remove "$RELEASES" "$ENVIRONMENT" | tee -a "$GITHUB_STEP_SUMMARY"
 
   images:
     name: Delete its images
@@ -75,8 +79,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/delete-from-ecr
+      - uses: ./.github/actions/setup-java-build
+      - uses: ./.github/actions/log-in-to-registry
         with:
-          releases: ${{ inputs.releases }}
           url: ${{ needs.registry.outputs.url }}
           role: ${{ needs.registry.outputs.role }}
+      - name: Delete its images in ECR
+        shell: bash # For its pipefail: an image that stays must fail the step.
+        env:
+          URL: ${{ needs.registry.outputs.url }}
+        run: java scripts/RetireFromAws.java images "$RELEASES" "$URL" | tee -a "$GITHUB_STEP_SUMMARY"

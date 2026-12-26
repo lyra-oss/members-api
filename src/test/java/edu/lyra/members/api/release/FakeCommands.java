@@ -34,9 +34,14 @@ record FakeCommands(Path directory) {
      * @param script what it does, as a shell script that sees how it was called in {@code $*}
      */
     void add(final String name, final String script) {
+        this.write(name, RECORD + script);
+        assertThat(this.directory.resolve(name).toFile().setExecutable(true)).isTrue();
+    }
+
+    /** Writes a file that they read, beside them. */
+    void write(final String name, final String content) {
         try {
-            final Path command = Files.writeString(this.directory.resolve(name), RECORD + script);
-            assertThat(command.toFile().setExecutable(true)).isTrue();
+            Files.writeString(this.directory.resolve(name), content);
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
         }
