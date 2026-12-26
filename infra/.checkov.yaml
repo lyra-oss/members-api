@@ -1,0 +1,35 @@
+# What scripts/scan-infrastructure.sh checks in infra/. Any other finding fails the build, so each rule left out has its
+# reason here.
+directory: [infra]
+framework: [terraform, cloudformation]
+skip-path: [/tests/] # Terraform's tests, which deploy nothing and which it cannot read.
+compact: true
+quiet: true
+skip-download: true
+skip-check:
+  # They do not apply. The function runs an image, which Lambda cannot check the signature of (a release is verified
+  # before it is deployed: docs/releases.md); API Gateway waits for its answer, so there is no failed event to keep; and
+  # the application itself authorizes every request.
+  - CKV_AWS_272 # Lambda: code signing
+  - CKV_AWS_116 # Lambda: a queue for failed events
+  - CKV_AWS_309 # API Gateway: an authorizer on each route
+  # Checkov does not see it: another module attaches the groups, a variable decides about the database's second zone,
+  # and the network takes the first two zones by name, which a new zone does not change.
+  - CKV2_AWS_5 # Security groups attached to something
+  - CKV_AWS_157 # RDS: more than one availability zone
+  - CKV_AWS_394 # A list of availability zones that can grow
+  # Personal data, much of it of children: the statements hold it, so they go to no log, and no log is kept longer than
+  # it helps to find a fault.
+  - CKV2_AWS_30 # RDS: log the statements
+  - CKV_AWS_338 # CloudWatch: keep the logs for a year
+  # It is encrypted already, with the keys that AWS manages. A key of our own costs money each month, and adds a second
+  # permission to what few may read.
+  - CKV_AWS_136 # ECR
+  - CKV_AWS_158 # CloudWatch
+  - CKV_AWS_173 # Lambda: environment variables, which hold no secret
+  # They cost money, or need a real load to choose a value: decide once the environments exist.
+  - CKV2_AWS_11 # VPC: flow logs
+  - CKV_AWS_50 # Lambda: X-Ray
+  - CKV_AWS_115 # Lambda: a limit of its own on concurrent executions
+  - CKV_AWS_118 # RDS: enhanced monitoring
+  - CKV_AWS_353 # RDS: Performance Insights

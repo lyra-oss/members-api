@@ -21,8 +21,9 @@ jobs:
   check:
     name: Check Terraform
     runs-on: ubuntu-24.04-arm
-    env:
-      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-terraform
@@ -68,10 +69,16 @@ jobs:
           tflint_version: v0.66.0
       - name: Lint
         run: tflint --chdir=infra --recursive --config="$GITHUB_WORKSPACE/infra/.tflint.hcl"
-      - name: Scan with Snyk IaC
-        # Findings are reported in the log without failing the build (scripts/snyk-scan.sh). Forks have no SNYK_TOKEN.
-        if: env.SNYK_TOKEN != ''
-        run: ./scripts/snyk-scan.sh run iac test infra
+      - name: Scan for insecure settings
+        run: ./scripts/scan-infrastructure.sh
+      - name: Upload the results to GitHub
+        if: always() && hashFiles('target/checkov/results_sarif.sarif') != ''
+        # Dependabot's token can't write security events: the results are in the log.
+        continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: target/checkov/results_sarif.sarif
+          category: checkov
 
   # A speculative upload to HCP Terraform: it plans the Auth0 Stack and the test users, and changes nothing. Skipped
   # until the TF_CLOUD_* repository variables exist, and for forks, which have no TF_API_TOKEN, and for Dependabot,

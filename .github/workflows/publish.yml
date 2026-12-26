@@ -20,10 +20,6 @@ on:
         description: Whether it is a release, and not what main publishes
         required: true
         type: boolean
-    secrets:
-      SNYK_TOKEN:
-        description: Token of the Snyk account that keeps testing the published image
-        required: true
 
 permissions:
   contents: read
@@ -127,16 +123,6 @@ jobs:
           --jq '.[] | [.id, .created_at, .name, (.metadata.container.tags | join(","))] | @tsv'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Monitor the published image in Snyk
-        # "container test" only reports to the log and to GitHub; only "monitor" creates a project in the Snyk app,
-        # which Snyk then keeps retesting. Last, so that a Snyk outage can't leave a published image unattested.
-        # Nor may one stop a release, whose GitHub release waits for this job.
-        continue-on-error: ${{ inputs.release }}
-        run: |
-          docker pull "$REFERENCE"
-          ./scripts/snyk-scan.sh run container monitor "$REFERENCE"
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
   release:
     name: Publish the GitHub release

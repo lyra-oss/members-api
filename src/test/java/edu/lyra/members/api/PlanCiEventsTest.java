@@ -12,8 +12,7 @@ class PlanCiEventsTest extends PlanCiFixture {
     @Test
     void aPushToMainAppliesTheInfrastructureThenTestsTheCodeAndPublishes() {
         assertThat(plan("full", Map.of("CI_MAIN_PUSH", "true"), "infra/auth0/main.tf"))
-                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "sonar",
-                                           "publish");
+                .containsExactlyInAnyOrder("terraform", "java", "native", "analysis", "sonar", "publish");
     }
 
     @Test

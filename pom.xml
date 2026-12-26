@@ -467,7 +467,7 @@
                 <version>${sonar-maven-plugin.version}</version>
             </plugin>
             <plugin>
-                <!-- Run on demand (e.g. ./mvnw io.snyk:snyk-maven-plugin:code-test), not bound to the lifecycle. CI
+                <!-- Run on demand (./mvnw io.snyk:snyk-maven-plugin:test), not bound to the lifecycle. CI
                      pre-installs the architecture-appropriate CLI where the plugin looks for its own download
                      (scripts/install-snyk-cli.sh), as that download picks the wrong binary on ARM64 runners. -->
                 <groupId>io.snyk</groupId>

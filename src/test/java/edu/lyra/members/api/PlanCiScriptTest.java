@@ -21,35 +21,34 @@ class PlanCiScriptTest extends PlanCiFixture {
     private static final Set<String> CODE = Set.of("java", "native", "analysis", "mutation", "sonar");
 
     @Test
-    void documentationAndAgentFilesRunNothingButTheDependencyScan() {
+    void documentationAndAgentFilesRunNothing() {
         assertThat(plan("full", "README.md", ".claude/CLAUDE.md", ".agents/skills/x/SKILL.md", "LICENSE",
                         ".github/dependabot.yml", ".github/snyk-fix-instructions.md"))
-                .containsExactly("dependency-scan");
+                .isEmpty();
     }
 
     @Test
     void terraformFilesRunTheTerraformJobAndTheTestsThatReadThem() {
         assertThat(plan("full", "infra/auth0/main.tf", ".terraformignore"))
-                .containsExactlyInAnyOrder("dependency-scan", "terraform", "infra-tests");
+                .containsExactlyInAnyOrder("terraform", "infra-tests");
     }
 
     @Test
     void theModuleTheIntegrationTestsDeployWithRunsThemToo() {
         assertThat(plan("full", "infra/aws/modules/service/function.tf"))
-                .containsExactlyInAnyOrder("dependency-scan", "terraform", "java", "native", "analysis", "sonar");
+                .containsExactlyInAnyOrder("terraform", "java", "native", "analysis", "sonar");
     }
 
     @Test
     void theFilesTheCodeAndTheInfrastructureShareRunBoth() {
         assertThat(plan("full", "security/permissions.json"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "terraform", "java", "native",
-                                           "analysis", "mutation", "sonar");
+                .containsExactlyInAnyOrder("lint", "terraform", "java", "native", "analysis", "mutation", "sonar");
     }
 
     @Test
     void theCollectionRunsItsOwnChecksAndNoOtherTest() {
         assertThat(plan("full", "postman/collections/members.json", ".postman/resources.yaml"))
-                .containsExactlyInAnyOrder("dependency-scan", "api-artifacts");
+                .containsExactly("api-artifacts");
     }
 
     @Test
@@ -61,20 +60,26 @@ class PlanCiScriptTest extends PlanCiFixture {
     @Test
     void aWorkflowOutsideThePipelineIsLintedAndHeldToWhatTheTestsAskOfIt() {
         assertThat(plan("full", ".github/workflows/dependabot-fix.yml"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "infra-tests");
+                .containsExactlyInAnyOrder("lint", "infra-tests");
     }
 
     @Test
     void thePipelineItselfRunsTheWholeBuild() {
         assertThat(plan("full", ".github/workflows/publish.yml", ".github/actions/setup-java-build/action.yml"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis", "mutation",
-                                           "sonar");
+                .containsExactlyInAnyOrder("lint", "java", "native", "analysis", "mutation", "sonar");
     }
 
     @Test
     void aBuildpackIsLintedAndTheImageBuiltWithIt() {
         assertThat(plan("full", "src/buildpacks/lambda-web-adapter/bin/build"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis", "sonar");
+                .containsExactlyInAnyOrder("lint", "java", "native", "analysis", "sonar");
+    }
+
+    @Test
+    void onlyWhatCanBringAVulnerabilityScansTheDependencies() {
+        assertThat(plan("full", "pom.xml")).contains("dependency-scan");
+        assertThat(plan("full", "scripts/snyk-scan.sh")).contains("dependency-scan").doesNotContain("java");
+        assertThat(plan("full", "src/main/java/A.java")).contains("java").doesNotContain("dependency-scan");
     }
 
     @Test
@@ -102,8 +107,7 @@ class PlanCiScriptTest extends PlanCiFixture {
             final Set<String> others = files.map(Path::toString).filter(PlanCiScriptTest::isOutsideThePipeline)
                                             .collect(Collectors.toSet());
             assertThat(others).isNotEmpty().allSatisfy(
-                    path -> assertThat(plan("full", path))
-                            .containsExactlyInAnyOrder("dependency-scan", "lint", "infra-tests"));
+                    path -> assertThat(plan("full", path)).containsExactlyInAnyOrder("lint", "infra-tests"));
         }
     }
 

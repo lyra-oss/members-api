@@ -28,23 +28,23 @@ class PlanCiImageTest extends PlanCiFixture {
     @Test
     void aScriptOfTheReleaseAndItsTestRunTheJavaBuildAlone() {
         assertThat(plan("full", "scripts/release/Deploy.java", "scripts/CheckCoverage.java"))
-                .containsExactlyInAnyOrder("dependency-scan", "java", "analysis", "sonar");
+                .containsExactlyInAnyOrder("java", "analysis", "sonar");
         assertThat(plan("full", ".github/actions/copy-release-image/action.yml", "scripts/plan-ci.sh"))
-                .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "analysis", "sonar");
+                .containsExactlyInAnyOrder("lint", "java", "analysis", "sonar");
     }
 
     @Test
     void aUnitTestRunsTheMutationTestsButNotTheImage() {
         assertThat(plan("full", "src/test/java/edu/lyra/members/api/kid/domain/KidTest.java",
                         "src/test/java/edu/lyra/members/api/release/Scripts.java"))
-                .containsExactlyInAnyOrder("dependency-scan", "java", "analysis", "mutation", "sonar");
+                .containsExactlyInAnyOrder("java", "analysis", "mutation", "sonar");
     }
 
     @Test
     void theContractTestRunsTheJavaBuildAlone() {
         assertThat(plan("full", "src/test/java/edu/lyra/members/api/contract/ApiContractTest.java",
                         "src/test/resources/contract/schemathesis.toml"))
-                .containsExactlyInAnyOrder("dependency-scan", "java", "analysis", "sonar");
+                .containsExactlyInAnyOrder("java", "analysis", "sonar");
     }
 
     @Test
@@ -76,7 +76,7 @@ class PlanCiImageTest extends PlanCiFixture {
             }
         });
 
-        assertThat(files).contains("scripts/snyk-scan.sh", ".github/actions/setup-java-build/action.yml")
+        assertThat(files).contains("scripts/scan-image.sh", ".github/actions/setup-java-build/action.yml")
                          .allSatisfy(file -> assertThat(plan("full", file)).contains("native"));
     }
 

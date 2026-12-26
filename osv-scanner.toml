@@ -1,0 +1,7 @@
+# Vulnerabilities that scripts/scan-image.sh leaves out. Accept one only when it cannot be fixed yet or does
+# not apply, say why, and give it a date, after which it counts again:
+#
+#   [[IgnoredVulns]]
+#   id = "CVE-2026-12345"
+#   ignoreUntil = 2027-03-01
+#   reason = "The function that has it is never called; fixed in 3.2, which needs Spring Boot 4.3"

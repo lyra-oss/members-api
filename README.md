@@ -463,8 +463,8 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | Job               | Runs for                                       | What it does                                                                                                                |
 |-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
-| `dependency-scan` | every run but a branch's quick one             | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                       |
-| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar, Snyk Code        |
+| `dependency-scan` | `pom.xml`, k6's npm files                      | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                       |
+| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar                   |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks and apply on `main`; `terraform-plan`, checks and plan elsewhere |
 | `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
@@ -493,7 +493,7 @@ What runs depends on the event:
 - **Push to another branch with no pull request:** the checks that need no secret (format, build, unit tests,
   coverage, the API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
 - **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
-- **Dependabot and Snyk fix branches:** the same pipeline, without the mutation tests, Sonar and Snyk Code.
+- **Dependabot and `snyk/fix-*` branches:** the same pipeline, without the mutation tests and Sonar.
 
 On `main` and for a release tag, `native` pushes the verified image as `sha-<commit>`; once `java` has passed too,
 `publish` adds the version tag to that same image, so what is published is what was tested. The two go to two packages:
@@ -512,7 +512,33 @@ The integration tests run once, against the native image. A GitHub-hosted runner
 compile on a larger one, set the repository variable `NATIVE_RUNNER` to its label.
 
 Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release.
-`dependabot-fix.yml` repairs a failing Maven or Snyk update, and regenerates stale API artifacts on a branch.
+`dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
+branch.
+
+### What fails the build
+
+| Check                                             | It fails when                                                                      |
+|---------------------------------------------------|------------------------------------------------------------------------------------|
+| Coverage (JaCoCo)                                 | less than 90 % of the lines or branches is covered, overall or in new code         |
+| Mutation tests (PIT)                              | a mutant survives                                                                  |
+| The image (OSV-Scanner)                           | it has a critical vulnerability (CVSS 9.0) that the distribution has already fixed |
+| `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |
+| Migrations (Squawk)                               | a new one would lock or break a live version                                       |
+| The API (oasdiff)                                 | a change breaks its clients and no commit says so                                  |
+| Performance (k6)                                  | the smoke test is over its response times                                          |
+| Code (CodeQL, SonarCloud)                         | there is a new error or a high severity finding; the quality gate fails            |
+
+CodeQL runs outside `ci.yml`, in GitHub's own setup, and the branch ruleset stops the merge.
+
+The dependencies fail no build: `dependency-scan` and Dependabot report what they find, and every Friday
+`snyk-weekly-fix.yml` opens a pull request that fixes it. It also scans the published image, because a vulnerability can
+turn up when nothing changes. To accept one of the image for a while, add it to `osv-scanner.toml` with a reason and a
+date. The results of the scans are in the repository's code scanning alerts. To run them, with Docker:
+
+```shell
+./scripts/scan-image.sh <reference>
+./scripts/scan-infrastructure.sh
+```
 
 ## Testing
 
@@ -597,7 +623,7 @@ whatever has no source line, such as the methods Hibernate adds to entities.
 
 SonarCloud analyses the application, the shell scripts, the Terraform files, the workflows and actions, and the `pom.xml`;
 the k6 scripts count as test code (the pom's `sonar.sources`, `sonar.tests` and exclusions say which). A pull request
-that changes only `infra/` is not analysed by it (the `terraform` job runs `tflint` and Snyk IaC there); the merge
+that changes only `infra/` is not analysed by it (the `terraform` job runs `tflint` and Checkov there); the merge
 commit is.
 
 CI also fails when a mutant survives, that is, when no test notices that the code was changed:

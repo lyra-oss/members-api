@@ -5,12 +5,13 @@
 #
 #   actionlint   checks the workflows and actions
 #   oasdiff      finds changes of the API that break its clients (scripts/check-api-compatibility.sh)
+#   osv-scanner  finds the known vulnerabilities of the image (scripts/scan-image.sh)
 #   squawk       finds migrations that stop a live version (scripts/lint-migrations.sh)
 #
 # Usage: scripts/install-tool.sh <tool> [destination directory]      (default: a new temporary directory)
 set -euo pipefail
 
-tool=${1:?Usage: $0 <actionlint|oasdiff|squawk> [destination directory]}
+tool=${1:?Usage: $0 <actionlint|oasdiff|osv-scanner|squawk> [destination directory]}
 dest=${2:-$(mktemp -d)}
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) os=linux cpu=amd64 ;;
@@ -36,6 +37,10 @@ case "$tool" in
     release=oasdiff/oasdiff/releases/download/v$version
     if [[ $os == darwin ]]; then cpu=all; fi # One build is for both of Apple's architectures.
     file=oasdiff_${version}_${os}_$cpu.tar.gz checksums=checksums.txt ;;
+  osv-scanner)
+    version=2.8.1
+    release=google/osv-scanner/releases/download/v$version
+    file=osv-scanner_${os}_$cpu checksums=osv-scanner_SHA256SUMS ;;
   squawk)
     version=2.77.0
     release=sbdchd/squawk/releases/download/v$version
