@@ -61,7 +61,7 @@ public class Kid
     private LocalDate birthdate;
 
     @Setter
-    @Column(name = "PARENT_ID")
+    @Column(name = "PARENT_ID", nullable = false)
     private UUID parentId;
 
     @Setter

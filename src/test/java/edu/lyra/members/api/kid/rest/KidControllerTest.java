@@ -53,11 +53,16 @@ class KidControllerTest {
 
     @Test
     void getReturnsTheModelWhenFound() {
-        final KidView  view  = new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null);
+        final KidView  view  = aKid();
         final KidModel model = new KidModel(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         when(this.service.findById(view.id())).thenReturn(Optional.of(view));
         when(this.adapter.toModel(view)).thenReturn(model);
         assertEquals(model, this.controller.get(view.id()).getBody());
+    }
+
+    private static KidView aKid() {
+        return new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), UUID.randomUUID(),
+                           null);
     }
 
     @Test
@@ -71,7 +76,7 @@ class KidControllerTest {
     void createReturnsCreatedWithTheSelfLinkAsLocation() {
         final KidRequest request = new KidRequest("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        final KidView view = new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null);
+        final KidView view = aKid();
         final KidModel model = new KidModel(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         model.add(Link.of("http://localhost" + API_PATH + "/kids/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
@@ -90,7 +95,7 @@ class KidControllerTest {
         final KidPatchRequest  request = new KidPatchRequest(null, "Ruiz", null, null, null);
         final UpdateKidCommand command = new UpdateKidCommand(null, "Ruiz", null, null, null);
         when(this.adapter.toCommand(request)).thenReturn(command);
-        when(this.service.update(id, command)).thenReturn(Optional.of(new KidView(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), null, null)));
+        when(this.service.update(id, command)).thenReturn(Optional.of(aKid()));
         when(this.service.update(missing, command)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NO_CONTENT, this.controller.update(id, request).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.update(missing, request).getStatusCode());

@@ -34,23 +34,16 @@ class KidAssociationsPolicy {
     }
 
     /**
-     * A parent can only claim a kid they registered, and never from another parent.
+     * Only an admin hands a kid over to another parent. A parent may repeat the link with a kid of their own, which
+     * changes nothing.
      */
     void authorizeBinding(final Kid kid, final UUID parentId) {
         log.debug("Authorizing binding of kid {} to parent {}", kid.getId(), parentId);
-        if(AuthenticatedPrincipal.isAdmin()) {
-            return;
-        }
-        final boolean claimable = kid.getParentId() == null || kid.getParentId().equals(parentId);
-        final boolean mayClaim  = AuthenticatedPrincipal.isSelf(parentId) && claimable &&
-                                  this.wasCreatedByCurrentPrincipal(kid);
-        if(! mayClaim) {
+        final boolean mayBind = AuthenticatedPrincipal.isAdmin() ||
+                                AuthenticatedPrincipal.isSelf(parentId) && this.roles.isOwnKid(kid);
+        if(! mayBind) {
             throw new AccessDeniedException("Authenticated user cannot bind this kid to this parent");
         }
-    }
-
-    private boolean wasCreatedByCurrentPrincipal(final Kid kid) {
-        return AuthenticatedPrincipal.currentId().map(id -> id.toString().equals(kid.getCreatedBy())).orElse(false);
     }
 
     void authorizeUnenrolment(final UUID classroomId) {

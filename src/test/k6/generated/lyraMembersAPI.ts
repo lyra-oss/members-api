@@ -717,7 +717,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the parent the kid's parent. A parent can only claim a kid they registered, and not from another parent.
+   * Hands the kid over to the parent. Only an admin gives a kid another parent: a parent may only repeat the link with a kid of their own, which changes nothing.
    * @summary Link a kid to a parent
    */
   kidAssociationsBindParent(

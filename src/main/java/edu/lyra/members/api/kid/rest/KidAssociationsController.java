@@ -41,8 +41,8 @@ class KidAssociationsController {
     }
 
     @Operation(summary = "Link a kid to a parent",
-               description = "Makes the parent the kid's parent. A parent can only claim a kid they " +
-                             "registered, and not from another parent.")
+               description = "Hands the kid over to the parent. Only an admin gives a kid another parent: a " +
+                             "parent may only repeat the link with a kid of their own, which changes nothing.")
     @ApiResponse(responseCode = "409", description = "A resource with the same unique values already exists")
     @SecurityRequirement(name = "oauth2", scopes = "parents.update")
     @PutMapping("/parents/{id}/kids/{kidId}")
