@@ -35,6 +35,8 @@ while IFS= read -r file || [[ -n $file ]]; do
     src/test/k6/package.json | src/test/k6/package-lock.json) k6deps=true ;;
     src/buildpacks/*) code=true image=true workflows=true ;; # Shell scripts, which "lint" checks.
     src/test/java/*IT.java | src/test/java/*/release/ScratchRepository.java) build ;;
+    # It compares the running application with its specification, and catches no mutant.
+    src/test/java/*/api/contract/* | src/test/resources/contract/*) code=true ;;
     # The unit tests and what only they use (PlanCiImageTest).
     src/test/java/*Test.java | src/test/java/*Fixture.java | src/test/java/*/api/Workflow.java | \
       src/test/java/*/api/config/web/* | src/test/java/*/api/release/*) code=true logic=true ;;

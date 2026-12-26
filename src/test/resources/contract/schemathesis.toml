@@ -1,0 +1,127 @@
+# How ApiContractTest compares the application with its specification. Every check is on, and a finding is a defect of
+# one of the two: correct it, and exclude nothing here. https://schemathesis.readthedocs.io
+
+# 422 is documented for a request that the specification allows, but that breaks a rule it can't express or names
+# something that does not exist.
+[checks.positive_data_acceptance]
+expected-statuses = ["2xx", 401, 403, 404, 409, 422]
+
+# 414 is documented for a list whose parameters make the URI too long. The rest are the tool's own.
+[checks.negative_data_rejection]
+expected-statuses = [400, 401, 403, 404, 405, 414, 415, 422]
+
+# What would leave a part of the API untested, and say nothing.
+[warnings]
+fail-on = [
+  "missing_auth",
+  "base_url_mismatch",
+  "dictionary_mismatch",
+  "missing_deserializer",
+  "not_served",
+  "unmatched_filter",
+  "unresolvable_reference",
+  "unsupported_field",
+  "unsupported_regex",
+  "unused_openapi_auth",
+]
+
+# The ids that exist (contract/test-data.sql), which the tool asks the application for. One in five is a random one.
+[dictionaries.adults]
+from-operation = "GET /adults"
+pointer = "/_embedded/adults/*/id"
+parameters = { "query.size" = 100 }
+
+[dictionaries.parents]
+from-operation = "GET /parents"
+pointer = "/_embedded/parents/*/id"
+parameters = { "query.size" = 100 }
+
+[dictionaries.teachers]
+from-operation = "GET /teachers"
+pointer = "/_embedded/teachers/*/id"
+parameters = { "query.size" = 100 }
+
+[dictionaries.kids]
+from-operation = "GET /kids"
+pointer = "/_embedded/kids/*/id"
+parameters = { "query.size" = 100 }
+
+[dictionaries.schools]
+from-operation = "GET /schools"
+pointer = "/_embedded/schools/*/id"
+parameters = { "query.size" = 100 }
+
+[dictionaries.staff]
+from-operation = "GET /schools/{schoolId}/teachers"
+pointer = "/_embedded/teachers/*/id"
+parameters = { "path.schoolId" = { dictionary = "schools" } }
+
+[dictionaries.classrooms]
+from-operation = "GET /schools/{schoolId}/classrooms"
+pointer = "/_embedded/classrooms/*/id"
+parameters = { "path.schoolId" = { dictionary = "schools" } }
+
+[dictionaries.classroomTeachers]
+from-operation = "GET /classrooms/{classroomId}/teachers"
+pointer = "/_embedded/teachers/*/id"
+parameters = { "path.classroomId" = { dictionary = "classrooms" } }
+
+[dictionaries.classroomKids]
+from-operation = "GET /schools/{schoolId}/classrooms/{classroomId}/kids"
+pointer = "/_embedded/kids/*/id"
+parameters = { "path.schoolId" = { dictionary = "schools" }, "path.classroomId" = { dictionary = "classrooms" } }
+
+[parameters]
+"path.parentId" = { dictionary = "parents", probability = 0.8 }
+"path.teacherId" = { dictionary = "teachers", probability = 0.8 }
+"path.schoolId" = { dictionary = "schools", probability = 0.8 }
+"path.classroomId" = { dictionary = "classrooms", probability = 0.8 }
+
+[[operations]]
+include-path-regex = "^/adults/"
+
+[operations.parameters]
+"path.id" = { dictionary = "adults", probability = 0.8 }
+
+[[operations]]
+include-path-regex = "^/parents/"
+
+[operations.parameters]
+"path.id" = { dictionary = "parents", probability = 0.8 }
+"path.kidId" = { dictionary = "kids", probability = 0.8 }
+
+[[operations]]
+include-path-regex = "^/teachers/"
+
+[operations.parameters]
+"path.id" = { dictionary = "teachers", probability = 0.8 }
+
+[[operations]]
+include-path-regex = "^/kids/"
+
+[operations.parameters]
+"path.id" = { dictionary = "kids", probability = 0.8 }
+"body.parent" = { dictionary = "parents", probability = 0.8 }
+"body.classroom" = { dictionary = "classrooms", probability = 0.8 }
+
+[[operations]]
+include-path-regex = "^/schools/"
+
+[operations.parameters]
+"path.id" = { dictionary = "schools", probability = 0.8 }
+"path.teacherId" = { dictionary = "staff", probability = 0.8 }
+
+[[operations]]
+include-path-regex = "^/classrooms/"
+
+[operations.parameters]
+"path.id" = { dictionary = "classrooms", probability = 0.8 }
+"path.teacherId" = { dictionary = "classroomTeachers", probability = 0.8 }
+"path.kidId" = { dictionary = "classroomKids", probability = 0.8 }
+
+[[operations]]
+include-name = "POST /classrooms"
+
+[operations.parameters]
+"body.school" = { dictionary = "schools", probability = 0.8 }
+"body.tutor" = { dictionary = "staff", probability = 0.8 }

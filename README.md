@@ -464,7 +464,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 |-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
 | `dependency-scan` | every run but a branch's quick one             | Snyk Open Source on Maven and on the k6 npm project, to code scanning                                                       |
-| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar, Snyk Code                  |
+| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar, Snyk Code        |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks and apply on `main`; `terraform-plan`, checks and plan elsewhere |
 | `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
@@ -516,10 +516,10 @@ Dependabot proposes the minor and patch updates of an ecosystem together, and wa
 
 ## Testing
 
-`./mvnw test` runs the unit, architecture, module and Cucumber tests; `./mvnw verify` adds the integration tests and
-needs Docker. The tests that read the Terraform files and the access model carry `@Tag("infra")` (inherited from
-`InfrastructureFixture`), so `./mvnw test -Dgroups=infra` runs just those, as CI does for a change to nothing but
-Auth0's Terraform.
+`./mvnw test` runs the unit, architecture, module, Cucumber and [contract](#contract-test) tests; `./mvnw verify` adds
+the integration tests and needs Docker. The tests that read the Terraform files and the access model carry
+`@Tag("infra")` (inherited from `InfrastructureFixture`), so `./mvnw test -Dgroups=infra` runs just those, as CI does
+for a change to nothing but Auth0's Terraform.
 
 Two properties say what the integration tests run against:
 
@@ -564,6 +564,26 @@ function and the migrations reach what they need only shows on AWS, as do the li
 also does not read a secret for a build, as CodeBuild does, and only HCP Terraform and GitHub can sign the tokens AWS
 trusts. The files in `src/test/resources/floci` stand in for that, so the first release to AWS is the first to prove
 those logins.
+
+### Contract test
+
+`ApiContractTest` compares the application with its own OpenAPI description. It starts the application with a PostgreSQL
+database and some data (`src/test/resources/contract/test-data.sql`), and [Schemathesis](https://schemathesis.io) sends
+it some 2,800 requests that it generates from the description: right ones, wrong ones, and sequences of them. Every
+answer has to be one that the description documents, and an internal error is never one.
+
+```shell
+./mvnw test -Dtest=ApiContractTest -Dmaven.build.cache.enabled=false   # about a minute, and only needs Docker
+# Other requests, and more of them, to look further than CI does
+./mvnw test -Dtest=ApiContractTest -Dmaven.build.cache.enabled=false -Dcontract.seed=7 -Dcontract.examples=200
+```
+
+One finding fails it, and comes with the request that repeats it (the whole report is in
+`target/contract/schemathesis.log`). Correct the application or its description: no check is off, and nothing is
+excluded. It is skipped without Docker, but never in CI. It runs on the JVM; what only the native image can get wrong is
+for the scenarios of the Postman collection.
+
+### Coverage and mutation tests
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
 
