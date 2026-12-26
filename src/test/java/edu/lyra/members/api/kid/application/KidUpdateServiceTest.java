@@ -1,6 +1,7 @@
 package edu.lyra.members.api.kid.application;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,11 +28,11 @@ class KidUpdateServiceTest
         final UUID id  = UUID.randomUUID();
         final Kid  kid = aKid();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        final UpdateKidCommand today = new UpdateKidCommand(null, null, LocalDate.now(), null, null);
+        final UpdateKidCommand today = new UpdateKidCommand(null, null, LocalDate.now(ZoneOffset.UTC), null, null);
         assertThrows(BirthdateNotInThePastException.class, () -> this.service.update(id, today));
         verify(this.kidRepository, never()).save(any());
         when(this.kidRepository.save(kid)).thenReturn(kid);
-        final LocalDate        yesterday = LocalDate.now().minusDays(1);
+        final LocalDate        yesterday = LocalDate.now(ZoneOffset.UTC).minusDays(1);
         final UpdateKidCommand past      = new UpdateKidCommand(null, null, yesterday, null, null);
         assertEquals(yesterday, this.service.update(id, past).orElseThrow().birthdate());
     }

@@ -1,6 +1,7 @@
 package edu.lyra.members.api.kid.application;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -89,7 +90,7 @@ public class KidService {
     }
 
     private static void requirePast(final LocalDate birthdate) {
-        if(! birthdate.isBefore(LocalDate.now())) {
+        if(! birthdate.isBefore(LocalDate.now(ZoneOffset.UTC))) {
             throw new BirthdateNotInThePastException(birthdate);
         }
     }

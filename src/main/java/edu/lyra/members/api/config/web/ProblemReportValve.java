@@ -10,8 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
 /**
- * Answers what Tomcat refuses before the application sees it, such as a URI that is too long, as a problem like any
- * other. Tomcat's own answer is a web page.
+ * Answers what no controller sees, because Tomcat (a URI that is too long) or Spring Security's firewall refuses it
+ * first, as a problem like any other. Tomcat's own answer is a web page.
  *
  * @author Esteban Cristóbal Rodríguez
  */

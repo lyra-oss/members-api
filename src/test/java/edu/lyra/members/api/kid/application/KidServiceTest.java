@@ -1,6 +1,7 @@
 package edu.lyra.members.api.kid.application;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -60,7 +61,8 @@ class KidServiceTest
 
     @Test
     void createRefusesAKidWhoIsNotBornYet() {
-        final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.now().plusDays(1));
+        final LocalDate        tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1);
+        final CreateKidCommand command  = new CreateKidCommand("Alicia", "Cristóbal", tomorrow);
         assertThrows(BirthdateNotInThePastException.class, () -> this.service.create(command));
         verifyNoInteractions(this.kidRepository);
     }

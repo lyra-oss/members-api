@@ -263,8 +263,8 @@ A resource's use cases are split by what they change: `ClassroomService` manages
 
 A failure the API reports as a problem extends `ConflictException` (409) or `BusinessRuleException` (422), and
 `ProblemDetailsControllerAdvice` maps it; the database's own failures are answered by
-`DatabaseProblemsControllerAdvice`. What no controller sees is a problem too: `UnhandledErrorController` answers for
-Spring Security and Tomcat, and `ProblemReportValve` for a request that Tomcat can't even read.
+`DatabaseProblemsControllerAdvice`. What no controller sees, because Spring Security or Tomcat refuses it first, is a
+problem too: `ProblemReportValve` writes it.
 
 The OpenAPI description says exactly what a request can be. One that it does not allow is a 400; one that it allows, but
 that breaks a rule it can't express (a birthdate in the future) or names something that does not exist, is a 422. What
