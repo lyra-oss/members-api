@@ -47,7 +47,7 @@ class PipelineConsistencyTest extends InfrastructureFixture {
     /** A push has another name for it: its commit can also be the head of a pull request, which it must not pass. */
     @Test
     void theResultHasTheRequiredNameInAPullRequestAndInTheQueueOnly() {
-        assertThat(JOBS.get("result").get("name").toString()).isEqualTo(
+        assertThat(JOBS.get("result").get("name")).hasToString(
                 "${{ contains(fromJSON('[\"pull_request\", \"merge_group\"]'), github.event_name) && 'CI result' "
                 + "|| 'CI result (branch)' }}");
     }
