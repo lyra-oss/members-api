@@ -66,7 +66,7 @@ class PlanCiScriptTest extends PlanCiFixture {
 
     @Test
     void thePipelineItselfRunsTheWholeBuild() {
-        assertThat(plan("full", ".github/workflows/ci.yml", ".github/actions/setup-java-build/action.yml"))
+        assertThat(plan("full", ".github/workflows/publish.yml", ".github/actions/setup-java-build/action.yml"))
                 .containsExactlyInAnyOrder("dependency-scan", "lint", "java", "native", "analysis", "sonar");
     }
 
@@ -107,7 +107,7 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     private static boolean isOutsideThePipeline(final String workflow) {
-        return Stream.of("/ci.yml", "/terraform.yml", "/github-settings.yml").noneMatch(workflow::endsWith);
+        return Stream.of("/ci.yml", "/publish.yml", "/terraform.yml", "/github-settings.yml").noneMatch(workflow::endsWith);
     }
 
 }

@@ -11,7 +11,7 @@ class MigrationPackageConsistencyTest extends InfrastructureFixture {
 
     @Test
     void theBuildDownloadsWhatTheReleaseCarries() {
-        final String release = valueIn(".github/workflows/ci.yml", "(?s)gh release create(.*?)--notes");
+        final String release = valueIn(".github/workflows/publish.yml", "(?s)gh release create(.*?)--notes");
         for(final String kind : new String[]{".tar.gz", ".sigstore.json"}) {
             assertThat(release).contains("\"members-api-migrations-$TAG" + kind + "\"");
             assertThat(read(BUILD)).contains("\"$release/members-api-migrations-v$VERSION" + kind + "\"");

@@ -11,7 +11,7 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
 
     @Test
     void aReleaseStartsTheDeploymentOfMainWithInputsThatItTakes() {
-        final String command = valueIn(".github/workflows/ci.yml", "gh workflow run deploy.yml --ref main (.+)");
+        final String command = valueIn(".github/workflows/publish.yml", "gh workflow run deploy.yml --ref main (.+)");
 
         assertThat(command).contains("-f only-newer=true");
         for(final String input : new String[]{"version", "environment", "only-newer"}) {

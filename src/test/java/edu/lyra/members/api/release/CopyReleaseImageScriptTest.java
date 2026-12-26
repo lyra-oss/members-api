@@ -25,7 +25,7 @@ class CopyReleaseImageScriptTest {
     }
 
     @Test
-    void theImageThatCiBuiltFromTheTagIsCopiedUnderItsCommit() {
+    void theImageThatWasPublishedFromTheTagIsCopiedUnderItsCommit() {
         this.ecr("", "echo sha256:built > \"$0.ecr\"");
 
         final TinyRepository.Result result = this.copy();
@@ -34,7 +34,7 @@ class CopyReleaseImageScriptTest {
         assertThat(result.output()).contains("release=0.1.0@" + this.commit);
         assertThat(this.repository.commands().calls())
                 .contains("gh attestation verify oci://ghcr.io/acme/api@sha256:built --repo acme/api"
-                          + " --signer-workflow acme/api/.github/workflows/ci.yml --source-ref refs/tags/v0.1.0"
+                          + " --signer-workflow acme/api/.github/workflows/publish.yml --source-ref refs/tags/v0.1.0"
                           + " --source-digest " + this.commit + " --deny-self-hosted-runners")
                 .contains("docker buildx imagetools create --prefer-index=false --tag " + TARGET + ":sha-"
                           + this.commit + " ghcr.io/acme/api@sha256:built");

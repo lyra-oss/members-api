@@ -15,7 +15,7 @@ locals {
     /tmp/gh_2.108.0_linux_amd64/bin/gh attestation verify /tmp/migrations.tar.gz \
       --bundle /tmp/migrations.sigstore.json \
       --repo lyra-oss/members-api \
-      --signer-workflow lyra-oss/members-api/.github/workflows/ci.yml \
+      --signer-workflow lyra-oss/members-api/.github/workflows/publish.yml \
       --source-ref "refs/tags/v$VERSION" \
       --source-digest "$COMMIT" \
       --deny-self-hosted-runners

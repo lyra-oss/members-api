@@ -1,0 +1,45 @@
+name: Tag a release candidate
+
+# Called by ci.yml after a push to a release branch whose checks passed. The tag starts ci.yml again, which publishes
+# the candidate.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Tag it
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: release
+    # One candidate at a time for a branch, and only the newest waiting run is kept.
+    concurrency:
+      group: candidate-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - name: Work out the candidate
+        # None for a commit that the branch has moved past (the newer one's run makes it), that has one already, or
+        # whose version is released.
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [ "$tip" != "$GITHUB_SHA" ]; then echo "$GITHUB_REF_NAME has moved on to $tip"; exit 0; fi
+          java scripts/Release.java candidate >> "$GITHUB_OUTPUT"
+      - name: Tag the candidate
+        if: steps.versions.outputs.version != ''
+        uses: ./.github/actions/push-release-tag
+        with:
+          version: ${{ steps.versions.outputs.version }}
+          development: ${{ steps.versions.outputs.development }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
