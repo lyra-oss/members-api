@@ -13,6 +13,13 @@ class TeacherPolicy {
 
     private final RoleRevocation roleRevocation;
 
+    void authorizeRegistration(final Adult adult) {
+        log.debug("Authorizing the registration of adult {} as a teacher", adult.getId());
+        if(adult.isTeacherRevoked()) {
+            throw new AccessDeniedException("An admin removed the teacher role: only an admin gives it back");
+        }
+    }
+
     void authorizeUpdate(final Adult teacher) {
         log.debug("Authorizing update of teacher {}", teacher.getId());
         if(this.isNotAdminNorSelf(teacher)) {

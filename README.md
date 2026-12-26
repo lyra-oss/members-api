@@ -85,7 +85,9 @@ the classroom, not there. An admin gets every kid.
 
 A scope alone is not enough to register a kid or to use an account at `/parents` or `/teachers`, not even the caller's
 own: the application must also have the caller as a parent or as a teacher, whatever the token says. A caller who is not
-one yet registers with `POST /parents` or `POST /teachers`, which takes only the permission.
+one yet registers with `POST /parents` or `POST /teachers`, which takes only the permission. Someone who gave a role up
+can register for it again; someone who lost it to an admin cannot, and needs an admin to give it back
+(`PUT /adults/{id}/parent`, `PUT /adults/{id}/teacher`).
 
 A school may have a **director**: a member of its staff, appointed and removed by an admin
 (`PUT /schools/{id}/director/{teacherId}`, `DELETE /schools/{id}/director`). With the permissions of a teacher, the

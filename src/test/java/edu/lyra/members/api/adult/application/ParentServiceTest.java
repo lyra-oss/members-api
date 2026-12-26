@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -65,6 +66,18 @@ class ParentServiceTest
         verify(this.adultRepository, never()).delete(any());
         assertFalse(parent.isParent());
         assertTrue(parent.isTeacher());
+    }
+
+    @Test
+    void deleteRemembersWhetherAnAdminRemovedTheRole() {
+        final Adult parent = aParent();
+        when(this.adultRepository.findParentForUpdate(parent.getId())).thenReturn(Optional.of(parent));
+        authenticateAs(parent.getId());
+        this.service.delete(parent.getId());
+        assertFalse(parent.isParentRevoked());
+        authenticateAs(UUID.randomUUID(), "admin");
+        this.service.delete(parent.getId());
+        assertTrue(parent.isParentRevoked());
     }
 
     @Test

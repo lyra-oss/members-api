@@ -52,7 +52,9 @@ class TeacherController {
     }
 
     @Operation(summary = "Register a teacher",
-               description = "Registers the caller as a teacher and returns it, with its URI in the Location header.")
+               description = "Registers the caller as a teacher and returns it, with its URI in the Location " +
+                             "header. Forbidden to someone whose teacher role an admin removed: only an admin " +
+                             "gives it back.")
     @ApiResponse(responseCode = "409", description = "Already registered, or the e-mail address is taken")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.create")
     @PostMapping
@@ -75,8 +77,8 @@ class TeacherController {
     }
 
     @Operation(summary = "Delete a teacher",
-               description = "Removes the teacher role; the adult is kept. Fails while they are still " +
-                             "assigned to a classroom or a school.")
+               description = "Removes the teacher role; the adult is kept. If an admin does it, only an admin " +
+                             "gives the role back. Fails while they are still assigned to a classroom or a school.")
     @ApiResponse(responseCode = "409", description = "The teacher is still assigned to a classroom or a school")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.delete")
     @DeleteMapping("/{id}")

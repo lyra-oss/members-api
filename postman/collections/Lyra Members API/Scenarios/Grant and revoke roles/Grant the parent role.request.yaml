@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes the adult a parent. Admin only.
+  Makes the adult a parent, also after an admin removed that role. Admin only.
 
   **Required scope:** `adults.update`
 

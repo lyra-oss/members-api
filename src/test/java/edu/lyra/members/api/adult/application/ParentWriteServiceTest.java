@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 
 import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,6 +82,19 @@ class ParentWriteServiceTest
         when(this.adultRepository.findById(parent.getId())).thenReturn(Optional.of(parent));
         final RegisterAdultCommand command = new RegisterAdultCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
         assertThrows(AlreadyRegisteredException.class, () -> this.service.register(command));
+        verify(this.adultRepository, never()).save(any());
+    }
+
+    @Test
+    void registerIsRefusedWhenThePolicySaysSo() {
+        final Adult adult = aParent();
+        adult.setParent(false);
+        authenticateAs(adult.getId());
+        when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRegistration(adult);
+        final RegisterAdultCommand command = new RegisterAdultCommand("Someone", "Else", "someone@example.com");
+        assertThrows(AccessDeniedException.class, () -> this.service.register(command));
+        assertFalse(adult.isParent());
         verify(this.adultRepository, never()).save(any());
     }
 
