@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** What scripts/Retire.java deletes on GitHub, and in which order. */
 class RetireDeletionScriptTest extends RetireScriptFixture {
 
-    private static final String PACKAGE = "orgs/acme/packages/container/members-api/versions/";
+    private static final String PACKAGE = "orgs/acme/packages/container/api/versions/";
 
     // The image of 0.1.0 with its attestation index and manifest, another version's image, and one release.
     private static final String PUBLISHED = """

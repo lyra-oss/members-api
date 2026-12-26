@@ -1,5 +1,7 @@
 /* The commands that the release scripts run. One that fails ends the script, unless the script catches it. */
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -27,19 +29,21 @@ final class Commands {
             final Map<String, String> variables,
             final String... command
     ) {
-        final ProcessBuilder builder = new ProcessBuilder(List.of(command))
-                .redirectError(ProcessBuilder.Redirect.INHERIT);
-        builder.environment().putAll(variables);
-        try {
-            final Process process = builder.start();
-            final byte[] output = process.getInputStream().readAllBytes();
-            if(process.waitFor() != 0) {
-                throw new IllegalStateException(command[0] + " " + command[1] + " failed: "
-                                                + new String(output, StandardCharsets.UTF_8));
-            }
-            return output;
-        } catch(final IOException | InterruptedException e) {
-            throw new IllegalStateException(command[0] + " did not run", e);
+        final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        if(execute(variables, output, command) != 0) {
+            throw new IllegalStateException(command[0] + " " + command[1] + " failed: "
+                                            + output.toString(StandardCharsets.UTF_8));
+        }
+        return output.toByteArray();
+    }
+
+    // Runs a command for what it does: what it prints goes to the log, apart from what the script itself prints.
+    static void show(
+            final Map<String, String> variables,
+            final String... command
+    ) {
+        if(execute(variables, System.err, command) != 0) {
+            throw new IllegalStateException(command[0] + " " + command[1] + " failed");
         }
     }
 
@@ -48,6 +52,23 @@ final class Commands {
         System.err.println(reason);
         System.exit(1);
         return null;
+    }
+
+    private static int execute(
+            final Map<String, String> variables,
+            final OutputStream output,
+            final String... command
+    ) {
+        final ProcessBuilder builder = new ProcessBuilder(List.of(command))
+                .redirectError(ProcessBuilder.Redirect.INHERIT);
+        builder.environment().putAll(variables);
+        try {
+            final Process process = builder.start();
+            process.getInputStream().transferTo(output);
+            return process.waitFor();
+        } catch(final IOException | InterruptedException e) {
+            throw new IllegalStateException(command[0] + " did not run", e);
+        }
     }
 
 }

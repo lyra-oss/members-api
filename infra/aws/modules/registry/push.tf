@@ -1,4 +1,4 @@
-# Lets CI push the image of a release (.github/actions/copy-release-image).
+# Lets a deployment push the image of a release (.github/workflows/deploy-image.yml).
 resource "aws_iam_role" "push" {
   name               = "${var.name}-push"
   assume_role_policy = local.trust_jobs_of_main

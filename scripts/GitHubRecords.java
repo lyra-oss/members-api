@@ -11,9 +11,8 @@ final class GitHubRecords {
     // "files" are the digests of what it carries.
     record Release(String id, String tag, List<String> files) {}
 
-    // "versions" is the path of the package's versions.
-    static List<Image> images(final String versions) {
-        return list(versions, ".[] | [.id, .name, (.metadata.container.tags | join(\" \"))] | @tsv",
+    static List<Image> images() {
+        return list(GitHub.imageVersions(), ".[] | [.id, .name, (.metadata.container.tags | join(\" \"))] | @tsv",
                     columns -> new Image(columns[0], columns[1], words(columns[2])));
     }
 
