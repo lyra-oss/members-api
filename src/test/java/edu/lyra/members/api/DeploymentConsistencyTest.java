@@ -27,7 +27,7 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
         assertThat(Workflow.named("retire-aws.yml").jobs().get("images")).doesNotContainKey("environment");
         assertThat(read(DEPLOY)).contains("github.ref == 'refs/heads/main'")
                                 .contains("\n    environment: ${{ inputs.environment }}");
-        assertThat(read("infra/aws/modules/registry/push.tf")).contains("members-api:ref:refs/heads/main");
+        assertThat(read("infra/aws/modules/registry/trust.tf")).contains("members-api:ref:refs/heads/main");
     }
 
     @Test
