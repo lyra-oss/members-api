@@ -333,6 +333,19 @@ roles, and lets you delete a parent who still has kids. To get a documented erro
 `x-mock-response-code: 409`. So it is for developing a client, never for testing the API: `PostmanCollectionIT` does
 that. It answers on every network interface while it runs, so never send it a real token.
 
+## Changes of the API that break its clients
+
+The clients of `/v0` count on what its specification says until that version is retired. So CI compares the committed
+specification with the one before the change ([oasdiff](https://github.com/oasdiff/oasdiff)), and fails when a client
+could stop working: a path that is gone, a field that became required, a response without a field it had.
+
+```shell
+./scripts/check-api-compatibility.sh   # compares with origin/main; needs jq
+```
+
+If the change is on purpose, say so in one of its commits, as Conventional Commits do: `feat!: ...` or a line
+`BREAKING CHANGE: ...`. A new major version (`/v1`) may differ in everything, since the one before stays live.
+
 ## Generated API artifacts
 
 The collection, the specification and the k6 client below are **generated** from the application's own OpenAPI

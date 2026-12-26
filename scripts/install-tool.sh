@@ -4,12 +4,13 @@
 # proxy serves for the tag, and the scan of the workflows rightly asks for dependencies to be verified.)
 #
 #   actionlint   checks the workflows and actions
+#   oasdiff      finds changes of the API that break its clients (scripts/check-api-compatibility.sh)
 #   squawk       finds migrations that stop a live version (scripts/lint-migrations.sh)
 #
 # Usage: scripts/install-tool.sh <tool> [destination directory]      (default: a new temporary directory)
 set -euo pipefail
 
-tool=${1:?Usage: $0 <actionlint|squawk> [destination directory]}
+tool=${1:?Usage: $0 <actionlint|oasdiff|squawk> [destination directory]}
 dest=${2:-$(mktemp -d)}
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) os=linux cpu=amd64 ;;
@@ -19,7 +20,10 @@ case "$(uname -s)-$(uname -m)" in
   *) echo "Unsupported platform: $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
 
-download() { curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$dest/$2" "https://github.com/$1/$2"; }
+download() {
+  local from=$1 name=$2
+  curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$dest/$name" "https://github.com/$from/$name"
+}
 
 mkdir -p "$dest"
 case "$tool" in
@@ -27,6 +31,11 @@ case "$tool" in
     version=1.7.12
     release=rhysd/actionlint/releases/download/v$version
     file=actionlint_${version}_${os}_$cpu.tar.gz checksums=actionlint_${version}_checksums.txt ;;
+  oasdiff)
+    version=1.46.0
+    release=oasdiff/oasdiff/releases/download/v$version
+    if [[ $os == darwin ]]; then cpu=all; fi # One build is for both of Apple's architectures.
+    file=oasdiff_${version}_${os}_$cpu.tar.gz checksums=checksums.txt ;;
   squawk)
     version=2.77.0
     release=sbdchd/squawk/releases/download/v$version
