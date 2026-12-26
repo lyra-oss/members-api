@@ -51,6 +51,7 @@ jobs:
       dependency-scan: ${{ steps.plan.outputs.dependency-scan }}
       java: ${{ steps.plan.outputs.java }}
       analysis: ${{ steps.plan.outputs.analysis }}
+      mutation: ${{ steps.plan.outputs.mutation }}
       native: ${{ steps.plan.outputs.native }}
       terraform: ${{ steps.plan.outputs.terraform }}
       infra-tests: ${{ steps.plan.outputs.infra-tests }}
@@ -222,8 +223,9 @@ jobs:
           npm ci --ignore-scripts
           npm run typecheck
       - name: Run the mutation tests
-        # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for.
-        if: needs.changes.outputs.analysis == 'true'
+        # Dependency updates (Dependabot, Snyk fixes) change no code the tests were written for, and a change to a
+        # script or a workflow changes neither the mutated code nor the tests that catch the mutants.
+        if: needs.changes.outputs.mutation == 'true'
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage -DmutationThreshold=90
       - name: Run the SonarCloud analysis
         # Waits for the quality gate on a pull request, so that failing it fails this job (and "CI result"). After a
@@ -263,8 +265,19 @@ jobs:
 
   terraform:
     name: Terraform
+    # On main alone, where it applies the change, because "native" waits for it.
     needs: changes
-    if: needs.changes.outputs.terraform == 'true'
+    if: needs.changes.outputs.terraform == 'true' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/terraform.yml
+    secrets: inherit
+
+  terraform-plan:
+    name: Terraform
+    # Everywhere else, where it changes nothing that another job could wait for.
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true' && github.ref != 'refs/heads/main'
     permissions:
       contents: read
     uses: ./.github/workflows/terraform.yml
@@ -362,6 +375,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+      - name: Start pulling the builder of the image
+        # It takes half a minute, in which Java is set up and the code compiled. The build then pulls only what is
+        # missing. This is the builder that Spring Boot's plugin uses unless the pom names one: with another name here
+        # the build is as right, and slower.
+        run: nohup docker pull --quiet paketobuildpacks/ubuntu-resolute-builder:latest > /dev/null 2>&1 &
       - uses: ./.github/actions/setup-java-build
       - name: Build the native image
         # Without the tests: "java" runs them.
@@ -469,7 +487,7 @@ jobs:
     name: Release candidate
     # A push to a release branch whose checks passed. Nothing happens until the release GitHub App exists
     # (docs/releases.md).
-    needs: [ changes, lint, dependency-scan, java, terraform, native ]
+    needs: [ changes, lint, dependency-scan, java, terraform-plan, native ]
     if: >-
       ${{ !cancelled() && needs.changes.outputs.candidate == 'true' && vars.RELEASE_APP_CLIENT_ID != ''
       && !contains(needs.*.result, 'failure') && needs.java.result == 'success' && needs.native.result == 'success' }}
@@ -484,7 +502,8 @@ jobs:
     if: always()
     needs:
       [
-        changes, lint, dependency-scan, java, terraform, infra-tests, api-artifacts, k6, native, publish, candidate
+        changes, lint, dependency-scan, java, terraform, terraform-plan, infra-tests, api-artifacts, k6, native,
+        publish, candidate
       ]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5

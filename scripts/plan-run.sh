@@ -36,6 +36,7 @@ case "$EVENT:$GITHUB_REF" in
     # The pull request's own run does the work.
     if [[ $(open_pull_requests) -gt 0 ]]; then mode=skip; else mode=quick; fi ;;
   *:refs/heads/main) base="$GITHUB_SHA~1" ;;
+  *) ;; # A manual run on another branch: compared with main.
 esac
 
 if [[ -z $range ]] || ! files=$(git diff --name-only "$range"); then files='*'; fi
