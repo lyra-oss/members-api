@@ -50,8 +50,8 @@ and the SCM tag of its target. The end of its title, `(copied from release/vX.Y.
 when you merge. A change that does not merge, or that touches a workflow, is not copied: the run fails and names the
 targets to copy to by hand. So the app needs no permission to change workflows.
 
-They do nothing until a GitHub App for releases exists. It needs the repository permissions *Contents* and *Pull
-requests* (read and write), installed on this repository only; its client ID in the repository variable
+They do nothing until a GitHub App for releases exists ([The GitHub Apps](infrastructure.md#the-github-apps)), with the
+repository permissions *Contents* and *Pull requests* (read and write); its client ID in the repository variable
 `RELEASE_APP_CLIENT_ID`; and its private key in the secret `RELEASE_APP_PRIVATE_KEY` of an environment `release` that
 only `main` and `release/*` may deploy to. The app bypasses no ruleset and pushes no commit to `main` or a release
 branch. What is still to come is in [the release plan](release-plan.md).
@@ -97,8 +97,8 @@ the workflow's, not AWS's.
 If GitHub or AWS refuses a deletion, the run stops with its reason. For AWS, which comes last, use **Re-run failed
 jobs**: a new run no longer finds the version, whose tags are gone.
 
-It does nothing until a second GitHub App exists, with the repository permission *Contents* (read and write), installed
-on this repository only: its client ID in the repository variable `RETIREMENT_APP_CLIENT_ID`, its private key in the
-secret `RETIREMENT_APP_PRIVATE_KEY` of the `retirement` environment, and its app ID in the Terraform variable
-`retirement_app_id`, which lets it, and no other bot, delete release tags. The run also stops while the environment has
-no required reviewer, so apply [the GitHub settings](infrastructure.md#github-settings) first.
+It does nothing until a second GitHub App exists ([The GitHub Apps](infrastructure.md#the-github-apps)), with the
+repository permission *Contents* (read and write): its client ID in the repository variable `RETIREMENT_APP_CLIENT_ID`,
+its private key in the secret `RETIREMENT_APP_PRIVATE_KEY` of the `retirement` environment, and its app ID in the
+Terraform variable `retirement_app_id`, which lets it, and no other bot, delete release tags. The run also stops while
+the environment has no required reviewer, so apply [the GitHub settings](infrastructure.md#github-settings) first.

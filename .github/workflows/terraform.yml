@@ -132,7 +132,7 @@ jobs:
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" apply -auto-approve
 
-  # In a workflow of its own: it holds the token of the other HCP Terraform organization. A pull request gets no plan
+  # In a workflow of its own: it holds the token that is for main alone. A pull request gets no plan
   # of these settings, as the token would reach whatever its branch runs.
   settings:
     name: Apply the GitHub settings

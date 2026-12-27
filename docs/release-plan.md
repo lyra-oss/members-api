@@ -39,5 +39,5 @@ What was decided about the release process, and what is still to come. How it wo
 What each one needs is in [Versions and releases](releases.md) and [Infrastructure](infrastructure.md). All but
 production's tenant is built, and none of it has run for real.
 
-Until production has its own tenant, staging trusts the development one: whoever holds the token of the development
-organization can get a token that staging accepts, so staging takes no real data.
+Until production has its own tenant, staging trusts the development one: whoever holds `TF_API_TOKEN` can get a token
+that staging accepts, so staging takes no real data.
