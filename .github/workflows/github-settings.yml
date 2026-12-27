@@ -11,6 +11,7 @@ jobs:
   apply:
     name: Apply
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
     environment: infrastructure
     concurrency:
       group: terraform-github

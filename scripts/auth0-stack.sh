@@ -21,9 +21,12 @@ changes='.resource_instances | map(select(.change.actions[0] != "no-op"))
 
 fail() { echo "::error::$*" >&2; exit 1; }
 # The token goes in a config read from a pipe, not in the arguments, where `ps` would show it.
+# What fails is tried again for half a minute. Then it ends the script, but only if the request is assigned to a
+# variable, by itself and in the main shell: in a condition, in the list of a "for" or inside another $(...), bash goes
+# on with an empty text, and a loop that waits for a status never ends.
 get() {
   local path=$1
-  curl -fsSL --proto '=https' --proto-redir '=https' \
+  curl -fsSL --retry 5 --retry-all-errors --max-time 60 --proto '=https' --proto-redir '=https' \
     --config <(printf 'header = "Authorization: Bearer %s"\n' "$TF_TOKEN_app_terraform_io") "$api/$path"
 }
 artifact() {
@@ -39,38 +42,43 @@ steps() {
   get "stack-deployment-runs/$run/stack-deployment-steps" |
     jq -c '[.data[] | {id, type: .attributes["operation-type"], status: .attributes.status}]'
 }
-# The newest run of each deployment group of a configuration, i.e. one per deployment.
-runs() {
-  local configuration=$1 group
-  for group in $(get "stack-configurations/$configuration/stack-deployment-groups" | jq -r '.data[].id'); do
-    get "stack-deployment-groups/$group/stack-deployment-runs" |
-      jq -r '.data | sort_by(.attributes["created-at"]) | last.id'
-  done
-}
 
-# Uploads the configuration, waits until HCP has read it and prints its id.
+# Uploads the configuration and waits until HCP has read it. Leaves in `runs` the newest run of each of its deployment
+# groups, i.e. one per deployment.
 upload() {
-  local configuration
-  configuration=$(terraform stacks configuration upload "${target[@]}" -json "$@" |
-    jq -r 'select(.data.configuration_id).data.configuration_id')
-  until [[ $(status_of "stack-configurations/$configuration") =~ ^(completed|failed)$ ]]; do sleep 5; done
-  if [[ $(status_of "stack-configurations/$configuration") == failed ]]; then
-    terraform stacks diagnostics -id="$configuration" >&2 || true
-    fail "The configuration $configuration is not valid."
-  fi
-  echo "$configuration"
+  local answer configuration status='' groups group run
+  answer=$(terraform stacks configuration upload "${target[@]}" -json "$@") || fail "The upload failed: $answer"
+  configuration=$(jq -r 'select(.data.configuration_id).data.configuration_id' <<< "$answer")
+  until [[ $status == completed ]]; do
+    status=$(status_of "stack-configurations/$configuration")
+    if [[ $status == failed ]]; then
+      terraform stacks diagnostics -id="$configuration" >&2 || true
+      fail "The configuration $configuration is not valid."
+    fi
+    [[ $status == completed ]] || sleep 5
+  done
+  groups=$(get "stack-configurations/$configuration/stack-deployment-groups" | jq -r '.data[].id')
+  runs=()
+  for group in $groups; do
+    run=$(get "stack-deployment-groups/$group/stack-deployment-runs" |
+      jq -r '.data | sort_by(.attributes["created-at"]) | last.id')
+    runs+=("$run")
+  done
 }
 
 # Waits for the first plan of a run and prints what it changes.
 describe_plan() {
-  local step description
-  until step=$(steps "$1" | jq -c 'map(select(.type == "plan")) | first // {}') &&
-    [[ $(jq -r '.status // ""' <<< "$step") =~ ^(completed|pending-operator|failed)$ ]]; do sleep 5; done
-  if [[ $(jq -r .status <<< "$step") == failed ]]; then
-    terraform stacks diagnostics -id="$(jq -r .id <<< "$step")" || true
-    fail "A plan failed."
-  fi
-  description=$(artifact "$(jq -r .id <<< "$step")" plan-description)
+  local run=$1 plan step status='' description
+  until [[ $status =~ ^(completed|pending-operator)$ ]]; do
+    plan=$(steps "$run" | jq -r 'map(select(.type == "plan")) | first // {} | "\(.id) \(.status)"')
+    read -r step status <<< "$plan"
+    if [[ $status == failed ]]; then
+      terraform stacks diagnostics -id="$step" || true
+      fail "A plan failed."
+    fi
+    [[ $status =~ ^(completed|pending-operator)$ ]] || sleep 5
+  done
+  description=$(artifact "$step" plan-description)
   jq -r '"\(.resource_instances | length) resources:"' <<< "$description"
   jq -r "$changes" <<< "$description"
 }
@@ -92,9 +100,10 @@ approve() {
 # thing never ends, so `approve` cancels it after max_rounds.
 finish() {
   local run=$1 status pending approved='' rounds=0
-  until [[ $(status_of "stack-deployment-runs/$run") == succeeded ]]; do
+  while true; do
     status=$(status_of "stack-deployment-runs/$run")
     case $status in
+      succeeded) break ;;
       failed | abandoned | canceled)
         pending=$(steps "$run" | jq -r 'map(select(.status == "failed")) | first.id // empty')
         [[ -z $pending ]] || terraform stacks diagnostics -id="$pending" || true
@@ -125,12 +134,14 @@ init() {
 
 plan() {
   init
-  for run in $(runs "$(upload -speculative)"); do describe_plan "$run"; done
+  upload -speculative
+  for run in "${runs[@]}"; do describe_plan "$run"; done
 }
 
 apply() {
   init
-  for run in $(runs "$(upload)"); do finish "$run"; done
+  upload
+  for run in "${runs[@]}"; do finish "$run"; done
 }
 
 case ${1:-} in
