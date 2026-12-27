@@ -1,65 +1,63 @@
 name: Dependabot auto-merge
 
-# Enables auto-merge on Dependabot's Maven, npm and GitHub Actions PRs. GitHub then merges one only once the ruleset's
-# required checks pass (ci.yml's "CI result", which every one of them reports); a failing Maven one gets a fix attempt
-# from dependabot-fix.yml. The same applies to the weekly vulnerability-fix PRs (snyk-weekly-fix.yml, snyk/fix-*).
+# Puts Dependabot's Maven, npm and GitHub Actions pull requests in the merge queue once "CI" passes on them, and the
+# weekly vulnerability fixes too (snyk-weekly-fix.yml, snyk/fix-*). The queue runs the required checks again on what it
+# would merge. A failing Maven one gets a fix attempt from dependabot-fix.yml, whose push runs "CI" again.
 #
-# A PR qualifies by its branch prefix together with the labels Dependabot gives that ecosystem.
-#
-# Only GITHUB_TOKEN is used, on purpose. GitHub may refuse to let it merge changes to files under .github/workflows/
-# (it can't be granted the "workflows" permission): such a GitHub Actions update then has to be merged by hand.
+# A GitHub App of its own does it. An event that GITHUB_TOKEN causes starts no workflow, so the queue would wait for its
+# checks in vain, and that token cannot merge a change of a workflow. The app's key is in the environment "merge-queue",
+# which takes "main" alone: "workflow_run" is main's version of this file, with its secrets, also after a run that
+# Dependabot started. Nothing of the pull request is checked out or run here: keep it so.
 on:
-  pull_request:
-    branches:
-      - 'main'
-    # "labeled": Dependabot may add its labels after the PR is opened.
-    types: [opened, reopened, synchronize, labeled]
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
 
 permissions:
   contents: read
 
-# Each label Dependabot adds starts a run: only the last one matters.
 concurrency:
-  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: dependabot-auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 jobs:
-  auto-merge:
-    name: Enable auto-merge
+  queue:
+    name: Add to the merge queue
+    # Same-repository branches only: pushing one needs write access, and a fork can't spoof the prefix.
     if: >-
-      github.actor == 'dependabot[bot]'
-      && contains(github.event.pull_request.labels.*.name, 'dependencies')
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
       && (
-        (startsWith(github.head_ref, 'dependabot/maven/')
-          && contains(github.event.pull_request.labels.*.name, 'java'))
-        || (startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
-          && contains(github.event.pull_request.labels.*.name, 'javascript'))
-        || (startsWith(github.head_ref, 'dependabot/github_actions/')
-          && contains(github.event.pull_request.labels.*.name, 'github_actions'))
+        startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/')
+        || startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')
+        || startsWith(github.event.workflow_run.head_branch, 'dependabot/github_actions/')
+        || startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
       )
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
+    timeout-minutes: 5
+    environment: merge-queue
     steps:
-      - name: Enable auto-merge (squash)
-        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Create the merge app's token
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Add the pull request to the merge queue
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  auto-merge-snyk:
-    name: Enable auto-merge (vulnerability fix)
-    # Same-repository branches only: pushing a snyk/fix-* branch needs write access, and a fork can't spoof the prefix.
-    if: >-
-      startsWith(github.head_ref, 'snyk/fix-')
-      && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: Enable auto-merge (squash)
-        run: gh pr merge --auto --squash "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # A branch of Dependabot counts only if Dependabot opened its pull request, whatever its name says.
+          author=(--author 'app/dependabot')
+          if [[ "$BRANCH" == snyk/fix-* ]]; then author=(); fi
+          number=$(gh pr list --head "$BRANCH" --base main --state open "${author[@]}" --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then echo "No open pull request of this kind for $BRANCH."; exit 0; fi
+          # Only the commit that "CI" tested: if there is a newer one, its own run brings it here.
+          gh pr merge "$number" --auto --squash --match-head-commit "$HEAD_SHA"

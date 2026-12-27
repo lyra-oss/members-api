@@ -69,6 +69,15 @@ run "asks_for_approval_before_production_and_retirement" {
   }
 }
 
+run "lets_only_main_use_the_app_that_merges" {
+  assert {
+    condition = [
+      for key in keys(github_repository_environment_deployment_policy.branch) : key if startswith(key, "merge-queue:")
+    ] == ["merge-queue:main"]
+    error_message = "A pull request could merge itself with the app's key."
+  }
+}
+
 run "lets_only_main_reach_what_can_change_infrastructure" {
   assert {
     condition = [

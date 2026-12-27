@@ -10,6 +10,8 @@ locals {
     # runs with the environment.
     staging    = { branches = ["main"], approval = false }
     production = { branches = ["main"], approval = true }
+    # The key of the app that puts Dependabot's pull requests in the merge queue.
+    merge-queue = { branches = ["main"], approval = false }
     # The key of the app that may delete tags.
     retirement = { branches = ["main"], approval = true }
   }

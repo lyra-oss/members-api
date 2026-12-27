@@ -113,6 +113,14 @@ reaches every repository that the app is installed on.
 | Release    | *Contents* and *Pull requests* (read and write)       | [the releases](releases.md)                        |
 | Retirement | *Contents* (read and write)                           | [the retirements](releases.md#retiring-a-version)  |
 | Settings   | *Administration* (read and write), *Actions* (read)   | [the GitHub settings](#github-settings)            |
+| Merge      | *Contents*, *Pull requests*, *Workflows* (write)      | [the dependency updates](#the-merge-app)           |
+
+### The merge app
+
+`dependabot-auto-merge.yml` puts the dependency updates in the merge queue with this app. Its client ID is in the
+repository variable `MERGE_APP_CLIENT_ID`, and its private key in the secret `MERGE_APP_PRIVATE_KEY` of the environment
+`merge-queue`, which takes `main` alone. It bypasses no ruleset. GitHub starts no workflow for what `GITHUB_TOKEN` does,
+so with that token the queue would wait for its checks until it gives up.
 
 ## The application on AWS
 
