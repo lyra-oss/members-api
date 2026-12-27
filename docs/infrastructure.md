@@ -71,8 +71,12 @@ to close it:
 ## GitHub settings
 
 [`infra/github`](../infra/github) holds the environments of the releases and the rulesets of the release branches and
-tags. The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express. Nothing
-is planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is `true`. Before that:
+tags. The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express. Its
+merge queue squashes, tests up to three pull requests at a time, merges them one by one and waits an hour for the
+checks. It replaces the rule that a branch must be up to date.
+
+CI applies `infra/github` on `main` while the repository variable `MANAGE_GITHUB_SETTINGS` is `true`. To set it up from
+nothing:
 
 1. A GitHub App ([The GitHub Apps](#the-github-apps)) with the repository permissions *Administration* (read and
    write) and *Actions* (read).
