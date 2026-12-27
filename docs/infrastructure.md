@@ -4,7 +4,7 @@ What lives outside the application, starting with the Auth0 tenant, is defined w
 `modules/` holds what is provisioned, and the roles and permissions it grants are in
 [`infra/auth0/access-model.yaml`](../infra/auth0/access-model.yaml). Runs happen in HCP Terraform: the *Terraform*
 workflow (called by `ci.yml`) plans pull requests and applies `main`. A pull request gets a plan of the Auth0 tenant and
-its test users only ([Two HCP Terraform organizations](#two-hcp-terraform-organizations)).
+its test users only ([The HCP Terraform organization](#the-hcp-terraform-organization)).
 
 The Auth0 tenant is a [Terraform Stack](https://developer.hashicorp.com/terraform/language/stacks), `auth0`, in the
 organization's `members-api` project: `infra/auth0/*.tfcomponent.hcl` declare the one component (`modules/tenant`) and
@@ -40,32 +40,32 @@ outputs them, which is how the tests read them. A tenant holding real people mus
 | `AUTH0_CLIENT_SECRET`  | Environment | Yes       | Its secret                                                  |
 | `management_client_id` | Terraform   | No        | The same as `AUTH0_CLIENT_ID`                               |
 
-## Two HCP Terraform organizations
+## The HCP Terraform organization
 
-The free plan of HCP Terraform has one team, the owners, so every token of an organization can change everything in it.
-A token that a pull request can use must therefore reach nothing that matters, and there are two organizations, each
-with a project of the same name:
+Everything is in one organization and one project of HCP Terraform. GitHub Actions needs:
 
-| Organization | Holds                                                               | Token             |
-|--------------|---------------------------------------------------------------------|-------------------|
-| development  | the Auth0 development tenant and its test users                     | `TF_API_TOKEN`    |
-| deployment   | the GitHub settings, the image registry and the environments on AWS | `TF_DEPLOY_TOKEN` |
+| Name                           | Kind                               | Value                                          |
+|--------------------------------|------------------------------------|------------------------------------------------|
+| `TF_CLOUD_ORGANIZATION`        | Variable                           | The organization                               |
+| `TF_CLOUD_DEPLOY_ORGANIZATION` | Variable                           | The same (see below)                           |
+| `TF_CLOUD_PROJECT`             | Variable                           | The project's name                             |
+| `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token, for the Auth0 development tenant |
+| `TF_DEPLOY_TOKEN`              | Secret of environments, never else | Another one, for what only `main` changes      |
 
-GitHub Actions needs:
+The organization must have *Stacks* enabled (Settings, General). `TF_DEPLOY_TOKEN` is a secret of the environments
+`infrastructure`, `staging` and `production`, which take `main` alone (`DeployTokenConsistencyTest`). Never add it to
+the repository's secrets. Two tokens can be revoked one by one, and the log of HCP Terraform tells them apart.
 
-| Name                           | Kind                               | Value                                |
-|--------------------------------|------------------------------------|--------------------------------------|
-| `TF_CLOUD_ORGANIZATION`        | Variable                           | The development organization         |
-| `TF_CLOUD_DEPLOY_ORGANIZATION` | Variable                           | The deployment organization          |
-| `TF_CLOUD_PROJECT`             | Variable                           | The project's name, the same in both |
-| `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token of the development one  |
-| `TF_DEPLOY_TOKEN`              | Secret of environments, never else | A team token of the deployment one   |
+**An accepted risk (2026-12-27).** The free plan has one team, the owners, so both tokens can change everything in the
+organization. The jobs of a pull request use `TF_API_TOKEN`, and they run the new versions of the dependencies. Whoever
+gets that token can start a run in the workspace `github` and read the key of its app, and later change production on
+AWS without its approval. Decide again before production exists, or a tenant with real people in it. There are two ways
+to close it:
 
-`TF_DEPLOY_TOKEN` is a secret of the environments `infrastructure`, `staging` and `production`, which take `main` alone
-(`DeployTokenConsistencyTest`). Never add it to the repository's secrets: a workflow of any branch could then change
-production without its approval. The development organization must have *Stacks* enabled (Settings, General).
-
-A tenant that holds real people belongs to the deployment organization, not beside the development one.
+- A second organization, which is free, for the GitHub settings and AWS, with a project of the same name. Its name goes
+  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`; the code stays as it is.
+- The plan *Essentials*, which is paid, with a team for `TF_API_TOKEN` that reaches nothing but the development tenant.
+  That takes a project of its own, and a change of the workflows.
 
 ## GitHub settings
 
@@ -73,19 +73,24 @@ A tenant that holds real people belongs to the deployment organization, not besi
 tags. The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express. Nothing
 is planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is `true`. Before that:
 
-1. A GitHub App installed on this repository only, with the repository permissions *Administration* (read and write)
-   and *Actions* (read).
-2. The HCP Terraform workspace `members-api-github`, in the organization of `TF_CLOUD_DEPLOY_ORGANIZATION`
-   ([above](#two-hcp-terraform-organizations)): CLI-driven, with remote execution, Terraform 1.17.3 and the environment
-   variables `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE` (the key itself, not a
-   path).
+1. A GitHub App ([The GitHub Apps](#the-github-apps)) with the repository permissions *Administration* (read and
+   write) and *Actions* (read).
+2. The HCP Terraform workspace `github`, in the organization of `TF_CLOUD_DEPLOY_ORGANIZATION`
+   ([above](#the-hcp-terraform-organization)): CLI-driven, with remote execution, no working directory, Terraform 1.17.3
+   and the environment variables `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID` and, sensitive, `GITHUB_APP_PEM_FILE`.
+   The last one is the key itself, not a path, in one line with `\n` for each line break. This prints it:
+
+   ```shell
+   awk '{printf "%s\\n", $0}' key.pem
+   ```
+
 3. Once the retirement app exists, the workspace's Terraform variable `retirement_app_id`.
 4. The first apply, from your computer: CI takes its token from the environment `infrastructure`, which this apply
    creates, open to `main` alone.
 
    ```shell
    terraform login
-   export TF_CLOUD_ORGANIZATION='<the second organization>' TF_CLOUD_PROJECT='<the project>'
+   export TF_CLOUD_ORGANIZATION='<the organization>' TF_CLOUD_PROJECT='<the project>'
    terraform -chdir=infra/github init
    terraform -chdir=infra/github apply
    ```
@@ -95,6 +100,18 @@ is planned or applied until the repository variable `MANAGE_GITHUB_SETTINGS` is 
    to `true`.
 
 An environment or ruleset of the same name that already exists must be deleted or imported before the first apply.
+
+## The GitHub Apps
+
+The apps belong to the GitHub organization, so that other repositories can use them too. None has a webhook. Give each
+repository that uses an app a private key of its own, so that one can be revoked without the others: any key of an app
+reaches every repository that the app is installed on.
+
+| App        | Repository permissions                                | What it does                                       |
+|------------|-------------------------------------------------------|----------------------------------------------------|
+| Release    | *Contents* and *Pull requests* (read and write)       | [the releases](releases.md)                        |
+| Retirement | *Contents* (read and write)                           | [the retirements](releases.md#retiring-a-version)  |
+| Settings   | *Administration* (read and write), *Actions* (read)   | [the GitHub settings](#github-settings)            |
 
 ## The application on AWS
 
@@ -160,9 +177,9 @@ There is no AWS account yet. Until then the integration tests apply all of this 
 once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
-   CloudShell in the AWS console of the account, as an administrator, and run this with the deployment organization and
-   project of HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens
-   the two make for each run and job (`infra/aws/trust.yml`).
+   CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
+   HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens the two
+   make for each run and job (`infra/aws/trust.yml`).
 
    ```shell
    curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml

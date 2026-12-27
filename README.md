@@ -570,8 +570,8 @@ reason and a date. The results of the scans are in the repository's code scannin
 
 `./mvnw test` runs the unit, architecture, module, Cucumber and [contract](#contract-test) tests; `./mvnw verify` adds
 the integration tests and needs Docker. The tests that read the Terraform files and the access model carry
-`@Tag("infra")` (inherited from `InfrastructureFixture`), so `./mvnw test -Dgroups=infra` runs just those, as CI does
-for a change to nothing but Auth0's Terraform.
+`@Tag("infra")` (inherited from `InfrastructureFixture`), so `./mvnw test -Dgroups=infra '-Dtest=!RunCucumberTests'`
+runs just those, as CI does for a change of the infrastructure or the workflows without any code.
 
 Two properties say what the integration tests run against:
 
