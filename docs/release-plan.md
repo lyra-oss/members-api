@@ -30,14 +30,13 @@ What was decided about the release process, and what is still to come. How it wo
 
 | What            | Waits for                                                                                         |
 |-----------------|---------------------------------------------------------------------------------------------------|
-| Version `0.1.0` | the GitHub App that releases                                                                      |
-| Retirements     | the GitHub App that retires                                                                       |
-| GitHub settings | their GitHub App, a second HCP Terraform organization and its workspace                           |
+| Version `0.1.0` | a person who runs *Cut a release branch* ([Versions and releases](releases.md))                   |
 | Staging         | the AWS accounts of the registry and of staging                                                   |
 | Production      | its AWS account and an Auth0 tenant of its own, to add to the Stack: the free plan has one tenant |
 
 What each one needs is in [Versions and releases](releases.md) and [Infrastructure](infrastructure.md). All but
-production's tenant is built, and none of it has run for real.
+production's tenant is built. The GitHub settings are applied and their apps exist (2026-12-27), but no release and no
+retirement has run for real.
 
 Until production has its own tenant, staging trusts the development one: whoever holds `TF_API_TOKEN` can get a token
 that staging accepts, so staging takes no real data.
