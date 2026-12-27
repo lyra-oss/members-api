@@ -21,7 +21,8 @@ client) is written once. It sets an environment up and nothing else: no accounts
   `connections_options` and `client_credentials`; a missing one shows up as a 403, or as a plan that never settles).
 - `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
-  up after 12 rounds). A Stack hides its sensitive values from HCP's API, so nothing secret is read back from it.
+  up after 12 rounds). Both fail when HCP Terraform refuses a request for half a minute. A Stack hides its sensitive
+  values from HCP's API, so nothing secret is read back from it.
 - The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one. What several
   files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the connection
   name) is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`: change them
