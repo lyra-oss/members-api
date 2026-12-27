@@ -1,7 +1,28 @@
-# Vulnerabilities that scripts/scan-image.sh leaves out. Accept one only when it cannot be fixed yet or does
-# not apply, say why, and give it a date, after which it counts again:
+# Vulnerabilities that scripts/scan-image.sh leaves out. Accept one only when it cannot be fixed yet or does not apply,
+# say why, and give it a date, after which it counts again:
 #
-#   [[IgnoredVulns]]
-#   id = "CVE-2026-12345"
-#   ignoreUntil = 2027-03-01
-#   reason = "The function that has it is never called; fixed in 3.2, which needs Spring Boot 4.3"
+#   {id = "UBUNTU-CVE-2026-12345", ignoreUntil = 2027-03-01, reason = "The function that has it is never called"}
+#
+# These are in libraries that every image of Paketo's "tiny" base has, and Ubuntu had fixed none on 2026-12-27. None of
+# our programs can reach them. "readelf -d" and "nm -D" of every program in the image show which libraries it loads and
+# which of their functions it calls: the application only loads libz and libc, the Lambda Web Adapter and the launcher
+# load nothing, and the adapter's shell only libc.
+IgnoredVulns = [
+  # OpenSSL, whose only user is its own command, which nothing runs. The application's TLS is Java's.
+  {id = "UBUNTU-CVE-2026-35190", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  {id = "UBUNTU-CVE-2026-84785", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  {id = "UBUNTU-CVE-2026-88822", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  {id = "UBUNTU-CVE-2026-95690", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  {id = "UBUNTU-CVE-2026-120664", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  {id = "UBUNTU-CVE-2026-120666", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  {id = "UBUNTU-CVE-2026-121481", ignoreUntil = 2027-03-27, reason = "No program that runs loads OpenSSL"},
+  # GCC's libraries (libstdc++, libgcc and libatomic).
+  {id = "UBUNTU-CVE-2026-114690", ignoreUntil = 2027-03-27, reason = "No program loads GCC's libraries"},
+  {id = "UBUNTU-CVE-2026-114691", ignoreUntil = 2027-03-27, reason = "No program loads GCC's libraries"},
+  {id = "UBUNTU-CVE-2026-115455", ignoreUntil = 2027-03-27, reason = "No program loads GCC's libraries"},
+  {id = "UBUNTU-CVE-2026-115456", ignoreUntil = 2027-03-27, reason = "No program loads GCC's libraries"},
+  {id = "UBUNTU-CVE-2026-125709", ignoreUntil = 2027-03-27, reason = "No program loads GCC's libraries"},
+  # The C library, which every program but the static ones loads.
+  {id = "UBUNTU-CVE-2026-121757", ignoreUntil = 2027-03-27, reason = "The image has no converter for CP949 (UHC.so)"},
+  {id = "UBUNTU-CVE-2026-145112", ignoreUntil = 2027-03-27, reason = "No program calls regcomp or regexec"},
+]

@@ -46,6 +46,19 @@ class ScanImageScriptTest {
     }
 
     @Test
+    void aVulnerabilityOfTwoPackagesIsOneFinding() {
+        final String result = """
+                {"ruleId": "%s", "message": {"text": "openssl 3.0 has %1$s"},
+                 "locations": [{"physicalLocation": {"artifactLocation": {"uri": "file:///var/lib/dpkg/%s"}}}]}""";
+        this.repository.commands().add("osv-scanner", "echo '{\"runs\": [{\"results\": [%s, %s, %s]}]}'".formatted(
+                result.formatted("USN-1", "libssl"), result.formatted("USN-1", "openssl"),
+                result.formatted("USN-2", "openssl")));
+        assertThat(this.scan().status()).isZero();
+        assertThat(this.repository.directory().resolve("target/osv-image.sarif"))
+                .content().containsOnlyOnce("openssl 3.0 has USN-1").containsOnlyOnce("openssl 3.0 has USN-2");
+    }
+
+    @Test
     void anImageWithoutVulnerabilitiesPasses() {
         this.repository.commands().add("osv-scanner", "echo '{\"runs\": [{\"results\": []}]}'");
         assertThat(this.scan().status()).isZero();
