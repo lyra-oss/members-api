@@ -13,6 +13,13 @@ class ParentPolicy {
 
     private final RoleRevocation roleRevocation;
 
+    void authorizeRegistration(final Adult adult) {
+        log.debug("Authorizing the registration of adult {} as a parent", adult.getId());
+        if(adult.isParentRevoked()) {
+            throw new AccessDeniedException("An admin removed the parent role: only an admin gives it back");
+        }
+    }
+
     void authorizeUpdate(final Adult parent) {
         log.debug("Authorizing update of parent {}", parent.getId());
         if(this.isNotAdminNorSelf(parent)) {

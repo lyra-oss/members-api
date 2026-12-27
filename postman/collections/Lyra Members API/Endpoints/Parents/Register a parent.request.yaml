@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Registers the caller as a parent and returns it, with its URI in the Location header.
+  Registers the caller as a parent and returns it, with its URI in the Location header. Forbidden to someone whose parent role an admin removed: only an admin gives it back.
 
   **Required scope:** `parents.create`
 

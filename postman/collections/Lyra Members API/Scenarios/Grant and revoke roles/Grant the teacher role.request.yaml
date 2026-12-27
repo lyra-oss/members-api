@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Makes the adult a teacher, eligible to be assigned to a school. Admin only.
+  Makes the adult a teacher, eligible to be assigned to a school, also after an admin removed that role. Admin only.
 
   **Required scope:** `adults.update`
 

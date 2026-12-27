@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Removes the parent role; the adult is kept. Fails while they still have kids linked.
+  Removes the parent role; the adult is kept. If an admin does it, only an admin gives the role back. Fails while they still have kids linked.
 
   **Required scope:** `parents.delete`
 

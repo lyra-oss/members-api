@@ -277,8 +277,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-java-build
+      # Without the feature files: none has the tag, and their suite fails if it finds no scenario.
       - name: Run the tests tagged "infra"
-        run: ./mvnw -B test -Dgroups=infra -Dmaven.build.cache.enabled=false
+        run: ./mvnw -B test -Dgroups=infra '-Dtest=!RunCucumberTests' -Dmaven.build.cache.enabled=false
 
   api-artifacts:
     name: Check the API artifacts

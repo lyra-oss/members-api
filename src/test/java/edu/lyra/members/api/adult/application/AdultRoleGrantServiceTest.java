@@ -28,9 +28,11 @@ class AdultRoleGrantServiceTest
     void grantParentRoleFlagsTheAdultAndKeepsTheTeacherRole() {
         final Adult adult = anAdult(UUID.randomUUID());
         adult.setTeacher(true);
+        adult.setParentRevoked(true);
         when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
         assertTrue(this.service.grantParentRole(adult.getId()));
         assertTrue(adult.isParent());
+        assertFalse(adult.isParentRevoked());
         assertTrue(adult.isTeacher());
         verify(this.adultRepository).save(adult);
     }
@@ -47,9 +49,11 @@ class AdultRoleGrantServiceTest
     void grantTeacherRoleFlagsTheAdultAndKeepsTheParentRole() {
         final Adult adult = anAdult(UUID.randomUUID());
         adult.setParent(true);
+        adult.setTeacherRevoked(true);
         when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
         assertTrue(this.service.grantTeacherRole(adult.getId()));
         assertTrue(adult.isTeacher());
+        assertFalse(adult.isTeacherRevoked());
         assertTrue(adult.isParent());
         verify(this.adultRepository).save(adult);
     }

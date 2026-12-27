@@ -955,7 +955,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the adult a teacher, eligible to be assigned to a school. Admin only.
+   * Makes the adult a teacher, eligible to be assigned to a school, also after an admin removed that role. Admin only.
    * @summary Grant the teacher role
    */
   adultGrantTeacherRole(
@@ -992,7 +992,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the adult's teacher role. Admin only. Fails while they are still assigned to a classroom or a school.
+   * Removes the adult's teacher role, which they cannot take back by registering. Admin only. Fails while they are still assigned to a classroom or a school.
    * @summary Revoke the teacher role
    */
   adultRevokeTeacherRole(
@@ -1029,7 +1029,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Makes the adult a parent. Admin only.
+   * Makes the adult a parent, also after an admin removed that role. Admin only.
    * @summary Grant the parent role
    */
   adultGrantParentRole(
@@ -1066,7 +1066,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the adult's parent role. Admin only. Fails while they still have kids linked.
+   * Removes the adult's parent role, which they cannot take back by registering. Admin only. Fails while they still have kids linked.
    * @summary Revoke the parent role
    */
   adultRevokeParentRole(
@@ -1141,7 +1141,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers the caller as a teacher and returns it, with its URI in the Location header.
+   * Registers the caller as a teacher and returns it, with its URI in the Location header. Forbidden to someone whose teacher role an admin removed: only an admin gives it back.
    * @summary Register a teacher
    */
   teacherCreate(
@@ -1303,7 +1303,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Registers the caller as a parent and returns it, with its URI in the Location header.
+   * Registers the caller as a parent and returns it, with its URI in the Location header. Forbidden to someone whose parent role an admin removed: only an admin gives it back.
    * @summary Register a parent
    */
   parentCreate(
@@ -1545,7 +1545,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the teacher role; the adult is kept. Fails while they are still assigned to a classroom or a school.
+   * Removes the teacher role; the adult is kept. If an admin does it, only an admin gives the role back. Fails while they are still assigned to a classroom or a school.
    * @summary Delete a teacher
    */
   teacherDelete(
@@ -1781,7 +1781,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Removes the parent role; the adult is kept. Fails while they still have kids linked.
+   * Removes the parent role; the adult is kept. If an admin does it, only an admin gives the role back. Fails while they still have kids linked.
    * @summary Delete a parent
    */
   parentDelete(

@@ -16,7 +16,8 @@
 #            entity's id into {{<entity>Id}} by default
 #
 # Every operation must appear in at least one scenario (the generator fails otherwise), and every scenario removes
-# whatever it created, so it can be run again right away.
+# whatever it created, so it can be run again right away. The teacher and the parent delete themselves for that: if an
+# admin does it, they cannot register the next time.
 scenarios:
   - name: Discover the API
     description: |
@@ -91,6 +92,7 @@ scenarios:
       - op: schoolAssociationsUnassignTeacher
         params: { id: "{{schoolId}}" }
       - op: teacherDelete
+        as: teacher
       - op: schoolDelete
 
   - name: Enroll a kid
@@ -136,12 +138,14 @@ scenarios:
       - op: kidDelete
       - op: classroomDelete
       - op: parentDelete
+        as: parent
       - op: schoolDelete
 
   - name: Grant and revoke roles
     description: |
       A registered teacher and a registered parent are people first: an admin looks them up, gives the teacher the
-      parent role and the parent the teacher role, and takes both back.
+      parent role and the parent the teacher role, and takes both back. Whoever loses a role to an admin cannot
+      register for it again: only an admin gives it back.
     steps:
       - op: teacherCreate
         as: teacher
@@ -166,8 +170,21 @@ scenarios:
         params: { id: "{{parentId}}" }
       - op: adultRevokeTeacherRole
         params: { id: "{{parentId}}" }
+      - op: adultRevokeParentRole
+        label: Revoke the parent role of the parent
+        params: { id: "{{parentId}}" }
+      - op: parentCreate
+        as: parent
+        label: Register as a parent after an admin removed the role
+        body: { name: Maria, surname: Garcia, mail: "{{parentUsername}}" }
+        expect: 403
+      - op: adultGrantParentRole
+        label: Give the parent role back
+        params: { id: "{{parentId}}" }
       - op: teacherDelete
+        as: teacher
       - op: parentDelete
+        as: parent
 
   - name: Handle errors
     description: |

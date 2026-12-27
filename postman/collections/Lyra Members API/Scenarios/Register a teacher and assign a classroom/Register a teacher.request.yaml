@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Registers the caller as a teacher and returns it, with its URI in the Location header.
+  Registers the caller as a teacher and returns it, with its URI in the Location header. Forbidden to someone whose teacher role an admin removed: only an admin gives it back.
 
   **Required scope:** `teachers.create`
 

@@ -55,7 +55,8 @@ public class ParentService {
     }
 
     /**
-     * Registers the authenticated caller as a parent, keeping their identity if they already have an account.
+     * Registers the authenticated caller as a parent, keeping their identity if they already have an account. Whoever
+     * lost the role to an admin cannot take it back like this.
      *
      * @param command the caller's data
      *
@@ -72,6 +73,7 @@ public class ParentService {
         if(adult.isParent()) {
             throw new AlreadyRegisteredException("Adult %s is already registered as a parent".formatted(subject));
         }
+        this.policy.authorizeRegistration(adult);
         adult.setParent(true);
         final Adult saved = this.adultRepository.save(adult);
         log.debug("Created parent {}", saved.getId());
@@ -96,7 +98,7 @@ public class ParentService {
     }
 
     /**
-     * Removes the parent role; the account itself is kept.
+     * Removes the parent role; the account itself is kept. If an admin does it, only an admin gives the role back.
      *
      * @param id the parent's id
      *
@@ -111,6 +113,7 @@ public class ParentService {
         final Adult parent = found.get();
         this.policy.authorizeDelete(parent);
         parent.setParent(false);
+        parent.setParentRevoked(AuthenticatedPrincipal.isAdmin());
         this.adultRepository.save(parent);
         return true;
     }

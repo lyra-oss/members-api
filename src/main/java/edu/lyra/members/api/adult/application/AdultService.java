@@ -64,6 +64,7 @@ public class AdultService {
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(adult -> {
             adult.setParent(true);
+            adult.setParentRevoked(false);
             this.adultRepository.save(adult);
             log.debug("Granted the parent role to adult {}", id);
             return true;
@@ -82,6 +83,7 @@ public class AdultService {
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(adult -> {
             adult.setTeacher(true);
+            adult.setTeacherRevoked(false);
             this.adultRepository.save(adult);
             log.debug("Granted the teacher role to adult {}", id);
             return true;
@@ -89,8 +91,8 @@ public class AdultService {
     }
 
     /**
-     * Takes the parent role away from an adult, unless something still depends on it. Does nothing more if they are
-     * not one.
+     * Takes the parent role away from an adult, unless something still depends on it: only an admin gives it back.
+     * Does nothing more if they are not one.
      *
      * @param id the adult's id
      *
@@ -102,6 +104,7 @@ public class AdultService {
         return this.adultRepository.findParentForUpdate(id).map(parent -> {
             this.roleRevocation.verify(id, Role.PARENT);
             parent.setParent(false);
+            parent.setParentRevoked(true);
             this.adultRepository.save(parent);
             log.debug("Revoked the parent role from adult {}", id);
             return true;
@@ -109,8 +112,8 @@ public class AdultService {
     }
 
     /**
-     * Takes the teacher role away from an adult, unless something still depends on it. Does nothing more if they are
-     * not one.
+     * Takes the teacher role away from an adult, unless something still depends on it: only an admin gives it back.
+     * Does nothing more if they are not one.
      *
      * @param id the adult's id
      *
@@ -122,6 +125,7 @@ public class AdultService {
         return this.adultRepository.findTeacherForUpdate(id).map(teacher -> {
             this.roleRevocation.verify(id, Role.TEACHER);
             teacher.setTeacher(false);
+            teacher.setTeacherRevoked(true);
             this.adultRepository.save(teacher);
             log.debug("Revoked the teacher role from adult {}", id);
             return true;

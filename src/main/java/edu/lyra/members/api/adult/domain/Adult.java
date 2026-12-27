@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.annotations.ColumnDefault;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
@@ -63,6 +64,18 @@ public class Adult
     @Setter
     @Column(name = "TEACHER", nullable = false)
     private boolean teacher;
+
+    /** Whether an admin took the parent role away, so that only an admin gives it back. */
+    @Setter
+    @Column(name = "PARENT_REVOKED", nullable = false)
+    @ColumnDefault("false")
+    private boolean parentRevoked;
+
+    /** Whether an admin took the teacher role away, so that only an admin gives it back. */
+    @Setter
+    @Column(name = "TEACHER_REVOKED", nullable = false)
+    @ColumnDefault("false")
+    private boolean teacherRevoked;
 
     @Builder
     private Adult(

@@ -79,7 +79,7 @@ if [[ $quick == false ]]; then
   fi
   if needs mutation; then check "mutation tests" java ./scripts/mutate-changes.sh "$base"; fi
   if needs java || needs k6; then check "k6 types" npm k6_types; fi
-  if needs infra-tests; then check "infrastructure tests" java maven test -Dgroups=infra; fi
+  if needs infra-tests; then check "infrastructure tests" java maven test -Dgroups=infra '-Dtest=!RunCucumberTests'; fi
   if needs terraform; then check "insecure settings" docker ./scripts/scan-infrastructure.sh; fi
   if needs dependency-scan; then check "dependencies" java ./scripts/scan-dependencies.sh "$base"; fi
   if needs java && ! available docker; then summary+="The contract test was skipped: it needs docker"$'\n'; fi
