@@ -119,7 +119,7 @@ jobs:
       security-events: write
     steps:
       # Only for a change of the dependencies: nothing else can bring a vulnerability. The weekly job
-      # (snyk-weekly-fix.yml) looks for those that turn up when nothing changes.
+      # (weekly-vulnerability-fix.yml) looks for those that turn up when nothing changes.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

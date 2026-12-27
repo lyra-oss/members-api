@@ -23,7 +23,7 @@ class PlanCiScriptTest extends PlanCiFixture {
     @Test
     void documentationAndAgentFilesRunNothing() {
         assertThat(plan("full", "README.md", ".claude/CLAUDE.md", ".agents/skills/x/SKILL.md", "LICENSE",
-                        ".github/dependabot.yml", ".github/snyk-fix-instructions.md"))
+                        ".github/dependabot.yml", ".github/vulnerability-fix-instructions.md"))
                 .isEmpty();
     }
 

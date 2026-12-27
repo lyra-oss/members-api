@@ -1,8 +1,9 @@
 name: Dependabot auto-merge
 
 # Puts Dependabot's Maven, npm and GitHub Actions pull requests in the merge queue once "CI" passes on them, and the
-# weekly vulnerability fixes too (snyk-weekly-fix.yml, snyk/fix-*). The queue runs the required checks again on what it
-# would merge. A failing Maven one gets a fix attempt from dependabot-fix.yml, whose push runs "CI" again.
+# weekly vulnerability fixes too (weekly-vulnerability-fix.yml, security/fix-*). The queue runs the required checks
+# again on what it would merge. A failing Maven one gets a fix attempt from dependabot-fix.yml, whose push runs "CI"
+# again.
 #
 # A GitHub App of its own does it. An event that GITHUB_TOKEN causes starts no workflow, so the queue would wait for its
 # checks in vain, and that token cannot merge a change of a workflow. The app's key is in the environment "merge-queue",
@@ -32,7 +33,7 @@ jobs:
         startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/')
         || startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')
         || startsWith(github.event.workflow_run.head_branch, 'dependabot/github_actions/')
-        || startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+        || startsWith(github.event.workflow_run.head_branch, 'security/fix-')
       )
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -56,7 +57,7 @@ jobs:
         run: |
           # A branch of Dependabot counts only if Dependabot opened its pull request, whatever its name says.
           author=(--author 'app/dependabot')
-          if [[ "$BRANCH" == snyk/fix-* ]]; then author=(); fi
+          if [[ "$BRANCH" == security/fix-* ]]; then author=(); fi
           number=$(gh pr list --head "$BRANCH" --base main --state open "${author[@]}" --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then echo "No open pull request of this kind for $BRANCH."; exit 0; fi
           # Only the commit that "CI" tested: if there is a newer one, its own run brings it here.

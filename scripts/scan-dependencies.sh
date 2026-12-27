@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Looks for known vulnerabilities in the libraries that the application ships (the SBOM that Maven writes) with Grype
 # (https://github.com/anchore/grype), and fails when the change brings one that was not there before. The others are
-# only reported: they are nobody's change, and snyk-weekly-fix.yml fixes them. .grype.yaml holds what is accepted. The
-# results also go to target/grype.json and, for GitHub's code scanning, to target/grype.sarif.
+# only reported: they are nobody's change, and weekly-vulnerability-fix.yml fixes them. .grype.yaml holds what is
+# accepted. The results also go to target/grype.json and, for GitHub's code scanning, to target/grype.sarif.
 #
 # Usage: scripts/scan-dependencies.sh [base]      (default: origin/main)
 set -euo pipefail
