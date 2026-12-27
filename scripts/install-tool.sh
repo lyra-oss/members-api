@@ -7,13 +7,12 @@
 #   grype        finds the known vulnerabilities of the libraries (scripts/scan-dependencies.sh)
 #   oasdiff      finds changes of the API that break its clients (scripts/check-api-compatibility.sh)
 #   osv-scanner  finds the known vulnerabilities of the image (scripts/scan-image.sh)
-#   snyk         finds those that Grype does not know (scripts/find-vulnerabilities.sh)
 #   squawk       finds migrations that stop a live version (scripts/lint-migrations.sh)
 #
 # Usage: scripts/install-tool.sh <tool> [destination directory]      (default: a new temporary directory)
 set -euo pipefail
 
-tool=${1:?Usage: $0 <actionlint|grype|oasdiff|osv-scanner|snyk|squawk> [destination directory]}
+tool=${1:?Usage: $0 <actionlint|grype|oasdiff|osv-scanner|squawk> [destination directory]}
 dest=${2:-$(mktemp -d)}
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) os=linux cpu=amd64 ;;
@@ -47,12 +46,6 @@ case "$tool" in
     version=2.8.1
     release=google/osv-scanner/releases/download/v$version
     file=osv-scanner_${os}_$cpu checksums=osv-scanner_SHA256SUMS ;;
-  snyk)
-    # The latest one, whatever it is: it has to match Snyk's service, which has no versions.
-    release=snyk/cli/releases/latest/download
-    file=snyk-${os/darwin/macos}
-    if [[ $cpu == arm64 ]]; then file=$file-arm64; fi
-    checksums=$file.sha256 ;;
   squawk)
     version=2.77.0
     release=sbdchd/squawk/releases/download/v$version

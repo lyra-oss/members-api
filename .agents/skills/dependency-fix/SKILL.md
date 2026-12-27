@@ -1,12 +1,13 @@
 ---
 name: dependency-fix
-description: Fix vulnerable dependencies or a failing dependency update. Use for findings of scripts/scan-dependencies.sh (Grype) or Snyk, GitHub security alerts about dependencies, vulnerable libraries in pom.xml or the Docker image, and broken Dependabot or snyk/fix-* pull requests.
+description: Fix vulnerable dependencies or a failing dependency update. Use for findings of scripts/scan-dependencies.sh (Grype), GitHub security alerts about dependencies, vulnerable libraries in pom.xml or the Docker image, and broken Dependabot or security/fix-* pull requests.
 ---
 
 # Dependency fixes
 
-Follow [`.github/snyk-fix-instructions.md`](../../../.github/snyk-fix-instructions.md), the same procedure the CI agents
-use, so local and automated fixes stay alike. Change that file, not this one, to change the procedure.
+Follow [`.github/vulnerability-fix-instructions.md`](../../../.github/vulnerability-fix-instructions.md), the same
+procedure the CI agents use, so local and automated fixes stay alike. Change that file, not this one, to change the
+procedure.
 
 Differences when working in a local session:
 

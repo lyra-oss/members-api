@@ -507,7 +507,7 @@ What runs depends on the event:
 - **Push to another branch with no pull request:** the checks that need no secret (format, build, unit tests,
   coverage, the API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
 - **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
-- **Dependabot and `snyk/fix-*` branches:** the same pipeline, without the mutation tests and Sonar.
+- **Dependabot and `security/fix-*` branches:** the same pipeline, without the mutation tests and Sonar.
 
 In the merge queue and for a release tag, `native` pushes the verified image as `sha-<commit>`. The queue's commit becomes
 `main`, and `publish` adds the version tag to that same image, so what is published is what was tested. The two go to two
@@ -563,10 +563,8 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 CodeQL runs outside `ci.yml`, in GitHub's own setup, and the branch ruleset stops the merge.
 
 A vulnerability can turn up when nothing changes, which must not stop whoever changes something else. So every Friday
-`snyk-weekly-fix.yml` looks for them in the dependencies, and opens a pull request with the versions that fix them. It
-also scans the published image. For the dependencies it asks Snyk too, the only place that uses it: Snyk knows some new
-vulnerabilities before the public data that Grype reads says which versions have them. Once a week is far from its limit
-of tests. To stop using it, delete the secret `SNYK_TOKEN`: Grype then looks alone.
+`weekly-vulnerability-fix.yml` looks for them in the dependencies, and opens a pull request with the versions that fix
+them. It also scans the published image. (The federation rule that authenticates Claude is pinned to that file.)
 
 To accept a vulnerability for a while, add it to `.grype.yaml` (dependencies) or `osv-scanner.toml` (the image) with a
 reason and a date. The results of the scans are in the repository's code scanning alerts. To run them:

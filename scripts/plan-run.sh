@@ -27,7 +27,7 @@ is_image_ready() {
     --jq "any(.[].metadata.container.tags[]; . == \"sha-$GITHUB_SHA\")" || echo false
 }
 
-if [[ $GITHUB_ACTOR == "dependabot[bot]" || $BRANCH == snyk/fix-* ]]; then dependency_update=true; fi
+if [[ $GITHUB_ACTOR == "dependabot[bot]" || $BRANCH == security/fix-* ]]; then dependency_update=true; fi
 
 # "base" is what coverage and the migrations are compared with, and "range" what the change touches. Without a range,
 # everything counts as touched.

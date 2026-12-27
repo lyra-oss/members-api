@@ -3,11 +3,11 @@ name: Dependabot fix
 # When Maven verify fails on a Dependabot Maven PR, a remote Claude agent (claude-code-action, authenticated through
 # workload identity federation - no static API key) tries to fix the code and pushes the fix to the Dependabot branch.
 # The push re-runs "CI"; when it passes, dependabot-auto-merge.yml puts the PR in the merge queue.
-# The weekly vulnerability-fix PRs (snyk-weekly-fix.yml, branches snyk/fix-*) get the same treatment, with a prompt
-# that also enforces the POM conventions in .github/snyk-fix-instructions.md.
+# The weekly vulnerability-fix PRs (weekly-vulnerability-fix.yml, branches security/fix-*) get the same treatment, with
+# a prompt that also enforces the POM conventions in .github/vulnerability-fix-instructions.md.
 #
 # Runs from the default branch (workflow_run), which is what lets it use OIDC; the Anthropic federation rule is pinned
-# to this file's path on main, and the job condition below restricts it to Dependabot Maven and snyk/fix-* branches.
+# to this file's path on main, and the job condition below restricts it to Dependabot Maven and security/fix-* branches.
 #
 # The second job, regenerate-api-artifacts, lives here for the same reason (the federation rule is pinned to this path):
 # when a build on any other same-repository branch fails because the committed Postman files or k6 client no
@@ -44,7 +44,7 @@ jobs:
       && (
         (github.event.workflow_run.user.login == 'dependabot[bot]'
           && startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/'))
-        || startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+        || startsWith(github.event.workflow_run.head_branch, 'security/fix-')
       )
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
@@ -62,10 +62,10 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           # Dependabot branches: only PRs authored by Dependabot itself are ever touched (a lookalike branch name from
-          # anyone else is skipped). snyk/fix-* branches: the job condition already restricts to same-repository
+          # anyone else is skipped). security/fix-* branches: the job condition already restricts to same-repository
           # branches, whose pushers all have write access, so any open PR for the branch qualifies.
           author_filter=(--author 'app/dependabot')
-          if [[ "$BRANCH" == snyk/fix-* ]]; then author_filter=(); fi
+          if [[ "$BRANCH" == security/fix-* ]]; then author_filter=(); fi
           number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open "${author_filter[@]}" --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then
             echo "No open dependency-update PR for $BRANCH; nothing to fix"; echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
@@ -105,14 +105,14 @@ jobs:
           distribution: 'graalvm'
           cache: 'maven'
       - name: Fix the failure with Claude (vulnerability fix PR)
-        if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+        if: steps.pr.outputs.proceed == 'true' && startsWith(github.event.workflow_run.head_branch, 'security/fix-')
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
         with:
           anthropic_federation_rule_id: fdrl_0176YYryFpth7MxerLqFvmmH
           anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
           anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
           anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
-          # The job condition above already restricts this to same-repository snyk/fix-* branches.
+          # The job condition above already restricts this to same-repository security/fix-* branches.
           allowed_bots: '*'
           claude_args: >-
             --max-turns 40
@@ -123,7 +123,7 @@ jobs:
             ${{ github.event.workflow_run.html_url }}
             (this is automated fix attempt ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}).
 
-            Read and follow `.github/snyk-fix-instructions.md` (POM conventions: version-property-first, then
+            Read and follow `.github/vulnerability-fix-instructions.md` (POM conventions: version-property-first, then
             <dependencyManagement>; no redundant transitive overrides). Then:
 
             1. Read the failed job logs with `gh run view ${{ github.event.workflow_run.id }} --log-failed`.
@@ -180,7 +180,7 @@ jobs:
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.head_branch != github.event.repository.default_branch
       && !startsWith(github.event.workflow_run.head_branch, 'dependabot/')
-      && !startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+      && !startsWith(github.event.workflow_run.head_branch, 'security/fix-')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
@@ -273,7 +273,7 @@ jobs:
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.head_branch != github.event.repository.default_branch
       && !startsWith(github.event.workflow_run.head_branch, 'dependabot/')
-      && !startsWith(github.event.workflow_run.head_branch, 'snyk/fix-')
+      && !startsWith(github.event.workflow_run.head_branch, 'security/fix-')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     permissions:

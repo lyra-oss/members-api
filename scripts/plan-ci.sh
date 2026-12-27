@@ -17,7 +17,7 @@
 #   CI_RELEASE_PUSH       true for a push to a release branch: everything runs, whatever it touches
 #   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
 #   CI_IMAGE_READY        true for a push to main whose image the merge queue has tested: that image is published
-#   CI_DEPENDENCY_UPDATE  true for Dependabot and snyk/fix-* branches, which skip the analyses that need secrets
+#   CI_DEPENDENCY_UPDATE  true for Dependabot and security/fix-* branches, which skip the analyses that need secrets
 #
 # Usage: git diff --name-only origin/main...HEAD | scripts/plan-ci.sh
 set -euo pipefail

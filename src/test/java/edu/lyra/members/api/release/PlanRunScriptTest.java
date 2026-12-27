@@ -116,7 +116,7 @@ class PlanRunScriptTest {
     @Test
     void anUpdateOfADependencyIsKnownByItsAuthorOrItsBranch() {
         final String[] pullRequest = {"EVENT=pull_request", "GITHUB_REF=refs/pull/1/merge", "BASE_REF=main"};
-        assertThat(this.plan(with(pullRequest, "BRANCH=snyk/fix-1"))).contains("dependency-update=true");
+        assertThat(this.plan(with(pullRequest, "BRANCH=security/fix-1"))).contains("dependency-update=true");
         assertThat(this.plan(with(pullRequest, "BRANCH=x", "GITHUB_ACTOR=dependabot[bot]")))
                 .contains("dependency-update=true");
         assertThat(this.plan(with(pullRequest, "BRANCH=x"))).contains("dependency-update=false");
