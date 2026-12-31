@@ -1,5 +1,7 @@
 package edu.lyra.members.api.adult.application;
 
+import edu.lyra.members.api.config.validation.MailAddress;
+import edu.lyra.members.api.config.validation.ReadableText;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * @author Esteban Cristóbal Rodríguez
  */
 public record UpdateAdultCommand(
-        @Nullable String name,
-        @Nullable String surname,
-        @Nullable String mail
+        @ReadableText(max = 100) @Nullable String name,
+        @ReadableText(max = 100) @Nullable String surname,
+        @MailAddress @Nullable String mail
 ) {}

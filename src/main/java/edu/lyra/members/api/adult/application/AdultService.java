@@ -6,12 +6,16 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.Role;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+
+import static edu.lyra.members.api.config.security.Permission.ADULTS_READ;
+import static edu.lyra.members.api.config.security.Permission.ADULTS_UPDATE;
 
 /**
  * Looks people up and grants or revokes their roles.
@@ -36,6 +40,7 @@ public class AdultService {
      * @return the adult, if they exist
      */
     public Optional<AdultView> findById(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(ADULTS_READ);
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(this.mapper::toView);
     }
@@ -48,6 +53,7 @@ public class AdultService {
      * @return the page of adults
      */
     public Page<AdultView> findAll(final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(ADULTS_READ);
         this.policy.authorizeAdministration();
         return this.adultRepository.findAll(Adult.ORDER.of(pageable)).map(this.mapper::toView);
     }
@@ -61,6 +67,7 @@ public class AdultService {
      */
     @Transactional
     public boolean grantParentRole(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(adult -> {
             adult.setParent(true);
@@ -80,6 +87,7 @@ public class AdultService {
      */
     @Transactional
     public boolean grantTeacherRole(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(adult -> {
             adult.setTeacher(true);
@@ -100,6 +108,7 @@ public class AdultService {
      */
     @Transactional
     public boolean revokeParentRole(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
         return this.adultRepository.findParentForUpdate(id).map(parent -> {
             this.roleRevocation.verify(id, Role.PARENT);
@@ -121,6 +130,7 @@ public class AdultService {
      */
     @Transactional
     public boolean revokeTeacherRole(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
         return this.adultRepository.findTeacherForUpdate(id).map(teacher -> {
             this.roleRevocation.verify(id, Role.TEACHER);

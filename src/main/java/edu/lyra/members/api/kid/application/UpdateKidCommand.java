@@ -3,6 +3,7 @@ package edu.lyra.members.api.kid.application;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.validation.ReadableText;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -17,8 +18,8 @@ import org.jspecify.annotations.Nullable;
  * @author Esteban Cristóbal Rodríguez
  */
 public record UpdateKidCommand(
-        @Nullable String name,
-        @Nullable String surname,
+        @ReadableText(max = 100) @Nullable String name,
+        @ReadableText(max = 100) @Nullable String surname,
         @Nullable LocalDate birthdate,
         @Nullable UUID parent,
         @Nullable UUID classroom

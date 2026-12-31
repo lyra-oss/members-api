@@ -1,5 +1,8 @@
 package edu.lyra.members.api.school.application;
 
+import edu.lyra.members.api.config.validation.ReadableText;
+import jakarta.validation.constraints.NotNull;
+
 /**
  * What a caller provides to create or rename a school.
  *
@@ -8,5 +11,5 @@ package edu.lyra.members.api.school.application;
  * @author Esteban Cristóbal Rodríguez
  */
 public record SchoolCommand(
-        String name
+        @NotNull @ReadableText(max = 100) String name
 ) {}

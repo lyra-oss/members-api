@@ -7,12 +7,19 @@ import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.adult.exceptions.AlreadyRegisteredException;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_CREATE;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_DELETE;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_UPDATE;
 
 /**
  * Manages teachers, whatever protocol the request arrived through.
@@ -21,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Validated
 @Transactional(readOnly = true)
 public class TeacherService {
 
@@ -36,6 +44,7 @@ public class TeacherService {
      * @return the teacher, if there is one
      */
     public Optional<AdultView> findById(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
         return this.adultRepository.findByIdAndTeacherTrue(id).map(this.mapper::toView);
     }
 
@@ -47,6 +56,7 @@ public class TeacherService {
      * @return the page of teachers
      */
     public Page<AdultView> findAll(final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
         return this.adultRepository.findByTeacherTrue(Adult.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
@@ -59,7 +69,8 @@ public class TeacherService {
      * @return the new teacher
      */
     @Transactional
-    public AdultView register(final RegisterAdultCommand command) {
+    public AdultView register(final @Valid RegisterAdultCommand command) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_CREATE);
         final UUID   subject = AuthenticatedPrincipal.requireCurrentId();
         final Adult adult  = this.adultRepository.findById(subject).orElseGet(() -> {
             final Adult newAdult = this.mapper.toEntity(command);
@@ -85,7 +96,8 @@ public class TeacherService {
      * @return the updated teacher, if there is one
      */
     @Transactional
-    public Optional<AdultView> update(final UUID id, final UpdateAdultCommand command) {
+    public Optional<AdultView> update(final UUID id, final @Valid UpdateAdultCommand command) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_UPDATE);
         return this.adultRepository.findByIdAndTeacherTrue(id).map(teacher -> {
             this.policy.authorizeUpdate(teacher);
             this.mapper.update(command, teacher);
@@ -102,6 +114,7 @@ public class TeacherService {
      */
     @Transactional
     public boolean delete(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_DELETE);
         final Optional<Adult> found = this.adultRepository.findTeacherForUpdate(id);
         if(found.isEmpty()) {
             return false;

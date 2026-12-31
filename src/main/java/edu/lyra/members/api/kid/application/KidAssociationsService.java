@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.school.ClassroomDirectory;
@@ -13,6 +14,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_READ;
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_UPDATE;
+import static edu.lyra.members.api.config.security.Permission.KIDS_READ;
+import static edu.lyra.members.api.config.security.Permission.PARENTS_READ;
+import static edu.lyra.members.api.config.security.Permission.PARENTS_UPDATE;
 
 /**
  * Manages what links a kid to a parent and to a classroom, whatever protocol the request arrived through.
@@ -41,6 +48,7 @@ public class KidAssociationsService {
      * @return the page of kids, or empty if there is no such parent
      */
     public Optional<Page<KidView>> findByParent(final UUID parentId, final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_READ, KIDS_READ);
         if(! this.adultDirectory.isParent(parentId)) {
             return Optional.empty();
         }
@@ -59,6 +67,7 @@ public class KidAssociationsService {
      */
     @Transactional
     public boolean bindParent(final UUID parentId, final UUID kidId) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_UPDATE);
         final Optional<Kid> kid = this.kidRepository.findById(kidId);
         if(kid.isEmpty() || ! this.adultDirectory.lockIfParent(parentId)) {
             return false;
@@ -80,6 +89,7 @@ public class KidAssociationsService {
      */
     @Transactional
     public boolean enroll(final UUID classroomId, final UUID kidId) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         final Optional<Kid> kid = this.kidRepository.findById(kidId);
         if(kid.isEmpty() || ! this.classroomDirectory.lockIfExists(classroomId)) {
             return false;
@@ -100,6 +110,7 @@ public class KidAssociationsService {
      */
     @Transactional
     public boolean unenroll(final UUID classroomId, final UUID kidId) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         final Optional<Kid> found = this.kidRepository.findById(kidId)
                 .filter(kid -> classroomId.equals(kid.getClassroomId()));
         if(found.isEmpty()) {
@@ -125,6 +136,7 @@ public class KidAssociationsService {
             final UUID classroomId,
             final Pageable pageable
     ) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, KIDS_READ);
         if(! this.classroomDirectory.belongsTo(classroomId, schoolId)) {
             return Optional.empty();
         }

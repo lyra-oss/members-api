@@ -1,5 +1,9 @@
 package edu.lyra.members.api.adult.application;
 
+import edu.lyra.members.api.config.validation.MailAddress;
+import edu.lyra.members.api.config.validation.ReadableText;
+import jakarta.validation.constraints.NotNull;
+
 /**
  * What someone provides to register as a parent or a teacher.
  *
@@ -10,7 +14,7 @@ package edu.lyra.members.api.adult.application;
  * @author Esteban Cristóbal Rodríguez
  */
 public record RegisterAdultCommand(
-        String name,
-        String surname,
-        String mail
+        @NotNull @ReadableText(max = 100) String name,
+        @NotNull @ReadableText(max = 100) String surname,
+        @NotNull @MailAddress String mail
 ) {}

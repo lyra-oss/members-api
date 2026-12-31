@@ -2,6 +2,9 @@ package edu.lyra.members.api.kid.application;
 
 import java.time.LocalDate;
 
+import edu.lyra.members.api.config.validation.ReadableText;
+import jakarta.validation.constraints.NotNull;
+
 /**
  * What a parent provides to register a kid.
  *
@@ -12,7 +15,7 @@ import java.time.LocalDate;
  * @author Esteban Cristóbal Rodríguez
  */
 public record CreateKidCommand(
-        String name,
-        String surname,
-        LocalDate birthdate
+        @NotNull @ReadableText(max = 100) String name,
+        @NotNull @ReadableText(max = 100) String surname,
+        @NotNull LocalDate birthdate
 ) {}

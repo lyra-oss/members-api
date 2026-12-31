@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import edu.lyra.members.api.config.jpa.ListOrder;
 import org.springframework.core.ResolvableType;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
@@ -31,11 +32,11 @@ record ListParameters(List<String> sortFields) {
     /** The query parameter with the order of the list. */
     static final String SORT = "sort";
 
-    /** The largest page, which is also the largest that Spring Data returns. */
-    static final long MAX_SIZE = 2000;
+    /** The largest page. */
+    static final long MAX_SIZE = ListOrder.MAX_SIZE;
 
-    /** The last page that can be asked for: the query can't skip more elements than an {@code int} can count. */
-    static final long MAX_PAGE = Integer.MAX_VALUE / MAX_SIZE;
+    /** The last page that can be asked for. */
+    static final long MAX_PAGE = ListOrder.MAX_PAGE;
 
     /**
      * Finds out what the list that a controller method returns accepts.

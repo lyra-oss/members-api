@@ -2,6 +2,7 @@ package edu.lyra.members.api.config.web;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.exceptions.InvalidListRequestException;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.exceptions.ClassroomHasKidsException;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
@@ -113,6 +114,15 @@ class ProblemDetailsDomainTest
                 create("https://lyra.sagittec.com/problems/unresolvable-reference"));
         assertThat(problemDetail.getTitle()).isEqualTo("Referenced resource does not exist");
         assertThat(problemDetail.getProperties()).containsKey("timestamp");
+    }
+
+    @Test
+    void aListThatIsAskedForWronglyIsAnInvalidParameter() {
+        final ProblemDetail problem = bodyOf(advice.handleInvalidListRequestException(
+                new InvalidListRequestException("The list cannot be sorted by parentId")));
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getType()).isEqualTo(create("https://lyra.sagittec.com/problems/invalid-parameter"));
+        assertThat(problem.getDetail()).isEqualTo("The list cannot be sorted by parentId");
     }
 
 }

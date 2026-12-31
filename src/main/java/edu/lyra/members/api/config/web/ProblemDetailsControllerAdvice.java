@@ -5,6 +5,7 @@ import java.util.Map;
 
 import edu.lyra.members.api.exceptions.BusinessRuleException;
 import edu.lyra.members.api.exceptions.ConflictException;
+import edu.lyra.members.api.exceptions.InvalidListRequestException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.jspecify.annotations.NonNull;
@@ -50,6 +51,11 @@ class ProblemDetailsControllerAdvice
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
         return this.problem(UNPROCESSABLE_CONTENT, ex.getProblem(), ex.getTitle(), ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidListRequestException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidListRequestException(final InvalidListRequestException ex) {
+        return this.problem(BAD_REQUEST, "invalid-parameter", "Invalid request parameter", ex.getMessage());
     }
 
     @ExceptionHandler(ConversionFailedException.class)
