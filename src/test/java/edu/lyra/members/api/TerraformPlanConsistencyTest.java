@@ -19,10 +19,8 @@ class TerraformPlanConsistencyTest
     @ParameterizedTest
     @CsvSource({"terraform.yml, apply", "github-settings.yml, apply"})
     void anApplyFirstRequiresThePlan(final String workflow, final String job) {
-        final List<String> commands = commandsOf(workflow, job);
-
-        assertThat(commands).first().isEqualTo(REQUIRE);
-        assertThat(commands).anyMatch(command -> command.contains("apply"));
+        assertThat(commandsOf(workflow, job)).anyMatch(command -> command.contains("apply"))
+                                             .first().isEqualTo(REQUIRE);
         assertThat(Workflow.named(workflow).jobs().get(job).get("permissions").toString()).contains("checks=read");
     }
 
