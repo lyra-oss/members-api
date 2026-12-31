@@ -1,7 +1,10 @@
 package edu.lyra.members.api.adult.application;
 
+import java.util.Set;
+
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.RoleRevocationGuard;
+import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.beans.factory.ObjectProvider;
@@ -61,9 +64,10 @@ class AdultApplicationConfiguration {
     TeacherService teacherService(
             final AdultRepository adultRepository,
             final AdultMapper mapper,
-            final TeacherPolicy policy
+            final TeacherPolicy policy,
+            final ObjectProvider<TeacherScope> scope
     ) {
-        return new TeacherService(adultRepository, mapper, policy);
+        return new TeacherService(adultRepository, mapper, policy, scope.getIfAvailable(() -> Set::of));
     }
 
 }

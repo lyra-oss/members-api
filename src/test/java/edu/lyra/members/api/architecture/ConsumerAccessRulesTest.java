@@ -2,6 +2,7 @@ package edu.lyra.members.api.architecture;
 
 import java.util.Set;
 
+import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -23,6 +24,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 class ConsumerAccessRulesTest {
 
     private static final Set<String> CONSUMER = AccessModel.load().consumerPermissions();
+    private static final Set<String> LIMITS   = Set.of("mayRead", "isApplication");
 
     /**
      * What an application may be granted lets it run open reads only: a use case that changes something, or that asks
@@ -49,6 +51,33 @@ class ConsumerAccessRulesTest {
                                              .formatted(method.getFullName())));
                          }
                      });
+
+    /**
+     * A consumer reads its own school's alone, so every read it may run asks what limits it: the principal, or a scope
+     * another module implements.
+     *
+     * <p>Compliant: {@code SchoolService.findById} drops a school that the caller may not read
+     *
+     * <p>Violation: a new list of classrooms that returns those of every school
+     */
+    @ArchTest
+    static final ArchRule whatAConsumerMayRunIsLimitedToItsSchool =
+            methods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Service").and().arePublic()
+                     .and(describe("a consumer may run", ConsumerAccessRulesTest::isOpenToAConsumer))
+                     .should(new ArchCondition<>("ask which school the caller is limited to") {
+                         @Override
+                         public void check(final JavaMethod method, final ConditionEvents events) {
+                             events.add(new SimpleConditionEvent(method, asksForTheLimit(method, 1),
+                                     "%s does not limit a consumer to its school".formatted(method.getFullName())));
+                         }
+                     });
+
+    // Directly, or through a private method of the same class.
+    private static boolean asksForTheLimit(final JavaCodeUnit method, final int depth) {
+        return method.getMethodCallsFromSelf().stream().anyMatch(call ->
+                LIMITS.contains(call.getName()) || depth > 0 && call.getTargetOwner().equals(method.getOwner()) &&
+                        call.getTarget().resolveMember().map(own -> asksForTheLimit(own, depth - 1)).orElse(false));
+    }
 
     private static boolean isOpenToAConsumer(final JavaMethod method) {
         return CONSUMER.containsAll(UseCaseRulesTest.permissionsOf(method));

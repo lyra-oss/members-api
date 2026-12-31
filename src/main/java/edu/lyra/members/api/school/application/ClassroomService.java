@@ -52,7 +52,10 @@ public class ClassroomService {
      */
     public Optional<ClassroomView> findById(final UUID id) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ);
-        return this.classroomRepository.findById(id).map(this.mapper::toView);
+        return this.classroomRepository.findById(id)
+                                       .filter(classroom -> AuthenticatedPrincipal.mayRead(
+                                               classroom.getSchool().getId()))
+                                       .map(this.mapper::toView);
     }
 
     /**
@@ -64,7 +67,14 @@ public class ClassroomService {
      */
     public Page<ClassroomView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ);
-        return this.classroomRepository.findAll(Classroom.ORDER.of(pageable)).map(this.mapper::toView);
+        final Pageable ordered = Classroom.ORDER.of(pageable);
+        if(! AuthenticatedPrincipal.isApplication()) {
+            return this.classroomRepository.findAll(ordered).map(this.mapper::toView);
+        }
+        return AuthenticatedPrincipal.schoolOfApplication()
+                                     .map(own -> this.classroomRepository.findBySchoolId(own, ordered))
+                                     .orElseGet(() -> Page.empty(ordered))
+                                     .map(this.mapper::toView);
     }
 
     /**
@@ -77,7 +87,7 @@ public class ClassroomService {
      */
     public Optional<Page<ClassroomView>> findBySchool(final UUID schoolId, final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ, CLASSROOMS_READ);
-        if(! this.schoolRepository.existsById(schoolId)) {
+        if(! AuthenticatedPrincipal.mayRead(schoolId) || ! this.schoolRepository.existsById(schoolId)) {
             return Optional.empty();
         }
         return Optional.of(this.classroomRepository.findBySchoolId(schoolId, Classroom.ORDER.of(pageable))

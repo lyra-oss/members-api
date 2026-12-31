@@ -1,6 +1,7 @@
 package edu.lyra.members.api.school.application;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
@@ -40,6 +41,11 @@ class SchoolApplicationConfiguration {
             final SchoolPolicy policy
     ) {
         return new SchoolStaffService(repository, staffMemberRepository, adultDirectory, policy);
+    }
+
+    @Bean
+    TeacherScope teacherScope(final StaffMemberRepository staffMemberRepository) {
+        return new SchoolTeacherScope(staffMemberRepository);
     }
 
     @Bean

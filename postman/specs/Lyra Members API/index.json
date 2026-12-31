@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Lyra Members API",
-    "description": "Service to manage Lyra users",
+    "description": "Service to manage Lyra users. An application that calls on its own behalf reads one school, its own: any other is not found",
     "version": "v0"
   },
   "servers": [

@@ -96,7 +96,7 @@ public class SchoolStaffService {
      */
     public Optional<Page<AdultSummary>> findTeachers(final UUID schoolId, final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ, TEACHERS_READ);
-        if(! this.repository.existsById(schoolId)) {
+        if(! AuthenticatedPrincipal.mayRead(schoolId) || ! this.repository.existsById(schoolId)) {
             return Optional.empty();
         }
         final Set<UUID> teacherIds = this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId);

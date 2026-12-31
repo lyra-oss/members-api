@@ -37,6 +37,12 @@ public final class TestAuthentication {
                      Arrays.stream(permissions).map(Permission::authority).toList());
     }
 
+    /** An application whose token names this school, which may be no id at all. */
+    public static void authenticateApplicationOf(final Object school, final Permission... permissions) {
+        authenticate(Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.SCHOOL, school.toString())
+                        .build(), Arrays.stream(permissions).map(Permission::authority).toList());
+    }
+
     private static void authenticate(final UUID subject, final List<String> authorities) {
         authenticate(Jwt.withTokenValue("token").header("alg", "none").claim(TokenClaims.ID, subject.toString())
                         .build(), authorities);
