@@ -55,6 +55,9 @@ Everything is in one organization and one project of HCP Terraform. GitHub Actio
 | `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token, for the Auth0 development tenant |
 | `TF_DEPLOY_TOKEN`              | Secret of environments, never else | Another one, for what only `main` changes      |
 
+A run that Dependabot starts reads the Dependabot secrets and none of Actions, and the tests of its pull requests need
+`TF_API_TOKEN`: add it in both places (Settings, Secrets and variables, *Actions* and *Dependabot*), and renew both.
+
 The organization must have *Stacks* enabled (Settings, General). `TF_DEPLOY_TOKEN` is a secret of the environments
 `infrastructure`, `staging` and `production`, which take `main` alone (`DeployTokenConsistencyTest`). Never add it to
 the repository's secrets. Two tokens can be revoked one by one, and the log of HCP Terraform tells them apart.
