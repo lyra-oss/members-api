@@ -31,6 +31,9 @@ class FlywayPluginSettingsTest {
         assertTrue(pom.contains("<flyway.ignoreMigrationPatterns>*:missing,*:future</flyway.ignoreMigrationPatterns>"),
                    "The release would refuse a database that has migrations of other versions.");
         assertFalse(plugin.contains("<ignoreMigrationPatterns>"), plugin);
+        // Without it, the release would wait for ever for the first index that is built concurrently.
+        assertTrue(pom.contains("<flyway.postgresql.transactional.lock>false</flyway.postgresql.transactional.lock>"),
+                   "Flyway would hold a transaction open while it migrates.");
     }
 
 }

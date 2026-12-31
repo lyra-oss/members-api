@@ -35,6 +35,9 @@
         <!-- Migrations of other versions, which the database has and this one does not, are no error (the Flyway
              plugin below). -->
         <flyway.ignoreMigrationPatterns>*:missing,*:future</flyway.ignoreMigrationPatterns>
+        <!-- Flyway keeps others out with a lock of its session, not of a transaction: "create index concurrently" waits
+             for every transaction to end, so it would wait for Flyway's own for ever. -->
+        <flyway.postgresql.transactional.lock>false</flyway.postgresql.transactional.lock>
         <!-- Maven settings -->
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
