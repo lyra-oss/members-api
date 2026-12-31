@@ -3,7 +3,7 @@ name: Dependabot auto-merge
 # Puts Dependabot's pull requests (every ecosystem of dependabot.yml) in the merge queue once "CI" passes on them, and
 # the weekly vulnerability fixes too (weekly-vulnerability-fix.yml, security/fix-*). The queue runs the required checks
 # again on what it would merge. A failing Maven one gets a fix attempt from dependabot-fix.yml, whose push runs "CI"
-# again. A Terraform one is not planned (terraform.yml): merged, main applies it.
+# again. A Terraform one is planned there too, and main applies only what was (terraform.yml).
 #
 # A GitHub App of its own does it. An event that GITHUB_TOKEN causes starts no workflow, so the queue would wait for its
 # checks in vain, and that token cannot merge a change of a workflow. The app's key is in the environment "merge-queue",

@@ -69,9 +69,23 @@ AWS without its approval. Decide again before production exists, or a tenant wit
 to close it:
 
 - A second organization, which is free, for the GitHub settings and AWS, with a project of the same name. Its name goes
-  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`; the code stays as it is.
+  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`. The plan of a pull request then needs
+  another way to plan `infra/github`, as `TF_API_TOKEN` no longer reaches it.
 - The plan *Essentials*, which is paid, with a team for `TF_API_TOKEN` that reaches nothing but the development tenant.
   That takes a project of its own, and a change of the workflows.
+
+## No apply without a plan
+
+The plan is the approval. A change of Terraform is planned in its pull request, and again in the merge queue, on the
+commit that becomes `main`: a plan that fails stops the merge. On `main`, each job that applies first asks GitHub
+whether that plan succeeded on its commit (`scripts/require-terraform-plan.sh`), and applies nothing otherwise. A commit
+that did not come through the queue has no plan: take the change through a pull request, or run `terraform apply` by
+hand, which shows its plan and asks. What `main` applies is a new plan of the same commit, so it can differ from the one
+of the queue if the tenant or the settings changed in between.
+
+This covers the Auth0 Stack, the test users and `infra/github`. **It does not cover AWS yet**: a deployment and a
+retirement apply with nobody having seen a plan ([below](#the-application-on-aws)). Decide how before `AWS_DEPLOY` is
+`true`.
 
 ## GitHub settings
 
