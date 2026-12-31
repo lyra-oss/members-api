@@ -28,6 +28,7 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
       SPRING_DATASOURCE_URL                                = var.database.url
       SPRING_DATASOURCE_USERNAME                           = "members_api"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/"
+      AWS_LWA_ENABLE_COMPRESSION                           = "true"
     })
     error_message = "The function needs both its own settings and the deployment's."
   }

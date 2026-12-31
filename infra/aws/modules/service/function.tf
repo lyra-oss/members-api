@@ -6,6 +6,8 @@ locals {
     # Without a password the application logs in with IAM (IamDatabaseLogin), which needs TLS.
     SPRING_DATASOURCE_URL      = var.database.url
     SPRING_DATASOURCE_USERNAME = var.database.user
+    # The HTTP API compresses nothing by itself: the Lambda Web Adapter does, for a caller that accepts it.
+    AWS_LWA_ENABLE_COMPRESSION = "true"
   }
 }
 
