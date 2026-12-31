@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -13,6 +12,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -34,7 +34,8 @@ class CachedRequestsTest
         extends ValkeyFixture {
 
     @Autowired private MockMvc              mvc;
-    @Autowired private ApiBasePath          apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
     @Autowired private EntityManagerFactory factory;
     @Autowired private StatementCountSeed   seed;
 
@@ -44,7 +45,7 @@ class CachedRequestsTest
                                          final long statements, final String body)
             throws Exception {
         final Map<String, UUID> ids  = this.seed.store();
-        final var               call = ApiRequests.of(this.apiBasePath.contextPath(), role, method, path, body, ids);
+        final var               call = ApiRequests.of(this.contextPath, role, method, path, body, ids);
         final String first = this.mvc.perform(call).andExpect(status().is(answer))
                                      .andReturn().getResponse().getContentAsString();
 

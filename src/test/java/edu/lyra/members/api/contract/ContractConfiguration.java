@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
-import edu.lyra.members.api.config.security.TokenClaims;
+import edu.lyra.members.api.config.security.TestClaims;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -35,9 +35,9 @@ class ContractConfiguration {
     JwtDecoder jwtDecoder() {
         //@formatter:off
         final Jwt administrator = Jwt.withTokenValue(TOKEN).header("typ", "at+jwt")
-                .claim(TokenClaims.ID, UUID.randomUUID().toString())
-                .claim(TokenClaims.ROLES, List.of("admin"))
-                .claim(TokenClaims.PERMISSIONS, permissions())
+                .claim(TestClaims.ID, UUID.randomUUID().toString())
+                .claim(TestClaims.ROLES, List.of("admin"))
+                .claim(TestClaims.PERMISSIONS, permissions())
                 .build();
         //@formatter:on
         return token -> {

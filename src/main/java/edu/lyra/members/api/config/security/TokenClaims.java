@@ -7,7 +7,7 @@ package edu.lyra.members.api.config.security;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-public final class TokenClaims {
+final class TokenClaims {
 
     /** The application's own id of the person, a UUID: what {@code sub} identifies is the provider's business. */
     public static final String ID = "https://lyra.edu/id";

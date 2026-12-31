@@ -8,6 +8,8 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
+import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Tag;
@@ -16,15 +18,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
-
-import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
-import jakarta.persistence.EntityManagerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,7 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class StatementCountTest {
 
     @Autowired private MockMvc              mvc;
-    @Autowired private ApiBasePath          apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
     @Autowired private EntityManagerFactory factory;
     @Autowired private StatementCountSeed   seed;
 
@@ -50,7 +50,7 @@ class StatementCountTest {
                                        final long statements, final String body)
             throws Exception {
         final Map<String, UUID> ids = this.seed.store();
-        final var call = ApiRequests.of(this.apiBasePath.contextPath(), role, method, path, body, ids);
+        final var call = ApiRequests.of(this.contextPath, role, method, path, body, ids);
         final Statistics statistics = this.factory.unwrap(SessionFactory.class).getStatistics();
         statistics.clear();
 

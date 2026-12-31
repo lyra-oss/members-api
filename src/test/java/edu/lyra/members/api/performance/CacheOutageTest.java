@@ -5,12 +5,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
+import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
+import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -19,10 +22,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
-
-import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
-import jakarta.persistence.EntityManagerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -47,7 +46,8 @@ class CacheOutageTest {
     private static final Duration            QUICK  = Duration.ofMillis(500);
 
     @Autowired private MockMvc              mvc;
-    @Autowired private ApiBasePath          apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
     @Autowired private EntityManagerFactory factory;
     @Autowired private StatementCountSeed   seed;
 
@@ -109,7 +109,7 @@ class CacheOutageTest {
 
     private void read(final Map<String, UUID> ids) {
         try {
-            this.mvc.perform(ApiRequests.of(this.apiBasePath.contextPath(), "admin", "GET", "/schools/{school}", null,
+            this.mvc.perform(ApiRequests.of(this.contextPath, "admin", "GET", "/schools/{school}", null,
                                             ids))
                     .andExpect(status().isOk());
         } catch(final Exception failed) {

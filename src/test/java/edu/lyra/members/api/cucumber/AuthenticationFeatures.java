@@ -5,7 +5,7 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import edu.lyra.members.api.adult.domain.AdultRepository;
-import edu.lyra.members.api.config.security.TokenClaims;
+import edu.lyra.members.api.config.security.TestClaims;
 import io.cucumber.java.en.Given;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
@@ -32,7 +32,7 @@ public class AuthenticationFeatures {
                 Stream.of(roles).map(role -> "ROLE_" + role)
         ).map(SimpleGrantedAuthority::new).toArray(GrantedAuthority[]::new);
         this.scenarioContext.setJwtProcessor(
-                jwt().jwt(builder -> builder.claim(TokenClaims.ID, subject)).authorities(authorities));
+                jwt().jwt(builder -> builder.claim(TestClaims.ID, subject)).authorities(authorities));
     }
 
     @Given("I am authenticated as {string} with {string} scope")

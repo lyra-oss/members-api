@@ -390,6 +390,8 @@ each:
 that reads the read model, and a `GET` that runs a command each fail the build. A read by id is cached as a query
 result, which any write to its table invalidates, and no longer as an entity.
 
+A class is public only if another package uses it (`VisibilityRulesTest`).
+
 A resource's use cases are also split by what they change: `Classroom*Service` manages classrooms and
 `ClassroomStaff*Service` their teachers and tutor, `School*Service` and `SchoolStaff*Service` do the same for schools,
 `Kid*Service` and `KidAssociations*Service` for kids and their links. Their policies follow (`KidPolicy`,

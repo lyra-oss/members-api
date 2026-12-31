@@ -50,7 +50,7 @@ public class KidLookupFeatures
                 get(API_PATH + "/kids").queryParam("size", String.valueOf(size))
                                .queryParam("page", String.valueOf(page))
                                .with(this.scenarioContext.getJwtProcessor())
-                               .contextPath(this.apiBasePath.contextPath()))
+                               .contextPath(this.contextPath))
                                                           .andExpect(status().isOk())
                                                           .andReturn().getResponse();
         //@formatter:on

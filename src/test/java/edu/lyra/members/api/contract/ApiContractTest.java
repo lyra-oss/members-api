@@ -6,12 +6,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 
 import com.github.dockerjava.api.DockerClient;
-import edu.lyra.members.api.config.web.ApiBasePath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -51,8 +50,8 @@ class ApiContractTest {
     private static final Path     REPORT  = Path.of("target", "contract", "schemathesis.log");
     private static final Duration TIMEOUT = Duration.ofMinutes(15);
 
-    @Autowired
-    private ApiBasePath apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
 
     @LocalServerPort
     private int port;
@@ -65,7 +64,7 @@ class ApiContractTest {
     @Test
     void theApplicationDoesWhatItsDescriptionSays(final CapturedOutput log)
             throws IOException {
-        final String api = "http://%s:%d%s".formatted(HOST, this.port, this.apiBasePath.contextPath());
+        final String api = "http://%s:%d%s".formatted(HOST, this.port, this.contextPath);
         //@formatter:off
         try(GenericContainer<?> schemathesis = new GenericContainer<>(IMAGE)
                 .withExtraHost(HOST, "host-gateway")

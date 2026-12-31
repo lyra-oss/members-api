@@ -31,7 +31,7 @@ public class ClassroomTutorFeatures
             throws Exception {
         final String teacherId = this.idOf("teacher:" + teacherName).toString();
         final String path      = this.classroomLocation() + "/tutor/" + teacherId;
-        return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.apiBasePath.contextPath()));
+        return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.contextPath));
     }
 
     @When("I request the classroom's teachers")
