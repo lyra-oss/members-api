@@ -260,6 +260,8 @@ jobs:
     if: needs.changes.outputs.terraform == 'true' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
+      checks: read
+      pull-requests: write
       security-events: write
     uses: ./.github/workflows/terraform.yml
     secrets: inherit
@@ -271,6 +273,8 @@ jobs:
     if: needs.changes.outputs.terraform == 'true' && github.ref != 'refs/heads/main'
     permissions:
       contents: read
+      checks: read
+      pull-requests: write
       security-events: write
     uses: ./.github/workflows/terraform.yml
     secrets: inherit

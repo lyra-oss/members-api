@@ -25,8 +25,14 @@ class PlanCiScriptTest extends PlanCiFixture {
     @Test
     void documentationAndAgentFilesRunNothing() {
         assertThat(plan("full", "README.md", ".claude/CLAUDE.md", ".agents/skills/x/SKILL.md", "LICENSE",
-                        ".github/dependabot.yml", ".github/vulnerability-fix-instructions.md"))
+                        ".github/vulnerability-fix-instructions.md"))
                 .isEmpty();
+    }
+
+    // DependabotAutomationConsistencyTest reads it.
+    @Test
+    void theEcosystemsOfDependabotRunTheTestsThatReadThem() {
+        assertThat(plan("full", ".github/dependabot.yml")).containsExactlyInAnyOrder("lint", "infra-tests");
     }
 
     @Test

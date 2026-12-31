@@ -55,6 +55,9 @@ Everything is in one organization and one project of HCP Terraform. GitHub Actio
 | `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token, for the Auth0 development tenant |
 | `TF_DEPLOY_TOKEN`              | Secret of environments, never else | Another one, for what only `main` changes      |
 
+A run that Dependabot starts reads the Dependabot secrets and none of Actions, and the tests of its pull requests need
+`TF_API_TOKEN`: add it in both places (Settings, Secrets and variables, *Actions* and *Dependabot*), and renew both.
+
 The organization must have *Stacks* enabled (Settings, General). `TF_DEPLOY_TOKEN` is a secret of the environments
 `infrastructure`, `staging` and `production`, which take `main` alone (`DeployTokenConsistencyTest`). Never add it to
 the repository's secrets. Two tokens can be revoked one by one, and the log of HCP Terraform tells them apart.
@@ -66,9 +69,27 @@ AWS without its approval. Decide again before production exists, or a tenant wit
 to close it:
 
 - A second organization, which is free, for the GitHub settings and AWS, with a project of the same name. Its name goes
-  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`; the code stays as it is.
+  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`. The plan of a pull request then needs
+  another way to plan `infra/github`, as `TF_API_TOKEN` no longer reaches it.
 - The plan *Essentials*, which is paid, with a team for `TF_API_TOKEN` that reaches nothing but the development tenant.
   That takes a project of its own, and a change of the workflows.
+
+## No apply without a plan
+
+The plan is the approval. A change of Terraform is planned in its pull request, and again in the merge queue, on the
+commit that becomes `main`: a plan that fails stops the merge. On `main`, each job that applies first asks GitHub
+whether that plan succeeded on its commit (`scripts/require-terraform-plan.sh`), and applies nothing otherwise. A commit
+that did not come through the queue has no plan: take the change through a pull request, or run `terraform apply` by
+hand, which shows its plan and asks. What `main` applies is a new plan of the same commit, so it can differ from the one
+of the queue if the tenant or the settings changed in between.
+
+A pull request whose plan changes a resource gets a comment that lists them (`scripts/comment-terraform-plan.sh`), so
+that whoever reads it knows that it reaches the infrastructure. It is replaced at each push, and deleted once a plan
+changes nothing. Their values are in the run that it links to.
+
+This covers the Auth0 Stack, the test users and `infra/github`. **It does not cover AWS yet**: a deployment and a
+retirement apply with nobody having seen a plan ([below](#the-application-on-aws)). Decide how before `AWS_DEPLOY` is
+`true`.
 
 ## GitHub settings
 

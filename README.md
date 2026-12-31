@@ -516,7 +516,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `dependency-scan` | `pom.xml`                                      | Grype on the libraries that the application ships                                                                           |
 | `java`            | code, scripts, actions, `infra/`, workflows    | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, SonarCloud              |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
-| `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks and apply on `main`; `terraform-plan`, checks and plan elsewhere |
+| `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks, and on `main` the apply of a planned commit; `terraform-plan`, checks and plan elsewhere |
 | `infra-tests`     | `infra/` or other workflows, when no `java`    | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                         |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                              |
@@ -574,9 +574,12 @@ The integration tests run once, against the native image. A GitHub-hosted runner
 compile on a larger one, set the repository variable `NATIVE_RUNNER` to its label.
 
 Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release. When `CI`
-passes, `dependabot-auto-merge.yml` puts them in the merge queue, and the weekly vulnerability fixes too. It does so with
-a GitHub App of its own ([`docs/infrastructure.md`](docs/infrastructure.md#the-merge-app)). `dependabot-fix.yml`
-repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a branch.
+passes, `dependabot-auto-merge.yml` puts them in the merge queue, whatever the ecosystem, and the weekly vulnerability
+fixes too. It does so with a GitHub App of its own
+([`docs/infrastructure.md`](docs/infrastructure.md#the-merge-app)). An update of a Terraform provider is planned like
+any change of Terraform ([`docs/infrastructure.md`](docs/infrastructure.md#no-apply-without-a-plan)).
+`dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
+branch.
 
 ### Before a push
 
