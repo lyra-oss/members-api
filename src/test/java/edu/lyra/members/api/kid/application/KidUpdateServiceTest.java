@@ -29,12 +29,12 @@ class KidUpdateServiceTest
         final Kid  kid = aKid();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         final UpdateKidCommand today = new UpdateKidCommand(null, null, LocalDate.now(ZoneOffset.UTC), null, null);
-        assertThrows(BirthdateNotInThePastException.class, () -> this.service.update(id, today));
+        assertThrows(BirthdateNotInThePastException.class, () -> this.commands.update(id, today));
         verify(this.kidRepository, never()).save(any());
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final LocalDate        yesterday = LocalDate.now(ZoneOffset.UTC).minusDays(1);
         final UpdateKidCommand past      = new UpdateKidCommand(null, null, yesterday, null, null);
-        assertEquals(yesterday, this.service.update(id, past).orElseThrow().birthdate());
+        assertEquals(yesterday, this.commands.update(id, past).orElseThrow().birthdate());
     }
 
     @Test
@@ -48,7 +48,7 @@ class KidUpdateServiceTest
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, "New surname", null, null, null);
-        assertEquals("New surname", this.service.update(id, command).orElseThrow().surname());
+        assertEquals("New surname", this.commands.update(id, command).orElseThrow().surname());
         verify(this.policy).authorizeUpdate(kid, command);
         assertEquals(parentId, kid.getParentId());
         assertEquals(classroomId, kid.getClassroomId());
@@ -59,7 +59,7 @@ class KidUpdateServiceTest
         final UUID id = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(),
-                     this.service.update(id, new UpdateKidCommand(null, "New surname", null, null, null)));
+                     this.commands.update(id, new UpdateKidCommand(null, "New surname", null, null, null)));
     }
 
     @Test
@@ -69,7 +69,7 @@ class KidUpdateServiceTest
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, UUID.randomUUID(), UUID.randomUUID());
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(kid, command);
-        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.update(id, command));
         // Authorized first: a caller who may not make the change neither probes nor locks what it names.
         verifyNoInteractions(this.adultDirectory, this.classroomDirectory);
         verify(this.kidRepository, never()).save(any());
@@ -84,7 +84,7 @@ class KidUpdateServiceTest
         when(this.adultDirectory.lockIfParent(newParent)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, newParent, null);
-        this.service.update(id, command);
+        this.commands.update(id, command);
         verify(this.policy).authorizeUpdate(kid, command);
         assertEquals(newParent, kid.getParentId());
     }
@@ -97,7 +97,7 @@ class KidUpdateServiceTest
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.adultDirectory.lockIfParent(unknownParent)).thenReturn(false);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, unknownParent, null);
-        assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
+        assertThrows(UnresolvableReferenceException.class, () -> this.commands.update(id, command));
         verify(this.kidRepository, never()).save(any());
     }
 
@@ -110,7 +110,7 @@ class KidUpdateServiceTest
         when(this.classroomDirectory.lockIfExists(newClassroom)).thenReturn(true);
         when(this.kidRepository.save(kid)).thenReturn(kid);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, newClassroom);
-        this.service.update(id, command);
+        this.commands.update(id, command);
         verify(this.policy).authorizeUpdate(kid, command);
         assertEquals(newClassroom, kid.getClassroomId());
     }
@@ -123,7 +123,7 @@ class KidUpdateServiceTest
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         when(this.classroomDirectory.lockIfExists(unknownClassroom)).thenReturn(false);
         final UpdateKidCommand command = new UpdateKidCommand(null, null, null, null, unknownClassroom);
-        assertThrows(UnresolvableReferenceException.class, () -> this.service.update(id, command));
+        assertThrows(UnresolvableReferenceException.class, () -> this.commands.update(id, command));
         verify(this.kidRepository, never()).save(any());
     }
 

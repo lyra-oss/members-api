@@ -1,62 +1,30 @@
 package edu.lyra.members.api.adult.application;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.Role;
-import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
-import static edu.lyra.members.api.config.security.Permission.ADULTS_READ;
 import static edu.lyra.members.api.config.security.Permission.ADULTS_UPDATE;
 
 /**
- * Looks people up and grants or revokes their roles.
+ * Changes the accounts of adults and their roles, whatever protocol the request arrived through.
  *
  * @author Esteban Cristóbal Rodríguez
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-@Transactional(readOnly = true)
-public class AdultService {
+@Transactional
+public class AdultCommandService {
 
     private final AdultRepository adultRepository;
-    private final AdultMapper     mapper;
     private final RoleRevocation  roleRevocation;
     private final AdultPolicy     policy;
-
-    /**
-     * Finds an adult by id.
-     *
-     * @param id the adult's id
-     *
-     * @return the adult, if they exist
-     */
-    public Optional<AdultView> findById(final UUID id) {
-        AuthenticatedPrincipal.requirePermission(ADULTS_READ);
-        this.policy.authorizeAdministration();
-        return this.adultRepository.findById(id).map(this.mapper::toView);
-    }
-
-    /**
-     * Lists adults.
-     *
-     * @param pageable the requested page
-     *
-     * @return the page of adults
-     */
-    public Page<AdultView> findAll(final Pageable pageable) {
-        AuthenticatedPrincipal.requirePermission(ADULTS_READ);
-        this.policy.authorizeAdministration();
-        return this.adultRepository.findAll(Adult.ORDER.of(pageable)).map(this.mapper::toView);
-    }
 
     /**
      * Makes an adult a parent. Does nothing more if they already are one.
@@ -65,7 +33,6 @@ public class AdultService {
      *
      * @return {@code false} if there is no such adult
      */
-    @Transactional
     public boolean grantParentRole(final UUID id) {
         AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
@@ -85,7 +52,6 @@ public class AdultService {
      *
      * @return {@code false} if there is no such adult
      */
-    @Transactional
     public boolean grantTeacherRole(final UUID id) {
         AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
@@ -106,7 +72,6 @@ public class AdultService {
      *
      * @return {@code false} if there is no such adult
      */
-    @Transactional
     public boolean revokeParentRole(final UUID id) {
         AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
@@ -128,7 +93,6 @@ public class AdultService {
      *
      * @return {@code false} if there is no such adult
      */
-    @Transactional
     public boolean revokeTeacherRole(final UUID id) {
         AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();

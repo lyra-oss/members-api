@@ -33,7 +33,7 @@ class TeachersOfAnApplicationTest
         when(this.adultRepository.findByTeacherTrueAndIdIn(Set.of(teacher.getId()), Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(teacher)));
 
-        assertEquals("Marta", this.service.findAll(pageable).getContent().getFirst().name());
+        assertEquals("Marta", this.queries.findAll(pageable).getContent().getFirst().name());
         verify(this.adultRepository, never()).findByTeacherTrue(any());
     }
 
@@ -45,8 +45,8 @@ class TeachersOfAnApplicationTest
         when(this.scope.teachersOfApplication()).thenReturn(Set.of(teacher.getId()));
         when(this.adultRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
 
-        assertTrue(this.service.findById(teacher.getId()).isPresent());
-        assertTrue(this.service.findById(other).isEmpty());
+        assertTrue(this.queries.findById(teacher.getId()).isPresent());
+        assertTrue(this.queries.findById(other).isEmpty());
         verify(this.adultRepository, never()).findByIdAndTeacherTrue(other);
     }
 }

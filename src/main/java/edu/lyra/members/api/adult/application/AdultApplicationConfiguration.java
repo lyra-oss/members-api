@@ -32,13 +32,21 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    AdultService adultService(
+    AdultQueryService adultQueryService(
             final AdultRepository adultRepository,
             final AdultMapper mapper,
+            final AdultPolicy policy
+    ) {
+        return new AdultQueryService(adultRepository, mapper, policy);
+    }
+
+    @Bean
+    AdultCommandService adultCommandService(
+            final AdultRepository adultRepository,
             final RoleRevocation roleRevocation,
             final AdultPolicy policy
     ) {
-        return new AdultService(adultRepository, mapper, roleRevocation, policy);
+        return new AdultCommandService(adultRepository, roleRevocation, policy);
     }
 
     @Bean
@@ -47,12 +55,21 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    ParentService parentService(
+    ParentQueryService parentQueryService(
             final AdultRepository adultRepository,
             final AdultMapper mapper,
             final ParentPolicy policy
     ) {
-        return new ParentService(adultRepository, mapper, policy);
+        return new ParentQueryService(adultRepository, mapper, policy);
+    }
+
+    @Bean
+    ParentCommandService parentCommandService(
+            final AdultRepository adultRepository,
+            final AdultMapper mapper,
+            final ParentPolicy policy
+    ) {
+        return new ParentCommandService(adultRepository, mapper, policy);
     }
 
     @Bean
@@ -61,13 +78,21 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    TeacherService teacherService(
+    TeacherQueryService teacherQueryService(
             final AdultRepository adultRepository,
             final AdultMapper mapper,
-            final TeacherPolicy policy,
             final ObjectProvider<TeacherScope> scope
     ) {
-        return new TeacherService(adultRepository, mapper, policy, scope.getIfAvailable(() -> Set::of));
+        return new TeacherQueryService(adultRepository, mapper, scope.getIfAvailable(() -> Set::of));
+    }
+
+    @Bean
+    TeacherCommandService teacherCommandService(
+            final AdultRepository adultRepository,
+            final AdultMapper mapper,
+            final TeacherPolicy policy
+    ) {
+        return new TeacherCommandService(adultRepository, mapper, policy);
     }
 
 }

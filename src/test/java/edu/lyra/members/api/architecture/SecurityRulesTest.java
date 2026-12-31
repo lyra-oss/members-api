@@ -24,7 +24,6 @@ import edu.lyra.members.api.AccessModel;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.junit.jupiter.api.Tag;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -52,15 +51,15 @@ class SecurityRulesTest {
      * Every use case that changes something decides who may run it: it asks a {@code *Policy}, or it binds the change
      * to the caller's own identity. Without this a new write is open to anyone holding the scope.
      *
-     * <p>Compliant: {@code SchoolService.create} calls {@code SchoolPolicy.authorizeCreate}
+     * <p>Compliant: {@code SchoolCommandService.create} calls {@code SchoolPolicy.authorizeCreate}
      *
-     * <p>Violation: a read-write {@code @Transactional} method of a service that saves without asking anyone
+     * <p>Violation: a method of a command service that saves without asking anyone
      */
     @ArchTest
     static final ArchRule everyWriteUseCaseAuthorizesTheCaller =
             //@formatter:off
             methods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Service")
-                     .and(describe("change something", SecurityRulesTest::isAWriteUseCase))
+                     .and(describe("change something", Transactions::writes))
                      .should(new ArchCondition<>("ask a policy, or bind the change to the caller") {
                          @Override
                          public void check(final JavaMethod method, final ConditionEvents events) {
@@ -101,11 +100,6 @@ class SecurityRulesTest {
 
     private static List<String> scopesOf(final JavaMethod endpoint) {
         return List.of(endpoint.getAnnotationOfType(SecurityRequirement.class).scopes());
-    }
-
-    private static boolean isAWriteUseCase(final JavaMethod method) {
-        return method.isAnnotatedWith(Transactional.class) &&
-               ! method.getAnnotationOfType(Transactional.class).readOnly();
     }
 
     private static boolean isAdminOnly(final JavaMethod endpoint) {

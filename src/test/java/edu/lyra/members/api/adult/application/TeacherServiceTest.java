@@ -29,14 +29,14 @@ class TeacherServiceTest
     void findByIdReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findById(id));
+        assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
     void findByIdReturnsTheViewWhenTheTeacherExists() {
         final Adult teacher = aTeacher();
         when(this.adultRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
-        assertEquals("Marta", this.service.findById(teacher.getId()).orElseThrow().name());
+        assertEquals("Marta", this.queries.findById(teacher.getId()).orElseThrow().name());
     }
 
     @Test
@@ -44,14 +44,14 @@ class TeacherServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         when(this.adultRepository.findByTeacherTrue(Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aTeacher())));
-        assertEquals("Marta", this.service.findAll(pageable).getContent().getFirst().name());
+        assertEquals("Marta", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
     @Test
     void deleteReturnsFalseWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findTeacherForUpdate(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.delete(id));
+        assertFalse(this.commands.delete(id));
     }
 
     @Test
@@ -59,7 +59,7 @@ class TeacherServiceTest
         final Adult teacher = aTeacher();
         teacher.setParent(true);
         when(this.adultRepository.findTeacherForUpdate(teacher.getId())).thenReturn(Optional.of(teacher));
-        assertTrue(this.service.delete(teacher.getId()));
+        assertTrue(this.commands.delete(teacher.getId()));
         verify(this.policy).authorizeDelete(teacher);
         verify(this.adultRepository).save(teacher);
         verify(this.adultRepository, never()).delete(any());
@@ -72,10 +72,10 @@ class TeacherServiceTest
         final Adult teacher = aTeacher();
         when(this.adultRepository.findTeacherForUpdate(teacher.getId())).thenReturn(Optional.of(teacher));
         authenticateAs(teacher.getId());
-        this.service.delete(teacher.getId());
+        this.commands.delete(teacher.getId());
         assertFalse(teacher.isTeacherRevoked());
         authenticateAs(UUID.randomUUID(), "admin");
-        this.service.delete(teacher.getId());
+        this.commands.delete(teacher.getId());
         assertTrue(teacher.isTeacherRevoked());
     }
 
@@ -85,7 +85,7 @@ class TeacherServiceTest
         when(this.adultRepository.findTeacherForUpdate(teacher.getId())).thenReturn(Optional.of(teacher));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(teacher);
         final UUID id = teacher.getId();
-        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.delete(id));
         verify(this.adultRepository, never()).save(any());
         assertTrue(teacher.isTeacher());
     }

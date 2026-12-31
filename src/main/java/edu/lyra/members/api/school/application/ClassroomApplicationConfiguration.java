@@ -32,7 +32,16 @@ class ClassroomApplicationConfiguration {
     }
 
     @Bean
-    ClassroomService classroomService(
+    ClassroomQueryService classroomQueryService(
+            final ClassroomRepository classroomRepository,
+            final SchoolRepository schoolRepository,
+            final ClassroomMapper mapper
+    ) {
+        return new ClassroomQueryService(classroomRepository, schoolRepository, mapper);
+    }
+
+    @Bean
+    ClassroomCommandService classroomCommandService(
             final ClassroomRepository classroomRepository,
             final SchoolRepository schoolRepository,
             final AdultDirectory adultDirectory,
@@ -40,17 +49,26 @@ class ClassroomApplicationConfiguration {
             final ClassroomMapper mapper,
             final ClassroomPolicy policy
     ) {
-        return new ClassroomService(classroomRepository, schoolRepository, adultDirectory, staffCheck, mapper, policy);
+        return new ClassroomCommandService(classroomRepository, schoolRepository, adultDirectory, staffCheck, mapper,
+                                           policy);
     }
 
     @Bean
-    ClassroomStaffService classroomStaffService(
+    ClassroomStaffQueryService classroomStaffQueryService(
+            final ClassroomRepository classroomRepository,
+            final AdultDirectory adultDirectory
+    ) {
+        return new ClassroomStaffQueryService(classroomRepository, adultDirectory);
+    }
+
+    @Bean
+    ClassroomStaffCommandService classroomStaffCommandService(
             final ClassroomRepository classroomRepository,
             final AdultDirectory adultDirectory,
             final SchoolStaffCheck staffCheck,
             final ClassroomPolicy policy
     ) {
-        return new ClassroomStaffService(classroomRepository, adultDirectory, staffCheck, policy);
+        return new ClassroomStaffCommandService(classroomRepository, adultDirectory, staffCheck, policy);
     }
 
 }

@@ -29,7 +29,7 @@ class SchoolTeachersServiceTest
     void assignTeacherReturnsFalseWhenTheSchoolDoesNotExist() {
         final UUID schoolId = UUID.randomUUID();
         when(this.repository.findById(schoolId)).thenReturn(Optional.empty());
-        assertFalse(this.staff.assignTeacher(schoolId, UUID.randomUUID()));
+        assertFalse(this.staffCommands.assignTeacher(schoolId, UUID.randomUUID()));
         verify(this.staffMemberRepository, never()).save(any());
     }
 
@@ -39,7 +39,7 @@ class SchoolTeachersServiceTest
         final UUID   adult = UUID.randomUUID();
         when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.adultDirectory.lockIfTeacher(adult)).thenReturn(false);
-        assertFalse(this.staff.assignTeacher(school.getId(), adult));
+        assertFalse(this.staffCommands.assignTeacher(school.getId(), adult));
         verify(this.staffMemberRepository, never()).save(any());
     }
 
@@ -50,7 +50,7 @@ class SchoolTeachersServiceTest
         when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.adultDirectory.lockIfTeacher(teacher)).thenReturn(true);
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(Optional.empty());
-        assertTrue(this.staff.assignTeacher(school.getId(), teacher));
+        assertTrue(this.staffCommands.assignTeacher(school.getId(), teacher));
         verify(this.policy).authorizeStaffAssignment(school, teacher, null);
         final ArgumentCaptor<StaffMember> saved = ArgumentCaptor.forClass(StaffMember.class);
         verify(this.staffMemberRepository).save(saved.capture());
@@ -66,7 +66,7 @@ class SchoolTeachersServiceTest
         when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.adultDirectory.lockIfTeacher(teacher)).thenReturn(true);
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(Optional.of(current));
-        assertTrue(this.staff.assignTeacher(school.getId(), teacher));
+        assertTrue(this.staffCommands.assignTeacher(school.getId(), teacher));
         verify(this.policy).authorizeStaffAssignment(school, teacher, current);
         verify(this.staffMemberRepository).save(current);
         assertEquals(school, current.getSchool());
@@ -77,7 +77,7 @@ class SchoolTeachersServiceTest
         final UUID teacher = UUID.randomUUID();
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(
                 Optional.of(StaffMember.builder().id(teacher).school(aSchool("Montessori Norte")).build()));
-        assertFalse(this.staff.unassignTeacher(UUID.randomUUID(), teacher));
+        assertFalse(this.staffCommands.unassignTeacher(UUID.randomUUID(), teacher));
         verify(this.staffMemberRepository, never()).delete(any());
     }
 
@@ -87,7 +87,7 @@ class SchoolTeachersServiceTest
         final UUID        teacher = UUID.randomUUID();
         final StaffMember current = StaffMember.builder().id(teacher).school(school).build();
         when(this.staffMemberRepository.findForUpdate(teacher)).thenReturn(Optional.of(current));
-        assertTrue(this.staff.unassignTeacher(school.getId(), teacher));
+        assertTrue(this.staffCommands.unassignTeacher(school.getId(), teacher));
         verify(this.policy).authorizeStaffRemoval(current);
         verify(this.staffMemberRepository).delete(current);
     }
@@ -96,7 +96,7 @@ class SchoolTeachersServiceTest
     void findTeachersReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.repository.existsById(id)).thenReturn(false);
-        assertEquals(Optional.empty(), this.staff.findTeachers(id, PageRequest.of(0, 20)));
+        assertEquals(Optional.empty(), this.staffQueries.findTeachers(id, PageRequest.of(0, 20)));
     }
 
     @Test
@@ -108,7 +108,7 @@ class SchoolTeachersServiceTest
         when(this.repository.existsById(id)).thenReturn(true);
         when(this.staffMemberRepository.findTeacherIdsBySchoolId(id)).thenReturn(Set.of(teacher));
         when(this.adultDirectory.findTeachers(Set.of(teacher), pageable)).thenReturn(page);
-        assertEquals(Optional.of(page), this.staff.findTeachers(id, pageable));
+        assertEquals(Optional.of(page), this.staffQueries.findTeachers(id, pageable));
     }
 
 }

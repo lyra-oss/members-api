@@ -2,11 +2,11 @@ package edu.lyra.members.api.cucumber;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.application.AdultService;
-import edu.lyra.members.api.adult.application.TeacherService;
+import edu.lyra.members.api.adult.application.AdultQueryService;
+import edu.lyra.members.api.adult.application.TeacherQueryService;
 import edu.lyra.members.api.exceptions.InvalidListRequestException;
 import edu.lyra.members.api.school.application.SchoolCommand;
-import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolCommandService;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import io.cucumber.java.After;
 import io.cucumber.java.en.And;
@@ -29,11 +29,11 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 public class ServiceRuleFeatures {
 
     @Autowired
-    private TeacherService   teacherService;
+    private TeacherQueryService teacherService;
     @Autowired
-    private SchoolService    schoolService;
+    private SchoolCommandService schoolService;
     @Autowired
-    private AdultService     adultService;
+    private AdultQueryService adultService;
     @Autowired
     private SchoolRepository schoolRepository;
 

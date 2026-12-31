@@ -42,25 +42,44 @@ class KidApplicationConfiguration {
     }
 
     @Bean
-    KidService kidService(
+    KidQueryService kidQueryService(
+            final KidRepository kidRepository,
+            final KidMapper mapper,
+            final KidPolicy policy
+    ) {
+        return new KidQueryService(kidRepository, mapper, policy);
+    }
+
+    @Bean
+    KidCommandService kidCommandService(
             final KidRepository kidRepository,
             final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
             final KidMapper mapper,
             final KidPolicy policy
     ) {
-        return new KidService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+        return new KidCommandService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
     }
 
     @Bean
-    KidAssociationsService kidAssociationsService(
+    KidAssociationsQueryService kidAssociationsQueryService(
             final KidRepository kidRepository,
             final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
             final KidMapper mapper,
             final KidAssociationsPolicy policy
     ) {
-        return new KidAssociationsService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+        return new KidAssociationsQueryService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+    }
+
+    @Bean
+    KidAssociationsCommandService kidAssociationsCommandService(
+            final KidRepository kidRepository,
+            final AdultDirectory adultDirectory,
+            final ClassroomDirectory classroomDirectory,
+            final KidAssociationsPolicy policy
+    ) {
+        return new KidAssociationsCommandService(kidRepository, adultDirectory, classroomDirectory, policy);
     }
 
 }

@@ -5,30 +5,25 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import edu.lyra.members.api.adult.AdultDirectory;
-import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
-import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_READ;
 import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_UPDATE;
-import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 
 /**
- * Manages the teaching staff of classrooms: who teaches in them and who is their tutor.
+ * Changes the tutor and the teaching staff of a classroom, whatever protocol the request arrived through.
  *
  * @author Esteban Cristóbal Rodríguez
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-@Transactional(readOnly = true)
-public class ClassroomStaffService {
+@Transactional
+public class ClassroomStaffCommandService {
 
     private final ClassroomRepository classroomRepository;
     private final AdultDirectory      adultDirectory;
@@ -43,7 +38,6 @@ public class ClassroomStaffService {
      *
      * @return {@code false} if there is no such classroom or teacher
      */
-    @Transactional
     public boolean addTeacher(final UUID classroomId, final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         return this.linkTeacher(classroomId, teacherId, (classroom, id) -> classroom.getTeacherIds().add(id));
@@ -57,7 +51,6 @@ public class ClassroomStaffService {
      *
      * @return {@code false} if there is no such classroom or teacher
      */
-    @Transactional
     public boolean setTutor(final UUID classroomId, final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         return this.linkTeacher(classroomId, teacherId, Classroom::setTutorId);
@@ -80,23 +73,6 @@ public class ClassroomStaffService {
     }
 
     /**
-     * Lists a classroom's teaching staff.
-     *
-     * @param classroomId the classroom's id
-     * @param pageable    the requested page
-     *
-     * @return the page of teachers, or empty if there is no such classroom
-     */
-    public Optional<Page<AdultSummary>> findTeachers(final UUID classroomId, final Pageable pageable) {
-        AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, TEACHERS_READ);
-        return this.classroomRepository.findById(classroomId)
-                                       .filter(classroom -> AuthenticatedPrincipal.mayRead(
-                                               classroom.getSchool().getId()))
-                                       .map(classroom -> this.adultDirectory.findTeachers(classroom.getTeacherIds(),
-                                                                                          pageable));
-    }
-
-    /**
      * Removes a teacher from a classroom's teaching staff. A tutor stays tutor.
      *
      * @param classroomId the classroom's id
@@ -104,7 +80,6 @@ public class ClassroomStaffService {
      *
      * @return {@code false} if there is no such classroom or the teacher is not on its teaching staff
      */
-    @Transactional
     public boolean removeTeacher(final UUID classroomId, final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         final Optional<Classroom> found = this.classroomRepository.findById(classroomId)
@@ -127,7 +102,6 @@ public class ClassroomStaffService {
      *
      * @return {@code false} if there is no such classroom
      */
-    @Transactional
     public boolean removeTutor(final UUID classroomId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         return this.classroomRepository.findById(classroomId).map(classroom -> {

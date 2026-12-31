@@ -22,7 +22,7 @@ class SchoolServiceTest
     void findByIdReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.repository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findById(id));
+        assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
@@ -30,7 +30,7 @@ class SchoolServiceTest
         final UUID   id     = UUID.randomUUID();
         final School school = aSchool("Gloria Fuertes");
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
-        assertEquals("Gloria Fuertes", this.service.findById(id).orElseThrow().name());
+        assertEquals("Gloria Fuertes", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
@@ -38,14 +38,14 @@ class SchoolServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         when(this.repository.findAll(School.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aSchool("Gloria Fuertes"))));
-        assertEquals("Gloria Fuertes", this.service.findAll(pageable).getContent().getFirst().name());
+        assertEquals("Gloria Fuertes", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
     @Test
     void findByTeacherReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.staffMemberRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findByTeacher(id));
+        assertEquals(Optional.empty(), this.queries.findByTeacher(id));
     }
 
     @Test
@@ -54,14 +54,14 @@ class SchoolServiceTest
         final School school = aSchool("Gloria Fuertes");
         when(this.staffMemberRepository.findById(id))
                 .thenReturn(Optional.of(StaffMember.builder().id(id).school(school).build()));
-        assertEquals("Gloria Fuertes", this.service.findByTeacher(id).orElseThrow().name());
+        assertEquals("Gloria Fuertes", this.queries.findByTeacher(id).orElseThrow().name());
     }
 
     @Test
     void findByClassroomReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findByClassroom(id));
+        assertEquals(Optional.empty(), this.queries.findByClassroom(id));
     }
 
     @Test
@@ -71,7 +71,7 @@ class SchoolServiceTest
         final Classroom classroom = new Classroom();
         classroom.setSchool(school);
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
-        assertEquals("Gloria Fuertes", this.service.findByClassroom(id).orElseThrow().name());
+        assertEquals("Gloria Fuertes", this.queries.findByClassroom(id).orElseThrow().name());
     }
 
 }

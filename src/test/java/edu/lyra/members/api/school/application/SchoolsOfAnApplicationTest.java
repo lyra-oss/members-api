@@ -43,7 +43,7 @@ class SchoolsOfAnApplicationTest
         when(this.repository.findPageById(this.own.getId(), School.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(this.own)));
 
-        assertEquals("Gloria Fuertes", this.service.findAll(pageable).getContent().getFirst().name());
+        assertEquals("Gloria Fuertes", this.queries.findAll(pageable).getContent().getFirst().name());
         verify(this.repository, never()).findAll(any(Pageable.class));
     }
 
@@ -51,7 +51,7 @@ class SchoolsOfAnApplicationTest
     void listsNothingWhenItsTokenNamesNoSchool() {
         authenticateWithoutAPerson(SCHOOLS_READ);
 
-        assertTrue(this.service.findAll(PageRequest.of(0, 20)).isEmpty());
+        assertTrue(this.queries.findAll(PageRequest.of(0, 20)).isEmpty());
         verify(this.repository, never()).findAll(any(Pageable.class));
     }
 
@@ -61,8 +61,8 @@ class SchoolsOfAnApplicationTest
         when(this.repository.findById(this.own.getId())).thenReturn(Optional.of(this.own));
         when(this.repository.findById(this.other.getId())).thenReturn(Optional.of(this.other));
 
-        assertTrue(this.service.findById(this.own.getId()).isPresent());
-        assertTrue(this.service.findById(this.other.getId()).isEmpty());
+        assertTrue(this.queries.findById(this.own.getId()).isPresent());
+        assertTrue(this.queries.findById(this.other.getId()).isEmpty());
     }
 
     @Test
@@ -72,7 +72,7 @@ class SchoolsOfAnApplicationTest
         when(this.staffMemberRepository.findById(teacher))
                 .thenReturn(Optional.of(StaffMember.builder().id(teacher).school(this.other).build()));
 
-        assertTrue(this.service.findByTeacher(teacher).isEmpty());
+        assertTrue(this.queries.findByTeacher(teacher).isEmpty());
     }
 
     @Test
@@ -83,14 +83,14 @@ class SchoolsOfAnApplicationTest
         classroom.setSchool(this.other);
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
 
-        assertTrue(this.service.findByClassroom(id).isEmpty());
+        assertTrue(this.queries.findByClassroom(id).isEmpty());
     }
 
     @Test
     void doesNotListTheTeachersOfAnotherSchool() {
         this.asItsApplication();
 
-        assertTrue(this.staff.findTeachers(this.other.getId(), PageRequest.of(0, 20)).isEmpty());
+        assertTrue(this.staffQueries.findTeachers(this.other.getId(), PageRequest.of(0, 20)).isEmpty());
         verifyNoInteractions(this.repository);
     }
 }

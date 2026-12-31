@@ -34,7 +34,7 @@ class UseCaseRulesTest {
     /**
      * Every use case asks for a permission.
      *
-     * <p>Compliant: {@code TeacherService.findAll} calls {@code requirePermission(TEACHERS_READ)}
+     * <p>Compliant: {@code TeacherQueryService.findAll} calls {@code requirePermission(TEACHERS_READ)}
      *
      * <p>Violation: a public method of a service that only reads its repository
      */
@@ -57,7 +57,7 @@ class UseCaseRulesTest {
      * whoever the service would refuse, and no other.
      *
      * <p>Compliant: {@code GET /schools/{id}/teachers} declares {@code schools.read} and {@code teachers.read}, and
-     * {@code SchoolStaffService.findTeachers} requires both
+     * {@code SchoolStaffQueryService.findTeachers} requires both
      *
      * <p>Violation: an endpoint that declares one of them only
      */
@@ -84,7 +84,7 @@ class UseCaseRulesTest {
     /**
      * A use case that takes a command validates it.
      *
-     * <p>Compliant: {@code @Validated SchoolService.create(@Valid SchoolCommand)}
+     * <p>Compliant: {@code @Validated SchoolCommandService.create(@Valid SchoolCommand)}
      *
      * <p>Violation: a command without {@code @Valid}, or a service without {@code @Validated}
      */

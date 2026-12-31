@@ -3,7 +3,6 @@ package edu.lyra.members.api.adult.application;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.adult.exceptions.AlreadyRegisteredException;
@@ -12,62 +11,27 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import static edu.lyra.members.api.config.security.Permission.TEACHERS_CREATE;
 import static edu.lyra.members.api.config.security.Permission.TEACHERS_DELETE;
-import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 import static edu.lyra.members.api.config.security.Permission.TEACHERS_UPDATE;
 
 /**
- * Manages teachers, whatever protocol the request arrived through.
+ * Changes teachers, whatever protocol the request arrived through.
  *
  * @author Esteban Cristóbal Rodríguez
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Validated
-@Transactional(readOnly = true)
-public class TeacherService {
+@Transactional
+public class TeacherCommandService {
 
     private final AdultRepository adultRepository;
     private final AdultMapper     mapper;
     private final TeacherPolicy   policy;
-    private final TeacherScope    scope;
-
-    /**
-     * Finds a teacher by id.
-     *
-     * @param id the teacher's id
-     *
-     * @return the teacher, if there is one
-     */
-    public Optional<AdultView> findById(final UUID id) {
-        AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
-        if(AuthenticatedPrincipal.isApplication() && ! this.scope.teachersOfApplication().contains(id)) {
-            return Optional.empty();
-        }
-        return this.adultRepository.findByIdAndTeacherTrue(id).map(this.mapper::toView);
-    }
-
-    /**
-     * Lists teachers.
-     *
-     * @param pageable the requested page
-     *
-     * @return the page of teachers
-     */
-    public Page<AdultView> findAll(final Pageable pageable) {
-        AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
-        final Pageable ordered = Adult.ORDER.of(pageable);
-        final Page<Adult> teachers = AuthenticatedPrincipal.isApplication() ?
-                this.adultRepository.findByTeacherTrueAndIdIn(this.scope.teachersOfApplication(), ordered) :
-                this.adultRepository.findByTeacherTrue(ordered);
-        return teachers.map(this.mapper::toView);
-    }
 
     /**
      * Registers the authenticated caller as a teacher, keeping their identity if they already have an account. Whoever
@@ -77,7 +41,6 @@ public class TeacherService {
      *
      * @return the new teacher
      */
-    @Transactional
     public AdultView register(final @Valid RegisterAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_CREATE);
         final UUID   subject = AuthenticatedPrincipal.requireCurrentId();
@@ -104,7 +67,6 @@ public class TeacherService {
      *
      * @return the updated teacher, if there is one
      */
-    @Transactional
     public Optional<AdultView> update(final UUID id, final @Valid UpdateAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_UPDATE);
         return this.adultRepository.findByIdAndTeacherTrue(id).map(teacher -> {
@@ -121,7 +83,6 @@ public class TeacherService {
      *
      * @return {@code false} if there is no teacher with that id
      */
-    @Transactional
     public boolean delete(final UUID id) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_DELETE);
         final Optional<Adult> found = this.adultRepository.findTeacherForUpdate(id);

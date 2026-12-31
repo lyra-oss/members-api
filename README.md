@@ -357,7 +357,7 @@ Inside a module, dependencies only point downwards:
 |------------------------|-------------------------------------------------------------------------------------------------|
 | `<module>`             | The public API: the only types other modules may use                                            |
 | `<module>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
-| `<module>.application` | `*Service` use cases and their `*Policy` authorization, speaking `*Command` and `*View` records |
+| `<module>.application` | `*QueryService` and `*CommandService` use cases, `*Policy` authorization, `*Command`s and `*View`s |
 | `<module>.domain`      | JPA entities and their Spring Data repositories                                                 |
 
 The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
@@ -377,9 +377,13 @@ request holds there too, whatever that entry point checks by itself:
 failures (`AccessDeniedException`, `ConstraintViolationException`, `InvalidListRequestException` and the `exceptions`
 of the modules) into its own protocol's answers, and authenticates its caller.
 
-A resource's use cases are split by what they change: `ClassroomService` manages classrooms and
-`ClassroomStaffService` their teachers and tutor, `SchoolService` and `SchoolStaffService` do the same for schools,
-`KidService` and `KidAssociationsService` for kids and their links. Their policies follow (`KidPolicy`,
+Commands and queries are separate use cases ([CQRS](https://martinfowler.com/bliki/CQRS.html)), on one database. A
+`*QueryService` only reads, in a read-only transaction, and a `*CommandService` changes; `CqrsRulesTest` fails for a
+query that writes a row or locks one, so that queries can be answered by a read replica.
+
+A resource's use cases are also split by what they change: `Classroom*Service` manages classrooms and
+`ClassroomStaff*Service` their teachers and tutor, `School*Service` and `SchoolStaff*Service` do the same for schools,
+`Kid*Service` and `KidAssociations*Service` for kids and their links. Their policies follow (`KidPolicy`,
 `KidAssociationsPolicy`), and the endpoints that change a link live in the resource's `*AssociationsController`.
 
 A failure the API reports as a problem extends `ConflictException` (409) or `BusinessRuleException` (422), and

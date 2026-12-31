@@ -6,8 +6,8 @@ import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.school.application.SchoolCommand;
-import edu.lyra.members.api.school.application.SchoolService;
-import edu.lyra.members.api.school.application.SchoolStaffService;
+import edu.lyra.members.api.school.application.SchoolCommandService;
+import edu.lyra.members.api.school.application.SchoolStaffCommandService;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToSchoolException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -32,9 +32,9 @@ class SchoolModuleTest {
     private AdultDirectory adultDirectory;
 
     @Autowired
-    private SchoolService       schoolService;
+    private SchoolCommandService schoolService;
     @Autowired
-    private SchoolStaffService  schoolStaffService;
+    private SchoolStaffCommandService schoolStaffService;
     @Autowired
     private RoleRevocationGuard teacherRoleGuard;
 

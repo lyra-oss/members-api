@@ -29,7 +29,7 @@ class ParentServiceTest
     void findByIdReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findById(id));
+        assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
@@ -37,7 +37,7 @@ class ParentServiceTest
         final UUID   id     = UUID.randomUUID();
         final Adult parent = aParent();
         when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
-        assertEquals("Esteban", this.service.findById(id).orElseThrow().name());
+        assertEquals("Esteban", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
@@ -45,14 +45,14 @@ class ParentServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         when(this.adultRepository.findByParentTrue(Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aParent())));
-        assertEquals("Esteban", this.service.findAll(pageable).getContent().getFirst().name());
+        assertEquals("Esteban", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
     @Test
     void deleteReturnsFalseWhenTheParentDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findParentForUpdate(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.delete(id));
+        assertFalse(this.commands.delete(id));
     }
 
     @Test
@@ -60,7 +60,7 @@ class ParentServiceTest
         final Adult parent = aParent();
         parent.setTeacher(true);
         when(this.adultRepository.findParentForUpdate(parent.getId())).thenReturn(Optional.of(parent));
-        assertTrue(this.service.delete(parent.getId()));
+        assertTrue(this.commands.delete(parent.getId()));
         verify(this.policy).authorizeDelete(parent);
         verify(this.adultRepository).save(parent);
         verify(this.adultRepository, never()).delete(any());
@@ -73,10 +73,10 @@ class ParentServiceTest
         final Adult parent = aParent();
         when(this.adultRepository.findParentForUpdate(parent.getId())).thenReturn(Optional.of(parent));
         authenticateAs(parent.getId());
-        this.service.delete(parent.getId());
+        this.commands.delete(parent.getId());
         assertFalse(parent.isParentRevoked());
         authenticateAs(UUID.randomUUID(), "admin");
-        this.service.delete(parent.getId());
+        this.commands.delete(parent.getId());
         assertTrue(parent.isParentRevoked());
     }
 
@@ -86,7 +86,7 @@ class ParentServiceTest
         final Adult parent = aParent();
         when(this.adultRepository.findParentForUpdate(id)).thenReturn(Optional.of(parent));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(parent);
-        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.delete(id));
         verify(this.adultRepository, never()).save(any());
         assertTrue(parent.isParent());
     }
@@ -99,8 +99,8 @@ class ParentServiceTest
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeListing();
         final UUID     id       = parent.getId();
         final Pageable pageable = PageRequest.of(0, 20);
-        assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
-        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
+        assertThrows(AccessDeniedException.class, () -> this.queries.findById(id));
+        assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
         verify(this.adultRepository, never()).findByParentTrue(any());
     }
 

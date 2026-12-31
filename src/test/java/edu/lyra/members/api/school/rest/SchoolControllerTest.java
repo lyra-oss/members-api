@@ -4,7 +4,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.school.application.SchoolCommand;
-import edu.lyra.members.api.school.application.SchoolService;
+import edu.lyra.members.api.school.application.SchoolCommandService;
+import edu.lyra.members.api.school.application.SchoolQueryService;
 import edu.lyra.members.api.school.application.SchoolView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,10 @@ import static org.mockito.Mockito.when;
 class SchoolControllerTest {
 
     @Mock
-    private SchoolService service;
+    private SchoolQueryService queries;
+
+    @Mock
+    private SchoolCommandService commands;
 
     @Mock
     private SchoolAdapter adapter;
@@ -36,7 +40,7 @@ class SchoolControllerTest {
 
     @BeforeEach
     void setUp() {
-        this.controller = new SchoolController(this.service, this.adapter);
+        this.controller = new SchoolController(this.queries, this.commands, this.adapter);
     }
 
     @Test
@@ -44,7 +48,7 @@ class SchoolControllerTest {
         final Pageable                pageable = Pageable.unpaged();
         final Page<SchoolView>        page     = Page.empty();
         final PagedModel<SchoolModel> expected = PagedModel.empty();
-        when(this.service.findAll(pageable)).thenReturn(page);
+        when(this.queries.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
         assertEquals(expected, this.controller.findAll(pageable));
     }
@@ -53,7 +57,7 @@ class SchoolControllerTest {
     void getReturnsTheModelWhenFound() {
         final SchoolView  view  = new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null);
         final SchoolModel model = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
-        when(this.service.findById(view.id())).thenReturn(Optional.of(view));
+        when(this.queries.findById(view.id())).thenReturn(Optional.of(view));
         when(this.adapter.toModel(view)).thenReturn(model);
         assertEquals(model, this.controller.get(view.id()).getBody());
     }
@@ -61,7 +65,7 @@ class SchoolControllerTest {
     @Test
     void getReturnsNotFoundWhenMissing() {
         final UUID id = UUID.randomUUID();
-        when(this.service.findById(id)).thenReturn(Optional.empty());
+        when(this.queries.findById(id)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.get(id).getStatusCode());
     }
 
@@ -73,7 +77,7 @@ class SchoolControllerTest {
         final SchoolModel   model   = new SchoolModel(UUID.randomUUID(), "Gloria Fuertes");
         model.add(Link.of("http://localhost" + API_PATH + "/schools/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
-        when(this.service.create(command)).thenReturn(view);
+        when(this.commands.create(command)).thenReturn(view);
         when(this.adapter.toModel(view)).thenReturn(model);
         final ResponseEntity<SchoolModel> response = this.controller.create(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -88,8 +92,8 @@ class SchoolControllerTest {
         final SchoolRequest request = new SchoolRequest("Gloria Fuertes");
         final SchoolCommand command = new SchoolCommand("Gloria Fuertes");
         when(this.adapter.toCommand(request)).thenReturn(command);
-        when(this.service.update(id, command)).thenReturn(Optional.of(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null)));
-        when(this.service.update(missing, command)).thenReturn(Optional.empty());
+        when(this.commands.update(id, command)).thenReturn(Optional.of(new SchoolView(UUID.randomUUID(), "Gloria Fuertes", null)));
+        when(this.commands.update(missing, command)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NO_CONTENT, this.controller.update(id, request).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.update(missing, request).getStatusCode());
     }
@@ -97,7 +101,7 @@ class SchoolControllerTest {
     @Test
     void deleteReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
-        when(this.service.delete(id)).thenReturn(true, false);
+        when(this.commands.delete(id)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.delete(id).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.delete(id).getStatusCode());
     }

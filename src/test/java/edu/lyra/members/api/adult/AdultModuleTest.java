@@ -2,8 +2,8 @@ package edu.lyra.members.api.adult;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.application.AdultService;
-import edu.lyra.members.api.adult.application.TeacherService;
+import edu.lyra.members.api.adult.application.AdultCommandService;
+import edu.lyra.members.api.adult.application.TeacherQueryService;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.Permission;
@@ -30,10 +30,10 @@ class AdultModuleTest {
     @Autowired
     private AdultRepository adultRepository;
     @Autowired
-    private AdultService    adultService;
+    private AdultCommandService adultService;
 
     @Autowired
-    private TeacherService  teacherService;
+    private TeacherQueryService teacherService;
 
     @Test
     void runsOnItsOwnWithNoOtherModuleGuardingItsRoles() {

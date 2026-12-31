@@ -29,13 +29,15 @@ abstract class TeacherServiceFixture {
 
     TeacherPolicy policy;
 
-    TeacherService service;
+    TeacherQueryService   queries;
+    TeacherCommandService commands;
 
     @BeforeEach
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy = mock(TeacherPolicy.class);
-        this.service = new TeacherService(this.adultRepository, this.mapper, this.policy, this.scope);
+        this.queries = new TeacherQueryService(this.adultRepository, this.mapper, this.scope);
+        this.commands = new TeacherCommandService(this.adultRepository, this.mapper, this.policy);
     }
 
     @AfterEach

@@ -5,7 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.kid.application.CreateKidCommand;
-import edu.lyra.members.api.kid.application.KidService;
+import edu.lyra.members.api.kid.application.KidCommandService;
+import edu.lyra.members.api.kid.application.KidQueryService;
 import edu.lyra.members.api.kid.application.KidView;
 import edu.lyra.members.api.kid.application.UpdateKidCommand;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +30,10 @@ import static org.mockito.Mockito.when;
 class KidControllerTest {
 
     @Mock
-    private KidService service;
+    private KidQueryService queries;
+
+    @Mock
+    private KidCommandService commands;
 
     @Mock
     private KidAdapter adapter;
@@ -38,7 +42,7 @@ class KidControllerTest {
 
     @BeforeEach
     void setUp() {
-        this.controller = new KidController(this.service, this.adapter);
+        this.controller = new KidController(this.queries, this.commands, this.adapter);
     }
 
     @Test
@@ -46,7 +50,7 @@ class KidControllerTest {
         final Pageable             pageable = Pageable.unpaged();
         final Page<KidView>        page     = Page.empty();
         final PagedModel<KidModel> expected = PagedModel.empty();
-        when(this.service.findAll(pageable)).thenReturn(page);
+        when(this.queries.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
         assertEquals(expected, this.controller.findAll(pageable));
     }
@@ -55,7 +59,7 @@ class KidControllerTest {
     void getReturnsTheModelWhenFound() {
         final KidView  view  = aKid();
         final KidModel model = new KidModel(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        when(this.service.findById(view.id())).thenReturn(Optional.of(view));
+        when(this.queries.findById(view.id())).thenReturn(Optional.of(view));
         when(this.adapter.toModel(view)).thenReturn(model);
         assertEquals(model, this.controller.get(view.id()).getBody());
     }
@@ -68,7 +72,7 @@ class KidControllerTest {
     @Test
     void getReturnsNotFoundWhenMissing() {
         final UUID id = UUID.randomUUID();
-        when(this.service.findById(id)).thenReturn(Optional.empty());
+        when(this.queries.findById(id)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.get(id).getStatusCode());
     }
 
@@ -80,7 +84,7 @@ class KidControllerTest {
         final KidModel model = new KidModel(UUID.randomUUID(), "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
         model.add(Link.of("http://localhost" + API_PATH + "/kids/" + view.id()).withSelfRel());
         when(this.adapter.toCommand(request)).thenReturn(command);
-        when(this.service.create(command)).thenReturn(view);
+        when(this.commands.create(command)).thenReturn(view);
         when(this.adapter.toModel(view)).thenReturn(model);
         final ResponseEntity<KidModel> response = this.controller.create(request);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -95,8 +99,8 @@ class KidControllerTest {
         final KidPatchRequest  request = new KidPatchRequest(null, "Ruiz", null, null, null);
         final UpdateKidCommand command = new UpdateKidCommand(null, "Ruiz", null, null, null);
         when(this.adapter.toCommand(request)).thenReturn(command);
-        when(this.service.update(id, command)).thenReturn(Optional.of(aKid()));
-        when(this.service.update(missing, command)).thenReturn(Optional.empty());
+        when(this.commands.update(id, command)).thenReturn(Optional.of(aKid()));
+        when(this.commands.update(missing, command)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NO_CONTENT, this.controller.update(id, request).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.update(missing, request).getStatusCode());
     }
@@ -104,7 +108,7 @@ class KidControllerTest {
     @Test
     void deleteReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
-        when(this.service.delete(id)).thenReturn(true, false);
+        when(this.commands.delete(id)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.delete(id).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.delete(id).getStatusCode());
     }

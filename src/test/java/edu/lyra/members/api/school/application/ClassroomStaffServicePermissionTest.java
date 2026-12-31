@@ -23,16 +23,17 @@ class ClassroomStaffServicePermissionTest
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
         return Stream.of(
-                useCase("addTeacher", s -> s.addTeacher(id, id), CLASSROOMS_UPDATE),
-                useCase("setTutor", s -> s.setTutor(id, id), CLASSROOMS_UPDATE),
-                useCase("findTeachers", s -> s.findTeachers(id, Pageable.ofSize(1)), CLASSROOMS_READ, TEACHERS_READ),
-                useCase("removeTeacher", s -> s.removeTeacher(id, id), CLASSROOMS_UPDATE),
-                useCase("removeTutor", s -> s.removeTutor(id), CLASSROOMS_UPDATE));
+                useCase("addTeacher", s -> s.staffCommands.addTeacher(id, id), CLASSROOMS_UPDATE),
+                useCase("setTutor", s -> s.staffCommands.setTutor(id, id), CLASSROOMS_UPDATE),
+                useCase("findTeachers", s -> s.staffQueries.findTeachers(id, Pageable.ofSize(1)),
+                        CLASSROOMS_READ, TEACHERS_READ),
+                useCase("removeTeacher", s -> s.staffCommands.removeTeacher(id, id), CLASSROOMS_UPDATE),
+                useCase("removeTutor", s -> s.staffCommands.removeTutor(id), CLASSROOMS_UPDATE));
     }
 
     private static Arguments useCase(
             final String method,
-            final Consumer<ClassroomStaffService> call,
+            final Consumer<ClassroomServiceFixture> call,
             final Permission... required
     ) {
         return argumentSet(method, call, required);
@@ -40,8 +41,9 @@ class ClassroomStaffServicePermissionTest
 
     @ParameterizedTest
     @MethodSource("useCases")
-    void refusesACallerWithoutItsPermissions(final Consumer<ClassroomStaffService> call, final Permission[] required) {
-        assertRefusedWithoutAnyOf(() -> call.accept(this.staff), required);
+    void refusesACallerWithoutItsPermissions(final Consumer<ClassroomServiceFixture> call,
+                                             final Permission[] required) {
+        assertRefusedWithoutAnyOf(() -> call.accept(this), required);
         verifyNoInteractions(this.classroomRepository, this.adultDirectory);
     }
 

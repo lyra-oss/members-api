@@ -35,17 +35,22 @@ abstract class SchoolServiceFixture {
 
     SchoolPolicy policy;
 
-    SchoolService      service;
-    SchoolStaffService staff;
+    SchoolQueryService        queries;
+    SchoolCommandService      commands;
+    SchoolStaffQueryService   staffQueries;
+    SchoolStaffCommandService staffCommands;
 
     @BeforeEach
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy  = mock(SchoolPolicy.class);
-        this.service = new SchoolService(this.repository, this.staffMemberRepository, this.classroomRepository,
-                                         this.mapper, this.policy);
-        this.staff   = new SchoolStaffService(this.repository, this.staffMemberRepository, this.adultDirectory,
-                                              this.policy);
+        this.queries = new SchoolQueryService(this.repository, this.staffMemberRepository, this.classroomRepository,
+                                              this.mapper);
+        this.commands = new SchoolCommandService(this.repository, this.mapper, this.policy);
+        this.staffQueries = new SchoolStaffQueryService(this.repository, this.staffMemberRepository,
+                                                        this.adultDirectory);
+        this.staffCommands = new SchoolStaffCommandService(this.repository, this.staffMemberRepository,
+                                                           this.adultDirectory, this.policy);
     }
 
     static School aSchool(final String name) {

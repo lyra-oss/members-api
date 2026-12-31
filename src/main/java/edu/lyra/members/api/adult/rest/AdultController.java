@@ -2,7 +2,8 @@ package edu.lyra.members.api.adult.rest;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.application.AdultService;
+import edu.lyra.members.api.adult.application.AdultCommandService;
+import edu.lyra.members.api.adult.application.AdultQueryService;
 import edu.lyra.members.api.config.web.ResponseEntities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -25,8 +26,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/adults")
 class AdultController {
 
-    private final AdultService service;
-    private final AdultAdapter adapter;
+    private final AdultQueryService   queries;
+    private final AdultCommandService commands;
+    private final AdultAdapter        adapter;
 
     @Operation(summary = "List adults",
                description = "Returns a page of every adult. Admin only.")
@@ -34,7 +36,7 @@ class AdultController {
     @GetMapping
     PagedModel<AdultModel> findAll(final Pageable pageable) {
         log.debug("Listing adults, page {}", pageable);
-        return this.adapter.toPagedModel(this.service.findAll(pageable));
+        return this.adapter.toPagedModel(this.queries.findAll(pageable));
     }
 
     @Operation(summary = "Get an adult",
@@ -43,7 +45,7 @@ class AdultController {
     @GetMapping("/{id}")
     ResponseEntity<AdultModel> get(final @PathVariable UUID id) {
         log.debug("Fetching adult {}", id);
-        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
+        return ResponseEntities.okOrNotFound(this.queries.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Grant the parent role",
@@ -52,7 +54,7 @@ class AdultController {
     @PutMapping("/{id}/parent")
     ResponseEntity<Void> grantParentRole(final @PathVariable UUID id) {
         log.debug("Granting the parent role to adult {}", id);
-        return ResponseEntities.noContentOrNotFound(this.service.grantParentRole(id));
+        return ResponseEntities.noContentOrNotFound(this.commands.grantParentRole(id));
     }
 
     @Operation(summary = "Grant the teacher role",
@@ -62,7 +64,7 @@ class AdultController {
     @PutMapping("/{id}/teacher")
     ResponseEntity<Void> grantTeacherRole(final @PathVariable UUID id) {
         log.debug("Granting the teacher role to adult {}", id);
-        return ResponseEntities.noContentOrNotFound(this.service.grantTeacherRole(id));
+        return ResponseEntities.noContentOrNotFound(this.commands.grantTeacherRole(id));
     }
 
     @Operation(summary = "Revoke the parent role",
@@ -73,7 +75,7 @@ class AdultController {
     @DeleteMapping("/{id}/parent")
     ResponseEntity<Void> revokeParentRole(final @PathVariable UUID id) {
         log.debug("Revoking the parent role from adult {}", id);
-        return ResponseEntities.noContentOrNotFound(this.service.revokeParentRole(id));
+        return ResponseEntities.noContentOrNotFound(this.commands.revokeParentRole(id));
     }
 
     @Operation(summary = "Revoke the teacher role",
@@ -84,7 +86,7 @@ class AdultController {
     @DeleteMapping("/{id}/teacher")
     ResponseEntity<Void> revokeTeacherRole(final @PathVariable UUID id) {
         log.debug("Revoking the teacher role from adult {}", id);
-        return ResponseEntities.noContentOrNotFound(this.service.revokeTeacherRole(id));
+        return ResponseEntities.noContentOrNotFound(this.commands.revokeTeacherRole(id));
     }
 
 }

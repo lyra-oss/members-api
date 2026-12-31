@@ -33,7 +33,7 @@ class ClassroomTeachersServiceTest
         final UUID classroomId = UUID.randomUUID();
         final UUID teacher     = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroomId)).thenReturn(Optional.empty());
-        assertFalse(this.staff.addTeacher(classroomId, teacher));
+        assertFalse(this.staffCommands.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -43,7 +43,7 @@ class ClassroomTeachersServiceTest
         final UUID teacherId = UUID.randomUUID();
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
         when(this.adultDirectory.lockIfTeacher(teacherId)).thenReturn(false);
-        assertFalse(this.staff.addTeacher(classroom.getId(), teacherId));
+        assertFalse(this.staffCommands.addTeacher(classroom.getId(), teacherId));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -54,7 +54,7 @@ class ClassroomTeachersServiceTest
         final UUID      teacher   = aTeacherAt(aSchool());
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
         final UUID classroomId = classroom.getId();
-        assertThrows(SchoolMismatchException.class, () -> this.staff.addTeacher(classroomId, teacher));
+        assertThrows(SchoolMismatchException.class, () -> this.staffCommands.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -64,7 +64,7 @@ class ClassroomTeachersServiceTest
         final Classroom classroom = aClassroom(school);
         final UUID      teacher   = aTeacherAt(school);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        assertTrue(this.staff.addTeacher(classroom.getId(), teacher));
+        assertTrue(this.staffCommands.addTeacher(classroom.getId(), teacher));
         verify(this.policy).authorizeUpdate(classroom);
         assertTrue(classroom.getTeacherIds().contains(teacher));
         verify(this.classroomRepository).save(classroom);
@@ -78,7 +78,7 @@ class ClassroomTeachersServiceTest
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(classroom);
         final UUID classroomId = classroom.getId();
-        assertThrows(AccessDeniedException.class, () -> this.staff.addTeacher(classroomId, teacher));
+        assertThrows(AccessDeniedException.class, () -> this.staffCommands.addTeacher(classroomId, teacher));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -86,7 +86,7 @@ class ClassroomTeachersServiceTest
     void findTeachersReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.staff.findTeachers(id, PageRequest.of(0, 20)));
+        assertEquals(Optional.empty(), this.staffQueries.findTeachers(id, PageRequest.of(0, 20)));
     }
 
     @Test
@@ -98,14 +98,14 @@ class ClassroomTeachersServiceTest
         classroom.getTeacherIds().add(teacherId);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
         when(this.adultDirectory.findTeachers(Set.of(teacherId), pageable)).thenReturn(page);
-        assertEquals(Optional.of(page), this.staff.findTeachers(classroom.getId(), pageable));
+        assertEquals(Optional.of(page), this.staffQueries.findTeachers(classroom.getId(), pageable));
     }
 
     @Test
     void removeTeacherReturnsFalseWhenTheyAreNotOnTheTeachingStaff() {
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        assertFalse(this.staff.removeTeacher(classroom.getId(), UUID.randomUUID()));
+        assertFalse(this.staffCommands.removeTeacher(classroom.getId(), UUID.randomUUID()));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -116,7 +116,7 @@ class ClassroomTeachersServiceTest
         classroom.setTutorId(teacherId);
         classroom.getTeacherIds().add(teacherId);
         when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
-        assertTrue(this.staff.removeTeacher(classroom.getId(), teacherId));
+        assertTrue(this.staffCommands.removeTeacher(classroom.getId(), teacherId));
         verify(this.policy).authorizeUpdate(classroom);
         verify(this.classroomRepository).save(classroom);
         assertFalse(classroom.getTeacherIds().contains(teacherId));

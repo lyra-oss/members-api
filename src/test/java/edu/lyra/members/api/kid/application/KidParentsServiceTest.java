@@ -28,7 +28,7 @@ class KidParentsServiceTest
     void findByParentReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID parentId = UUID.randomUUID();
         when(this.adultDirectory.isParent(parentId)).thenReturn(false);
-        assertEquals(Optional.empty(), this.associations.findByParent(parentId, PageRequest.of(0, 20)));
+        assertEquals(Optional.empty(), this.associationsQueries.findByParent(parentId, PageRequest.of(0, 20)));
     }
 
     @Test
@@ -39,7 +39,8 @@ class KidParentsServiceTest
         when(this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(aKid())));
         assertEquals("Alicia",
-                     this.associations.findByParent(parentId, pageable).orElseThrow().getContent().getFirst().name());
+                     this.associationsQueries.findByParent(parentId, pageable)
+                             .orElseThrow().getContent().getFirst().name());
     }
 
     @Test
@@ -48,8 +49,8 @@ class KidParentsServiceTest
         final Kid  kid      = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(kid));
         when(this.adultDirectory.lockIfParent(parentId)).thenReturn(false);
-        assertFalse(this.associations.bindParent(parentId, kid.getId()));
-        assertFalse(this.associations.bindParent(parentId, kid.getId()));
+        assertFalse(this.associationsCommands.bindParent(parentId, kid.getId()));
+        assertFalse(this.associationsCommands.bindParent(parentId, kid.getId()));
         verify(this.kidRepository, never()).save(any());
     }
 
@@ -59,7 +60,7 @@ class KidParentsServiceTest
         final Kid  kid      = aKid();
         when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
         when(this.adultDirectory.lockIfParent(parentId)).thenReturn(true);
-        assertTrue(this.associations.bindParent(parentId, kid.getId()));
+        assertTrue(this.associationsCommands.bindParent(parentId, kid.getId()));
         verify(this.associationsPolicy).authorizeBinding(kid, parentId);
         verify(this.kidRepository).save(kid);
         assertEquals(parentId, kid.getParentId());
@@ -75,8 +76,8 @@ class KidParentsServiceTest
         doThrow(new AccessDeniedException("nope")).when(this.associationsPolicy).authorizeParentListing(parentId);
         final UUID     id       = kid.getId();
         final Pageable pageable = PageRequest.of(0, 20);
-        assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
-        assertThrows(AccessDeniedException.class, () -> this.associations.findByParent(parentId, pageable));
+        assertThrows(AccessDeniedException.class, () -> this.queries.findById(id));
+        assertThrows(AccessDeniedException.class, () -> this.associationsQueries.findByParent(parentId, pageable));
         verify(this.kidRepository, never()).findByParentId(any(), any());
     }
 

@@ -23,24 +23,41 @@ class SchoolApplicationConfiguration {
     }
 
     @Bean
-    SchoolService schoolService(
+    SchoolQueryService schoolQueryService(
             final SchoolRepository repository,
             final StaffMemberRepository staffMemberRepository,
             final ClassroomRepository classroomRepository,
-            final SchoolMapper mapper,
-            final SchoolPolicy policy
+            final SchoolMapper mapper
     ) {
-        return new SchoolService(repository, staffMemberRepository, classroomRepository, mapper, policy);
+        return new SchoolQueryService(repository, staffMemberRepository, classroomRepository, mapper);
     }
 
     @Bean
-    SchoolStaffService schoolStaffService(
+    SchoolCommandService schoolCommandService(
+            final SchoolRepository repository,
+            final SchoolMapper mapper,
+            final SchoolPolicy policy
+    ) {
+        return new SchoolCommandService(repository, mapper, policy);
+    }
+
+    @Bean
+    SchoolStaffQueryService schoolStaffQueryService(
+            final SchoolRepository repository,
+            final StaffMemberRepository staffMemberRepository,
+            final AdultDirectory adultDirectory
+    ) {
+        return new SchoolStaffQueryService(repository, staffMemberRepository, adultDirectory);
+    }
+
+    @Bean
+    SchoolStaffCommandService schoolStaffCommandService(
             final SchoolRepository repository,
             final StaffMemberRepository staffMemberRepository,
             final AdultDirectory adultDirectory,
             final SchoolPolicy policy
     ) {
-        return new SchoolStaffService(repository, staffMemberRepository, adultDirectory, policy);
+        return new SchoolStaffCommandService(repository, staffMemberRepository, adultDirectory, policy);
     }
 
     @Bean
