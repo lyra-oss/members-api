@@ -12,9 +12,9 @@ variables {
   network            = { subnet_ids = ["subnet-1"], security_group_id = "sg-1" }
   gateway            = { id = "api", execution_arn = "arn:aws:execute-api:eu-west-1:123456789012:api" }
   database = {
-    url         = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
-    user        = "members_api"
-    connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
+    url          = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
+    user         = "members_api"
+    connect_arns = ["arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"]
   }
   cache = {
     url  = "rediss://cache:6379"
@@ -84,11 +84,14 @@ run "gives_each_version_its_own_function_and_path" {
 
 run "lets_the_function_log_in_as_the_application_only" {
   assert {
-    condition = jsondecode(aws_iam_role_policy.database.policy).Statement == [{
-      Effect   = "Allow"
-      Action   = "rds-db:connect"
-      Resource = var.database.connect_arn
-    }]
+    condition = aws_iam_role_policy.database.policy == jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect   = "Allow"
+        Action   = "rds-db:connect"
+        Resource = var.database.connect_arns
+      }]
+    })
     error_message = "The function could log in as another user, such as the owner, or to another database."
   }
 }
@@ -141,5 +144,25 @@ run "records_what_runs" {
   assert {
     condition     = output.running.release == "0.1.0-RC1" && output.running.commit == var.commit
     error_message = "A deployment would not know what runs."
+  }
+}
+
+run "reads_from_a_replica_without_the_cache" {
+  variables {
+    database = {
+      url          = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
+      reader_url   = "jdbc:postgresql://reader:5432/members?sslmode=verify-full"
+      user         = "members_api"
+      connect_arns = ["arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"]
+    }
+  }
+
+  assert {
+    condition = (
+      nonsensitive(aws_lambda_function.api.environment[0].variables)["MEMBERS_DATABASE_READER_URL"]
+      == var.database.reader_url
+      && nonsensitive(aws_lambda_function.api.environment[0].variables)["MEMBERS_CACHE_ENABLED"] == "false"
+    )
+    error_message = "The application would not start with both, or would not use the replica."
   }
 }

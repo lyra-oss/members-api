@@ -22,12 +22,15 @@ output "network" {
 output "database" {
   description = "How a function reaches the database: it has no password, IAM vouches for it."
   value = {
-    url  = local.database_url
-    user = local.database_user
-    connect_arn = join(":", [
-      "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
-      "${aws_db_instance.this.resource_id}/${local.database_user}"
-    ])
+    url        = local.database_url
+    reader_url = local.reader_url
+    user       = local.database_user
+    connect_arns = [
+      for database in concat([aws_db_instance.this], aws_db_instance.reader) : join(":", [
+        "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
+        "${database.resource_id}/${local.database_user}"
+      ])
+    ]
   }
 }
 

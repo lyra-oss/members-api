@@ -3,9 +3,17 @@ locals {
   database_user = "members_api"
   # The function and the migrations only talk to a server whose certificate is for this name and comes from the CA of
   # the database. The driver takes the certificate of that CA from the URL, so neither of them needs a file.
-  database_url = join("", [
-    "jdbc:postgresql://${aws_db_instance.this.endpoint}/${aws_db_instance.this.db_name}?sslmode=verify-full",
+  database_options = join("", [
+    "sslmode=verify-full",
     "&sslfactory=org.postgresql.ssl.SingleCertValidatingFactory&sslfactoryarg=${urlencode(file(local.database_ca))}"
+  ])
+  database_url = join("", [
+    "jdbc:postgresql://${aws_db_instance.this.endpoint}/${aws_db_instance.this.db_name}?${local.database_options}"
+  ])
+  # Null without a replica.
+  reader_url = one([
+    for reader in aws_db_instance.reader :
+    "jdbc:postgresql://${reader.endpoint}/${aws_db_instance.this.db_name}?${local.database_options}"
   ])
   # From https://truststore.pki.rds.amazonaws.com. Each Region has its own, so a plan for another one stops here.
   database_ca = "${path.module}/rds-ca-rsa2048-g1-${data.aws_region.current.region}.pem"
@@ -81,6 +89,38 @@ resource "aws_db_instance" "this" {
   deletion_protection       = var.database_deletion_protection
   skip_final_snapshot       = !var.database_deletion_protection
   final_snapshot_identifier = var.database_deletion_protection ? "${var.name}-final" : null
+
+  enabled_cloudwatch_logs_exports = ["postgresql"]
+}
+
+# Answers the queries of the application (ReadReplica), a moment behind the database. It holds no data of
+# its own: it is made again from the database, so it takes no backup and no last snapshot.
+resource "aws_db_instance" "reader" {
+  count = var.database_reader ? 1 : 0
+
+  identifier          = "${var.name}-reader"
+  replicate_source_db = aws_db_instance.this.identifier
+  instance_class      = var.database_instance_class
+
+  parameter_group_name = aws_db_parameter_group.this.name
+
+  auto_minor_version_upgrade = true # In the maintenance window: they fix vulnerabilities.
+
+  max_allocated_storage = 100
+  storage_type          = "gp3"
+  storage_encrypted     = true
+
+  iam_database_authentication_enabled = true
+
+  ca_cert_identifier = "rds-ca-rsa2048-g1" # What signs the certificate of the database: database_ca.
+
+  vpc_security_group_ids = [aws_security_group.database.id]
+  publicly_accessible    = false
+  multi_az               = var.database_multi_az
+
+  copy_tags_to_snapshot = true
+  deletion_protection   = var.database_deletion_protection
+  skip_final_snapshot   = true
 
   enabled_cloudwatch_logs_exports = ["postgresql"]
 }

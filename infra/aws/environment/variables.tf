@@ -32,6 +32,12 @@ variable "database_multi_az" {
   default     = false
 }
 
+variable "database_reader" {
+  description = "Adds a read replica for the application's queries, in place of its cache. It costs as much as the database."
+  type        = bool
+  default     = false
+}
+
 variable "image_repository" {
   description = "The repository of the images: the output \"repository_url\" of the registry's workspace."
   type        = string
