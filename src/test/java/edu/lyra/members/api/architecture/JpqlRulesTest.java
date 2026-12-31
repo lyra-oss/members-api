@@ -1,7 +1,11 @@
 package edu.lyra.members.api.architecture;
 
+import java.util.List;
 import java.util.stream.Stream;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaCall;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -20,6 +24,7 @@ import org.springframework.data.jpa.repository.query.QueryEnhancerFactories;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameStartingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -68,5 +73,38 @@ class JpqlRulesTest {
                                resideInAnyPackage("java.sql..", "javax.sql..", "org.springframework.jdbc..")
                                        .or(belongToAnyOf(NativeQuery.class, NamedNativeQuery.class)))
                        .orShould().callMethodWhere(target(nameStartingWith("createNative")));
+
+
+    /**
+     * Forbids the SQL that Hibernate copies into its statements from a mapping: nothing would check it, and it binds
+     * the entity to one database.
+     *
+     * <p>Violation: {@code @Formula("upper(name)")}, {@code @SQLRestriction("deleted = false")} or {@code @Filter}
+     */
+    @ArchTest
+    static final ArchRule mappingsSpeakNoSql =
+            noClasses().should().dependOnClassesThat(nameMatching(
+                    "org\\.hibernate\\.annotations\\.(\\w*Formula\\w*|SQL\\w+|\\w*Filter\\w*|\\w*Native\\w*|Checks?|" +
+                    "Subselect|GeneratedColumn|ColumnDefault|ColumnTransformers?|DialectOverride)(\\$\\w+)?"));
+
+    /**
+     * Every query is the text of a {@code @Query}, where {@link #queriesAreJpql} reads it, or is built with the
+     * Criteria API. Hibernate would take HQL from anywhere else.
+     *
+     * <p>Violation: {@code entityManager.createQuery("from Kid")}, {@code @NamedQuery} or {@code JpaSort.unsafe(...)}
+     */
+    @ArchTest
+    static final ArchRule queriesAreWrittenWhereTheyAreChecked =
+            noClasses().should().callMethodWhere(takesTheTextOfAQuery())
+                       .orShould().dependOnClassesThat(
+                               nameMatching(".*\\.(NamedQuery|NamedQueries|JpaSort)(\\$\\w+)?"));
+
+    private static DescribedPredicate<JavaCall<?>> takesTheTextOfAQuery() {
+        return DescribedPredicate.describe("takes the text of a query", call -> {
+            final List<JavaClass> parameters = call.getTarget().getRawParameterTypes();
+            return call.getTarget().getName().matches("create\\w*Query") && ! parameters.isEmpty() &&
+                   parameters.getFirst().isEquivalentTo(String.class);
+        });
+    }
 
 }
