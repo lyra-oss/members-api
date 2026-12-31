@@ -68,13 +68,10 @@ run "asks_for_approval_before_production" {
   }
 }
 
-run "lets_only_main_use_staging_and_production" {
+run "lets_only_main_use_the_environments" {
   assert {
-    condition = [
-      for key in keys(github_repository_environment_deployment_policy.branch) : key
-      if startswith(key, "staging:") || startswith(key, "production:")
-    ] == ["production:main", "staging:main"]
-    error_message = "Something but main could deploy, change the infrastructure or merge a pull request."
+    condition     = keys(github_repository_environment_deployment_policy.branch) == ["production:main", "staging:main"]
+    error_message = "Something but main could deploy, change the infrastructure, or open or merge a pull request."
   }
 }
 

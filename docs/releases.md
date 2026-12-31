@@ -48,12 +48,21 @@ one.
 A copy takes each commit of the push but those that only move the version, and copies themselves, and keeps the version
 and the SCM tag of its target. The end of its title, `(copied from release/vX.Y.x)`, is what marks it as a copy: keep it
 when you merge. A change that does not merge, or that touches a workflow, is not copied: the run fails and names the
-targets to copy to by hand. So the app needs no permission to change workflows.
+targets to copy to by hand.
 
-These workflows act as the GitHub App for releases ([The GitHub Apps](infrastructure.md#the-github-apps)) and do nothing
-without it: its client ID is in the repository variable `RELEASE_APP_CLIENT_ID`, and its private key in the secret
-`RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only `main` and `release/*` may deploy to. The app
-bypasses no ruleset and pushes no commit to `main` or a release branch. What is still to come is in
+For every step but the last two, the workflows use `GITHUB_TOKEN`, the token of their own run. It may not change a
+workflow, and they push no commit to `main` or a release branch with it. GitHub starts no run for what it pushes, so
+the workflow that makes a release branch or a tag also starts its *CI* run. **If that run is missing, start it by hand:
+Run workflow on *CI*, on the branch or the tag.** It does what a push does.
+
+The pull requests come from the GitHub App for releases ([The GitHub Apps](infrastructure.md#the-github-apps)): the
+checks of one that `GITHUB_TOKEN` opens wait until a person approves them. The workflow
+[*Open a pull request*](../.github/workflows/open-pull-request.yml) opens them, each in a run of its own on `main`.
+**If one is missing, look there.** It alone uses the app's key, so no release branch gets it: anyone who may push can
+make such a branch, and choose what runs on it. The app bypasses no ruleset.
+
+Nothing of this runs until the app exists. Its client ID is in the repository variable `RELEASE_APP_CLIENT_ID`, and its
+private key in the secret `RELEASE_APP_PRIVATE_KEY` of the environment `staging`. What is still to come is in
 [the release plan](release-plan.md).
 
 ## Deploying and rolling back

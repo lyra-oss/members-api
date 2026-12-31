@@ -1,7 +1,8 @@
 name: Copy a fix
 
-# A push to a release branch: opens pull requests that bring what it added to main and to the newer release lines. It
-# does nothing until the release GitHub App exists (docs/releases.md).
+# A push to a release branch: makes the branches that bring what it added to main and to the newer release lines, and
+# asks for their pull requests (open-pull-request.yml). It does nothing until the release GitHub App exists
+# (docs/releases.md).
 on:
   push:
     branches:
@@ -17,7 +18,7 @@ jobs:
     if: ${{ !github.event.created && !github.event.deleted && vars.RELEASE_APP_CLIENT_ID != '' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
-    environment: release
+    permissions: { actions: write, contents: write }
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -25,18 +26,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-java-build
-      - name: Create the release app's token
-        # The app has no permission to change workflows: the script leaves such a change to be copied by hand.
-        id: token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Open the pull requests
+      - name: Copy it
+        # GITHUB_TOKEN can't change a workflow: the script leaves such a change to be copied by hand.
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}

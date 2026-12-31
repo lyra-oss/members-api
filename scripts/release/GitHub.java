@@ -40,4 +40,16 @@ final class GitHub {
         api("--method", "DELETE", path);
     }
 
+    // A workflow of main opens it, as the release app: the checks of one that GITHUB_TOKEN opens wait for a person.
+    static void askForPullRequest(
+            final String head,
+            final String base,
+            final String title,
+            final String body
+    ) {
+        api(repository() + "/actions/workflows/open-pull-request.yml/dispatches", "-f", "ref=main",
+            "-f", "inputs[head]=" + head, "-f", "inputs[base]=" + base, "-f", "inputs[title]=" + title,
+            "-f", "inputs[body]=" + body);
+    }
+
 }

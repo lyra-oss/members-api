@@ -3,13 +3,11 @@
 # The secrets are added by hand: in Terraform they would be kept in its state.
 locals {
   environments = {
-    # The release app's key: the cut from main, candidates and the final version from a release branch.
-    release = { branches = ["main", "release/*"], approval = false }
-    # What main does alone: the deployments to staging, these settings, the image registry, the merges of the dependency
-    # updates. A deployment runs the workflow of main, which takes only releases: from a tag, whoever pushes it would
-    # choose what runs with the environment.
+    # What needs no approval: the deployments to staging, these settings, the image registry, the pull requests of the
+    # releases, the merges of the dependency updates. Neither a tag nor a release branch may use it: whoever pushes one
+    # would choose what runs with the environment.
     staging = { branches = ["main"], approval = false }
-    # What waits for an approval: the deployments to production, and the retirement of a version.
+    # What the owner approves: the deployments to production, and the retirement of a version.
     production = { branches = ["main"], approval = true }
   }
 

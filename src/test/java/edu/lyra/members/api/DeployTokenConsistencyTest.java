@@ -18,9 +18,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DeployTokenConsistencyTest
         extends InfrastructureFixture {
 
+    private static final String       RELEASE_KEY    = "secrets.RELEASE_APP_PRIVATE_KEY";
     private static final String       RETIREMENT_KEY = "secrets.RETIREMENT_APP_PRIVATE_KEY";
     private static final List<String> SECRETS        =
-            List.of("secrets.TF_DEPLOY_TOKEN", "secrets.MERGE_APP_PRIVATE_KEY", RETIREMENT_KEY);
+            List.of("secrets.TF_DEPLOY_TOKEN", "secrets.MERGE_APP_PRIVATE_KEY", RELEASE_KEY, RETIREMENT_KEY);
 
     @ParameterizedTest
     @FieldSource("SECRETS")
@@ -34,6 +35,12 @@ class DeployTokenConsistencyTest
     @FieldSource("SECRETS")
     void noWorkflowGivesTheSecretToAllItsJobs(final String secret) {
         assertThat(Workflow.all()).noneMatch(workflow -> workflow.common().toString().contains(secret));
+    }
+
+    // Its environment refuses the release branches, so a job that names the key there would fail in a release.
+    @Test
+    void theKeyOfTheReleasesIsForTheWorkflowThatOpensTheirPullRequestsAlone() {
+        assertThat(jobsWith(RELEASE_KEY)).containsOnlyKeys("open-pull-request.yml: open");
     }
 
     // What it deletes cannot be made again.

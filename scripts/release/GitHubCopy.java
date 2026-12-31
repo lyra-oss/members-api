@@ -1,4 +1,4 @@
-/* A pull request on GitHub with one commit that holds what a local commit changes against its base. */
+/* A new branch on GitHub with one commit that holds what a local commit changes against its base. */
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,22 +13,19 @@ final class GitHubCopy {
 
     private GitHubCopy() {}
 
-    // Through GitHub's API with no author, so that GitHub signs the commit. It needs "gh" with a token of the release
-    // app.
-    static void open(
+    // Through GitHub's API with no author, so that GitHub signs the commit. It needs "gh" with a token that may write
+    // contents.
+    static void push(
             final String from,
             final String result,
             final String branch,
-            final String base,
-            final String title,
-            final String body
+            final String message
     )
             throws IOException {
-        final String commit = post("/git/commits", "-f", "message=" + title + "\n\n" + body,
+        final String commit = post("/git/commits", "-f", "message=" + message,
                                    "-f", "tree=" + tree(from, result),
                                    "-f", "parents[]=" + Commands.git("rev-parse", from + "^{commit}"));
         post("/git/refs", "-f", "ref=refs/heads/" + branch, "-f", "sha=" + commit);
-        post("/pulls", "-f", "title=" + title, "-f", "head=" + branch, "-f", "base=" + base, "-f", "body=" + body);
     }
 
     private static String tree(final String from, final String result)
@@ -58,9 +55,9 @@ final class GitHubCopy {
         return post("/git/blobs", "-f", "encoding=base64", "-F", "content=@" + content);
     }
 
-    // What it makes: its id, or its number.
+    // The id of what it makes.
     private static String post(final String path, final String... fields) {
-        return GitHub.api(Stream.concat(Stream.of(GitHub.repository() + path, "--jq", ".sha // .number"),
+        return GitHub.api(Stream.concat(Stream.of(GitHub.repository() + path, "--jq", ".sha"),
                                         Stream.of(fields)).toArray(String[]::new));
     }
 

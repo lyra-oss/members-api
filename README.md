@@ -521,7 +521,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                         |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                              |
 | `publish`         | a new image on `main`, a release tag           | [`publish.yml`](.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag                 |
-| `candidate`       | a push to a release branch                     | [`release-candidate.yml`](.github/workflows/release-candidate.yml): tags the next one, once the checks passed               |
+| `candidate`       | a release branch                               | [`release-candidate.yml`](.github/workflows/release-candidate.yml): tags the next one, once the checks passed               |
 | `CI result`       | always                                         | passes when every job that was needed passed                                                                                |
 
 `native` takes about 13 minutes and `java` 7, almost 3 of them for the mutation tests. So a change to nothing but unit
@@ -546,8 +546,9 @@ What runs depends on the event:
   report to SonarCloud and code scanning, which compare each pull request with that. If the queue tested no image for the
   commit (an administrator may merge without it), or the infrastructure changed, `native` builds and tests one. Every
   commit gets its run.
-- **Push to a release branch, or of a release tag (`v*`):** everything, whatever the files, and a later push doesn't
-  cancel it. A release branch takes direct pushes, so this run is its check. SonarCloud analyses `main` and pull
+- **Release branch or release tag (`v*`), pushed or run by hand:** everything, whatever the files, and a later push
+  doesn't cancel it. A release branch takes direct pushes, so this run is its check. The workflow that makes a branch or
+  tag also starts its run, as GitHub starts none for what a workflow pushes. SonarCloud analyses `main` and pull
   requests to it only.
 - **Push to another branch with no pull request:** the checks that need no secret (format, build, unit tests,
   coverage, the API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.

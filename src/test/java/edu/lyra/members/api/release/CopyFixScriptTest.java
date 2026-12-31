@@ -21,10 +21,12 @@ class CopyFixScriptTest extends CopyFixScriptFixture {
 
         assertThat(result.status()).as(result.output()).isZero();
         assertThat(this.pullRequests()).satisfiesExactlyInAnyOrder(
-                main -> assertThat(main).contains("base=main",
-                                                  "title=change src/Fix.java (copied from release/v0.1.x)"),
-                newer -> assertThat(newer).contains("base=release/v0.2.x", "head=copy/release-v0.2.x-"));
+                main -> assertThat(main).contains(
+                        "inputs[base]=main", "inputs[title]=change src/Fix.java (copied from release/v0.1.x)"),
+                newer -> assertThat(newer).contains(
+                        "inputs[base]=release/v0.2.x", "inputs[head]=copy/release-v0.2.x-"));
         assertThat(this.calls()).anySatisfy(call -> assertThat(call).contains("tree[][path]=src/Fix.java"));
+        assertThat(result.output()).contains("- `main`: copied to `copy/main-", "- `release/v0.2.x`: copied to ");
     }
 
     @Test

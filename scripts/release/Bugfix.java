@@ -5,7 +5,7 @@
  *     java scripts/release/Bugfix.java create <ticket> <version>  makes the branch on GitHub, at the tag of the
  *                                                                 version, with the pom.xml of the working directory
  *
- * Both need the tags, and check the request. "create" needs "gh" with a token of the release app, and
+ * Both need the tags, and check the request. "create" needs "gh" with a token that may write contents, and
  * GITHUB_REPOSITORY.
  */
 import java.io.IOException;

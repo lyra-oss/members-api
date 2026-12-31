@@ -110,22 +110,23 @@ An environment or ruleset of the same name that already exists must be deleted o
 
 ### The environments
 
-An environment is a set of rules for the secrets that it holds:
+Two are enough. An environment is a set of rules for the secrets that it holds:
 
-| Environment  | Who may use it            | For                      | Secrets, besides `TF_DEPLOY_TOKEN`            |
-|--------------|---------------------------|--------------------------|-----------------------------------------------|
-| `staging`    | `main`                    | What `main` does alone   | `MERGE_APP_PRIVATE_KEY`                       |
-| `production` | `main`, after an approval | What waits for the owner | `RETIREMENT_APP_PRIVATE_KEY`                  |
-| `release`    | `main` and `release/*`    | The releases             | `RELEASE_APP_PRIVATE_KEY`, without that token |
+| Environment  | Who may use it            | For                     | Secrets, besides `TF_DEPLOY_TOKEN`                 |
+|--------------|---------------------------|-------------------------|----------------------------------------------------|
+| `staging`    | `main`                    | What needs no approval  | `MERGE_APP_PRIVATE_KEY`, `RELEASE_APP_PRIVATE_KEY` |
+| `production` | `main`, after an approval | What the owner approves | `RETIREMENT_APP_PRIVATE_KEY`                       |
 
-Besides the deployments to staging, `main` applies these settings and the image registry alone, takes a version out of
-AWS once its retirement is approved, and merges the dependency updates. The owner approves the deployments to
-production and [the retirements](releases.md#retiring-a-version). A job that deploys nothing says `deployment: false`:
-the rules hold for it too, but it stays out of the history of the deployments.
+What needs no approval: the deployments to staging, these settings, the image registry, the pull requests of
+[the releases](releases.md), the merges of the dependency updates, and what a retirement changes in AWS once it is
+approved. What the owner approves: the deployments to production and
+[the retirements](releases.md#retiring-a-version). A job that deploys nothing says `deployment: false`: the rules hold
+for it too, but it stays out of the history of the deployments.
 
-Any job of `main` can name any of them, and it gets only the secrets that it names. So a second environment with the
-same rules would protect nothing more, and a test of `infra/github` refuses it. Put a new secret in the one whose rules
-it needs. Deleting an environment deletes its secrets, and GitHub never shows one again.
+Any job of `main` can name either, and it gets only the secrets that it names. So another environment with the same
+rules would protect nothing more, and a test of `infra/github` refuses it. Put a new secret in the one whose rules it
+needs. A release branch can use neither: whoever pushes one chooses what runs on it. Deleting an environment deletes
+its secrets, and GitHub never shows one again.
 
 ## The GitHub Apps
 
@@ -135,7 +136,7 @@ reaches every repository that the app is installed on.
 
 | App        | Repository permissions                                | What it does                                       |
 |------------|-------------------------------------------------------|----------------------------------------------------|
-| Release    | *Contents* and *Pull requests* (read and write)       | [the releases](releases.md)                        |
+| Release    | *Pull requests* (read and write)                      | [the releases](releases.md)                        |
 | Retirement | *Contents* (read and write)                           | [the retirements](releases.md#retiring-a-version)  |
 | Settings   | *Administration* (read and write), *Actions* (read)   | [the GitHub settings](#github-settings)            |
 | Merge      | *Contents*, *Pull requests*, *Workflows* (write)      | [the dependency updates](#the-merge-app)           |

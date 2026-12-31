@@ -30,7 +30,11 @@ class OpenVersionPullRequestScriptTest {
         assertThat(calls.get(1)).contains("contents/pom.xml", "branch=" + branch, "content="
                         + Base64.getEncoder().encodeToString("<new/>\n".getBytes(StandardCharsets.UTF_8)))
                                 .doesNotContain("author");
-        assertThat(calls.get(2)).contains("base=release/v0.1.x", "title=build: start 0.1.1-SNAPSHOT");
+        assertThat(calls.get(2))
+                .startsWith("gh api repos/acme/api/actions/workflows/open-pull-request.yml/dispatches -f ref=main ")
+                .contains("inputs[head]=" + branch, "inputs[base]=release/v0.1.x",
+                          "inputs[title]=build: start 0.1.1-SNAPSHOT",
+                          "inputs[body]=Moves `release/v0.1.x` to 0.1.1-SNAPSHOT");
     }
 
 }

@@ -38,7 +38,7 @@ class CopyFixContentScriptTest extends CopyFixScriptFixture {
 
         assertThat(result.status()).isEqualTo(1);
         assertThat(result.output()).contains("`main`: **copy by hand**");
-        assertThat(this.pullRequests()).singleElement().asString().contains("base=release/v0.2.x");
+        assertThat(this.pullRequests()).singleElement().asString().contains("inputs[base]=release/v0.2.x");
     }
 
     @Test

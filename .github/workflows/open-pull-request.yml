@@ -1,0 +1,55 @@
+name: Open a pull request
+
+# Opens a pull request as the release GitHub App: the checks of one that GITHUB_TOKEN opens would wait until a person
+# approves them. The workflows of a release start it (scripts/release/GitHub.java), those of the release branches too,
+# and always on main, so that no other branch needs the app's key. Nothing of the branch is checked out or run here:
+# keep it so. It does nothing until the app exists (docs/releases.md).
+run-name: 'Open a pull request: ${{ inputs.title }}'
+on:
+  workflow_dispatch:
+    # A release branch keeps the scripts that it was cut with: don't rename an input, and don't require a new one.
+    inputs:
+      head:
+        description: Branch that has the change
+        required: true
+        type: string
+      base:
+        description: Branch that takes it
+        required: true
+        type: string
+      title:
+        description: Title of the pull request
+        required: true
+        type: string
+      body:
+        description: Description of the pull request
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  open:
+    name: Open
+    if: github.ref == 'refs/heads/main' && vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    environment: { name: staging, deployment: false }
+    steps:
+      - name: Create the release app's token
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          HEAD: ${{ inputs.head }}
+          BASE: ${{ inputs.base }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+        run: >
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f head="$HEAD" -f base="$BASE" -f title="$TITLE" -f body="$BODY"
+          --jq .html_url >> "$GITHUB_STEP_SUMMARY"

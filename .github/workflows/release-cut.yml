@@ -1,8 +1,8 @@
 name: Cut a release branch
 
-# The "Run workflow" button on main: creates release/vX.Y.x for main's version and opens the pull request that moves
-# main on. The new branch's own CI run makes its first candidate. It does nothing until the release GitHub App exists
-# (docs/releases.md).
+# The "Run workflow" button on main: creates release/vX.Y.x for main's version, starts the CI run that makes its first
+# candidate, and asks for the pull request that moves main on (open-pull-request.yml). It does nothing until the release
+# GitHub App exists (docs/releases.md).
 on:
   workflow_dispatch:
 
@@ -19,7 +19,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.RELEASE_APP_CLIENT_ID != ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
-    environment: release
+    permissions: { actions: write, contents: write }
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -37,21 +37,16 @@ jobs:
         env:
           NEXT: ${{ steps.versions.outputs.next }}
         run: ./mvnw -B release:update-versions -DdevelopmentVersion="$NEXT"
-      - name: Create the release app's token
-        id: token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Create the release branch
+      - name: Create the release branch and start its CI run
+        # GITHUB_TOKEN makes it, so it starts no run by itself.
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.versions.outputs.branch }}
-        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA"
-      - name: Open the pull request that moves main on
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA"
+          gh workflow run ci.yml --ref "$BRANCH"
+      - name: Ask for the pull request that moves main on
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           NEXT: ${{ steps.versions.outputs.next }}
         run: java scripts/release/OpenVersionPullRequest.java main "$NEXT"
