@@ -31,6 +31,19 @@ output "database" {
   }
 }
 
+output "cache" {
+  description = "Where a function caches what it reads: it has no password, IAM vouches for it."
+  value = {
+    url = join("", [
+      "rediss://${aws_elasticache_replication_group.this.primary_endpoint_address}",
+      ":${aws_elasticache_replication_group.this.port}"
+    ])
+    name         = aws_elasticache_replication_group.this.replication_group_id
+    user         = aws_elasticache_user.application.user_name
+    connect_arns = [aws_elasticache_replication_group.this.arn, aws_elasticache_user.application.arn]
+  }
+}
+
 output "migrations_project" {
   description = "The CodeBuild project that migrates the database."
   value       = aws_codebuild_project.migrations.name

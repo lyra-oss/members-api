@@ -27,6 +27,7 @@ module "service" {
 
   network            = module.platform.network
   database           = module.platform.database
+  cache              = module.platform.cache
   gateway            = module.platform.gateway
   migrations_project = module.platform.migrations_project
 }
