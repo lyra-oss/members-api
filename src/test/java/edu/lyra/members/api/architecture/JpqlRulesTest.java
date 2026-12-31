@@ -76,8 +76,8 @@ class JpqlRulesTest {
 
 
     /**
-     * Forbids the SQL that Hibernate copies into its statements from a mapping: nothing would check it, and it binds
-     * the entity to one database.
+     * Forbids SQL written in a mapping: nothing would check it, and it binds the entity to one database. A
+     * {@code @ColumnDefault} stays: it is the literal that a new column needs for a live version to keep inserting.
      *
      * <p>Violation: {@code @Formula("upper(name)")}, {@code @SQLRestriction("deleted = false")} or {@code @Filter}
      */
@@ -85,7 +85,7 @@ class JpqlRulesTest {
     static final ArchRule mappingsSpeakNoSql =
             noClasses().should().dependOnClassesThat(nameMatching(
                     "org\\.hibernate\\.annotations\\.(\\w*Formula\\w*|SQL\\w+|\\w*Filter\\w*|\\w*Native\\w*|Checks?|" +
-                    "Subselect|GeneratedColumn|ColumnDefault|ColumnTransformers?|DialectOverride)(\\$\\w+)?"));
+                    "Subselect|GeneratedColumn|ColumnTransformers?|DialectOverride)(\\$\\w+)?"));
 
     /**
      * Every query is the text of a {@code @Query}, where {@link #queriesAreJpql} reads it, or is built with the
