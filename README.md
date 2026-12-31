@@ -500,8 +500,8 @@ still IntelliJ's and Checkstyle's job, so keep the `ij_java_*` settings in `.edi
 agreement. It also fails on a property with an empty value, so remove any that an IDE export adds to `.editorconfig`.
 
 Line endings are Unix everywhere, on Windows too: `.gitattributes` has Git convert them on commit and on checkout,
-whatever your Git settings. A tool that writes to GitHub without Git, as Dependabot does, gets past it: `LineEndingsTest`
-fails then, and `git add --renormalize .` repairs it.
+whatever your Git settings. A tool that writes to GitHub without Git, as Dependabot does, gets past it: CI fails then
+(`scripts/check-line-endings.sh`), and `git add --renormalize .` repairs it.
 
 A pre-commit hook formats the files being committed. Enable the repository's hooks once per clone:
 

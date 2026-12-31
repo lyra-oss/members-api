@@ -46,6 +46,14 @@ class CheckChangesCoverageTest {
         assertThat(scripts).isNotEmpty().allSatisfy(script -> assertThat(CHECKS).contains(script));
     }
 
+    // In the job that plans the run, which no change skips: any change can bring a file with other line endings.
+    @Test
+    void theLineEndingsAreCheckedForEveryChange() {
+        final String script = "scripts/check-line-endings.sh";
+        assertThat(Workflow.named("ci.yml").jobs().get("changes").toString()).contains(script);
+        assertThat(CHECKS).contains(script);
+    }
+
     private static Set<String> all(final Pattern pattern, final String text) {
         return pattern.matcher(text).results().map(CheckChangesCoverageTest::named).collect(Collectors.toSet());
     }
