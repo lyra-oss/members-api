@@ -27,6 +27,12 @@ class DependabotAutomationConsistencyTest
                 "head_branch, 'dependabot/%s/')".formatted(BRANCHES.getOrDefault(ecosystem, ecosystem))));
     }
 
+    // It says who started it in "actor" and "triggering_actor". A condition on "user" is never true.
+    @Test
+    void noWorkflowAsksARunForAUser() {
+        assertThat(Workflow.all()).noneMatch(workflow -> workflow.jobs().toString().contains("workflow_run.user"));
+    }
+
     @SuppressWarnings("unchecked")
     private static List<String> ecosystems() {
         final Map<String, Object> dependabot = new Yaml().load(read(".github/dependabot.yml"));
