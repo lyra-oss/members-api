@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,8 +31,15 @@ class PlanCiScriptTest extends PlanCiFixture {
 
     @Test
     void terraformFilesRunTheTerraformJobAndTheTestsThatReadThem() {
-        assertThat(plan("full", "infra/auth0/main.tf", ".terraformignore"))
+        assertThat(plan("full", "infra/auth0/access-model.yaml", ".terraformignore"))
                 .containsExactlyInAnyOrder("terraform", "infra-tests");
+    }
+
+    /** SonarCloud analyses them (sonar.sources), and its analysis is a step of "java". */
+    @ParameterizedTest
+    @ValueSource(strings = { "infra/auth0/main.tf", "infra/auth0/modules/tenant/actions/post-login.js" })
+    void theSourcesOfTheInfrastructureAreAnalysedToo(final String file) {
+        assertThat(plan("full", file)).containsExactlyInAnyOrder("terraform", "java", "analysis", "sonar");
     }
 
     @Test
@@ -58,8 +67,11 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     @Test
-    void aWorkflowOutsideThePipelineIsLintedAndHeldToWhatTheTestsAskOfIt() {
+    void aWorkflowOutsideThePipelineIsLintedAnalysedAndTestedButBuildsNoImage() {
         assertThat(plan("full", ".github/workflows/dependabot-fix.yml"))
+                .containsExactlyInAnyOrder("lint", "java", "analysis", "sonar");
+        // Where nothing is analysed, the tests that read it are enough.
+        assertThat(plan("queue", ".github/workflows/dependabot-fix.yml"))
                 .containsExactlyInAnyOrder("lint", "infra-tests");
     }
 
@@ -103,12 +115,12 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     @Test
-    void everyWorkflowButThoseOfThePipelineRunsNoBuild() throws IOException {
+    void everyWorkflowButThoseOfThePipelineBuildsNoImage() throws IOException {
         try(Stream<Path> files = Files.list(Path.of(".github/workflows"))) {
             final Set<String> others = files.map(Path::toString).filter(PlanCiScriptTest::isOutsideThePipeline)
                                             .collect(Collectors.toSet());
             assertThat(others).isNotEmpty().allSatisfy(
-                    path -> assertThat(plan("full", path)).containsExactlyInAnyOrder("lint", "infra-tests"));
+                    path -> assertThat(plan("full", path)).doesNotContain("native", "mutation", "publish"));
         }
     }
 

@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -78,6 +80,18 @@ class PlanCiEventsTest extends PlanCiFixture {
     void aDependencyUpdateSkipsTheAnalysesButNotTheBuild() {
         assertThat(plan("full", Map.of("CI_DEPENDENCY_UPDATE", "true"), "pom.xml"))
                 .containsExactlyInAnyOrder("dependency-scan", "java", "native");
+        assertThat(plan("full", Map.of("CI_DEPENDENCY_UPDATE", "true"), "pom.xml", "src/test/k6/package-lock.json",
+                        "infra/aws/modules/service/versions.tf", "postman/specs/members.yaml"))
+                .contains("java").doesNotContain("analysis", "sonar");
+    }
+
+    /** What it takes to make a new version work is analysed like any other change. */
+    @ParameterizedTest
+    @ValueSource(strings = { "src/main/java/A.java", "src/test/java/ATest.java",
+                             "src/main/resources/db/migration/V1__a.sql", "scripts/scan-dependencies.sh" })
+    void aDependencyUpdateThatChangesCodeIsAnalysedBySonarCloud(final String file) {
+        assertThat(plan("full", Map.of("CI_DEPENDENCY_UPDATE", "true"), "pom.xml", file))
+                .contains("java", "analysis", "sonar").doesNotContain("mutation");
     }
 
 }

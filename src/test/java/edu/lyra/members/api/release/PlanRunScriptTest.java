@@ -34,7 +34,7 @@ class PlanRunScriptTest {
     @Test
     void aPullRequestIsComparedWithItsBase() {
         assertThat(this.plan("EVENT=pull_request", "GITHUB_REF=refs/pull/1/merge", "BASE_REF=main", "BRANCH=topic"))
-                .contains("mode=full", "base=origin/main", "terraform=true", "java=false", "publish=false");
+                .contains("mode=full", "base=origin/main", "terraform=true", "java=true", "sonar=true", "publish=false");
     }
 
     @Test
