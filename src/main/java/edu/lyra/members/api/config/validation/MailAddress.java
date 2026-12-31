@@ -1,4 +1,4 @@
-package edu.lyra.members.api.config.web;
+package edu.lyra.members.api.config.validation;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;

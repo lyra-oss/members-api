@@ -3,8 +3,8 @@ package edu.lyra.members.api.kid.rest;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.validation.ReadableText;
 import edu.lyra.members.api.config.web.ApiExamples;
-import edu.lyra.members.api.config.web.ReadableText;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 record KidPatchRequest(

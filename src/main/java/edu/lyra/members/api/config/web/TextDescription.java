@@ -2,6 +2,8 @@ package edu.lyra.members.api.config.web;
 
 import java.lang.annotation.Annotation;
 
+import edu.lyra.members.api.config.validation.MailAddress;
+import edu.lyra.members.api.config.validation.ReadableText;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.oas.models.media.Schema;
 import org.springdoc.core.customizers.PropertyCustomizer;
