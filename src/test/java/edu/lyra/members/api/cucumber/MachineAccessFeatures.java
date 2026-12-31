@@ -54,9 +54,9 @@ public class MachineAccessFeatures
                 "{teacher}", "teacher:Marta Ibáñez", "{parent}", "parent:Marta Ibáñez",
                 "{adult}", "adult:Marta Ibáñez");
         String resolved = this.apiBasePath.contextPath() + path;
-        for(final Map.Entry<String, String> record : records.entrySet()) {
-            if(resolved.contains(record.getKey())) {
-                resolved = resolved.replace(record.getKey(), this.idOf(record.getValue()).toString());
+        for(final Map.Entry<String, String> named : records.entrySet()) {
+            if(resolved.contains(named.getKey())) {
+                resolved = resolved.replace(named.getKey(), this.idOf(named.getValue()).toString());
             }
         }
         return resolved;
