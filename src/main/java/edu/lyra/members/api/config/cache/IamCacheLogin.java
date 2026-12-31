@@ -59,10 +59,10 @@ class IamCacheLogin
         final SdkHttpRequest signed = AwsV4HttpSigner.create().sign(signing -> signing
                 .identity(this.credentials.resolveCredentials())
                 .request(this.connect)
-                .putProperty(AwsV4HttpSigner.SERVICE_SIGNING_NAME, "elasticache")
+                .putProperty(AwsV4FamilyHttpSigner.SERVICE_SIGNING_NAME, "elasticache")
                 .putProperty(AwsV4HttpSigner.REGION_NAME, this.region)
-                .putProperty(AwsV4HttpSigner.AUTH_LOCATION, AwsV4FamilyHttpSigner.AuthLocation.QUERY_STRING)
-                .putProperty(AwsV4HttpSigner.EXPIRATION_DURATION, VALID)).request();
+                .putProperty(AwsV4FamilyHttpSigner.AUTH_LOCATION, AwsV4FamilyHttpSigner.AuthLocation.QUERY_STRING)
+                .putProperty(AwsV4FamilyHttpSigner.EXPIRATION_DURATION, VALID)).request();
         return signed.getUri().toString().substring((PROTOCOL + "://").length());
     }
 
