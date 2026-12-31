@@ -89,6 +89,9 @@ jobs:
         # For its pipefail: without a plan nothing would run, and "CI result" would pass.
         shell: bash
         run: ./scripts/plan-run.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Check the line endings
+        # Here, because this job runs for every change.
+        run: ./scripts/check-line-endings.sh
 
   lint:
     name: Lint the workflows and scripts
