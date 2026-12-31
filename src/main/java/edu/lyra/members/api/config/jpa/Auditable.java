@@ -6,6 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Version;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedBy;
@@ -21,9 +22,14 @@ import org.springframework.data.annotation.LastModifiedDate;
 @MappedSuperclass
 public abstract class Auditable {
 
+    /**
+     * Null until the row is inserted. That is how Spring Data tells a new entity from a stored one, also when its id is
+     * known beforehand (an adult's comes from their token): it then inserts it, without reading it again, and never
+     * replaces a row that another request has just stored.
+     */
     @Version
-    @Column(name = "OPTLOCK")
-    private int version;
+    @Column(name = "OPTLOCK", nullable = false)
+    private @Nullable Integer version;
 
     @CreatedDate
     @Column(name = "CREATED_DATE", nullable = false, updatable = false)
