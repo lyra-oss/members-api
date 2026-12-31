@@ -152,7 +152,10 @@ setting that adds it at startup is ignored.
    when it was written, in UTC (`V20270110120000__add_a_column.sql`).
 3. Read the file. Hibernate adds tables, columns, indexes and constraints, and changes column types; it never drops,
    renames or copies data, so write those by hand. A new `not null` column needs a default, or a step that fills it
-   first, or the migration fails on a table with rows.
+   first, or the migration fails on a table with rows. Write an index on an existing table as
+   `create index concurrently`, so that nobody waits to write while it is built. Flyway then runs the file outside a
+   transaction: drop the index first (`drop index concurrently if exists`), because a build that failed leaves one
+   that is invalid.
 4. Push. CI tells whether the migrations give the schema of the entities (`MigrationsMatchEntitiesIT`), whether the
    entities need statements no migration runs (`MigrationDraftIT`), whether every migration works on tables that have
    rows (`MigrationsKeepDataIT`) and whether a database Hibernate built is adopted (`LegacyDatabasesIT`). The
@@ -702,8 +705,12 @@ fewer than its line says (a query for each row of a list, a row read twice), and
 line with a new endpoint, and change a number only when you know which statement was added or removed. A list is asked
 for a page smaller than what there is, which costs its query and its count.
 
-It counts statements, not their time: it does not find a query that is slow because an index is missing, or because the
-table has grown.
+`IndexUsageTest` sends the same requests to the application on PostgreSQL, with the schema of the migrations (it needs
+Docker), and asks how each statement would run with sequential scans off. It fails for one that reads a whole table or
+index to find some rows of it: add the index, or write the query so that one can serve it. A list without a filter reads
+everything on purpose, and is not a finding, even when it sorts the whole table for each page.
+
+Neither test measures time: a query can be slow because a table has grown.
 
 ### Coverage and mutation tests
 
