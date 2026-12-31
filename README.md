@@ -19,6 +19,22 @@ The application requires a PostgreSQL database. Configure the connection with:
 The application never changes the schema (it needs no right to): the release migrates it first, and at startup the
 application only checks the result. See [Database schema](#database-schema).
 
+#### Read replica
+
+`members.database.reader-url` names a read replica, as a JDBC URL, for the queries. It is not set by default, and the
+database answers everything. When it is set:
+
+- A read-only transaction, which is what every query of [CQRS](#layers) runs in, asks the replica. Commands, their
+  checks and the startup check of the schema ask the database. The replica takes the same user, and on AWS an IAM token
+  of its own.
+- A replica lags the database, usually by little and without any limit. A `GET` right after a change may not show it,
+  and a permission that was just taken away still reads for that long. A command answers with what it wrote.
+- The [cache](#cache) has to be off: what a query read from a replica that lags would stay in it as if it were current.
+  The application refuses to start with both.
+
+`ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. On AWS,
+the variable `database_reader` adds the replica ([docs/infrastructure.md](docs/infrastructure.md)).
+
 ### OAuth2
 
 The application is an OAuth2 resource server for JWT access tokens issued by [Auth0](https://auth0.com/), whose tenant

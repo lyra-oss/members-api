@@ -1,5 +1,7 @@
 package edu.lyra.members.api.architecture;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -21,6 +23,7 @@ import org.springframework.data.jpa.repository.query.BadJpqlGrammarException;
 import org.springframework.data.jpa.repository.query.DeclaredQuery;
 import org.springframework.data.jpa.repository.query.QueryEnhancerFactories;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
@@ -65,12 +68,16 @@ class JpqlRulesTest {
     /**
      * Forbids SQL by any other way: JDBC, or a native query. The migrations are not classes, and stay in SQL.
      *
+     * <p>{@code Connection} and {@code SQLException} are what Hibernate asks of a {@code ConnectionProvider}, which
+     * only chooses the database a connection goes to (ReplicaConnectionProvider).
+     *
      * <p>Violation: a {@code JdbcTemplate}, {@code @NativeQuery} or {@code entityManager.createNativeQuery(...)}
      */
     @ArchTest
     static final ArchRule nothingSpeaksSql =
             noClasses().should().dependOnClassesThat(
                                resideInAnyPackage("java.sql..", "javax.sql..", "org.springframework.jdbc..")
+                                       .and(not(belongToAnyOf(Connection.class, SQLException.class)))
                                        .or(belongToAnyOf(NativeQuery.class, NamedNativeQuery.class)))
                        .orShould().callMethodWhere(target(nameStartingWith("createNative")));
 

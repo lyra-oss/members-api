@@ -21,12 +21,18 @@ class IamDatabaseLoginPostProcessor
 
     @Override
     public Object postProcessBeforeInitialization(final Object bean, final String beanName) {
-        final String region = this.environment.getProperty("AWS_REGION");
-        if(region != null && bean instanceof final HikariDataSource database && database.getPassword() == null) {
+        if(bean instanceof final HikariDataSource database) {
+            logInWithIam(database, this.environment);
+        }
+        return bean;
+    }
+
+    static void logInWithIam(final HikariDataSource database, final Environment environment) {
+        final String region = environment.getProperty("AWS_REGION");
+        if(region != null && database.getPassword() == null) {
             database.setCredentialsProvider(new IamDatabaseLogin(database.getJdbcUrl(), database.getUsername(), region,
                                                                  EnvironmentVariableCredentialsProvider.create()));
         }
-        return bean;
     }
 
 }
