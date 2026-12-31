@@ -710,7 +710,8 @@ Docker), and asks how each statement would run with sequential scans off. It fai
 index to find some rows of it: add the index, or write the query so that one can serve it. A list without a filter reads
 everything on purpose, and is not a finding, even when it sorts the whole table for each page.
 
-Neither test measures time: a query can be slow because a table has grown.
+Neither test measures time: a query can be slow because a table has grown. On AWS, the database
+[logs the statements that take long](docs/infrastructure.md).
 
 ### Coverage and mutation tests
 
