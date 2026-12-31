@@ -2,7 +2,8 @@ package edu.lyra.members.api.config.security;
 
 /**
  * The names of the access token claims the application reads. The namespaced ones are added by the identity provider's
- * post-login Action ({@code infra/auth0/modules/tenant/actions/post-login.js}), which must use the same names.
+ * Actions ({@code infra/auth0/modules/tenant/actions}), which must use the same names: the post-login one for a
+ * person, the credentials-exchange one for an application.
  *
  * @author Esteban Cristóbal Rodríguez
  */
@@ -19,6 +20,9 @@ public final class TokenClaims {
 
     /** The person's full name. */
     public static final String NAME = "https://lyra.edu/name";
+
+    /** The school of an application: the only one whose directory it reads. */
+    public static final String SCHOOL = "https://lyra.edu/school";
 
     /** The permissions the caller holds on this API: those of a person's roles, or those an application was granted. */
     public static final String PERMISSIONS = "permissions";

@@ -1,6 +1,6 @@
 Feature: An application that calls on its own behalf
-  It is nobody: not an administrator, not a parent and not a teacher. It reads the directory of schools, and nothing
-  about families, and it changes nothing, whatever its token holds.
+  It is nobody: not an administrator, not a parent and not a teacher. It reads the directory of its own school, and
+  nothing about families, and it changes nothing, whatever its token holds.
 
   Background:
     Given a school named "Lyra" exists
@@ -24,6 +24,39 @@ Feature: An application that calls on its own behalf
       | /schools/{school}/teachers |
       | /teachers/{teacher}        |
       | /classrooms                |
+
+  Scenario Outline: Another school does not exist for an application
+    Given a school named "Cervantes" exists
+    And a teacher named "Lucas" "Moreno" exists at school "Cervantes" with e-mail "lucas.moreno@example.com"
+    And a classroom for course 2 group "B" exists at school "Cervantes"
+    When an application holding a consumer's permissions asks for "<path>"
+    Then I receive a not found error
+
+    Examples:
+      | path                                |
+      | /schools/{otherSchool}              |
+      | /schools/{otherSchool}/teachers     |
+      | /schools/{otherSchool}/classrooms   |
+      | /classrooms/{otherClassroom}        |
+      | /classrooms/{otherClassroom}/school |
+      | /classrooms/{otherClassroom}/teachers |
+      | /teachers/{otherTeacher}            |
+      | /teachers/{otherTeacher}/school     |
+
+  Scenario Outline: A list holds what is of the application's school, and no more
+    Given a school named "Cervantes" exists
+    And a teacher named "Lucas" "Moreno" exists at school "Cervantes" with e-mail "lucas.moreno@example.com"
+    And a classroom for course 2 group "B" exists at school "Cervantes"
+    When an application holding a consumer's permissions asks for "/<collection>"
+    Then page 0 holds 1 of the 1 <collection>
+    When an application of no school asks for "/<collection>"
+    Then page 0 holds 0 of the 0 <collection>
+
+    Examples:
+      | collection |
+      | schools    |
+      | classrooms |
+      | teachers   |
 
   Scenario Outline: An application is refused families and changes, even holding every permission
     When an application holding every permission sends <method> "<path>"

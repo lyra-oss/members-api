@@ -1,6 +1,6 @@
 $kind: collection
 description: |-
-  Service to manage Lyra users.
+  Service to manage Lyra users. An application that calls on its own behalf reads one school, its own: any other is not found.
 
   ## Try it
 

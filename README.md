@@ -107,15 +107,25 @@ it is listed in the `consumers` input of the deployment (`infra/auth0/deployment
 
 ```hcl
 consumers = {
-  timetable = { description = "The timetable tool", permissions = ["classrooms.read", "schools.read"] }
+  timetable = {
+    description = "The timetable tool"
+    permissions = ["classrooms.read", "schools.read"]
+    school      = "3f0c1b9e-8d4a-4c6e-9b2f-5a7d1e0c4b21" # the school's id, from GET /schools
+  }
 }
 ```
 
 A consumer's token names no person (it has no `https://lyra.edu/id` claim), so it is nobody's administrator, parent or
 teacher: policies refuse it, and so does `GET /kids`. It can only be granted what
-[`access-model.yaml`](infra/auth0/access-model.yaml) lists under `consumers`, which are reads that no policy guards: the
-directory of schools, their classrooms and their teachers, **including the teachers' e-mail addresses**. Terraform
-refuses any other permission, and `ConsumerAccessRulesTest` refuses to list one whose use cases write or ask a policy.
+[`access-model.yaml`](infra/auth0/access-model.yaml) lists under `consumers`, which are reads that no policy guards: its
+school, with its classrooms and its teachers, **including the teachers' e-mail addresses**. Terraform refuses any other
+permission, and `ConsumerAccessRulesTest` refuses to list one whose use cases write or ask a policy.
+
+**A consumer reads one school, its own.** Terraform writes the school on the application, an Auth0 Action puts it in the
+`https://lyra.edu/school` claim of each token (`actions/credentials-exchange.js`), and the services answer only with that
+school: another one is not found and is in no list. A token with no such claim reads no school at all. A system that
+needs several schools is one consumer for each. `ConsumerAccessRulesTest` fails on a read, open to a consumer, that
+does not ask for this limit.
 
 After the apply, give the consumer its client ID (the `consumer_client_ids` output) and the secret, read in the Auth0
 dashboard under *Applications*. It asks `https://<tenant>/oauth/token` for the audience

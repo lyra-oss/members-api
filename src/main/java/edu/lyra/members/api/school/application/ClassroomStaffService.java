@@ -89,8 +89,11 @@ public class ClassroomStaffService {
      */
     public Optional<Page<AdultSummary>> findTeachers(final UUID classroomId, final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, TEACHERS_READ);
-        return this.classroomRepository.findById(classroomId).map(
-                classroom -> this.adultDirectory.findTeachers(classroom.getTeacherIds(), pageable));
+        return this.classroomRepository.findById(classroomId)
+                                       .filter(classroom -> AuthenticatedPrincipal.mayRead(
+                                               classroom.getSchool().getId()))
+                                       .map(classroom -> this.adultDirectory.findTeachers(classroom.getTeacherIds(),
+                                                                                          pageable));
     }
 
     /**

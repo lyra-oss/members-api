@@ -1,0 +1,94 @@
+package edu.lyra.members.api.school.application;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import edu.lyra.members.api.school.domain.Classroom;
+import edu.lyra.members.api.school.domain.School;
+
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_READ;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateApplicationOf;
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateWithoutAPerson;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class ClassroomsOfAnApplicationTest
+        extends ClassroomServiceFixture {
+
+    private final School    own    = aSchool();
+    private final Classroom theirs = aClassroom(aSchool());
+
+    private void asItsApplication() {
+        authenticateApplicationOf(this.own.getId(), SCHOOLS_READ, TEACHERS_READ, CLASSROOMS_READ);
+    }
+
+    @Test
+    void listsTheClassroomsOfItsSchoolAlone() {
+        this.asItsApplication();
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.classroomRepository.findBySchoolId(this.own.getId(), Classroom.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(aClassroom(this.own))));
+
+        assertEquals("A", this.service.findAll(pageable).getContent().getFirst().group());
+        verify(this.classroomRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void listsNoClassroomWhenItsTokenNamesNoSchool() {
+        authenticateWithoutAPerson(CLASSROOMS_READ);
+
+        assertTrue(this.service.findAll(PageRequest.of(0, 20)).isEmpty());
+        verify(this.classroomRepository, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void findsAClassroomOfItsSchoolAndNoOther() {
+        this.asItsApplication();
+        final Classroom mine = aClassroom(this.own);
+        when(this.classroomRepository.findById(mine.getId())).thenReturn(Optional.of(mine));
+        when(this.classroomRepository.findById(this.theirs.getId())).thenReturn(Optional.of(this.theirs));
+
+        assertTrue(this.service.findById(mine.getId()).isPresent());
+        assertTrue(this.service.findById(this.theirs.getId()).isEmpty());
+    }
+
+    @Test
+    void doesNotListTheClassroomsOfAnotherSchool() {
+        this.asItsApplication();
+
+        assertTrue(this.service.findBySchool(this.theirs.getSchool().getId(), PageRequest.of(0, 20)).isEmpty());
+        verifyNoInteractions(this.schoolRepository, this.classroomRepository);
+    }
+
+    @Test
+    void doesNotListTheTeachersOfAnotherSchoolsClassroom() {
+        this.asItsApplication();
+        when(this.classroomRepository.findById(this.theirs.getId())).thenReturn(Optional.of(this.theirs));
+
+        assertTrue(this.staff.findTeachers(this.theirs.getId(), PageRequest.of(0, 20)).isEmpty());
+        verifyNoInteractions(this.adultDirectory);
+    }
+
+    @Test
+    void listsTheTeachersOfItsOwnClassroom() {
+        this.asItsApplication();
+        final Classroom mine = aClassroom(this.own);
+        when(this.classroomRepository.findById(mine.getId())).thenReturn(Optional.of(mine));
+        when(this.adultDirectory.findTeachers(mine.getTeacherIds(), PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        assertTrue(this.staff.findTeachers(mine.getId(), PageRequest.of(0, 20)).isPresent());
+    }
+}

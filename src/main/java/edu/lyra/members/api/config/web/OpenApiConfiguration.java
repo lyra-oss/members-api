@@ -23,7 +23,9 @@ class OpenApiConfiguration {
     OpenAPI membersApiOpenApi(final ApiBasePath basePath) {
         //@formatter:off
         return new OpenAPI().info(new Info().title("Lyra Members API")
-                                             .description("Service to manage Lyra users")
+                                             .description("Service to manage Lyra users. An application that calls" +
+                                                          " on its own behalf reads one school, its own: any other" +
+                                                          " is not found")
                                              // The major version of the path, "v0".
                                              .version(basePath.contextPath().substring(1)))
                              .tags(OpenApiTags.all());

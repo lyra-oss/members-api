@@ -53,7 +53,7 @@ public class SchoolService {
      */
     public Optional<SchoolView> findById(final UUID id) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
-        return this.repository.findById(id).map(this.mapper::toView);
+        return this.ownOnly(this.repository.findById(id));
     }
 
     /**
@@ -65,7 +65,14 @@ public class SchoolService {
      */
     public Page<SchoolView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
-        return this.repository.findAll(School.ORDER.of(pageable)).map(this.mapper::toView);
+        final Pageable ordered = School.ORDER.of(pageable);
+        if(! AuthenticatedPrincipal.isApplication()) {
+            return this.repository.findAll(ordered).map(this.mapper::toView);
+        }
+        return AuthenticatedPrincipal.schoolOfApplication()
+                                     .map(own -> this.repository.findPageById(own, ordered))
+                                     .orElseGet(() -> Page.empty(ordered))
+                                     .map(this.mapper::toView);
     }
 
     /**
@@ -77,7 +84,7 @@ public class SchoolService {
      */
     public Optional<SchoolView> findByTeacher(final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_READ, SCHOOLS_READ);
-        return this.staffMemberRepository.findById(teacherId).map(StaffMember::getSchool).map(this.mapper::toView);
+        return this.ownOnly(this.staffMemberRepository.findById(teacherId).map(StaffMember::getSchool));
     }
 
     /**
@@ -89,7 +96,7 @@ public class SchoolService {
      */
     public Optional<SchoolView> findByClassroom(final UUID classroomId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, SCHOOLS_READ);
-        return this.classroomRepository.findById(classroomId).map(Classroom::getSchool).map(this.mapper::toView);
+        return this.ownOnly(this.classroomRepository.findById(classroomId).map(Classroom::getSchool));
     }
 
     /**
@@ -144,6 +151,11 @@ public class SchoolService {
         this.policy.authorizeDelete(school);
         this.repository.delete(school);
         return true;
+    }
+
+    // To an application, another school is one that does not exist.
+    private Optional<SchoolView> ownOnly(final Optional<School> found) {
+        return found.filter(school -> AuthenticatedPrincipal.mayRead(school.getId())).map(this.mapper::toView);
     }
 
 }

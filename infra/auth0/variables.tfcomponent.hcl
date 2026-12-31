@@ -20,6 +20,15 @@ variable "consumers" {
   type = map(object({
     description = string
     permissions = set(string)
+    school      = string
   }))
   default = {}
+
+  validation {
+    condition = alltrue([
+      for consumer in var.consumers :
+      can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", consumer.school))
+    ])
+    error_message = "A consumer's school is the id of a school, as the API writes it: a UUID in lower case."
+  }
 }
