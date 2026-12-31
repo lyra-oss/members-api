@@ -52,6 +52,7 @@ class CheckChangesCoverageTest {
     void theLineEndingsAreCheckedForEveryChange() {
         final String changes = Workflow.named("ci.yml").jobs().get("changes").toString();
         assertThat(List.of(changes, CHECKS))
+                .hasSize(2)
                 .allSatisfy(runner -> assertThat(runner).contains("scripts/check-line-endings.sh"));
     }
 
