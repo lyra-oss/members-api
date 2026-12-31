@@ -1,6 +1,5 @@
 package edu.lyra.members.api.config.cache;
 
-import java.time.Duration;
 import java.util.Map;
 
 import org.hibernate.cache.spi.support.SimpleTimestamper;
@@ -30,8 +29,7 @@ class ValkeyRegionFactoryTest {
         assertThat(server.getSubscriptionConnectionMinimumIdleSize()).isEqualTo(1);
         assertThat(server.getConnectTimeout()).isEqualTo(1000);
         assertThat(server.getTimeout()).isEqualTo(250);
-        assertThat(server.getRetryAttempts()).isEqualTo(1);
-        assertThat(server.getRetryDelay().calcDelay(1)).isEqualTo(Duration.ofMillis(20));
+        assertThat(server.getRetryAttempts()).isZero();
     }
 
     @Test

@@ -9,7 +9,6 @@ import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.codec.SerializationCodec;
 import org.redisson.config.Config;
-import org.redisson.config.ConstantDelay;
 import org.redisson.config.SingleServerConfig;
 import org.redisson.hibernate.RedissonRegionFactory;
 
@@ -30,7 +29,6 @@ public class ValkeyRegionFactory
     private static final Duration      CONNECT     = Duration.ofSeconds(1);
     // A healthy Valkey answers in a millisecond; waiting longer only delays what the database can answer.
     private static final Duration      ANSWER      = Duration.ofMillis(250);
-    private static final ConstantDelay RETRY_DELAY = new ConstantDelay(Duration.ofMillis(20));
 
     @Override
     protected RedissonClient createRedissonClient(final StandardServiceRegistry registry, final Map properties) {
@@ -68,8 +66,9 @@ public class ValkeyRegionFactory
         server.setSubscriptionConnectionMinimumIdleSize(1);
         server.setConnectTimeout((int) CONNECT.toMillis());
         server.setTimeout((int) ANSWER.toMillis());
-        server.setRetryAttempts(1);
-        server.setRetryDelay(RETRY_DELAY);
+        // No retry: with one, Redisson waits only for the pause before it to get a connection, too little to open one
+        // with TLS and a login, and fails a burst of requests. Without, it waits as long as for an answer.
+        server.setRetryAttempts(0);
         return config;
     }
 
