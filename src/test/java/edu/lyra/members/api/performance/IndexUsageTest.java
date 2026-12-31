@@ -64,7 +64,7 @@ class IndexUsageTest {
         this.mvc.perform(call).andExpect(status().is(answer));
 
         assertThat(this.sent.all().isEmpty()).isEqualTo(statements == 0);
-        final QueryPlans plans = new QueryPlans(SchemaDatabases.jdbc(this.url + "?preferQueryMode=simple"));
+        final QueryPlans plans = new QueryPlans(SchemaDatabases.sql(this.url + "?preferQueryMode=simple"));
         assertThat(this.sent.all().stream().filter(sql -> ! plans.readsThatNeedAnIndex(sql).isEmpty()).toList())
                 .as("Statements that read everything").isEmpty();
     }

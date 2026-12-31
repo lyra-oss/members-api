@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-
+import edu.lyra.members.api.environment.Sql;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,9 +16,9 @@ final class QueryPlans {
 
     private static final List<String> CONDITIONS = List.of("Filter", "Join Filter", "Hash Cond", "Merge Cond");
 
-    private final JdbcTemplate database;
+    private final Sql database;
 
-    QueryPlans(final JdbcTemplate database) {
+    QueryPlans(final Sql database) {
         this.database = database;
     }
 
@@ -35,7 +34,7 @@ final class QueryPlans {
             numbered.append(count == 0 ? "" : "$" + count).append(part);
             count++;
         }
-        final String plan = this.database.execute((java.sql.Connection connection) -> {
+        final String plan = this.database.with(connection -> {
             try(var statement = connection.createStatement()) {
                 statement.execute("set enable_seqscan = off");
                 try(var rows = statement.executeQuery("explain (generic_plan, format json) " + numbered)) {
@@ -69,10 +68,10 @@ final class QueryPlans {
     }
 
     private boolean startsWithTheFirstColumn(final JsonNode step) {
-        final String column = this.database.queryForObject("""
+        final String column = this.database.value("""
                 select a.attname from pg_index i
                   join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
-                 where i.indexrelid = '%s'::regclass""".formatted(step.get("Index Name").asString()), String.class);
+                 where i.indexrelid = '%s'::regclass""".formatted(step.get("Index Name").asString()));
         return step.has("Index Cond")
                && Pattern.compile("\\(" + column + "\\b").matcher(step.get("Index Cond").asString()).find();
     }

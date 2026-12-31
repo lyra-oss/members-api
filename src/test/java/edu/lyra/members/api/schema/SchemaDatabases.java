@@ -1,13 +1,12 @@
 package edu.lyra.members.api.schema;
 
+import java.sql.DriverManager;
 import java.util.stream.Stream;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
+import edu.lyra.members.api.environment.Sql;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.jdbc.JdbcTestUtils;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -26,7 +25,7 @@ public final class SchemaDatabases {
     }
 
     static String create(final String name) {
-        jdbc(POSTGRES.getJdbcUrl()).execute("create database " + name);
+        sql(POSTGRES.getJdbcUrl()).execute("create database " + name);
         return "jdbc:postgresql://%s:%d/%s".formatted(POSTGRES.getHost(), POSTGRES.getMappedPort(5432), name);
     }
 
@@ -59,19 +58,17 @@ public final class SchemaDatabases {
                          "spring.datasource.password=" + POSTGRES.getPassword());
     }
 
-    /** Logged in as the owner of the tables. Each statement gets a connection of its own. */
-    public static JdbcTemplate jdbc(final String url) {
-        return new JdbcTemplate(
-                new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()));
+    /** Logged in as the owner of the tables. */
+    public static Sql sql(final String url) {
+        return new Sql(() -> DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword()));
     }
 
     static boolean exists(final String url, final String table) {
-        return Boolean.TRUE.equals(jdbc(url).queryForObject("select to_regclass(?) is not null", Boolean.class,
-                                                            "public." + table));
+        return "t".equals(sql(url).value("select to_regclass('public." + table + "') is not null"));
     }
 
     static int count(final String url, final String table) {
-        return JdbcTestUtils.countRowsInTable(jdbc(url), table);
+        return Integer.parseInt(sql(url).value("select count(*) from " + table));
     }
 
     public static void register(final DynamicPropertyRegistry registry, final String url) {
