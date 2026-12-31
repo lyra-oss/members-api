@@ -65,7 +65,7 @@ while IFS= read -r file || [[ -n $file ]]; do
       src/test/java/*/api/config/web/* | src/test/java/*/api/release/*) code=true logic=true ;;
     .claude/hooks/*.sh) workflows=true ;; # "lint" checks them.
     # Nothing the build, the tests or the application read.
-    *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json | .github/dependabot.yml) ;;
+    *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json) ;;
     postman/* | .postman/*) api=true ;;
     infra/aws/*/tests/*) infra=true code=true ;;
     infra/aws/*) infra=true code=true image=true ;; # The integration tests deploy the image with it.
@@ -78,6 +78,8 @@ while IFS= read -r file || [[ -n $file ]]; do
     security/* | .github/actions/setup-terraform/*) build; infra=true workflows=true ;;
     .github/workflows/ci.yml | .github/workflows/publish.yml) build; workflows=true ;;
     .github/actionlint.yaml) workflows=true ;;
+    # A test holds its ecosystems to the workflow that merges their updates.
+    .github/dependabot.yml) workflows=true ;;
     # Not part of the pipeline itself: actionlint and the tests that read them (in the "infra" group) are their checks.
     .github/workflows/*) workflows=true ;;
     # What "native" runs (PlanCiImageTest).
