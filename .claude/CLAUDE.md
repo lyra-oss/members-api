@@ -168,6 +168,14 @@ regenerated files with the change.** Follow the `api-artifacts` skill for the fu
 `scripts/check-api-compatibility.sh` (oasdiff) fails when a change breaks the clients of the same major version. Prefer
 a compatible change; if it is on purpose, a commit says it (`feat!: ...` or `BREAKING CHANGE: ...`).
 
+## Branches
+
+- Name a branch `<type>/<short-description>`. The type says what it is for (`feature`, `bugfix`, `docs`, `test`,
+  `ci`, `build`, `refactor`, `perf` or `chore`), and the description, short, in lower case and hyphenated, says
+  what it intends to do: `feature/improve-http-response-codes`, `bugfix/sonar`.
+- Never keep a generated name (`main-jxs5a1`, `claude/...`), even when a session proposes one. The tools' own
+  branches (`dependabot/`, `security/fix-`) and those of the release workflows keep theirs.
+
 ## Commits
 
 - **Always follow the [Conventional Commits](https://www.conventionalcommits.org/) specification** for commit messages:
