@@ -174,6 +174,13 @@ Nor can another server take the place of the database to read what they send it.
 [one CA for each Region](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html); its certificate
 is beside `database.tf`, which puts it in the URL. To use another CA, change that file and `ca_cert_identifier`.
 
+The database writes to CloudWatch too (`/aws/rds/instance/members-api/postgresql`), with the settings in
+`database.tf`: each statement that takes more than half a second, with its time, which is how a missing index or a table
+that has grown shows with real data. The statement has placeholders where its values were, and an error says what failed
+without the value (`DatabaseLogPrivacyTest` proves both against PostgreSQL). So a `DETAIL`, which would say which key
+was taken or which queries were in a deadlock, is not there either. An error whose message itself quotes what it could
+not read still does.
+
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
 made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text.

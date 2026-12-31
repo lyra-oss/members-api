@@ -703,7 +703,7 @@ line with a new endpoint, and change a number only when you know which statement
 for a page smaller than what there is, which costs its query and its count.
 
 It counts statements, not their time: it does not find a query that is slow because an index is missing, or because the
-table has grown.
+table has grown. On AWS, the database [logs the statements that take long](docs/infrastructure.md).
 
 ### Coverage and mutation tests
 
