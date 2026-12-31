@@ -48,6 +48,16 @@ class CacheSettingsTest {
                 .doesNotContainKey(HIBERNATE + "redisson.timestamps.expiration.time_to_live");
     }
 
+    // Terraform sets members.cache.*, and Lambda AWS_REGION: a line lost here would leave the client without a login.
+    @Test
+    void handsTheClientItsLogin() {
+        assertThat(this.settings)
+                .containsEntry("spring.jpa.properties." + CacheAccess.USER, "${members.cache.user}")
+                .containsEntry("spring.jpa.properties." + CacheAccess.NAME, "${members.cache.name}")
+                .containsEntry("spring.jpa.properties." + CacheAccess.CA, "${members.cache.ca}")
+                .containsEntry("spring.jpa.properties." + CacheAccess.REGION, "${AWS_REGION:}");
+    }
+
     // In a directory of its own: Spring's AOT step writes a file of the same name in that of the application.
     @Test
     void buildsTheNativeImageWithTheArenasThatTheValkeyClientCloses()

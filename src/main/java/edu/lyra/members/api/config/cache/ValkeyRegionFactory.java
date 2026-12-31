@@ -32,7 +32,9 @@ public class ValkeyRegionFactory
 
     @Override
     protected RedissonClient createRedissonClient(final StandardServiceRegistry registry, final Map properties) {
-        return Redisson.create(configuration(String.valueOf(properties.get(ADDRESS))));
+        final Config config = configuration(String.valueOf(properties.get(ADDRESS)));
+        CacheAccess.grant(config, properties);
+        return Redisson.create(config);
     }
 
     /**

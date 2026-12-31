@@ -42,6 +42,15 @@ class ValkeyRegionFactoryTest {
     }
 
     @Test
+    void givesTheClientTheLoginThatItsSettingsName() {
+        final RedissonClient client = new ValkeyRegionFactory().createRedissonClient(null, Map.of(
+                ValkeyRegionFactory.ADDRESS, ADDRESS, CacheAccess.USER, "members-api"));
+
+        assertThat(client.getConfig().getCredentialsResolver()).isInstanceOf(IamCacheLogin.class);
+        client.shutdown();
+    }
+
+    @Test
     void stampsWithTheClockOfThisInstanceWithoutAskingValkey() {
         // Not started, so it has no client: asking Valkey would fail.
         final ValkeyRegionFactory factory = new ValkeyRegionFactory();
