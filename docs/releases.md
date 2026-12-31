@@ -81,7 +81,7 @@ gone through, so after a failed deployment it still shows what ran before, and t
 
 A version that is no longer supported is removed with its candidates: the images and their attestations in the GitHub
 registry, the GitHub releases with their migration packages' attestations, and the tags. Branches, migrations and the
-database stay. The run first lists what goes, then waits for the approval of the `retirement` environment. It refuses a
+database stay. The run first lists what goes, then waits for the approval of the `production` environment. It refuses a
 version whose migrations are not all on `main` as they are, and one whose release branch is still at its snapshot. It
 cannot be undone: GitHub keeps a deleted package restorable for 30 days, but copies already pulled stay, a version of a
 public package with more than 5,000 downloads cannot be deleted, the records in Sigstore's public log stay, and anyone
@@ -99,6 +99,6 @@ jobs**: a new run no longer finds the version, whose tags are gone.
 
 It acts as a GitHub App of its own ([The GitHub Apps](infrastructure.md#the-github-apps)) and does nothing without it:
 its client ID is in the repository variable `RETIREMENT_APP_CLIENT_ID`, its private key in the secret
-`RETIREMENT_APP_PRIVATE_KEY` of the `retirement` environment, and its app ID in the Terraform variable
+`RETIREMENT_APP_PRIVATE_KEY` of the `production` environment, and its app ID in the Terraform variable
 `retirement_app_id`, which lets it, and no other bot, delete release tags. The run also stops if the environment has no
 required reviewer, which [the GitHub settings](infrastructure.md#github-settings) give it.

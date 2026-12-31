@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     # Holds the token of HCP Terraform, to list what AWS would lose; no approval.
-    environment: infrastructure
+    environment: { name: staging, deployment: false }
     outputs:
       releases: ${{ steps.releases.outputs.releases }}
     env:
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     # Waits for the owner's approval, and holds the retirement app's key.
-    environment: retirement
+    environment: { name: production, deployment: false }
     permissions:
       actions: read
       attestations: write
@@ -81,7 +81,7 @@ jobs:
       # GitHub makes an environment that does not exist, with no approval: without this, nothing would stop the run.
       - uses: ./.github/actions/require-reviewers
         with:
-          environment: retirement
+          environment: production
       - uses: ./.github/actions/setup-java-build
       - uses: ./.github/actions/retire-from-github
         with:

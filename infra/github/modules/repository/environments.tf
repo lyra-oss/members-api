@@ -1,19 +1,16 @@
-# Each environment says who may use what it holds: the branches that deploy to it, and who approves first.
-# Their secrets (the apps' keys) are added by hand: in Terraform they would be kept in its state.
+# An environment is its rules: the branches whose jobs may use its secrets, and who approves first. A job of main can
+# name any of them, so a secret gets one of its own only if it needs rules that no other has.
+# The secrets are added by hand: in Terraform they would be kept in its state.
 locals {
   environments = {
     # The release app's key: the cut from main, candidates and the final version from a release branch.
     release = { branches = ["main", "release/*"], approval = false }
-    # The token of HCP Terraform for what only main changes: these settings, the image registry, a retirement.
-    infrastructure = { branches = ["main"], approval = false }
-    # A deployment runs the workflow of main, which takes only releases: from a tag, whoever pushes it would choose what
-    # runs with the environment.
-    staging    = { branches = ["main"], approval = false }
+    # What main does alone: the deployments to staging, these settings, the image registry, the merges of the dependency
+    # updates. A deployment runs the workflow of main, which takes only releases: from a tag, whoever pushes it would
+    # choose what runs with the environment.
+    staging = { branches = ["main"], approval = false }
+    # What waits for an approval: the deployments to production, and the retirement of a version.
     production = { branches = ["main"], approval = true }
-    # The key of the app that puts Dependabot's pull requests in the merge queue.
-    merge-queue = { branches = ["main"], approval = false }
-    # The key of the app that may delete tags.
-    retirement = { branches = ["main"], approval = true }
   }
 
   branch_policies = merge([for name, environment in local.environments : {

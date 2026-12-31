@@ -58,32 +58,29 @@ run "lets_the_retirement_app_bypass_the_tags_and_nothing_else" {
   }
 }
 
-run "asks_for_approval_before_production_and_retirement" {
+run "asks_for_approval_before_production" {
   assert {
-    condition = alltrue([
-      for name in ["production", "retirement"] :
-      length(github_repository_environment.this[name].reviewers) == 1 &&
-      !github_repository_environment.this[name].can_admins_bypass
-    ])
-    error_message = "Production or a retirement would not wait for an approval."
+    condition = (
+      length(github_repository_environment.this["production"].reviewers) == 1 &&
+      !github_repository_environment.this["production"].can_admins_bypass
+    )
+    error_message = "A deployment to production, or the retirement of a version, would not wait for an approval."
   }
 }
 
-run "lets_only_main_use_the_app_that_merges" {
-  assert {
-    condition = [
-      for key in keys(github_repository_environment_deployment_policy.branch) : key if startswith(key, "merge-queue:")
-    ] == ["merge-queue:main"]
-    error_message = "A pull request could merge itself with the app's key."
-  }
-}
-
-run "lets_only_main_reach_what_can_change_infrastructure" {
+run "lets_only_main_use_staging_and_production" {
   assert {
     condition = [
       for key in keys(github_repository_environment_deployment_policy.branch) : key
-      if startswith(key, "infrastructure:") || startswith(key, "staging:") || startswith(key, "production:")
-    ] == ["infrastructure:main", "production:main", "staging:main"]
-    error_message = "Something but main could deploy, or change the infrastructure."
+      if startswith(key, "staging:") || startswith(key, "production:")
+    ] == ["production:main", "staging:main"]
+    error_message = "Something but main could deploy, change the infrastructure or merge a pull request."
+  }
+}
+
+run "has_no_two_environments_with_the_same_rules" {
+  assert {
+    condition     = length(distinct(values(local.environments))) == length(local.environments)
+    error_message = "A second environment with the same rules protects nothing more: use the one that has them."
   }
 }
