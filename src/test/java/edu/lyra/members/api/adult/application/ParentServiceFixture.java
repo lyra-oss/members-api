@@ -22,6 +22,8 @@ abstract class ParentServiceFixture {
 
     @Mock
     AdultRepository adultRepository;
+    @Mock
+    AdultViewRepository views;
 
     ParentPolicy policy;
 
@@ -37,7 +39,7 @@ abstract class ParentServiceFixture {
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy  = mock(ParentPolicy.class);
-        this.queries = new ParentQueryService(this.adultRepository, this.mapper, this.policy);
+        this.queries = new ParentQueryService(this.views, this.policy);
         this.commands = new ParentCommandService(this.adultRepository, this.mapper, this.policy);
     }
 

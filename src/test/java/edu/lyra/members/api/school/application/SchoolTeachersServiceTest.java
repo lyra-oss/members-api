@@ -95,7 +95,7 @@ class SchoolTeachersServiceTest
     @Test
     void findTeachersReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.repository.existsById(id)).thenReturn(false);
+        when(this.views.existsById(id)).thenReturn(false);
         assertEquals(Optional.empty(), this.staffQueries.findTeachers(id, PageRequest.of(0, 20)));
     }
 
@@ -105,8 +105,8 @@ class SchoolTeachersServiceTest
         final UUID                    teacher  = UUID.randomUUID();
         final Pageable                pageable = PageRequest.of(0, 20);
         final PageImpl<AdultSummary> page     = new PageImpl<>(List.of());
-        when(this.repository.existsById(id)).thenReturn(true);
-        when(this.staffMemberRepository.findTeacherIdsBySchoolId(id)).thenReturn(Set.of(teacher));
+        when(this.views.existsById(id)).thenReturn(true);
+        when(this.views.findTeacherIds(id)).thenReturn(Set.of(teacher));
         when(this.adultDirectory.findTeachers(Set.of(teacher), pageable)).thenReturn(page);
         assertEquals(Optional.of(page), this.staffQueries.findTeachers(id, pageable));
     }

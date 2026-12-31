@@ -1,7 +1,10 @@
 package edu.lyra.members.api.architecture;
 
 import java.util.Set;
+import java.util.stream.Stream;
 
+import com.tngtech.archunit.core.domain.AccessTarget;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -72,9 +75,13 @@ class ConsumerAccessRulesTest {
 
     // Directly, or through a private method of the same class.
     private static boolean asksForTheLimit(final JavaCodeUnit method, final int depth) {
-        return method.getMethodCallsFromSelf().stream().anyMatch(call ->
-                LIMITS.contains(call.getName()) || depth > 0 && call.getTargetOwner().equals(method.getOwner()) &&
-                        call.getTarget().resolveMember().map(own -> asksForTheLimit(own, depth - 1)).orElse(false));
+        final Stream<JavaAccess<?>> used = Stream.concat(method.getMethodCallsFromSelf().stream(),
+                                                         method.getMethodReferencesFromSelf().stream());
+        return used.anyMatch(access ->
+                LIMITS.contains(access.getName()) || depth > 0 && access.getTargetOwner().equals(method.getOwner()) &&
+                        access.getTarget() instanceof final AccessTarget.CodeUnitAccessTarget target &&
+                        target.resolveMember().map(own -> own instanceof final JavaCodeUnit unit &&
+                                asksForTheLimit(unit, depth - 1)).orElse(false));
     }
 
     private static boolean isOpenToAConsumer(final JavaMethod method) {

@@ -4,7 +4,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
-import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +23,7 @@ import static edu.lyra.members.api.config.security.Permission.PARENTS_READ;
 @Transactional(readOnly = true)
 public class ParentQueryService {
 
-    private final AdultRepository adultRepository;
-    private final AdultMapper     mapper;
+    private final AdultViewRepository views;
     private final ParentPolicy    policy;
 
     /**
@@ -37,9 +35,9 @@ public class ParentQueryService {
      */
     public Optional<AdultView> findById(final UUID id) {
         AuthenticatedPrincipal.requirePermission(PARENTS_READ);
-        return this.adultRepository.findByIdAndParentTrue(id).map(parent -> {
-            this.policy.authorizeRead(parent);
-            return this.mapper.toView(parent);
+        return this.views.findParentById(id).map(parent -> {
+            this.policy.authorizeRead(parent.id());
+            return parent;
         });
     }
 
@@ -53,7 +51,7 @@ public class ParentQueryService {
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(PARENTS_READ, ADULTS_READ);
         this.policy.authorizeListing();
-        return this.adultRepository.findByParentTrue(Adult.ORDER.of(pageable)).map(this.mapper::toView);
+        return this.views.findParents(Adult.ORDER.of(pageable));
     }
 
 }

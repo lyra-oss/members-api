@@ -42,7 +42,7 @@ class AdultServicePermissionTest
     @MethodSource("useCases")
     void refusesACallerWithoutItsPermissions(final Consumer<AdultServiceFixture> call, final Permission[] required) {
         assertRefusedWithoutAnyOf(() -> call.accept(this), required);
-        verifyNoInteractions(this.adultRepository);
+        verifyNoInteractions(this.adultRepository, this.views);
     }
 
 }

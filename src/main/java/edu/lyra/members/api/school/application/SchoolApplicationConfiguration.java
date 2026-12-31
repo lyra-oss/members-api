@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
-@RegisterReflectionForBinding(SchoolCommand.class)
+@RegisterReflectionForBinding({ SchoolCommand.class, SchoolView.class })
 @Configuration
 class SchoolApplicationConfiguration {
 
@@ -23,13 +23,8 @@ class SchoolApplicationConfiguration {
     }
 
     @Bean
-    SchoolQueryService schoolQueryService(
-            final SchoolRepository repository,
-            final StaffMemberRepository staffMemberRepository,
-            final ClassroomRepository classroomRepository,
-            final SchoolMapper mapper
-    ) {
-        return new SchoolQueryService(repository, staffMemberRepository, classroomRepository, mapper);
+    SchoolQueryService schoolQueryService(final SchoolViewRepository views) {
+        return new SchoolQueryService(views);
     }
 
     @Bean
@@ -43,11 +38,10 @@ class SchoolApplicationConfiguration {
 
     @Bean
     SchoolStaffQueryService schoolStaffQueryService(
-            final SchoolRepository repository,
-            final StaffMemberRepository staffMemberRepository,
+            final SchoolViewRepository views,
             final AdultDirectory adultDirectory
     ) {
-        return new SchoolStaffQueryService(repository, staffMemberRepository, adultDirectory);
+        return new SchoolStaffQueryService(views, adultDirectory);
     }
 
     @Bean

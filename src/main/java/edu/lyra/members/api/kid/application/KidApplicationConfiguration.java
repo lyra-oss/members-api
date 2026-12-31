@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
-@RegisterReflectionForBinding({ CreateKidCommand.class, UpdateKidCommand.class })
+@RegisterReflectionForBinding({ CreateKidCommand.class, UpdateKidCommand.class, KidView.class })
 @Configuration
 class KidApplicationConfiguration {
 
@@ -42,12 +42,8 @@ class KidApplicationConfiguration {
     }
 
     @Bean
-    KidQueryService kidQueryService(
-            final KidRepository kidRepository,
-            final KidMapper mapper,
-            final KidPolicy policy
-    ) {
-        return new KidQueryService(kidRepository, mapper, policy);
+    KidQueryService kidQueryService(final KidViewRepository views, final KidPolicy policy) {
+        return new KidQueryService(views, policy);
     }
 
     @Bean
@@ -63,13 +59,12 @@ class KidApplicationConfiguration {
 
     @Bean
     KidAssociationsQueryService kidAssociationsQueryService(
-            final KidRepository kidRepository,
+            final KidViewRepository views,
             final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
-            final KidMapper mapper,
             final KidAssociationsPolicy policy
     ) {
-        return new KidAssociationsQueryService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+        return new KidAssociationsQueryService(views, adultDirectory, classroomDirectory, policy);
     }
 
     @Bean

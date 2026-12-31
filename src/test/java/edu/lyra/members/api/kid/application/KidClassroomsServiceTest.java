@@ -39,8 +39,8 @@ class KidClassroomsServiceTest
         final UUID     classroomId = UUID.randomUUID();
         final Pageable pageable    = PageRequest.of(0, 20);
         when(this.classroomDirectory.belongsTo(classroomId, schoolId)).thenReturn(true);
-        when(this.kidRepository.findByClassroomId(classroomId, Kid.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aKid())));
+        when(this.views.findByClassroomId(classroomId, Kid.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aKid()))));
         assertEquals("Alicia", this.associationsQueries.findByClassroom(schoolId, classroomId, pageable).orElseThrow()
                                            .getContent().getFirst().name());
         verify(this.associationsPolicy).authorizeClassroomListing(classroomId);

@@ -35,31 +35,31 @@ import org.springframework.data.domain.Pageable;
 @DataJpaTest(properties = { "spring.jpa.properties.hibernate.generate_statistics=true" })
 @Import(FixedAuditorConfiguration.class)
 @Tag("spring")
-abstract class FetchPlanFixture {
+public abstract class FetchPlanFixture {
 
-    static final int PAGE_SIZE = 20;
+    protected static final int PAGE_SIZE = 20;
 
-    static final Pageable FIRST_PAGE = PageRequest.of(0, PAGE_SIZE);
+    protected static final Pageable FIRST_PAGE = PageRequest.of(0, PAGE_SIZE);
 
     /**
      * One query for the page plus one for its total. Spring Data only skips the count query when the page is not full,
      * and every page built here is exactly full.
      */
-    static final long QUERY_PLUS_COUNT = 2L;
+    protected static final long QUERY_PLUS_COUNT = 2L;
 
     @Autowired
-    TestEntityManager entityManager;
+    protected TestEntityManager entityManager;
 
     @Autowired
-    EntityManager em;
+    protected EntityManager em;
 
     @Autowired
-    KidRepository kidRepository;
+    protected KidRepository kidRepository;
 
     @Autowired
-    AdultRepository adultRepository;
+    protected AdultRepository adultRepository;
 
-    UUID prolificParentId;
+    protected UUID prolificParentId;
 
     @BeforeEach
     void seedOneDistinctGraphPerKid() {
@@ -98,17 +98,17 @@ abstract class FetchPlanFixture {
         this.entityManager.clear();
     }
 
-    static Adult aTeacher(final String slug) {
+    protected static Adult aTeacher(final String slug) {
         return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").teacher(true)
                      .build();
     }
 
-    static Adult aParent(final String slug) {
+    protected static Adult aParent(final String slug) {
         return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
                      .build();
     }
 
-    static Kid aKid(final String name, final int offset, final Adult parent, final Classroom classroom) {
+    protected static Kid aKid(final String name, final int offset, final Adult parent, final Classroom classroom) {
         final Kid kid = new Kid();
         kid.setName(name);
         kid.setSurname(name);
@@ -118,7 +118,7 @@ abstract class FetchPlanFixture {
         return kid;
     }
 
-    Statistics clearedStatistics() {
+    protected Statistics clearedStatistics() {
         final Statistics statistics = this.em.unwrap(Session.class).getSessionFactory().getStatistics();
         statistics.clear();
         return statistics;

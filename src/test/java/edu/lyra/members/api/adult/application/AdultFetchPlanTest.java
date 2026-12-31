@@ -1,11 +1,14 @@
-package edu.lyra.members.api.config.jpa;
+package edu.lyra.members.api.adult.application;
 
 import java.util.List;
 
 import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.config.jpa.FetchPlanFixture;
+import edu.lyra.members.api.config.jpa.FixedAuditorConfiguration;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
@@ -25,14 +28,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @DataJpaTest(properties = { "spring.jpa.properties.hibernate.generate_statistics=true" })
 @Import(FixedAuditorConfiguration.class)
 @Tag("spring")
-class FetchPlanTest
+class AdultFetchPlanTest
         extends FetchPlanFixture {
+
+    @Autowired
+    private AdultViewRepository adultViews;
 
     @Test
     void listingParentsCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Adult> parents = this.adultRepository.findByParentTrue(FIRST_PAGE).getContent();
+        final List<AdultView> parents = this.adultViews.findParents(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, parents.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
@@ -43,7 +49,7 @@ class FetchPlanTest
     void listingTeachersCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Adult> teachers = this.adultRepository.findByTeacherTrue(FIRST_PAGE).getContent();
+        final List<AdultView> teachers = this.adultViews.findTeachers(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, teachers.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),

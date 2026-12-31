@@ -6,7 +6,6 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -27,10 +26,9 @@ import static edu.lyra.members.api.config.security.Permission.PARENTS_READ;
 @Transactional(readOnly = true)
 public class KidAssociationsQueryService {
 
-    private final KidRepository         kidRepository;
+    private final KidViewRepository     views;
     private final AdultDirectory        adultDirectory;
     private final ClassroomDirectory    classroomDirectory;
-    private final KidMapper             mapper;
     private final KidAssociationsPolicy policy;
 
     /**
@@ -47,8 +45,7 @@ public class KidAssociationsQueryService {
             return Optional.empty();
         }
         this.policy.authorizeParentListing(parentId);
-        return Optional.of(
-                this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)).map(this.mapper::toView));
+        return Optional.of(this.views.findByParentId(parentId, Kid.ORDER.of(pageable)));
     }
 
     /**
@@ -70,8 +67,7 @@ public class KidAssociationsQueryService {
             return Optional.empty();
         }
         this.policy.authorizeClassroomListing(classroomId);
-        return Optional.of(this.kidRepository.findByClassroomId(classroomId, Kid.ORDER.of(pageable))
-                                             .map(this.mapper::toView));
+        return Optional.of(this.views.findByClassroomId(classroomId, Kid.ORDER.of(pageable)));
     }
 
 }

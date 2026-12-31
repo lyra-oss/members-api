@@ -36,8 +36,8 @@ class KidParentsServiceTest
         final UUID     parentId = UUID.randomUUID();
         final Pageable pageable = PageRequest.of(0, 20);
         when(this.adultDirectory.isParent(parentId)).thenReturn(true);
-        when(this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aKid())));
+        when(this.views.findByParentId(parentId, Kid.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aKid()))));
         assertEquals("Alicia",
                      this.associationsQueries.findByParent(parentId, pageable)
                              .orElseThrow().getContent().getFirst().name());
@@ -70,15 +70,16 @@ class KidParentsServiceTest
     void readingIsRefusedWhenThePolicySaysSo() {
         final Kid  kid      = aKid();
         final UUID parentId = UUID.randomUUID();
-        when(this.kidRepository.findById(kid.getId())).thenReturn(Optional.of(kid));
+        when(this.views.findById(kid.getId()))
+                .thenReturn(Optional.of(this.mapper.toView(kid)));
         when(this.adultDirectory.isParent(parentId)).thenReturn(true);
-        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(kid);
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(this.mapper.toView(kid));
         doThrow(new AccessDeniedException("nope")).when(this.associationsPolicy).authorizeParentListing(parentId);
         final UUID     id       = kid.getId();
         final Pageable pageable = PageRequest.of(0, 20);
         assertThrows(AccessDeniedException.class, () -> this.queries.findById(id));
         assertThrows(AccessDeniedException.class, () -> this.associationsQueries.findByParent(parentId, pageable));
-        verify(this.kidRepository, never()).findByParentId(any(), any());
+        verify(this.views, never()).findByParentId(any(), any());
     }
 
 }

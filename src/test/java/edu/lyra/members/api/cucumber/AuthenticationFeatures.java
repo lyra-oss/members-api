@@ -2,12 +2,12 @@ package edu.lyra.members.api.cucumber;
 
 import java.util.UUID;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.TokenClaims;
 import io.cucumber.java.en.Given;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -41,8 +41,9 @@ public class AuthenticationFeatures {
     }
 
     private String adultIdByMail(final String email) {
-        return this.adultRepository.findAll(Sort.unsorted()).stream().filter(adult -> adult.getMail().equals(email))
-                                    .findFirst().orElseThrow().getId().toString();
+        return StreamSupport.stream(this.adultRepository.findAll().spliterator(), false)
+                            .filter(adult -> adult.getMail().equals(email))
+                            .findFirst().orElseThrow().getId().toString();
     }
 
     @Given("I am authenticated as teacher {string} with {string} scope")

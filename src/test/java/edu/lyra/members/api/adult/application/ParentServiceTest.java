@@ -28,7 +28,7 @@ class ParentServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
+        when(this.views.findParentById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
@@ -36,15 +36,15 @@ class ParentServiceTest
     void findByIdReturnsTheViewWhenTheParentExists() {
         final UUID   id     = UUID.randomUUID();
         final Adult parent = aParent();
-        when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
+        when(this.views.findParentById(id)).thenReturn(Optional.of(this.mapper.toView(parent)));
         assertEquals("Esteban", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
     void findAllReturnsAPageOfParents() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findByParentTrue(Adult.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aParent())));
+        when(this.views.findParents(Adult.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aParent()))));
         assertEquals("Esteban", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
@@ -94,14 +94,15 @@ class ParentServiceTest
     @Test
     void readingAndListingAreRefusedWhenThePolicySaysSo() {
         final Adult parent = aParent();
-        when(this.adultRepository.findByIdAndParentTrue(parent.getId())).thenReturn(Optional.of(parent));
-        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(parent);
+        when(this.views.findParentById(parent.getId()))
+                .thenReturn(Optional.of(this.mapper.toView(parent)));
+        doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRead(parent.getId());
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeListing();
         final UUID     id       = parent.getId();
         final Pageable pageable = PageRequest.of(0, 20);
         assertThrows(AccessDeniedException.class, () -> this.queries.findById(id));
         assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
-        verify(this.adultRepository, never()).findByParentTrue(any());
+        verify(this.views, never()).findParents(any());
     }
 
 }

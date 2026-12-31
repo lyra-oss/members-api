@@ -4,9 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.school.domain.StaffMember;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -21,7 +19,7 @@ class SchoolServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.repository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
@@ -29,22 +27,22 @@ class SchoolServiceTest
     void findByIdReturnsTheViewWhenTheSchoolExists() {
         final UUID   id     = UUID.randomUUID();
         final School school = aSchool("Gloria Fuertes");
-        when(this.repository.findById(id)).thenReturn(Optional.of(school));
+        when(this.views.findById(id)).thenReturn(Optional.of(this.mapper.toView(school)));
         assertEquals("Gloria Fuertes", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
     void findAllReturnsAPageOfViews() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.repository.findAll(School.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aSchool("Gloria Fuertes"))));
+        when(this.views.findAll(School.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aSchool("Gloria Fuertes")))));
         assertEquals("Gloria Fuertes", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
     @Test
     void findByTeacherReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.staffMemberRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findByTeacherId(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findByTeacher(id));
     }
 
@@ -52,15 +50,15 @@ class SchoolServiceTest
     void findByTeacherReturnsTheTeachersSchool() {
         final UUID   id     = UUID.randomUUID();
         final School school = aSchool("Gloria Fuertes");
-        when(this.staffMemberRepository.findById(id))
-                .thenReturn(Optional.of(StaffMember.builder().id(id).school(school).build()));
+        when(this.views.findByTeacherId(id))
+                .thenReturn(Optional.of(this.mapper.toView(school)));
         assertEquals("Gloria Fuertes", this.queries.findByTeacher(id).orElseThrow().name());
     }
 
     @Test
     void findByClassroomReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findByClassroomId(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findByClassroom(id));
     }
 
@@ -68,9 +66,7 @@ class SchoolServiceTest
     void findByClassroomReturnsTheClassroomsSchool() {
         final UUID      id        = UUID.randomUUID();
         final School    school    = aSchool("Gloria Fuertes");
-        final Classroom classroom = new Classroom();
-        classroom.setSchool(school);
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        when(this.views.findByClassroomId(id)).thenReturn(Optional.of(this.mapper.toView(school)));
         assertEquals("Gloria Fuertes", this.queries.findByClassroom(id).orElseThrow().name());
     }
 

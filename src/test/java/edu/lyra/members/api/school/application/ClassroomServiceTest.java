@@ -28,7 +28,7 @@ class ClassroomServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findViewById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
@@ -36,15 +36,15 @@ class ClassroomServiceTest
     void findByIdReturnsTheViewWhenTheClassroomExists() {
         final UUID      id        = UUID.randomUUID();
         final Classroom classroom = aClassroom(aSchool());
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        when(this.views.findViewById(id)).thenReturn(Optional.of(this.mapper.toView(classroom)));
         assertEquals(3, this.queries.findById(id).orElseThrow().course());
     }
 
     @Test
     void findAllReturnsAPageOfViews() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.classroomRepository.findAll(Classroom.ORDER.of(pageable))).thenReturn(
-                new PageImpl<>(List.of(aClassroom(aSchool()))));
+        when(this.views.findViews(Classroom.ORDER.of(pageable))).thenReturn(
+                new PageImpl<>(List.of(this.mapper.toView(aClassroom(aSchool())))));
         assertEquals("A", this.queries.findAll(pageable).getContent().getFirst().group());
     }
 
@@ -108,7 +108,7 @@ class ClassroomServiceTest
     @Test
     void findBySchoolReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID schoolId = UUID.randomUUID();
-        when(this.schoolRepository.existsById(schoolId)).thenReturn(false);
+        when(this.schools.existsById(schoolId)).thenReturn(false);
         assertEquals(Optional.empty(), this.queries.findBySchool(schoolId, PageRequest.of(0, 20)));
     }
 
@@ -117,9 +117,9 @@ class ClassroomServiceTest
         final School   school   = aSchool();
         final UUID     schoolId = school.getId();
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.schoolRepository.existsById(schoolId)).thenReturn(true);
-        when(this.classroomRepository.findBySchoolId(schoolId, Classroom.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aClassroom(school))));
+        when(this.schools.existsById(schoolId)).thenReturn(true);
+        when(this.views.findViewsOfSchool(schoolId, Classroom.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aClassroom(school)))));
         assertEquals(3, this.queries.findBySchool(schoolId, pageable).orElseThrow().getContent().getFirst().course());
     }
 

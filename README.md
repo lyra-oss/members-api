@@ -357,7 +357,7 @@ Inside a module, dependencies only point downwards:
 |------------------------|-------------------------------------------------------------------------------------------------|
 | `<module>`             | The public API: the only types other modules may use                                            |
 | `<module>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
-| `<module>.application` | `*QueryService` and `*CommandService` use cases, `*Policy` authorization, `*Command`s and `*View`s |
+| `<module>.application` | `*QueryService` and `*CommandService` use cases, the `*ViewRepository` read model, `*Policy`, `*Command`s and `*View`s |
 | `<module>.domain`      | JPA entities and their Spring Data repositories                                                 |
 
 The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
@@ -377,9 +377,18 @@ request holds there too, whatever that entry point checks by itself:
 failures (`AccessDeniedException`, `ConstraintViolationException`, `InvalidListRequestException` and the `exceptions`
 of the modules) into its own protocol's answers, and authenticates its caller.
 
-Commands and queries are separate use cases ([CQRS](https://martinfowler.com/bliki/CQRS.html)), on one database. A
-`*QueryService` only reads, in a read-only transaction, and a `*CommandService` changes; `CqrsRulesTest` fails for a
-query that writes a row or locks one, so that queries can be answered by a read replica.
+Commands and queries are separate ([CQRS](https://martinfowler.com/bliki/CQRS.html)), on one database, with a model for
+each:
+
+- A `*CommandService` changes: it loads the entities of `domain`, locks what it must and asks the guards. It answers
+  with what it wrote itself.
+- A `*QueryService` only reads, in a read-only transaction, and asks a `*ViewRepository`, whose queries select the
+  `*View`s straight from the database. It loads no entity, changes nothing and locks nothing, so a read replica can
+  answer it.
+
+`CqrsRulesTest`, `CqrsReadModelRulesTest` and `CqrsWebRulesTest` enforce it: a query that writes or locks, a command
+that reads the read model, and a `GET` that runs a command each fail the build. A read by id is cached as a query
+result, which any write to its table invalidates, and no longer as an entity.
 
 A resource's use cases are also split by what they change: `Classroom*Service` manages classrooms and
 `ClassroomStaff*Service` their teachers and tutor, `School*Service` and `SchoolStaff*Service` do the same for schools,

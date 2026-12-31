@@ -1,5 +1,7 @@
 package edu.lyra.members.api.adult.application;
 
+import java.util.UUID;
+
 import edu.lyra.members.api.adult.Role;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
@@ -22,26 +24,26 @@ class ParentPolicy {
 
     void authorizeUpdate(final Adult parent) {
         log.debug("Authorizing update of parent {}", parent.getId());
-        if(this.isNotAdminNorSelf(parent)) {
+        if(this.isNotAdminNorSelf(parent.getId())) {
             throw new AccessDeniedException("Authenticated user cannot update this parent");
         }
     }
 
-    private boolean isNotAdminNorSelf(final Adult parent) {
-        return ! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(parent.getId()));
+    private boolean isNotAdminNorSelf(final UUID parentId) {
+        return ! (AuthenticatedPrincipal.isAdmin() || AuthenticatedPrincipal.isSelf(parentId));
     }
 
     void authorizeDelete(final Adult parent) {
         log.debug("Authorizing deletion of parent {}", parent.getId());
-        if(this.isNotAdminNorSelf(parent)) {
+        if(this.isNotAdminNorSelf(parent.getId())) {
             throw new AccessDeniedException("Authenticated user cannot delete this parent");
         }
         this.roleRevocation.verify(parent.getId(), Role.PARENT);
     }
 
-    void authorizeRead(final Adult parent) {
-        log.debug("Authorizing the reading of parent {}", parent.getId());
-        if(this.isNotAdminNorSelf(parent)) {
+    void authorizeRead(final UUID parentId) {
+        log.debug("Authorizing the reading of parent {}", parentId);
+        if(this.isNotAdminNorSelf(parentId)) {
             throw new AccessDeniedException("Authenticated user cannot read this parent");
         }
     }

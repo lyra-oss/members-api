@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.Adult;
-import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +23,7 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 @Transactional(readOnly = true)
 public class TeacherQueryService {
 
-    private final AdultRepository adultRepository;
-    private final AdultMapper     mapper;
+    private final AdultViewRepository views;
     private final TeacherScope    scope;
 
     /**
@@ -40,7 +38,7 @@ public class TeacherQueryService {
         if(AuthenticatedPrincipal.isApplication() && ! this.scope.teachersOfApplication().contains(id)) {
             return Optional.empty();
         }
-        return this.adultRepository.findByIdAndTeacherTrue(id).map(this.mapper::toView);
+        return this.views.findTeacherById(id);
     }
 
     /**
@@ -53,10 +51,9 @@ public class TeacherQueryService {
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
         final Pageable ordered = Adult.ORDER.of(pageable);
-        final Page<Adult> teachers = AuthenticatedPrincipal.isApplication() ?
-                this.adultRepository.findByTeacherTrueAndIdIn(this.scope.teachersOfApplication(), ordered) :
-                this.adultRepository.findByTeacherTrue(ordered);
-        return teachers.map(this.mapper::toView);
+        return AuthenticatedPrincipal.isApplication() ?
+                this.views.findTeachersByIdIn(this.scope.teachersOfApplication(), ordered) :
+                this.views.findTeachers(ordered);
     }
 
 }

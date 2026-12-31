@@ -47,7 +47,7 @@ class SchoolServicePermissionTest
     @MethodSource("useCases")
     void refusesACallerWithoutItsPermissions(final Consumer<SchoolServiceFixture> call, final Permission[] required) {
         assertRefusedWithoutAnyOf(() -> call.accept(this), required);
-        verifyNoInteractions(this.repository, this.staffMemberRepository, this.classroomRepository);
+        verifyNoInteractions(this.repository, this.staffMemberRepository, this.views);
     }
 
 }

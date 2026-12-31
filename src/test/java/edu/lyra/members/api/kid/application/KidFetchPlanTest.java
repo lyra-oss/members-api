@@ -1,11 +1,13 @@
-package edu.lyra.members.api.config.jpa;
+package edu.lyra.members.api.kid.application;
 
 import java.util.List;
 
-import edu.lyra.members.api.kid.domain.Kid;
+import edu.lyra.members.api.config.jpa.FetchPlanFixture;
+import edu.lyra.members.api.config.jpa.FixedAuditorConfiguration;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
@@ -25,34 +27,35 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @DataJpaTest(properties = { "spring.jpa.properties.hibernate.generate_statistics=true" })
 @Import(FixedAuditorConfiguration.class)
 @Tag("spring")
-class FetchPlanKidsTest
+class KidFetchPlanTest
         extends FetchPlanFixture {
+
+    @Autowired
+    private KidViewRepository kidViews;
 
     @Test
     void listingKidsCostsOneQueryAndItsCountHoweverManyParentsThePageSpans() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Kid> kids = this.kidRepository.findAll(FIRST_PAGE).getContent();
+        final List<KidView> kids = this.kidViews.findAll(FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, kids.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
                      "a page of kids must not trigger a query per distinct parent or classroom");
-        assertEquals(PAGE_SIZE, statistics.getEntityLoadCount(),
-                     "only the kids themselves are rendered, so nothing else may be loaded");
+        assertEquals(0L, statistics.getEntityLoadCount(), "a query selects its views, so it loads no entity");
     }
 
     @Test
     void listingOneParentsKidsCostsOneQueryAndItsCount() {
         final Statistics statistics = this.clearedStatistics();
 
-        final List<Kid> kids =
-                this.kidRepository.findByParentId(this.prolificParentId, FIRST_PAGE).getContent();
+        final List<KidView> kids =
+                this.kidViews.findByParentId(this.prolificParentId, FIRST_PAGE).getContent();
 
         assertEquals(PAGE_SIZE, kids.size());
         assertEquals(QUERY_PLUS_COUNT, statistics.getPrepareStatementCount(),
                      "a parent's kids must not trigger a query per kid");
-        assertEquals(PAGE_SIZE, statistics.getEntityLoadCount(),
-                     "only the kids themselves are rendered, so their parent and classroom must stay unloaded");
+        assertEquals(0L, statistics.getEntityLoadCount(), "a query selects its views, so it loads no entity");
     }
 
     @Test

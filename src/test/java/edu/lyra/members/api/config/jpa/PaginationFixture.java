@@ -14,12 +14,12 @@ import org.springframework.data.domain.Pageable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-abstract class PaginationFixture
+public abstract class PaginationFixture
         extends PaginationSeedFixture {
 
-    static final long QUERY_PLUS_COUNT = 2L;
+    protected static final long QUERY_PLUS_COUNT = 2L;
 
-    static final long QUERY_ONLY = 1L;
+    protected static final long QUERY_ONLY = 1L;
 
     /**
      * Walks every page of a query and checks both halves of the paging contract at once: the pages partition the
@@ -32,7 +32,7 @@ abstract class PaginationFixture
      * @param idOf     reads an element's id
      * @param <T>      the element type
      */
-    <T> void assertPaging(
+    protected <T> void assertPaging(
             final String what,
             final List<UUID> expected,
             final IntFunction<Page<T>> fetch,
@@ -67,11 +67,11 @@ abstract class PaginationFixture
         assertEquals(expected, seen, "%s: the pages must cover the result set in the promised order".formatted(what));
     }
 
-    static Pageable inOrder(final ListOrder order, final int page) {
+    protected static Pageable inOrder(final ListOrder order, final int page) {
         return order.of(PageRequest.of(page, PAGE_SIZE));
     }
 
-    Statistics clearedStatistics() {
+    protected Statistics clearedStatistics() {
         final Statistics statistics = this.em.unwrap(Session.class).getSessionFactory().getStatistics();
         statistics.clear();
         return statistics;

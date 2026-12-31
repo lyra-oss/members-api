@@ -6,7 +6,6 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.school.domain.ClassroomRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,8 +24,8 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 @Transactional(readOnly = true)
 public class ClassroomStaffQueryService {
 
-    private final ClassroomRepository classroomRepository;
-    private final AdultDirectory      adultDirectory;
+    private final ClassroomViewRepository views;
+    private final AdultDirectory          adultDirectory;
 
     /**
      * Lists a classroom's teaching staff.
@@ -38,11 +37,9 @@ public class ClassroomStaffQueryService {
      */
     public Optional<Page<AdultSummary>> findTeachers(final UUID classroomId, final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, TEACHERS_READ);
-        return this.classroomRepository.findById(classroomId)
-                                       .filter(classroom -> AuthenticatedPrincipal.mayRead(
-                                               classroom.getSchool().getId()))
-                                       .map(classroom -> this.adultDirectory.findTeachers(classroom.getTeacherIds(),
-                                                                                          pageable));
+        return this.views.findSchoolId(classroomId)
+                         .filter(AuthenticatedPrincipal::mayRead)
+                         .map(_ -> this.adultDirectory.findTeachers(this.views.findTeacherIds(classroomId), pageable));
     }
 
 }

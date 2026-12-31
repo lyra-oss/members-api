@@ -3,6 +3,7 @@ package edu.lyra.members.api.adult.application;
 import java.util.Set;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.AdultRepository;
@@ -12,13 +13,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
-@RegisterReflectionForBinding({ RegisterAdultCommand.class, UpdateAdultCommand.class })
+@RegisterReflectionForBinding({ RegisterAdultCommand.class, UpdateAdultCommand.class,
+        AdultView.class, AdultSummary.class })
 @Configuration
 class AdultApplicationConfiguration {
 
     @Bean
-    AdultDirectory adultDirectory(final AdultRepository adultRepository, final AdultMapper mapper) {
-        return new RepositoryAdultDirectory(adultRepository, mapper);
+    AdultDirectory adultDirectory(final AdultRepository adultRepository, final AdultViewRepository views) {
+        return new RepositoryAdultDirectory(adultRepository, views);
     }
 
     @Bean
@@ -32,12 +34,8 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    AdultQueryService adultQueryService(
-            final AdultRepository adultRepository,
-            final AdultMapper mapper,
-            final AdultPolicy policy
-    ) {
-        return new AdultQueryService(adultRepository, mapper, policy);
+    AdultQueryService adultQueryService(final AdultViewRepository views, final AdultPolicy policy) {
+        return new AdultQueryService(views, policy);
     }
 
     @Bean
@@ -55,12 +53,8 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    ParentQueryService parentQueryService(
-            final AdultRepository adultRepository,
-            final AdultMapper mapper,
-            final ParentPolicy policy
-    ) {
-        return new ParentQueryService(adultRepository, mapper, policy);
+    ParentQueryService parentQueryService(final AdultViewRepository views, final ParentPolicy policy) {
+        return new ParentQueryService(views, policy);
     }
 
     @Bean
@@ -79,11 +73,10 @@ class AdultApplicationConfiguration {
 
     @Bean
     TeacherQueryService teacherQueryService(
-            final AdultRepository adultRepository,
-            final AdultMapper mapper,
+            final AdultViewRepository views,
             final ObjectProvider<TeacherScope> scope
     ) {
-        return new TeacherQueryService(adultRepository, mapper, scope.getIfAvailable(() -> Set::of));
+        return new TeacherQueryService(views, scope.getIfAvailable(() -> Set::of));
     }
 
     @Bean

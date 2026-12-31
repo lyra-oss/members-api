@@ -29,6 +29,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   and know no web type. Controllers only route; `*Adapter`s only translate.
 - A service is a `*QueryService`, which only reads and takes no lock, or a `*CommandService`, whose methods write
   (`CqrsRulesTest`). A command answers with what it wrote itself: a query may be read from a replica that lags.
+- Queries read through the module's `*ViewRepository`, which selects `*View`s and loads no entity; commands go through
+  the repositories of `domain` (`CqrsReadModelRulesTest`).
 - What can be null says so with JSpecify's `@Nullable`; everything else cannot. NullAway stops the compilation where the
   code forgets it. Correct the code, or the annotation if it is wrong: no `@SuppressWarnings`, no `requireNonNull` that
   only silences it.

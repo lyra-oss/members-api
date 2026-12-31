@@ -47,7 +47,7 @@ class ParentServicePermissionTest
     @MethodSource("useCases")
     void refusesACallerWithoutItsPermissions(final Consumer<ParentServiceFixture> call, final Permission[] required) {
         assertRefusedWithoutAnyOf(() -> call.accept(this), required);
-        verifyNoInteractions(this.adultRepository);
+        verifyNoInteractions(this.adultRepository, this.views);
     }
 
 }

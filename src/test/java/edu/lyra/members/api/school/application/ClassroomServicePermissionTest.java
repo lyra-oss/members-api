@@ -48,7 +48,7 @@ class ClassroomServicePermissionTest
     void refusesACallerWithoutItsPermissions(final Consumer<ClassroomServiceFixture> call,
                                              final Permission[] required) {
         assertRefusedWithoutAnyOf(() -> call.accept(this), required);
-        verifyNoInteractions(this.classroomRepository, this.schoolRepository);
+        verifyNoInteractions(this.classroomRepository, this.schoolRepository, this.views, this.schools);
     }
 
 }

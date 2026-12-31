@@ -17,7 +17,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
  */
 @TestConfiguration
 @EnableJpaAuditing(auditorAwareRef = "fixedAuditorAware")
-class FixedAuditorConfiguration {
+public class FixedAuditorConfiguration {
 
     @Bean
     AuditorAware<String> fixedAuditorAware() {

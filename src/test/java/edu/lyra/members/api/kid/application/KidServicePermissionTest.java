@@ -44,7 +44,7 @@ class KidServicePermissionTest
     @MethodSource("useCases")
     void refusesACallerWithoutItsPermissions(final Consumer<KidServiceFixture> call, final Permission[] required) {
         assertRefusedWithoutAnyOf(() -> call.accept(this), required);
-        verifyNoInteractions(this.kidRepository);
+        verifyNoInteractions(this.kidRepository, this.views);
     }
 
 }

@@ -28,22 +28,22 @@ class TeacherServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.adultRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());
+        when(this.views.findTeacherById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
     void findByIdReturnsTheViewWhenTheTeacherExists() {
         final Adult teacher = aTeacher();
-        when(this.adultRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
+        when(this.views.findTeacherById(teacher.getId())).thenReturn(Optional.of(this.mapper.toView(teacher)));
         assertEquals("Marta", this.queries.findById(teacher.getId()).orElseThrow().name());
     }
 
     @Test
     void findAllReturnsAPageOfTeachers() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findByTeacherTrue(Adult.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aTeacher())));
+        when(this.views.findTeachers(Adult.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aTeacher()))));
         assertEquals("Marta", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 

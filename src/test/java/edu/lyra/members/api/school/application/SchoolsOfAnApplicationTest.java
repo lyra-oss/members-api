@@ -4,14 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.school.domain.School;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-
-import edu.lyra.members.api.school.domain.Classroom;
-import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.school.domain.StaffMember;
 
 import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_READ;
 import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
@@ -40,11 +37,11 @@ class SchoolsOfAnApplicationTest
     void listsItsSchoolAndNoOther() {
         this.asItsApplication();
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.repository.findPageById(this.own.getId(), School.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(this.own)));
+        when(this.views.findPageById(this.own.getId(), School.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(this.own))));
 
         assertEquals("Gloria Fuertes", this.queries.findAll(pageable).getContent().getFirst().name());
-        verify(this.repository, never()).findAll(any(Pageable.class));
+        verify(this.views, never()).findAll(any(Pageable.class));
     }
 
     @Test
@@ -52,14 +49,16 @@ class SchoolsOfAnApplicationTest
         authenticateWithoutAPerson(SCHOOLS_READ);
 
         assertTrue(this.queries.findAll(PageRequest.of(0, 20)).isEmpty());
-        verify(this.repository, never()).findAll(any(Pageable.class));
+        verify(this.views, never()).findAll(any(Pageable.class));
     }
 
     @Test
     void findsItsSchoolByIdAndNoOther() {
         this.asItsApplication();
-        when(this.repository.findById(this.own.getId())).thenReturn(Optional.of(this.own));
-        when(this.repository.findById(this.other.getId())).thenReturn(Optional.of(this.other));
+        when(this.views.findById(this.own.getId()))
+                .thenReturn(Optional.of(this.mapper.toView(this.own)));
+        when(this.views.findById(this.other.getId()))
+                .thenReturn(Optional.of(this.mapper.toView(this.other)));
 
         assertTrue(this.queries.findById(this.own.getId()).isPresent());
         assertTrue(this.queries.findById(this.other.getId()).isEmpty());
@@ -69,8 +68,8 @@ class SchoolsOfAnApplicationTest
     void doesNotSayWhereATeacherOfAnotherSchoolWorks() {
         this.asItsApplication();
         final UUID teacher = UUID.randomUUID();
-        when(this.staffMemberRepository.findById(teacher))
-                .thenReturn(Optional.of(StaffMember.builder().id(teacher).school(this.other).build()));
+        when(this.views.findByTeacherId(teacher))
+                .thenReturn(Optional.of(this.mapper.toView(this.other)));
 
         assertTrue(this.queries.findByTeacher(teacher).isEmpty());
     }
@@ -79,9 +78,7 @@ class SchoolsOfAnApplicationTest
     void doesNotSayWhichSchoolAnotherSchoolsClassroomIsIn() {
         this.asItsApplication();
         final UUID      id        = UUID.randomUUID();
-        final Classroom classroom = new Classroom();
-        classroom.setSchool(this.other);
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
+        when(this.views.findByClassroomId(id)).thenReturn(Optional.of(this.mapper.toView(this.other)));
 
         assertTrue(this.queries.findByClassroom(id).isEmpty());
     }
@@ -91,6 +88,6 @@ class SchoolsOfAnApplicationTest
         this.asItsApplication();
 
         assertTrue(this.staffQueries.findTeachers(this.other.getId(), PageRequest.of(0, 20)).isEmpty());
-        verifyNoInteractions(this.repository);
+        verifyNoInteractions(this.views);
     }
 }

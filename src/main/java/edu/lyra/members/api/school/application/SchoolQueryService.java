@@ -4,12 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.school.domain.Classroom;
-import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.school.domain.StaffMember;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,10 +24,7 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 @Transactional(readOnly = true)
 public class SchoolQueryService {
 
-    private final SchoolRepository      repository;
-    private final StaffMemberRepository staffMemberRepository;
-    private final ClassroomRepository   classroomRepository;
-    private final SchoolMapper          mapper;
+    private final SchoolViewRepository views;
 
     /**
      * Finds a school by id.
@@ -43,7 +35,7 @@ public class SchoolQueryService {
      */
     public Optional<SchoolView> findById(final UUID id) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
-        return this.ownOnly(this.repository.findById(id));
+        return ownOnly(this.views.findById(id));
     }
 
     /**
@@ -57,12 +49,11 @@ public class SchoolQueryService {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
         final Pageable ordered = School.ORDER.of(pageable);
         if(! AuthenticatedPrincipal.isApplication()) {
-            return this.repository.findAll(ordered).map(this.mapper::toView);
+            return this.views.findAll(ordered);
         }
         return AuthenticatedPrincipal.schoolOfApplication()
-                                     .map(own -> this.repository.findPageById(own, ordered))
-                                     .orElseGet(() -> Page.empty(ordered))
-                                     .map(this.mapper::toView);
+                                     .map(own -> this.views.findPageById(own, ordered))
+                                     .orElseGet(() -> Page.empty(ordered));
     }
 
     /**
@@ -74,7 +65,7 @@ public class SchoolQueryService {
      */
     public Optional<SchoolView> findByTeacher(final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_READ, SCHOOLS_READ);
-        return this.ownOnly(this.staffMemberRepository.findById(teacherId).map(StaffMember::getSchool));
+        return ownOnly(this.views.findByTeacherId(teacherId));
     }
 
     /**
@@ -86,12 +77,12 @@ public class SchoolQueryService {
      */
     public Optional<SchoolView> findByClassroom(final UUID classroomId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, SCHOOLS_READ);
-        return this.ownOnly(this.classroomRepository.findById(classroomId).map(Classroom::getSchool));
+        return ownOnly(this.views.findByClassroomId(classroomId));
     }
 
     // To an application, another school is one that does not exist.
-    private Optional<SchoolView> ownOnly(final Optional<School> found) {
-        return found.filter(school -> AuthenticatedPrincipal.mayRead(school.getId())).map(this.mapper::toView);
+    private static Optional<SchoolView> ownOnly(final Optional<SchoolView> found) {
+        return found.filter(school -> AuthenticatedPrincipal.mayRead(school.id()));
     }
 
 }

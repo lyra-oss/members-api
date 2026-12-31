@@ -7,8 +7,6 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.school.domain.SchoolRepository;
-import edu.lyra.members.api.school.domain.StaffMemberRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -27,9 +25,8 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 @Transactional(readOnly = true)
 public class SchoolStaffQueryService {
 
-    private final SchoolRepository      repository;
-    private final StaffMemberRepository staffMemberRepository;
-    private final AdultDirectory        adultDirectory;
+    private final SchoolViewRepository views;
+    private final AdultDirectory       adultDirectory;
 
     /**
      * Lists the teachers working at a school.
@@ -41,10 +38,10 @@ public class SchoolStaffQueryService {
      */
     public Optional<Page<AdultSummary>> findTeachers(final UUID schoolId, final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ, TEACHERS_READ);
-        if(! AuthenticatedPrincipal.mayRead(schoolId) || ! this.repository.existsById(schoolId)) {
+        if(! AuthenticatedPrincipal.mayRead(schoolId) || ! this.views.existsById(schoolId)) {
             return Optional.empty();
         }
-        final Set<UUID> teacherIds = this.staffMemberRepository.findTeacherIdsBySchoolId(schoolId);
+        final Set<UUID> teacherIds = this.views.findTeacherIds(schoolId);
         return Optional.of(this.adultDirectory.findTeachers(teacherIds, pageable));
     }
 

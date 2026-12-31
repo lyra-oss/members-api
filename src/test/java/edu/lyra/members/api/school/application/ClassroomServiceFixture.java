@@ -36,6 +36,10 @@ abstract class ClassroomServiceFixture {
     AdultDirectory        adultDirectory;
     @Mock
     StaffMemberRepository staffMemberRepository;
+    @Mock
+    ClassroomViewRepository views;
+    @Mock
+    SchoolViewRepository  schools;
 
     ClassroomPolicy policy;
 
@@ -50,11 +54,11 @@ abstract class ClassroomServiceFixture {
         this.policy = mock(ClassroomPolicy.class);
         final SchoolStaffCheck staffCheck = new SchoolStaffCheck(this.staffMemberRepository);
         //@formatter:off
-        this.queries = new ClassroomQueryService(this.classroomRepository, this.schoolRepository, this.mapper);
+        this.queries = new ClassroomQueryService(this.views, this.schools);
         this.commands = new ClassroomCommandService(this.classroomRepository, this.schoolRepository,
                                                     this.adultDirectory, staffCheck, this.mapper, this.policy);
         //@formatter:on
-        this.staffQueries = new ClassroomStaffQueryService(this.classroomRepository, this.adultDirectory);
+        this.staffQueries = new ClassroomStaffQueryService(this.views, this.adultDirectory);
         this.staffCommands = new ClassroomStaffCommandService(this.classroomRepository, this.adultDirectory, staffCheck,
                                                               this.policy);
     }

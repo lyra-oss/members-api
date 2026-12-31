@@ -36,7 +36,7 @@ class KidServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheKidDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
@@ -44,7 +44,7 @@ class KidServiceTest
     void findByIdReturnsTheViewWhenTheKidExists() {
         final UUID id  = UUID.randomUUID();
         final Kid  kid = aKid();
-        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
+        when(this.views.findById(id)).thenReturn(Optional.of(this.mapper.toView(kid)));
         assertEquals("Alicia", this.queries.findById(id).orElseThrow().name());
     }
 
@@ -85,7 +85,8 @@ class KidServiceTest
     void findAllReturnsEveryKidToAnAdmin() {
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateAs(UUID.randomUUID(), "admin");
-        when(this.kidRepository.findAll(Kid.ORDER.of(pageable))).thenReturn(new PageImpl<>(List.of(aKid())));
+        final PageImpl<KidView> page = new PageImpl<>(List.of(this.mapper.toView(aKid())));
+        when(this.views.findAll(Kid.ORDER.of(pageable))).thenReturn(page);
         assertEquals("Alicia", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
@@ -94,10 +95,10 @@ class KidServiceTest
         final UUID     parentId = UUID.randomUUID();
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateAs(parentId, "parent", "teacher");
-        when(this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aKid())));
+        when(this.views.findByParentId(parentId, Kid.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aKid()))));
         assertEquals("Alicia", this.queries.findAll(pageable).getContent().getFirst().name());
-        verify(this.kidRepository, never()).findAll(any(Pageable.class));
+        verify(this.views, never()).findAll(any(Pageable.class));
     }
 
     @Test
@@ -105,7 +106,7 @@ class KidServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         SecurityContextHolder.clearContext();
         assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
-        verifyNoInteractions(this.kidRepository);
+        verifyNoInteractions(this.views);
     }
 
     @Test
@@ -113,7 +114,7 @@ class KidServiceTest
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateWithoutAPerson(Permission.KIDS_READ);
         assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
-        verifyNoInteractions(this.kidRepository);
+        verifyNoInteractions(this.views);
     }
 
     @Test

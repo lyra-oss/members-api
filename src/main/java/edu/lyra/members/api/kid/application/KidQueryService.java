@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
-import edu.lyra.members.api.kid.domain.KidRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,8 +22,7 @@ import static edu.lyra.members.api.config.security.Permission.KIDS_READ;
 @Transactional(readOnly = true)
 public class KidQueryService {
 
-    private final KidRepository kidRepository;
-    private final KidMapper     mapper;
+    private final KidViewRepository views;
     private final KidPolicy     policy;
 
     /**
@@ -36,9 +34,9 @@ public class KidQueryService {
      */
     public Optional<KidView> findById(final UUID id) {
         AuthenticatedPrincipal.requirePermission(KIDS_READ);
-        return this.kidRepository.findById(id).map(kid -> {
+        return this.views.findById(id).map(kid -> {
             this.policy.authorizeRead(kid);
-            return this.mapper.toView(kid);
+            return kid;
         });
     }
 
@@ -52,14 +50,14 @@ public class KidQueryService {
      */
     public Page<KidView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(KIDS_READ);
-        return this.findOwnOrAll(pageable).map(this.mapper::toView);
+        return this.findOwnOrAll(pageable);
     }
 
-    private Page<Kid> findOwnOrAll(final Pageable pageable) {
+    private Page<KidView> findOwnOrAll(final Pageable pageable) {
         if(AuthenticatedPrincipal.isAdmin()) {
-            return this.kidRepository.findAll(Kid.ORDER.of(pageable));
+            return this.views.findAll(Kid.ORDER.of(pageable));
         }
-        return this.kidRepository.findByParentId(AuthenticatedPrincipal.requireCurrentId(), Kid.ORDER.of(pageable));
+        return this.views.findByParentId(AuthenticatedPrincipal.requireCurrentId(), Kid.ORDER.of(pageable));
     }
 
 }

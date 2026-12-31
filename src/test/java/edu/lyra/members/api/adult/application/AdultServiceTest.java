@@ -23,22 +23,22 @@ class AdultServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheAdultDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.adultRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findById(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
     void findByIdReturnsTheViewWhenTheAdultExists() {
         final UUID id = UUID.randomUUID();
-        when(this.adultRepository.findById(id)).thenReturn(Optional.of(anAdult(id)));
+        when(this.views.findById(id)).thenReturn(Optional.of(this.mapper.toView(anAdult(id))));
         assertEquals("Esteban", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
     void findAllReturnsAPageOfAdults() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findAll(Adult.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(anAdult(UUID.randomUUID()))));
+        when(this.views.findAll(Adult.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(anAdult(UUID.randomUUID())))));
         assertEquals("Esteban", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
@@ -53,7 +53,7 @@ class AdultServiceTest
         assertThrows(AccessDeniedException.class, () -> this.commands.grantTeacherRole(id));
         assertThrows(AccessDeniedException.class, () -> this.commands.revokeParentRole(id));
         assertThrows(AccessDeniedException.class, () -> this.commands.revokeTeacherRole(id));
-        verifyNoInteractions(this.adultRepository, this.roleRevocation);
+        verifyNoInteractions(this.adultRepository, this.views, this.roleRevocation);
     }
 
 }

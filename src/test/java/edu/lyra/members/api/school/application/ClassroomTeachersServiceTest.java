@@ -85,20 +85,20 @@ class ClassroomTeachersServiceTest
     @Test
     void findTeachersReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
+        when(this.views.findSchoolId(id)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), this.staffQueries.findTeachers(id, PageRequest.of(0, 20)));
     }
 
     @Test
     void findTeachersAsksForTheClassroomsTeachingStaff() {
-        final Classroom               classroom = aClassroom(aSchool());
-        final UUID                    teacherId = UUID.randomUUID();
-        final Pageable                pageable  = PageRequest.of(0, 20);
-        final PageImpl<AdultSummary> page      = new PageImpl<>(List.of());
-        classroom.getTeacherIds().add(teacherId);
-        when(this.classroomRepository.findById(classroom.getId())).thenReturn(Optional.of(classroom));
+        final UUID                   classroomId = UUID.randomUUID();
+        final UUID                   teacherId   = UUID.randomUUID();
+        final Pageable               pageable    = PageRequest.of(0, 20);
+        final PageImpl<AdultSummary> page        = new PageImpl<>(List.of());
+        when(this.views.findSchoolId(classroomId)).thenReturn(Optional.of(UUID.randomUUID()));
+        when(this.views.findTeacherIds(classroomId)).thenReturn(Set.of(teacherId));
         when(this.adultDirectory.findTeachers(Set.of(teacherId), pageable)).thenReturn(page);
-        assertEquals(Optional.of(page), this.staffQueries.findTeachers(classroom.getId(), pageable));
+        assertEquals(Optional.of(page), this.staffQueries.findTeachers(classroomId, pageable));
     }
 
     @Test

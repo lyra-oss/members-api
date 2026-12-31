@@ -11,7 +11,6 @@ import edu.lyra.members.api.adult.domain.AdultRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
@@ -28,12 +27,14 @@ class RepositoryAdultDirectoryTest {
 
     @Mock
     private AdultRepository adultRepository;
+    @Mock
+    private AdultViewRepository views;
 
     private RepositoryAdultDirectory directory;
 
     @BeforeEach
     void setUp() {
-        this.directory = new RepositoryAdultDirectory(this.adultRepository, Mappers.getMapper(AdultMapper.class));
+        this.directory = new RepositoryAdultDirectory(this.adultRepository, this.views);
     }
 
     @Test
@@ -59,13 +60,12 @@ class RepositoryAdultDirectoryTest {
 
     @Test
     void summarizesTheTeachersAmongTheGivenAdults() {
-        final Adult   teacher  = Adult.builder().id(UUID.randomUUID()).name("Marta").surname("Ibáñez")
-                                        .mail("marta.ibanez@example.com").teacher(true).build();
-        final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findByTeacherTrueAndIdIn(Set.of(teacher.getId()), Adult.ORDER.of(pageable)))
+        final AdultSummary teacher  =
+                new AdultSummary(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
+        final Pageable     pageable = PageRequest.of(0, 20);
+        when(this.views.findTeacherSummaries(Set.of(teacher.id()), Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(teacher)));
-        assertEquals(new AdultSummary(teacher.getId(), "Marta", "Ibáñez", "marta.ibanez@example.com"),
-                     this.directory.findTeachers(Set.of(teacher.getId()), pageable).getContent().getFirst());
+        assertEquals(teacher, this.directory.findTeachers(Set.of(teacher.id()), pageable).getContent().getFirst());
     }
 
 }

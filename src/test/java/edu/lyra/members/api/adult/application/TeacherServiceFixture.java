@@ -23,6 +23,8 @@ abstract class TeacherServiceFixture {
 
     @Mock
     AdultRepository adultRepository;
+    @Mock
+    AdultViewRepository views;
 
     @Mock
     TeacherScope scope;
@@ -36,7 +38,7 @@ abstract class TeacherServiceFixture {
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy = mock(TeacherPolicy.class);
-        this.queries = new TeacherQueryService(this.adultRepository, this.mapper, this.scope);
+        this.queries = new TeacherQueryService(this.views, this.scope);
         this.commands = new TeacherCommandService(this.adultRepository, this.mapper, this.policy);
     }
 

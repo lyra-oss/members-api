@@ -48,53 +48,53 @@ import static java.util.Comparator.comparing;
 @DataJpaTest(properties = { "spring.jpa.properties.hibernate.generate_statistics=true" })
 @Import(FixedAuditorConfiguration.class)
 @Tag("spring")
-abstract class PaginationSeedFixture {
+public abstract class PaginationSeedFixture {
 
-    static final int PAGE_SIZE = 2;
+    protected static final int PAGE_SIZE = 2;
 
-    static final int KIDS = 5;
+    protected static final int KIDS = 5;
 
-    static final int STAFF_TEACHERS = 3;
+    protected static final int STAFF_TEACHERS = 3;
 
     /** The order every role listing promises: the rendered name, then surname, then the id that makes it total. */
-    static final Comparator<Adult> BY_RENDERED_NAME =
+    protected static final Comparator<Adult> BY_RENDERED_NAME =
             comparing(Adult::getName).thenComparing(Adult::getSurname).thenComparing(Adult::getId);
 
     @Autowired
-    TestEntityManager entityManager;
+    protected TestEntityManager entityManager;
 
     @Autowired
-    EntityManager em;
+    protected EntityManager em;
 
     @Autowired
-    KidRepository kidRepository;
+    protected KidRepository kidRepository;
 
     @Autowired
-    AdultRepository adultRepository;
+    protected AdultRepository adultRepository;
 
     @Autowired
-    StaffMemberRepository staffMemberRepository;
+    protected StaffMemberRepository staffMemberRepository;
 
     @Autowired
-    ClassroomRepository classroomRepository;
+    protected ClassroomRepository classroomRepository;
 
-    UUID schoolId;
+    protected UUID schoolId;
 
-    UUID classroomId;
+    protected UUID classroomId;
 
-    UUID tutorId;
+    protected UUID tutorId;
 
-    UUID staffTeacherId;
+    protected UUID staffTeacherId;
 
-    UUID parentId;
+    protected UUID parentId;
 
-    List<UUID> kidIdsByName;
+    protected List<UUID> kidIdsByName;
 
-    List<UUID> parentIds;
+    protected List<UUID> parentIds;
 
-    List<UUID> classroomStaffIds;
+    protected List<UUID> classroomStaffIds;
 
-    List<UUID> schoolTeacherIds;
+    protected List<UUID> schoolTeacherIds;
 
     @BeforeEach
     void seed() {
@@ -169,7 +169,7 @@ abstract class PaginationSeedFixture {
         this.entityManager.clear();
     }
 
-    Adult aStaffTeacher(final String slug, final School school) {
+    protected Adult aStaffTeacher(final String slug, final School school) {
         final Adult teacher = Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug)
                                      .mail(slug + "@example.com").teacher(true).build();
         this.entityManager.persist(teacher);
@@ -177,7 +177,7 @@ abstract class PaginationSeedFixture {
         return teacher;
     }
 
-    static Adult aParent(final String slug) {
+    protected static Adult aParent(final String slug) {
         return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
                      .build();
     }

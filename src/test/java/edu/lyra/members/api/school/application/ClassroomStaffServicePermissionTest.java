@@ -44,7 +44,7 @@ class ClassroomStaffServicePermissionTest
     void refusesACallerWithoutItsPermissions(final Consumer<ClassroomServiceFixture> call,
                                              final Permission[] required) {
         assertRefusedWithoutAnyOf(() -> call.accept(this), required);
-        verifyNoInteractions(this.classroomRepository, this.adultDirectory);
+        verifyNoInteractions(this.classroomRepository, this.views, this.adultDirectory);
     }
 
 }
