@@ -1,2 +1,3 @@
-/mvnw text eol=lf
-*.cmd text eol=crlf
+# Unix line endings everywhere, in the repository and in every checkout, Windows included: nobody's Git settings decide.
+# Git converts what it commits; LineEndingsTest finds what comes in another way.
+* text=auto eol=lf
