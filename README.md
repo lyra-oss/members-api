@@ -693,6 +693,18 @@ One finding fails it, and comes with the request that repeats it (the whole repo
 excluded. It is skipped without Docker, but never in CI. It runs on the JVM; what only the native image can get wrong is
 for the scenarios of the Postman collection.
 
+### Database statements
+
+`StatementCountTest` sends a request to every endpoint and counts the statements it makes of the database, permission
+checks included. The numbers are in
+[`statement-budgets.csv`](src/test/resources/performance/statement-budgets.csv). It fails when a request sends more or
+fewer than its line says (a query for each row of a list, a row read twice), and when an endpoint has no line. So add the
+line with a new endpoint, and change a number only when you know which statement was added or removed. A list is asked
+for a page smaller than what there is, which costs its query and its count.
+
+It counts statements, not their time: it does not find a query that is slow because an index is missing, or because the
+table has grown.
+
 ### Coverage and mutation tests
 
 CI requires 90 % line and branch coverage, both overall and of the code a change adds:
