@@ -76,6 +76,12 @@ public class CommonAssertions {
         this.scenarioContext.getResultActions().andExpect(status().isCreated());
     }
 
+    @Then("the application receives an answer")
+    public void receiveAnswer()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isOk());
+    }
+
     @Then("I receive an unprocessable content error")
     public void receiveUnprocessableContentError()
             throws Exception {

@@ -19,12 +19,14 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code infra/auth0/access-model.yaml}, which the identity provider is provisioned from, so tests can hold them to
  * each other.
  *
- * @param permissions every permission, by name, with its description
- * @param roles       the permissions of each role
+ * @param permissions         every permission, by name, with its description
+ * @param roles               the permissions of each role
+ * @param consumerPermissions what an application may be granted to call on its own behalf
  */
 public record AccessModel(
         Map<String, String> permissions,
-        Map<String, Set<String>> roles
+        Map<String, Set<String>> roles,
+        Set<String> consumerPermissions
 ) {
 
     private static final Path PERMISSIONS = Path.of("security", "permissions.json");
@@ -36,9 +38,8 @@ public record AccessModel(
                                                                                new TypeReference<>() {});
             final Map<String, Map<String, Object>> model = new Yaml().load(reader);
             final Map<String, Set<String>> roles = model.get("roles").entrySet().stream().collect(
-                    Collectors.toMap(Map.Entry::getKey,
-                                                      entry -> permissionsOf(entry.getValue())));
-            return new AccessModel(permissions, roles);
+                    Collectors.toMap(Map.Entry::getKey, entry -> permissionsOf(entry.getValue())));
+            return new AccessModel(permissions, roles, permissionsOf(model.get("consumers")));
         } catch(final IOException e) {
             throw new UncheckedIOException(e);
         }

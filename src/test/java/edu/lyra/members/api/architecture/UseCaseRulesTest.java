@@ -136,7 +136,7 @@ class UseCaseRulesTest {
                 .map(Class::getName).collect(Collectors.toSet());
     }
 
-    private static Set<String> permissionsOf(final JavaMethod method) {
+    static Set<String> permissionsOf(final JavaMethod method) {
         return method.getFieldAccesses().stream()
                      .filter(access -> access.getTargetOwner().isEquivalentTo(Permission.class))
                      .map(access -> Permission.valueOf(access.getTarget().getName()).scope())

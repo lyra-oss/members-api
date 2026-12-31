@@ -9,7 +9,7 @@ class SecurityAuditorAware
 
     @Override
     public Optional<String> getCurrentAuditor() {
-        return AuthenticatedPrincipal.currentSubject();
+        return AuthenticatedPrincipal.currentCaller();
     }
 
 }

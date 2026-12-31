@@ -34,6 +34,13 @@ class AccessModelTest {
     }
 
     @Test
+    void aConsumerMayHoldOnlyPermissionsThatExistAndNeverOneOfTheAdministrators() {
+        final AccessModel model = AccessModel.load();
+        assertThat(model.permissions().keySet()).containsAll(model.consumerPermissions());
+        assertThat(model.consumerPermissions()).isNotEmpty().doesNotContainAnyElementsOf(ADMIN_ONLY);
+    }
+
+    @Test
     void administratorsHoldEveryPermission() {
         final AccessModel model = AccessModel.load();
         assertThat(model.roles()).containsEntry("admin", model.permissions().keySet());

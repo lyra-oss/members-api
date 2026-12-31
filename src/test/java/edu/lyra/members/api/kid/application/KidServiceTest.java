@@ -109,9 +109,10 @@ class KidServiceTest
     }
 
     @Test
-    void findAllReturnsNothingToACallerWhoIsNoPerson() {
+    void findAllRefusesACallerWhoIsNoPerson() {
+        final Pageable pageable = PageRequest.of(0, 20);
         authenticateWithoutAPerson(Permission.KIDS_READ);
-        assertTrue(this.service.findAll(PageRequest.of(0, 20)).isEmpty());
+        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
         verifyNoInteractions(this.kidRepository);
     }
 

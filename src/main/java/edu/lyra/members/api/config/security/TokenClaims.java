@@ -20,8 +20,14 @@ public final class TokenClaims {
     /** The person's full name. */
     public static final String NAME = "https://lyra.edu/name";
 
-    /** The permissions the person's roles grant on this API. */
+    /** The permissions the caller holds on this API: those of a person's roles, or those an application was granted. */
     public static final String PERMISSIONS = "permissions";
+
+    /** The application the token was issued to (RFC 9068). */
+    public static final String CLIENT_ID = "client_id";
+
+    /** The application the token was issued to, as OpenID Connect names it. */
+    public static final String AUTHORIZED_PARTY = "azp";
 
     private TokenClaims() {}
 
