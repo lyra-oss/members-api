@@ -1,5 +1,6 @@
 package edu.lyra.members.api;
 
+import java.util.List;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -49,9 +50,9 @@ class CheckChangesCoverageTest {
     // In the job that plans the run, which no change skips: any change can bring a file with other line endings.
     @Test
     void theLineEndingsAreCheckedForEveryChange() {
-        final String script = "scripts/check-line-endings.sh";
-        assertThat(Workflow.named("ci.yml").jobs().get("changes").toString()).contains(script);
-        assertThat(CHECKS).contains(script);
+        final String changes = Workflow.named("ci.yml").jobs().get("changes").toString();
+        assertThat(List.of(changes, CHECKS))
+                .allSatisfy(runner -> assertThat(runner).contains("scripts/check-line-endings.sh"));
     }
 
     private static Set<String> all(final Pattern pattern, final String text) {
