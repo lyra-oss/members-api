@@ -3,18 +3,28 @@ package edu.lyra.members.api.school.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_READ;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_CREATE;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_DELETE;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_UPDATE;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 
 /**
  * Manages schools and their staff, whatever protocol the request arrived through.
@@ -23,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Validated
 @Transactional(readOnly = true)
 public class SchoolService {
 
@@ -41,6 +52,7 @@ public class SchoolService {
      * @return the school, if it exists
      */
     public Optional<SchoolView> findById(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
         return this.repository.findById(id).map(this.mapper::toView);
     }
 
@@ -52,6 +64,7 @@ public class SchoolService {
      * @return the page of schools
      */
     public Page<SchoolView> findAll(final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
         return this.repository.findAll(School.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
@@ -63,6 +76,7 @@ public class SchoolService {
      * @return the school, if the teacher is on any school's staff
      */
     public Optional<SchoolView> findByTeacher(final UUID teacherId) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_READ, SCHOOLS_READ);
         return this.staffMemberRepository.findById(teacherId).map(StaffMember::getSchool).map(this.mapper::toView);
     }
 
@@ -74,6 +88,7 @@ public class SchoolService {
      * @return the school, if the classroom exists
      */
     public Optional<SchoolView> findByClassroom(final UUID classroomId) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ, SCHOOLS_READ);
         return this.classroomRepository.findById(classroomId).map(Classroom::getSchool).map(this.mapper::toView);
     }
 
@@ -85,7 +100,8 @@ public class SchoolService {
      * @return the created school
      */
     @Transactional
-    public SchoolView create(final SchoolCommand command) {
+    public SchoolView create(final @Valid SchoolCommand command) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_CREATE);
         this.policy.authorizeCreate();
         final School saved = this.repository.save(this.mapper.toEntity(command));
         log.debug("Created school {}", saved.getId());
@@ -101,7 +117,8 @@ public class SchoolService {
      * @return the updated school, if it exists
      */
     @Transactional
-    public Optional<SchoolView> update(final UUID id, final SchoolCommand command) {
+    public Optional<SchoolView> update(final UUID id, final @Valid SchoolCommand command) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_UPDATE);
         return this.repository.findById(id).map(school -> {
             this.policy.authorizeUpdate(school);
             this.mapper.update(command, school);
@@ -118,6 +135,7 @@ public class SchoolService {
      */
     @Transactional
     public boolean delete(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_DELETE);
         final Optional<School> found = this.repository.findById(id);
         if(found.isEmpty()) {
             return false;

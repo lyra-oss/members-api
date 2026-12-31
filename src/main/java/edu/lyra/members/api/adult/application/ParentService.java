@@ -7,12 +7,20 @@ import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.adult.exceptions.AlreadyRegisteredException;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import static edu.lyra.members.api.config.security.Permission.ADULTS_READ;
+import static edu.lyra.members.api.config.security.Permission.PARENTS_CREATE;
+import static edu.lyra.members.api.config.security.Permission.PARENTS_DELETE;
+import static edu.lyra.members.api.config.security.Permission.PARENTS_READ;
+import static edu.lyra.members.api.config.security.Permission.PARENTS_UPDATE;
 
 /**
  * Manages parents, whatever protocol the request arrived through.
@@ -21,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Validated
 @Transactional(readOnly = true)
 public class ParentService {
 
@@ -36,6 +45,7 @@ public class ParentService {
      * @return the parent, if there is one
      */
     public Optional<AdultView> findById(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_READ);
         return this.adultRepository.findByIdAndParentTrue(id).map(parent -> {
             this.policy.authorizeRead(parent);
             return this.mapper.toView(parent);
@@ -50,6 +60,7 @@ public class ParentService {
      * @return the page of parents
      */
     public Page<AdultView> findAll(final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_READ, ADULTS_READ);
         this.policy.authorizeListing();
         return this.adultRepository.findByParentTrue(Adult.ORDER.of(pageable)).map(this.mapper::toView);
     }
@@ -63,7 +74,8 @@ public class ParentService {
      * @return the new parent
      */
     @Transactional
-    public AdultView register(final RegisterAdultCommand command) {
+    public AdultView register(final @Valid RegisterAdultCommand command) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_CREATE);
         final UUID   subject = AuthenticatedPrincipal.requireCurrentId();
         final Adult adult  = this.adultRepository.findById(subject).orElseGet(() -> {
             final Adult newAdult = this.mapper.toEntity(command);
@@ -89,7 +101,8 @@ public class ParentService {
      * @return the updated parent, if there is one
      */
     @Transactional
-    public Optional<AdultView> update(final UUID id, final UpdateAdultCommand command) {
+    public Optional<AdultView> update(final UUID id, final @Valid UpdateAdultCommand command) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_UPDATE);
         return this.adultRepository.findByIdAndParentTrue(id).map(parent -> {
             this.policy.authorizeUpdate(parent);
             this.mapper.update(command, parent);
@@ -106,6 +119,7 @@ public class ParentService {
      */
     @Transactional
     public boolean delete(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(PARENTS_DELETE);
         final Optional<Adult> found = this.adultRepository.findParentForUpdate(id);
         if(found.isEmpty()) {
             return false;

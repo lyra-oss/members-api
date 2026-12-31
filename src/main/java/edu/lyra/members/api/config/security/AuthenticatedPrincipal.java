@@ -2,12 +2,15 @@ package edu.lyra.members.api.config.security;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
@@ -35,6 +38,25 @@ public class AuthenticatedPrincipal {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.getAuthorities().stream().anyMatch(
                 granted -> Objects.equals(granted.getAuthority(), "ROLE_admin"));
+    }
+
+    /**
+     * Refuses a caller whose token lacks any of the permissions. Every use case asks, whatever protocol reached it:
+     * what an adapter checked at its own door does not count.
+     *
+     * @param required the permissions the use case takes, all of them
+     *
+     * @throws AccessDeniedException if one is missing
+     */
+    public void requirePermission(final Permission... required) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        final Set<String> granted = authentication == null ? Set.of() : authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority).filter(Objects::nonNull).collect(Collectors.toSet());
+        for(final Permission permission : required) {
+            if(! granted.contains(permission.authority())) {
+                throw new AccessDeniedException("Authenticated user lacks the permission " + permission.scope());
+            }
+        }
     }
 
     /**

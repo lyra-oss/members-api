@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
 import static org.mockito.Mockito.mock;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,6 +41,7 @@ abstract class KidServiceFixture {
 
     @BeforeEach
     void setUp() {
+        authenticateAs(UUID.randomUUID());
         this.policy = mock(KidPolicy.class);
         this.associationsPolicy = mock(KidAssociationsPolicy.class);
         this.service = new KidService(this.kidRepository, this.adultDirectory, this.classroomDirectory, this.mapper,

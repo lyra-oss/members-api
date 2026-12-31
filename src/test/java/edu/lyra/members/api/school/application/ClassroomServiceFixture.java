@@ -10,13 +10,16 @@ import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
@@ -41,6 +44,7 @@ abstract class ClassroomServiceFixture {
 
     @BeforeEach
     void setUp() {
+        authenticateAs(UUID.randomUUID());
         this.policy = mock(ClassroomPolicy.class);
         final SchoolStaffCheck staffCheck = new SchoolStaffCheck(this.staffMemberRepository);
         //@formatter:off
@@ -72,6 +76,11 @@ abstract class ClassroomServiceFixture {
         school.setName("Gloria Fuertes");
         ReflectionTestUtils.setField(school, "id", UUID.randomUUID());
         return school;
+    }
+
+    @AfterEach
+    void forgetTheCaller() {
+        SecurityContextHolder.clearContext();
     }
 
 }

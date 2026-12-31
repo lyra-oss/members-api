@@ -52,7 +52,8 @@ and `scripts/generate-api-artifacts.sh` writes them to [`security/permissions.js
 is protected like the other generated files. Which of them each role holds is in
 [`infra/auth0/access-model.yaml`](infra/auth0/access-model.yaml). The tenant is provisioned from both. A user's token carries
 the permissions of their roles in its `permissions` claim, whatever the client asks for, and each endpoint requires
-them as `SCOPE_*` authorities:
+them as `SCOPE_*` authorities. The use case behind the endpoint requires them again (`Permission`), so that no other
+way in can skip them:
 
 | Resource   | Create              | Read              | Update              | Delete              |
 |------------|---------------------|-------------------|---------------------|---------------------|
@@ -257,9 +258,21 @@ Inside a module, dependencies only point downwards:
 | `<module>.domain`      | JPA entities and their Spring Data repositories                                                 |
 
 The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
-call is one transaction. Another protocol, such as gRPC, is one more adapter package calling the same services.
-`LayerRulesTest` enforces these boundaries, and Checkstyle's `import-control.xml` rejects a wrong import already at
-`./mvnw validate`.
+call is one transaction. `LayerRulesTest` enforces these boundaries, and Checkstyle's `import-control.xml` rejects a
+wrong import already at `./mvnw validate`.
+
+Another protocol, or a message consumer, is one more adapter package calling the same services, so every rule of a
+request holds there too, whatever that entry point checks by itself:
+
+- **Permission.** Each use case starts with `AuthenticatedPrincipal.requirePermission`, and asks for exactly what its
+  endpoint declares.
+- **Input.** A `*Command` declares the same constraints as its request record, its service validates it, and its
+  module registers it for reflection, without which the native image would find no constraint to check.
+- **Lists.** A page holds 2,000 elements at most, and is sorted only by the fields that the list shows.
+
+`UseCaseRulesTest`, `CommandConstraintsTest` and `service-rules.feature` enforce them. An adapter still translates the
+failures (`AccessDeniedException`, `ConstraintViolationException`, `InvalidListRequestException` and the `exceptions`
+of the modules) into its own protocol's answers, and authenticates its caller.
 
 A resource's use cases are split by what they change: `ClassroomService` manages classrooms and
 `ClassroomStaffService` their teachers and tutor, `SchoolService` and `SchoolStaffService` do the same for schools,
@@ -278,7 +291,7 @@ be tried again.
 
 What keeps the description and the application equal:
 
-- `ReadableText` and `MailAddress`, on every text of a request record.
+- `ReadableText` and `MailAddress`, on every text of a request record and of its command.
 - `StrictJsonConfiguration`: a value has the type it is declared with, and is never `null` (leave the field out).
 - `ListParameters`: a list is sorted by the fields that its elements show, so a `*Model` names them as the entity does
   (`SortFieldRulesTest`).

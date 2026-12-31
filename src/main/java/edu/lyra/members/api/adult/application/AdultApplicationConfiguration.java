@@ -3,10 +3,13 @@ package edu.lyra.members.api.adult.application;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.adult.domain.AdultRepository;
+import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+// The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
+@RegisterReflectionForBinding({ RegisterAdultCommand.class, UpdateAdultCommand.class })
 @Configuration
 class AdultApplicationConfiguration {
 

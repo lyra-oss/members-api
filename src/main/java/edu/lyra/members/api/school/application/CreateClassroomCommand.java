@@ -2,6 +2,10 @@ package edu.lyra.members.api.school.application;
 
 import java.util.UUID;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -15,8 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @author Esteban Cristóbal Rodríguez
  */
 public record CreateClassroomCommand(
-        int course,
-        String group,
-        UUID school,
+        @Positive @Max(6) int course,
+        @NotNull @Pattern(regexp = "^[A-Z]$") String group,
+        @NotNull UUID school,
         @Nullable UUID tutor
 ) {}

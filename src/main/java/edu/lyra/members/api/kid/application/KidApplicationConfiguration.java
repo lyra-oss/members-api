@@ -3,9 +3,12 @@ package edu.lyra.members.api.kid.application;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.school.ClassroomDirectory;
+import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+// The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
+@RegisterReflectionForBinding({ CreateKidCommand.class, UpdateKidCommand.class })
 @Configuration
 class KidApplicationConfiguration {
 

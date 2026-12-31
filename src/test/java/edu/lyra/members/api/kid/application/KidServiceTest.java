@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.security.Permission;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.exceptions.BirthdateNotInThePastException;
 import org.junit.jupiter.api.Test;
@@ -14,8 +15,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
+import static edu.lyra.members.api.config.security.TestAuthentication.authenticateWithoutAPerson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -98,9 +101,17 @@ class KidServiceTest
     }
 
     @Test
-    void findAllReturnsNothingToAnUnauthenticatedCaller() {
+    void findAllRefusesAnUnauthenticatedCaller() {
         final Pageable pageable = PageRequest.of(0, 20);
-        assertTrue(this.service.findAll(pageable).isEmpty());
+        SecurityContextHolder.clearContext();
+        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
+        verifyNoInteractions(this.kidRepository);
+    }
+
+    @Test
+    void findAllReturnsNothingToACallerWhoIsNoPerson() {
+        authenticateWithoutAPerson(Permission.KIDS_READ);
+        assertTrue(this.service.findAll(PageRequest.of(0, 20)).isEmpty());
         verifyNoInteractions(this.kidRepository);
     }
 

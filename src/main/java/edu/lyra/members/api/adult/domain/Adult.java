@@ -38,7 +38,7 @@ public class Adult
         extends Auditable {
 
     /** The usual order of a list of them. */
-    public static final ListOrder ORDER = ListOrder.by("name", "surname");
+    public static final ListOrder ORDER = ListOrder.by("name", "surname").alsoSortableBy("mail");
 
     @Setter
     @Id

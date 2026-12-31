@@ -4,17 +4,26 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_CREATE;
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_DELETE;
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_READ;
+import static edu.lyra.members.api.config.security.Permission.CLASSROOMS_UPDATE;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
 
 /**
  * Manages classrooms, whatever protocol the request arrived through.
@@ -23,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Validated
 @Transactional(readOnly = true)
 public class ClassroomService {
 
@@ -41,6 +51,7 @@ public class ClassroomService {
      * @return the classroom, if it exists
      */
     public Optional<ClassroomView> findById(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ);
         return this.classroomRepository.findById(id).map(this.mapper::toView);
     }
 
@@ -52,6 +63,7 @@ public class ClassroomService {
      * @return the page of classrooms
      */
     public Page<ClassroomView> findAll(final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ);
         return this.classroomRepository.findAll(Classroom.ORDER.of(pageable)).map(this.mapper::toView);
     }
 
@@ -64,6 +76,7 @@ public class ClassroomService {
      * @return the page of classrooms, or empty if there is no such school
      */
     public Optional<Page<ClassroomView>> findBySchool(final UUID schoolId, final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_READ, CLASSROOMS_READ);
         if(! this.schoolRepository.existsById(schoolId)) {
             return Optional.empty();
         }
@@ -79,7 +92,8 @@ public class ClassroomService {
      * @return the created classroom
      */
     @Transactional
-    public ClassroomView create(final CreateClassroomCommand command) {
+    public ClassroomView create(final @Valid CreateClassroomCommand command) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_CREATE);
         final School school = this.schoolRepository.findById(command.school()).orElseThrow(
                 () -> new UnresolvableReferenceException("No school found with id " + command.school()));
         this.policy.authorizeCreate(school);
@@ -111,7 +125,8 @@ public class ClassroomService {
      * @return the updated classroom, if it exists
      */
     @Transactional
-    public Optional<ClassroomView> update(final UUID id, final UpdateClassroomCommand command) {
+    public Optional<ClassroomView> update(final UUID id, final @Valid UpdateClassroomCommand command) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         return this.classroomRepository.findById(id).map(classroom -> {
             this.policy.authorizeUpdate(classroom);
             this.mapper.update(command, classroom);
@@ -128,6 +143,7 @@ public class ClassroomService {
      */
     @Transactional
     public boolean delete(final UUID id) {
+        AuthenticatedPrincipal.requirePermission(CLASSROOMS_DELETE);
         final Optional<Classroom> found = this.classroomRepository.findForUpdate(id);
         if(found.isEmpty()) {
             return false;

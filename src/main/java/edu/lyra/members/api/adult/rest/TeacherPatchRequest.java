@@ -1,7 +1,7 @@
 package edu.lyra.members.api.adult.rest;
 
-import edu.lyra.members.api.config.web.MailAddress;
-import edu.lyra.members.api.config.web.ReadableText;
+import edu.lyra.members.api.config.validation.MailAddress;
+import edu.lyra.members.api.config.validation.ReadableText;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 record TeacherPatchRequest(

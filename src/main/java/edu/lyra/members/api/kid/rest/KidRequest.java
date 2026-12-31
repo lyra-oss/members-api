@@ -2,7 +2,7 @@ package edu.lyra.members.api.kid.rest;
 
 import java.time.LocalDate;
 
-import edu.lyra.members.api.config.web.ReadableText;
+import edu.lyra.members.api.config.validation.ReadableText;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 

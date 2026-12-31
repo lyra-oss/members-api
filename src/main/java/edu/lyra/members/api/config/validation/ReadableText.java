@@ -1,4 +1,4 @@
-package edu.lyra.members.api.config.web;
+package edu.lyra.members.api.config.validation;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -19,8 +19,9 @@ import org.hibernate.validator.constraints.CodePointLength;
  * <p>It accepts {@code null}: add {@code @NotNull} to a field that is not optional.
  *
  * <p>The expression takes blanks, a character that is not one, and then anything readable. No text can match it in two
- * ways, so a long one can't make it slow. Half of a character never gets here: {@link StrictDeserializer} refuses it,
- * since the expression is part of the specification and not every language can write one.
+ * ways, so a long one can't make it slow. Half of a character never gets here: the web layer's
+ * {@code StrictDeserializer} refuses it, since the expression is part of the specification and not every language can
+ * write one.
  *
  * @author Esteban Cristóbal Rodríguez
  */

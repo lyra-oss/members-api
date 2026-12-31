@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.AdultSummary;
+import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
@@ -17,6 +18,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
+import static edu.lyra.members.api.config.security.Permission.SCHOOLS_UPDATE;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
+import static edu.lyra.members.api.config.security.Permission.TEACHERS_UPDATE;
 
 /**
  * Manages the staff of schools and who directs them, whatever protocol the request arrived through.
@@ -44,6 +50,7 @@ public class SchoolStaffService {
      */
     @Transactional
     public boolean assignTeacher(final UUID schoolId, final UUID teacherId) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_UPDATE);
         final Optional<School> school = this.repository.findById(schoolId);
         if(school.isEmpty() || ! this.adultDirectory.lockIfTeacher(teacherId)) {
             return false;
@@ -67,6 +74,7 @@ public class SchoolStaffService {
      */
     @Transactional
     public boolean unassignTeacher(final UUID schoolId, final UUID teacherId) {
+        AuthenticatedPrincipal.requirePermission(TEACHERS_UPDATE);
         final Optional<StaffMember> found = this.staffMemberRepository.findForUpdate(teacherId)
                 .filter(staffMember -> schoolId.equals(staffMember.getSchool().getId()));
         if(found.isEmpty()) {
@@ -87,6 +95,7 @@ public class SchoolStaffService {
      * @return the page of teachers, or empty if there is no such school
      */
     public Optional<Page<AdultSummary>> findTeachers(final UUID schoolId, final Pageable pageable) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_READ, TEACHERS_READ);
         if(! this.repository.existsById(schoolId)) {
             return Optional.empty();
         }
@@ -104,6 +113,7 @@ public class SchoolStaffService {
      */
     @Transactional
     public boolean appointDirector(final UUID schoolId, final UUID teacherId) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_UPDATE);
         final Optional<School> school = this.repository.findById(schoolId);
         if(school.isEmpty() || ! this.adultDirectory.lockIfTeacher(teacherId)) {
             return false;
@@ -129,6 +139,7 @@ public class SchoolStaffService {
      */
     @Transactional
     public boolean removeDirector(final UUID schoolId) {
+        AuthenticatedPrincipal.requirePermission(SCHOOLS_UPDATE);
         return this.repository.findById(schoolId).map(school -> {
             this.policy.authorizeDirectorChange(school);
             school.setDirectorId(null);
