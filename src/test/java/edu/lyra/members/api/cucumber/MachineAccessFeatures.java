@@ -19,13 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 public class MachineAccessFeatures
         extends AbstractResourceFeatures {
 
-    // Valid for every write of the scenarios, so that what refuses them is who asks.
-    private static final Map<String, Object> BODIES = Map.of(
-            "/schools", Map.of("name", "Another school"),
-            "/parents", Map.of("name", "Pablo", "surname", "Garcia", "mail", "pablo@example.com"),
-            "/teachers", Map.of("name", "Pablo", "surname", "Garcia", "mail", "pablo@example.com"),
-            "/teachers/{teacher}", Map.of("surname", "Garcia"));
-
     private static RequestPostProcessor application(final GrantedAuthority... authorities) {
         return jwt().jwt(token -> token.claim(TokenClaims.CLIENT_ID, "a-consumer")).authorities(authorities);
     }
@@ -47,7 +40,7 @@ public class MachineAccessFeatures
         final GrantedAuthority[] andAdmin = Arrays.copyOf(everything, everything.length + 1);
         andAdmin[everything.length] = new SimpleGrantedAuthority("ROLE_admin");
         this.scenarioContext.setJwtProcessor(application(andAdmin));
-        final Object body = "DELETE".equals(method) || "GET".equals(method) ? null : BODIES.get(path);
+        final Object body = MachineRequests.body(method, path, this.idOf("school:Lyra"));
         if(body == null) {
             this.perform(request(HttpMethod.valueOf(method), this.resolve(path)));
         } else {
@@ -56,12 +49,15 @@ public class MachineAccessFeatures
     }
 
     private String resolve(final String path) {
+        final Map<String, String> records = Map.of(
+                "{school}", "school:Lyra", "{classroom}", "classroom:1 A", "{kid}", "kid:Leo Ibáñez",
+                "{teacher}", "teacher:Marta Ibáñez", "{parent}", "parent:Marta Ibáñez",
+                "{adult}", "adult:Marta Ibáñez");
         String resolved = this.apiBasePath.contextPath() + path;
-        if(resolved.contains("{school}")) {
-            resolved = resolved.replace("{school}", this.idOf("school:Lyra").toString());
-        }
-        if(resolved.contains("{teacher}")) {
-            resolved = resolved.replace("{teacher}", this.idOf("teacher:Marta Ibáñez").toString());
+        for(final Map.Entry<String, String> record : records.entrySet()) {
+            if(resolved.contains(record.getKey())) {
+                resolved = resolved.replace(record.getKey(), this.idOf(record.getValue()).toString());
+            }
         }
         return resolved;
     }
