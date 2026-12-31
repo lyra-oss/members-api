@@ -71,7 +71,7 @@ class CheckChangesScriptTest {
 
     @Test
     void eachOtherKindOfFileNeedsItsOwn() {
-        this.repository.commit("infra/github/main.tf", "\n");
+        this.repository.commit("infra/github/.terraform.lock.hcl", "\n");
         this.repository.commit("postman/x.yaml", "\n");
         this.repository.commit("src/test/k6/package.json", "{ }\n");
         this.repository.commit(".grype.yaml", "\n");

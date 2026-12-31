@@ -229,6 +229,7 @@ jobs:
         if: needs.changes.outputs.mutation == 'true'
         run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage
       - name: Run the SonarCloud analysis
+        id: sonar
         # Waits for the quality gate on a pull request, so that failing it fails this job (and "CI result"). After a
         # merge it only reports. SonarCloud's free plan analyses a pull request to main only.
         if: >-
@@ -242,6 +243,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Check that SonarCloud has no open issue
+        # Also when the quality gate failed, to list what to correct.
+        if: >-
+          (success() || (failure() && steps.sonar.outcome == 'failure')) && needs.changes.outputs.sonar == 'true'
+          && github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: ./scripts/check-sonar-issues.sh "$PULL_REQUEST"
 
   terraform:
     name: Terraform
