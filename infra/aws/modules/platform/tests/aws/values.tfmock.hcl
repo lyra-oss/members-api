@@ -42,3 +42,16 @@ mock_data "aws_caller_identity" {
     account_id = "123456789012"
   }
 }
+
+mock_resource "aws_kms_key" {
+  defaults = {
+    arn = "arn:aws:kms:eu-west-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+  }
+}
+
+mock_resource "aws_elasticache_replication_group" {
+  defaults = {
+    arn                      = "arn:aws:elasticache:eu-west-1:123456789012:replicationgroup:members-api"
+    primary_endpoint_address = "master.members-api.abcdef.euw1.cache.amazonaws.com"
+  }
+}

@@ -16,6 +16,15 @@ variables {
     user        = "members_api"
     connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
   }
+  cache = {
+    url  = "rediss://cache:6379"
+    name = "members-api"
+    user = "members-api"
+    connect_arns = [
+      "arn:aws:elasticache:eu-west-1:123456789012:replicationgroup:members-api",
+      "arn:aws:elasticache:eu-west-1:123456789012:user:members-api"
+    ]
+  }
 }
 
 run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
@@ -27,6 +36,10 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
     condition = nonsensitive(aws_lambda_function.api.environment[0].variables) == tomap({
       SPRING_DATASOURCE_URL                                = var.database.url
       SPRING_DATASOURCE_USERNAME                           = "members_api"
+      MEMBERS_CACHE_ENABLED                                = "true"
+      MEMBERS_CACHE_ADDRESS                                = "rediss://cache:6379"
+      MEMBERS_CACHE_NAME                                   = "members-api"
+      MEMBERS_CACHE_USER                                   = "members-api"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/"
       AWS_LWA_ENABLE_COMPRESSION                           = "true"
     })
@@ -77,6 +90,20 @@ run "lets_the_function_log_in_as_the_application_only" {
       Resource = var.database.connect_arn
     }]
     error_message = "The function could log in as another user, such as the owner, or to another database."
+  }
+}
+
+run "lets_the_function_log_in_to_the_cache_and_to_nothing_else_of_it" {
+  assert {
+    condition = aws_iam_role_policy.cache.policy == jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect   = "Allow"
+        Action   = "elasticache:Connect"
+        Resource = var.cache.connect_arns
+      }]
+    })
+    error_message = "The function could not log in to the cache, or could do more than that."
   }
 }
 
