@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.cache.CachedQuery;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,6 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 public interface AdultRepository
         extends CrudRepository<Adult, UUID>, ListPagingAndSortingRepository<Adult, UUID> {
 
+    @Override
+    @CachedQuery
+    Page<Adult> findAll(final Pageable pageable);
+
+    @Override
+    @CachedQuery
+    boolean existsById(final UUID id);
+
     /**
      * Finds the adult with the given id, if they hold the parent role.
      *
@@ -32,6 +41,7 @@ public interface AdultRepository
      *
      * @return the parent, or {@link Optional#empty()} if there is no such adult or they are not a parent
      */
+    @CachedQuery
     Optional<Adult> findByIdAndParentTrue(final UUID id);
 
     /**
@@ -41,6 +51,7 @@ public interface AdultRepository
      *
      * @return the teacher, or {@link Optional#empty()} if there is no such adult or they are not a teacher
      */
+    @CachedQuery
     Optional<Adult> findByIdAndTeacherTrue(final UUID id);
 
     /**
@@ -50,6 +61,7 @@ public interface AdultRepository
      *
      * @return {@code true} if that adult exists and is a parent
      */
+    @CachedQuery
     boolean existsByIdAndParentTrue(final UUID id);
 
     /**
@@ -59,6 +71,9 @@ public interface AdultRepository
      *
      * @return the matching page of parents
      */
+    @CachedQuery
+    @Query(value = "select a from Adult a where a.parent = true",
+            countQuery = "select count(a) from Adult a where a.parent = true")
     Page<Adult> findByParentTrue(final Pageable pageable);
 
     /**
@@ -68,6 +83,9 @@ public interface AdultRepository
      *
      * @return the matching page of teachers
      */
+    @CachedQuery
+    @Query(value = "select a from Adult a where a.teacher = true",
+            countQuery = "select count(a) from Adult a where a.teacher = true")
     Page<Adult> findByTeacherTrue(final Pageable pageable);
 
     /**
@@ -78,7 +96,10 @@ public interface AdultRepository
      *
      * @return the matching page of teachers
      */
-    Page<Adult> findByTeacherTrueAndIdIn(final Collection<UUID> ids, final Pageable pageable);
+    @CachedQuery
+    @Query(value = "select a from Adult a where a.teacher = true and a.id in :ids",
+            countQuery = "select count(a) from Adult a where a.teacher = true and a.id in :ids")
+    Page<Adult> findByTeacherTrueAndIdIn(final @Param("ids") Collection<UUID> ids, final Pageable pageable);
 
     /**
      * Finds a parent and keeps the row from losing that role while the caller links something to it.
