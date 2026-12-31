@@ -80,8 +80,9 @@ public final class CachedApplication
         final String mark = "mark-" + UUID.randomUUID();
         try(var connection = DriverManager.getConnection(this.database.getJdbcUrl(), this.database.getUsername(),
                                                          this.database.getPassword());
-            var statement = connection.createStatement()) {
-            statement.execute("select '" + mark + "'");
+            var statement = connection.prepareStatement("select cast(? as text)")) {
+            statement.setString(1, mark);
+            statement.execute();
         } catch(final SQLException failed) {
             throw new IllegalStateException("The database does not answer", failed);
         }

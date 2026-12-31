@@ -25,6 +25,7 @@ import edu.lyra.members.api.config.web.ApiBasePath;
 import jakarta.persistence.EntityManagerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -64,8 +65,7 @@ class CacheOutageTest {
     }
 
     @Test
-    void stopsWaitingForAValkeyThatHangsAndUsesItAgainOnceItAnswers()
-            throws Exception {
+    void stopsWaitingForAValkeyThatHangsAndUsesItAgainOnceItAnswers() {
         final Map<String, UUID> ids = this.seed.store();
         this.read(ids);
         assertThat(this.statementsToRead(ids)).isZero();
@@ -86,16 +86,12 @@ class CacheOutageTest {
         this.awaitTheCache();
     }
 
-    private void awaitTheCache()
-            throws Exception {
-        final long end = System.nanoTime() + Duration.ofMinutes(1).toNanos();
+    private void awaitTheCache() {
         // New rows: what was written around the outage may rightly be old for a while.
         final Map<String, UUID> ids = this.seed.store();
         this.read(ids);
-        while(this.statementsToRead(ids) > 0) {
-            assertThat(System.nanoTime()).as("the cache is in use again").isLessThan(end);
-            Thread.sleep(500);
-        }
+        await().pollInSameThread().pollInterval(Duration.ofMillis(500)).atMost(Duration.ofMinutes(1))
+               .untilAsserted(() -> assertThat(this.statementsToRead(ids)).as("the cache is in use again").isZero());
     }
 
     private Duration timeToRead(final Map<String, UUID> ids) {

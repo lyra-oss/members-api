@@ -3,6 +3,7 @@ package edu.lyra.members.api.performance;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -68,7 +69,7 @@ class CachedWritesTest
         try(var budgets = CachedWritesTest.class.getResourceAsStream(ApiRequests.BUDGETS)) {
             return new String(budgets.readAllBytes(), StandardCharsets.UTF_8)
                     .lines().filter(line -> ! line.isBlank() && ! line.startsWith("#"))
-                    .map(line -> line.split("\\s*,\\s*"))
+                    .map(line -> Arrays.stream(line.split(",")).map(String::strip).toArray(String[]::new))
                     .filter(columns -> "GET".equals(columns[1]))
                     .toList();
         }
