@@ -14,7 +14,7 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * One PostgreSQL server, with a database for each schema the migration tests compare.
  */
-final class SchemaDatabases {
+public final class SchemaDatabases {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:18.1"));
 
@@ -30,7 +30,7 @@ final class SchemaDatabases {
         return "jdbc:postgresql://%s:%d/%s".formatted(POSTGRES.getHost(), POSTGRES.getMappedPort(5432), name);
     }
 
-    static String migrated(final String name) {
+    public static String migrated(final String name) {
         return migratedTo(name, "latest");
     }
 
@@ -60,7 +60,7 @@ final class SchemaDatabases {
     }
 
     /** Logged in as the owner of the tables. Each statement gets a connection of its own. */
-    static JdbcTemplate jdbc(final String url) {
+    public static JdbcTemplate jdbc(final String url) {
         return new JdbcTemplate(
                 new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()));
     }
@@ -74,7 +74,7 @@ final class SchemaDatabases {
         return JdbcTestUtils.countRowsInTable(jdbc(url), table);
     }
 
-    static void register(final DynamicPropertyRegistry registry, final String url) {
+    public static void register(final DynamicPropertyRegistry registry, final String url) {
         registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);

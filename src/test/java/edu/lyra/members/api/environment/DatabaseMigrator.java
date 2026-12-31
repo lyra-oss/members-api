@@ -1,5 +1,7 @@
 package edu.lyra.members.api.environment;
 
+import java.util.Map;
+
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 
@@ -29,7 +31,9 @@ public final class DatabaseMigrator {
                      .locations(LOCATION)
                      .baselineOnMigrate(true)
                      .outOfOrder(true)
-                     .ignoreMigrationPatterns("*:missing", "*:future");
+                     .ignoreMigrationPatterns("*:missing", "*:future")
+                     // As the pom does: an index that is built concurrently would wait for Flyway's own transaction.
+                     .configuration(Map.of("flyway.postgresql.transactional.lock", "false"));
     }
 
 }
