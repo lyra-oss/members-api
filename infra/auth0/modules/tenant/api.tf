@@ -9,13 +9,14 @@ resource "auth0_resource_server" "members" {
   token_lifetime_for_web = min(var.token_lifetime, 7200)
   allow_offline_access   = false
 
-  # Users reach the API through their roles; no application may call it on its own behalf.
+  # Users reach the API through their roles. An application calls it on its own behalf only with a grant of its own
+  # (consumers.tf).
   subject_type_authorization {
     user {
       policy = "allow_all"
     }
     client {
-      policy = "deny_all"
+      policy = "require_client_grant"
     }
   }
 }

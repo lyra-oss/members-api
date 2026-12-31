@@ -99,6 +99,31 @@ edit or delete a kid, move a teacher from another school, or change the school i
 Moving a kid who is already in a classroom takes those rights over both classrooms, so nobody but an admin can take a
 pupil from someone else's.
 
+#### Applications that call on their own behalf
+
+A system with no person behind it (a report, a timetable tool) logs in with the client credentials grant. Each one is
+a *consumer*: its own Auth0 application, secret and grant, so it can be followed and cut off alone. None exists until
+it is listed in the `consumers` input of the deployment (`infra/auth0/deployments.tfdeploy.hcl`):
+
+```hcl
+consumers = {
+  timetable = { description = "The timetable tool", permissions = ["classrooms.read", "schools.read"] }
+}
+```
+
+A consumer's token names no person (it has no `https://lyra.edu/id` claim), so it is nobody's administrator, parent or
+teacher: policies refuse it, and so does `GET /kids`. It can only be granted what
+[`access-model.yaml`](infra/auth0/access-model.yaml) lists under `consumers`, which are reads that no policy guards: the
+directory of schools, their classrooms and their teachers, **including the teachers' e-mail addresses**. Terraform
+refuses any other permission, and `ConsumerAccessRulesTest` refuses to list one whose use cases write or ask a policy.
+
+After the apply, give the consumer its client ID (the `consumer_client_ids` output) and the secret, read in the Auth0
+dashboard under *Applications*. It asks `https://<tenant>/oauth/token` for the audience
+`https://api.lyra.edu/members`, and keeps the token until it expires.
+
+The application records who called: the logs carry `client.id` beside the `user.*` fields, and a row that a consumer
+created or changed would name it as `client:<client ID>`.
+
 ## Database schema
 
 The schema is changed by the migrations in `src/main/resources/db/migration` ([Flyway](https://flywaydb.org/), the

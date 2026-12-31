@@ -13,3 +13,9 @@ output "audience" {
   type  = string
   value = component.tenant.api_identifier
 }
+
+output "consumer_client_ids" {
+  type        = map(string)
+  description = "The client ID of each consumer, by name."
+  value       = component.tenant.consumer_client_ids
+}

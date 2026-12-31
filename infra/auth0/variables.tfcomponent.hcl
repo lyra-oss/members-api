@@ -14,3 +14,12 @@ variable "auth0_client_secret" {
   ephemeral   = true
   sensitive   = true
 }
+
+variable "consumers" {
+  description = "The applications that call the API on their own behalf, by name, each with what it needs and no more."
+  type = map(object({
+    description = string
+    permissions = set(string)
+  }))
+  default = {}
+}

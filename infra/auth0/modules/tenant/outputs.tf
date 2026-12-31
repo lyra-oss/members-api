@@ -12,3 +12,8 @@ output "token_url" {
   description = "Where to request tokens."
   value       = "https://${data.auth0_tenant.current.domain}/oauth/token"
 }
+
+output "consumer_client_ids" {
+  description = "The client ID of each consumer, by name."
+  value       = { for name, client in auth0_client.consumer : name => client.client_id }
+}

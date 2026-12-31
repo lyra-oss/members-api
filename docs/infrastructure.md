@@ -18,7 +18,9 @@ client) is written once. It sets an environment up and nothing else: no accounts
   the `members-api` project, with `AUTH0_CLIENT_SECRET` (environment variable, sensitive). Its domain and client ID are
   in `deployments.tfdeploy.hcl`. The application is the tenant's machine-to-machine one for the Management API, with
   the `read`, `create`, `update` and `delete` scopes of every resource the module manages (including
-  `connections_options` and `client_credentials`; a missing one shows up as a 403, or as a plan that never settles).
+  `connections_options`, `client_credentials` and `client_grants`; a missing one shows up as a 403, or as a plan that
+  never settles). The consumers' grants are only made once a consumer is listed (README, "Applications that call on
+  their own behalf").
 - `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
   up after 12 rounds). Both fail when HCP Terraform refuses a request for half a minute. A Stack hides its sensitive
