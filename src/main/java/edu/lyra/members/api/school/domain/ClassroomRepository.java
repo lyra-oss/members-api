@@ -55,8 +55,9 @@ public interface ClassroomRepository
      * classroom; {@code false} otherwise
      */
     @Query(
-            "select case when count(c) > 0 then true else false end from Classroom c left join c.teacherIds t " +
-            "where c.tutorId = :teacherId or t = :teacherId"
+            "select case when exists (select 1 from Classroom c where c.tutorId = :teacherId) " +
+            "or exists (select 1 from Classroom c join c.teacherIds t where t = :teacherId) " +
+            "then true else false end"
     )
     boolean existsByTutorIdOrTeacherIds(final @Param("teacherId") UUID teacherId);
 

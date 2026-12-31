@@ -8,6 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Builder;
@@ -33,7 +34,15 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @NoArgsConstructor
 @Entity
 @EntityListeners(AuditingEntityListener.class)
-@Table(name = "ADULTS", uniqueConstraints = @UniqueConstraint(name = "UK_ADULTS_EMAIL", columnNames = "EMAIL"))
+@Table(
+        name = "ADULTS",
+        uniqueConstraints = @UniqueConstraint(name = "UK_ADULTS_EMAIL", columnNames = "EMAIL"),
+        // The lists of parents and of teachers, in their usual order: a page is read without the other adults.
+        indexes = {
+                @Index(name = "IDX_ADULTS_PARENT", columnList = "PARENT, NAME, SURNAME, ID"),
+                @Index(name = "IDX_ADULTS_TEACHER", columnList = "TEACHER, NAME, SURNAME, ID")
+        }
+)
 public class Adult
         extends Auditable {
 
