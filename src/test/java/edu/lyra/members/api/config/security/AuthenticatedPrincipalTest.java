@@ -30,21 +30,15 @@ class AuthenticatedPrincipalTest {
         assertFalse(AuthenticatedPrincipal.isAdmin());
     }
 
-    private static void authenticateWithAuthorities(final String... authorities) {
-        final List<SimpleGrantedAuthority> granted =
-                Arrays.stream(authorities).map(SimpleGrantedAuthority::new).toList();
-        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "n/a", granted));
-    }
-
     @Test
     void isAdminReturnsTrueForAnAdmin() {
-        authenticateWithAuthorities("ROLE_admin");
+        authenticateAsJwt(UUID.randomUUID(), "ROLE_admin");
         assertTrue(AuthenticatedPrincipal.isAdmin());
     }
 
     @Test
     void isAdminReturnsFalseForANonAdmin() {
-        authenticateWithAuthorities("ROLE_parent");
+        authenticateAsJwt(UUID.randomUUID(), "ROLE_parent");
         assertFalse(AuthenticatedPrincipal.isAdmin());
     }
 
@@ -96,7 +90,7 @@ class AuthenticatedPrincipalTest {
 
     @Test
     void currentIdReturnsEmptyWhenNotAuthenticatedWithAJwt() {
-        authenticateWithAuthorities();
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("user", "n/a"));
         assertTrue(AuthenticatedPrincipal.currentId().isEmpty());
     }
 

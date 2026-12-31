@@ -9,3 +9,12 @@ variable "token_lifetime" {
   type        = number
   default     = 3600
 }
+
+variable "consumers" {
+  description = "The applications that call the API on their own behalf, by name, each with what it needs and no more."
+  type = map(object({
+    description = string
+    permissions = set(string)
+  }))
+  default = {}
+}

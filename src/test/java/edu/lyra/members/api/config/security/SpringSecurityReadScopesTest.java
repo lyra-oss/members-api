@@ -47,7 +47,8 @@ class SpringSecurityReadScopesTest
                 .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_parents.read"))))
            .andExpect(status().isForbidden());
         this.perform(get(this.base() + "/parents")
-                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_parents.read"),
+                .with(jwt().jwt(token -> token.claim(TokenClaims.ID, randomUUID().toString()))
+                           .authorities(new SimpleGrantedAuthority("SCOPE_parents.read"),
                                         new SimpleGrantedAuthority("SCOPE_adults.read"),
                                         new SimpleGrantedAuthority("ROLE_admin"))))
            .andExpect(status().isOk());

@@ -60,7 +60,8 @@ public class KidService {
     }
 
     /**
-     * Lists the caller's own kids, or every kid for an admin.
+     * Lists the caller's own kids, or every kid for an admin. An application calling on its own behalf has no kids,
+     * and is refused.
      *
      * @param pageable the requested page
      *
@@ -72,13 +73,10 @@ public class KidService {
     }
 
     private Page<Kid> findOwnOrAll(final Pageable pageable) {
-        final Pageable ordered = Kid.ORDER.of(pageable);
         if(AuthenticatedPrincipal.isAdmin()) {
-            return this.kidRepository.findAll(ordered);
+            return this.kidRepository.findAll(Kid.ORDER.of(pageable));
         }
-        return AuthenticatedPrincipal.currentId()
-                .map(parentId -> this.kidRepository.findByParentId(parentId, ordered))
-                .orElseGet(() -> Page.empty(pageable));
+        return this.kidRepository.findByParentId(AuthenticatedPrincipal.requireCurrentId(), Kid.ORDER.of(pageable));
     }
 
     /**

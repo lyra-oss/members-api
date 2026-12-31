@@ -12,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import static java.util.Optional.empty;
@@ -28,16 +29,17 @@ import static java.util.Optional.ofNullable;
 public class AuthenticatedPrincipal {
 
     /**
-     * Checks whether the authenticated principal has been granted the {@code ROLE_admin} authority. It is the only
-     * role the token carries: whether someone is a parent or a teacher is the application's data, which the policies
-     * ask for through the id.
+     * Checks whether the caller is a person with the {@code ROLE_admin} authority. It is the only role the token
+     * carries: whether someone is a parent or a teacher is the application's data, which the policies ask for through
+     * the id. An application that calls on its own behalf is no person, so it is never an administrator.
      *
-     * @return {@code true} if the current {@link Authentication} carries the {@code ROLE_admin} authority
+     * @return {@code true} if the current {@link Authentication} is an administrator's
      */
     public boolean isAdmin() {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream().anyMatch(
-                granted -> Objects.equals(granted.getAuthority(), "ROLE_admin"));
+        return authentication != null && AuthenticatedPrincipal.currentId().isPresent() &&
+               authentication.getAuthorities().stream()
+                             .anyMatch(granted -> Objects.equals(granted.getAuthority(), "ROLE_admin"));
     }
 
     /**
@@ -86,11 +88,24 @@ public class AuthenticatedPrincipal {
     }
 
     static Optional<String> currentSubject() {
+        return AuthenticatedPrincipal.currentToken().map(token -> token.getClaimAsString(TokenClaims.ID));
+    }
+
+    /** Who is calling, to record it: the person's id, or else the application's, marked as one. */
+    static Optional<String> currentCaller() {
+        return AuthenticatedPrincipal.currentSubject().or(() -> AuthenticatedPrincipal.currentToken()
+                .flatMap(AuthenticatedPrincipal::clientOf).map("client:"::concat));
+    }
+
+    /** The application the token was issued to, whether it calls on its own behalf or for a person. */
+    static Optional<String> clientOf(final Jwt token) {
+        return ofNullable(token.getClaimAsString(TokenClaims.CLIENT_ID))
+                .or(() -> ofNullable(token.getClaimAsString(TokenClaims.AUTHORIZED_PARTY)));
+    }
+
+    private static Optional<Jwt> currentToken() {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if(! (authentication instanceof JwtAuthenticationToken jwtAuth)) {
-            return empty();
-        }
-        return ofNullable(jwtAuth.getToken().getClaimAsString(TokenClaims.ID));
+        return authentication instanceof JwtAuthenticationToken jwtAuth ? Optional.of(jwtAuth.getToken()) : empty();
     }
 
     /**

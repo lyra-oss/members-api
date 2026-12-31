@@ -9,6 +9,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
+import static java.util.UUID.randomUUID;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -78,7 +80,8 @@ class SpringSecurityConfigurationTest
             throws Exception {
         //@formatter:off
         this.perform(get(this.base() + "/" + resource)
-                .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_" + resource + ".read"))))
+                .with(jwt().jwt(token -> token.claim(TokenClaims.ID, randomUUID().toString()))
+                           .authorities(new SimpleGrantedAuthority("SCOPE_" + resource + ".read"))))
            .andExpect(status().isOk());
         //@formatter:on
     }

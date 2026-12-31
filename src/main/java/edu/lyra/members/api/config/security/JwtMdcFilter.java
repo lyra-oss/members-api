@@ -23,6 +23,7 @@ class JwtMdcFilter
     private static final String USER_ID    = "user.id";
     private static final String USER_EMAIL = "user.email";
     private static final String USER_NAME  = "user.name";
+    private static final String CLIENT_ID  = "client.id";
 
     @Override
     protected void doFilterInternal(
@@ -37,12 +38,14 @@ class JwtMdcFilter
                 ofNullable(token.getClaimAsString(TokenClaims.ID)).ifPresent(id -> put(USER_ID, id));
                 ofNullable(token.getClaimAsString(TokenClaims.EMAIL)).ifPresent(email -> put(USER_EMAIL, email));
                 ofNullable(token.getClaimAsString(TokenClaims.NAME)).ifPresent(name -> put(USER_NAME, name));
+                AuthenticatedPrincipal.clientOf(token).ifPresent(client -> put(CLIENT_ID, client));
             }
             filterChain.doFilter(request, response);
         } finally {
             remove(USER_ID);
             remove(USER_EMAIL);
             remove(USER_NAME);
+            remove(CLIENT_ID);
         }
     }
 
