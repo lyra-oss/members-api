@@ -30,6 +30,8 @@ import org.testcontainers.utility.DockerImageName;
 public final class IntegrationTestEnvironment {
 
     static final String POSTGRES_IMAGE = "postgres:18.1";
+    /** The Valkey of the version that Terraform creates (platform/cache.tf). */
+    public static final String VALKEY_IMAGE = "valkey/valkey:9.2.2-alpine";
 
     private static final String POSTGRES_ALIAS    = "postgres";
     private static final String POSTGRES_DATABASE = "members";

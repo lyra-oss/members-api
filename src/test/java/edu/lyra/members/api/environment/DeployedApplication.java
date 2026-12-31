@@ -22,4 +22,11 @@ public interface DeployedApplication {
      */
     String openTo(GenericContainer<?> client);
 
+    /**
+     * What the application has logged so far.
+     *
+     * @return the log, which on Lambda is the emulator's, with the function's in it
+     */
+    String logs();
+
 }

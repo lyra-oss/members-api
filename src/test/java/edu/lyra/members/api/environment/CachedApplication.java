@@ -28,7 +28,7 @@ public final class CachedApplication
             DockerImageName.parse(IntegrationTestEnvironment.POSTGRES_IMAGE))
             .withNetwork(this.network).withNetworkAliases("postgres")
             .withCommand("postgres", "-c", "fsync=off", "-c", "log_statement=all");
-    private final GenericContainer<?>  valkey   = new GenericContainer<>("valkey/valkey:8.1.13-alpine")
+    private final GenericContainer<?>  valkey   = new GenericContainer<>(IntegrationTestEnvironment.VALKEY_IMAGE)
             .withNetwork(this.network).withNetworkAliases("valkey").withExposedPorts(6379);
     private final ApplicationContainer application;
 

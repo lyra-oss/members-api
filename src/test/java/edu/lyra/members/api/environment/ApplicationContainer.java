@@ -94,6 +94,11 @@ public final class ApplicationContainer
     }
 
     @Override
+    public String logs() {
+        return this.getLogs();
+    }
+
+    @Override
     public String baseUrl() {
         return "http://%s:%d%s".formatted(this.getHost(), this.getMappedPort(APPLICATION_PORT), API_PATH);
     }

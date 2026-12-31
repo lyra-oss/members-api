@@ -1,5 +1,6 @@
 package edu.lyra.members.api.performance;
 
+import edu.lyra.members.api.environment.IntegrationTestEnvironment;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.DockerClientFactory;
@@ -8,7 +9,7 @@ import org.testcontainers.containers.GenericContainer;
 /** An application whose cache is on, with a Valkey of its own. */
 abstract class ValkeyFixture {
 
-    static final String IMAGE = "valkey/valkey:8.1.13-alpine";
+    static final String IMAGE = IntegrationTestEnvironment.VALKEY_IMAGE;
 
     private static final GenericContainer<?> VALKEY = new GenericContainer<>(IMAGE).withExposedPorts(6379);
 

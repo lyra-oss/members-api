@@ -47,7 +47,10 @@ public final class LambdaApplication
     // Floci tells the APIs it serves apart by the host name of the request, as API Gateway does.
     private final String           host;
 
-    private LambdaApplication(final SlowedConnection connection, final String host) {
+    private final Floci            floci;
+
+    private LambdaApplication(final Floci floci, final SlowedConnection connection, final String host) {
+        this.floci      = floci;
         this.connection = connection;
         this.host       = host;
     }
@@ -67,7 +70,8 @@ public final class LambdaApplication
         final SlowedConnection toDatabase = floci.toDatabase(release.databaseHost(), DATABASE_LATENCY);
         final SlowedConnection toApi      = floci.toApis(CLIENT_LATENCY);
         Startables.deepStart(toDatabase, toApi).join();
-        final LambdaApplication application = new LambdaApplication(toApi, URI.create(release.endpoint()).getHost());
+        final String            apiHost     = URI.create(release.endpoint()).getHost();
+        final LambdaApplication application = new LambdaApplication(floci, toApi, apiHost);
         application.checkItAnswers();
         toDatabase.checkItIsUsed();
         floci.checkTheFunctionLogsAsOnAws();
@@ -128,6 +132,11 @@ public final class LambdaApplication
     @Override
     public String baseUrl() {
         return "http://%s:%d%s".formatted(this.host, this.connection.mappedPort(), API_PATH);
+    }
+
+    @Override
+    public String logs() {
+        return this.floci.getLogs();
     }
 
     private record Release(String endpoint, String databaseHost) {
