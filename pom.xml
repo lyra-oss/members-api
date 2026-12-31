@@ -60,8 +60,8 @@
         <datafaker.version>3.0.0</datafaker.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-        <awssdk.version>2.61.2</awssdk.version>
-        <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
+        <awssdk.version>2.61.7</awssdk.version>
+        <springdoc-openapi.version>3.3.1</springdoc-openapi.version>
         <testcontainers-k6.version>2.0.5</testcontainers-k6.version>
         <k6.image>grafana/k6:2.3.0</k6.image>
         <!-- Dependency versions overridden due to vulnerabilities -->
@@ -77,7 +77,7 @@
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
         <mutation.classes>edu.lyra.members.api.*</mutation.classes>
         <nullaway.version>0.14.4</nullaway.version>
-        <pitest-maven-plugin.version>1.31.0</pitest-maven-plugin.version>
+        <pitest-maven-plugin.version>1.31.1</pitest-maven-plugin.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
