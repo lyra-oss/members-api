@@ -63,6 +63,7 @@
         <awssdk.version>2.61.2</awssdk.version>
         <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
         <testcontainers-k6.version>2.0.5</testcontainers-k6.version>
+        <redisson.version>4.9.0</redisson.version>
         <k6.image>grafana/k6:2.3.0</k6.image>
         <!-- Dependency versions overridden due to vulnerabilities -->
         <commons-codec.version>1.23.0</commons-codec.version>
@@ -171,6 +172,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Hibernate's second-level cache in Valkey (ValkeyRegionFactory). The "72" is for Hibernate 7.2 to 7.4. -->
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-hibernate-72</artifactId>
+            <version>${redisson.version}</version>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
@@ -742,6 +749,58 @@
                     <agent>
                         <enabled>${agent}</enabled>
                     </agent>
+                    <!-- Netty, inside the Valkey client, ships its own settings for a native image. The community ones
+                         are for Netty 4.1 and 5, and some of them put its own aside: built with those, the first request
+                         that reaches Valkey never gets an answer. -->
+                    <metadataRepository>
+                        <dependencies>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-buffer</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-codec</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-codec-dns</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-common</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-handler</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-resolver</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-resolver-dns</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-transport</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                            <dependency>
+                                <groupId>io.netty</groupId>
+                                <artifactId>netty-transport-native-unix-common</artifactId>
+                                <excluded>true</excluded>
+                            </dependency>
+                        </dependencies>
+                    </metadataRepository>
                 </configuration>
             </plugin>
             <plugin>

@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.domain;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.cache.CachedQuery;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 public interface ClassroomRepository
         extends CrudRepository<Classroom, UUID>, ListPagingAndSortingRepository<Classroom, UUID> {
 
+    @Override
+    @CachedQuery
+    Page<Classroom> findAll(final Pageable pageable);
+
     /**
      * Finds a page of the classrooms at the given school.
      *
@@ -35,7 +40,10 @@ public interface ClassroomRepository
      *
      * @return the matching page of classrooms
      */
-    Page<Classroom> findBySchoolId(final UUID schoolId, final Pageable pageable);
+    @CachedQuery
+    @Query(value = "select c from Classroom c where c.school.id = :schoolId",
+            countQuery = "select count(c) from Classroom c where c.school.id = :schoolId")
+    Page<Classroom> findBySchoolId(final @Param("schoolId") UUID schoolId, final Pageable pageable);
 
     /**
      * Counts the classrooms at the given school, without loading them.
@@ -44,6 +52,7 @@ public interface ClassroomRepository
      *
      * @return the number of classrooms at that school
      */
+    @CachedQuery
     long countBySchoolId(final UUID schoolId);
 
     /**
@@ -54,6 +63,7 @@ public interface ClassroomRepository
      * @return {@code true} if the teacher is the tutor of, or a member of the teaching staff of, at least one
      * classroom; {@code false} otherwise
      */
+    @CachedQuery
     @Query(
             "select case when exists (select 1 from Classroom c where c.tutorId = :teacherId) " +
             "or exists (select 1 from Classroom c join c.teacherIds t where t = :teacherId) " +
@@ -69,6 +79,7 @@ public interface ClassroomRepository
      *
      * @return {@code true} if it is
      */
+    @CachedQuery
     boolean existsByIdAndSchoolId(final UUID id, final UUID schoolId);
 
     /**
@@ -79,6 +90,7 @@ public interface ClassroomRepository
      *
      * @return {@code true} if the teacher is its tutor or on its teaching staff
      */
+    @CachedQuery
     @Query(
             "select case when count(c) > 0 then true else false end from Classroom c left join c.teacherIds t " +
             "where c.id = :classroomId and (c.tutorId = :teacherId or t = :teacherId)"
@@ -118,6 +130,7 @@ public interface ClassroomRepository
      *
      * @return {@code true} if they are that school's director
      */
+    @CachedQuery
     @Query(
             "select case when count(c) > 0 then true else false end from Classroom c " +
             "where c.id = :classroomId and c.school.directorId = :adultId"
