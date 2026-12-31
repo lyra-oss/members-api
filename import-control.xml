@@ -18,6 +18,10 @@
     the same rules; this gate fails at validate time, before any test runs.
 -->
 <import-control pkg="edu.lyra.members.api" strategyOnMismatch="allowed">
+    <!-- The database is asked through JPA, in JPQL: see JpqlRulesTest. -->
+    <disallow pkg="java.sql"/>
+    <disallow pkg="javax.sql"/>
+    <disallow pkg="org.springframework.jdbc"/>
     <subpackage name="[a-z]+" regex="true">
         <subpackage name="domain">
             <disallow pkg="edu\.lyra\.members\.api\.[a-z]+\.(application|rest)" regex="true"/>
