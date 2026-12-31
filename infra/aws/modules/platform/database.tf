@@ -9,6 +9,37 @@ locals {
   ])
   # From https://truststore.pki.rds.amazonaws.com. Each Region has its own, so a plan for another one stops here.
   database_ca = "${path.module}/rds-ca-rsa2048-g1-${data.aws_region.current.region}.pem"
+  # Those of the log, which goes to CloudWatch, show every statement that takes long, so that one that misses an index
+  # shows. Never a value: names, e-mails and birthdates, also of children, are values of statements.
+  database_parameters = {
+    log_min_duration_statement        = "500"   # Milliseconds. What the API asks takes a few.
+    log_parameter_max_length          = "0"     # Not the values that a slow statement was run with,
+    log_parameter_max_length_on_error = "0"     # nor those of one that failed.
+    log_error_verbosity               = "terse" # No DETAIL, which names the value that a unique constraint refused.
+  }
+}
+
+resource "aws_db_parameter_group" "this" {
+  name_prefix = "${var.name}-"
+  family      = "postgres18"
+
+  # Nobody connects without encryption. Written out, where Checkov reads it.
+  parameter {
+    name  = "rds.force_ssl"
+    value = "1"
+  }
+
+  dynamic "parameter" {
+    for_each = local.database_parameters
+    content {
+      name  = parameter.key
+      value = parameter.value
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_db_subnet_group" "this" {
@@ -22,6 +53,8 @@ resource "aws_db_instance" "this" {
   engine_version = "18"
   instance_class = var.database_instance_class
   db_name        = "members"
+
+  parameter_group_name = aws_db_parameter_group.this.name
 
   auto_minor_version_upgrade = true # In the maintenance window: they fix vulnerabilities.
 

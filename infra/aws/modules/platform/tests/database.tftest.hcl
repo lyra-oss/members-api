@@ -51,6 +51,24 @@ run "keeps_the_database_out_of_reach" {
   }
 }
 
+run "logs_slow_statements" {
+  assert {
+    condition     = aws_db_instance.this.parameter_group_name == aws_db_parameter_group.this.name
+    error_message = "The database would log with the defaults: no slow statement, and the values that it refuses."
+  }
+  # Each of the last three keeps values out of the log, some of them twice (DatabaseLogPrivacyTest).
+  assert {
+    condition = { for setting in aws_db_parameter_group.this.parameter : setting.name => setting.value } == {
+      log_min_duration_statement        = "500"
+      log_parameter_max_length          = "0"
+      log_parameter_max_length_on_error = "0"
+      log_error_verbosity               = "terse"
+      "rds.force_ssl"                   = "1"
+    }
+    error_message = "The log would miss slow statements or hold personal data, or a connection go unencrypted."
+  }
+}
+
 run "keeps_the_data_of_a_database_that_is_deleted" {
   assert {
     condition = (
