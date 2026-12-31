@@ -83,6 +83,10 @@ that did not come through the queue has no plan: take the change through a pull 
 hand, which shows its plan and asks. What `main` applies is a new plan of the same commit, so it can differ from the one
 of the queue if the tenant or the settings changed in between.
 
+A pull request whose plan changes a resource gets a comment that lists them (`scripts/comment-terraform-plan.sh`), so
+that whoever reads it knows that it reaches the infrastructure. It is replaced at each push, and deleted once a plan
+changes nothing. Their values are in the run that it links to.
+
 This covers the Auth0 Stack, the test users and `infra/github`. **It does not cover AWS yet**: a deployment and a
 retirement apply with nobody having seen a plan ([below](#the-application-on-aws)). Decide how before `AWS_DEPLOY` is
 `true`.

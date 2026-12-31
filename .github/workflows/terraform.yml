@@ -93,6 +93,9 @@ jobs:
       && (github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
     env: &cloud
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
       TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
@@ -124,6 +127,19 @@ jobs:
             terraform -chdir="$GITHUB_SETTINGS" plan -no-color | tee github-plan.txt
             summarize 'The GitHub settings' github-plan.txt
           fi
+      - name: Comment what Terraform would change
+        # Only of a plan that ran whole: a part of one says nothing sure.
+        if: github.event_name == 'pull_request'
+        # As the other comments of CI: a token of Dependabot that may not comment must not stop its update.
+        continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          ./scripts/comment-terraform-plan.sh "$PULL_REQUEST" "$RUN_URL" "$COMMIT"
+          'The Auth0 Stack:stack-plan.txt' 'The test users:test-users-plan.txt' 'The GitHub settings:github-plan.txt'
 
   apply:
     name: Apply
