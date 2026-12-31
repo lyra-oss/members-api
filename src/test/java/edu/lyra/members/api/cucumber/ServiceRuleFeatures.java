@@ -65,7 +65,7 @@ public class ServiceRuleFeatures {
     @Then("the service refuses the input {string}")
     public void theServiceRefusesTheInput(final String field) {
         assertThat(this.refusal).isInstanceOfSatisfying(ConstraintViolationException.class, invalid ->
-                assertThat(invalid.getConstraintViolations())
+                assertThat(invalid.getConstraintViolations()).isNotEmpty()
                         .allSatisfy(violation -> assertThat(violation.getPropertyPath().toString()).endsWith(field)));
     }
 

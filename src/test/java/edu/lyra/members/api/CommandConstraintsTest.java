@@ -1,6 +1,7 @@
 package edu.lyra.members.api;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -39,7 +40,7 @@ class CommandConstraintsTest {
     private static Map<String, Object> constraintsOf(final String name) {
         final Class<?> type = ClassUtils.resolveClassName("edu.lyra.members.api." + name, null);
         return Stream.of(type.getDeclaredFields()).filter(field -> ! field.isSynthetic()).collect(Collectors.toMap(
-                field -> field.getName(), field -> Arrays.stream(field.getAnnotations())
+                Field::getName, field -> Arrays.stream(field.getAnnotations())
                         .filter(annotation -> isRule(annotation, field.getType()))
                         .collect(Collectors.toSet())));
     }

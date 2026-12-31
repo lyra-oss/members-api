@@ -40,19 +40,22 @@ class ListOrderTest {
 
     @Test
     void aLargerPageIsRefused() {
-        assertThatThrownBy(() -> this.order.of(PageRequest.of(0, ListOrder.MAX_SIZE + 1)))
+        final Pageable larger = PageRequest.of(0, ListOrder.MAX_SIZE + 1);
+        assertThatThrownBy(() -> this.order.of(larger))
                 .isInstanceOf(InvalidListRequestException.class).hasMessage("A page holds 2000 elements at most");
     }
 
     @Test
     void aPageFurtherThanTheLastOneIsRefused() {
-        assertThatThrownBy(() -> this.order.of(PageRequest.of(ListOrder.MAX_PAGE + 1, 1)))
+        final Pageable further = PageRequest.of(ListOrder.MAX_PAGE + 1, 1);
+        assertThatThrownBy(() -> this.order.of(further))
                 .isInstanceOf(InvalidListRequestException.class).hasMessageContaining("1073741");
     }
 
     @Test
     void anOrderByAFieldThatTheListDoesNotHaveIsRefused() {
-        assertThatThrownBy(() -> this.order.of(PageRequest.of(0, 5, Sort.by("name", "parentId"))))
+        final Pageable unlisted = PageRequest.of(0, 5, Sort.by("name", "parentId"));
+        assertThatThrownBy(() -> this.order.of(unlisted))
                 .isInstanceOf(InvalidListRequestException.class).hasMessage("The list cannot be sorted by parentId");
     }
 
