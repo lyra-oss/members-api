@@ -507,10 +507,10 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 |-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
 | `dependency-scan` | `pom.xml`                                      | Grype on the libraries that the application ships                                                                           |
-| `java`            | code, scripts, actions, `infra/aws/`           | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, Sonar                   |
+| `java`            | code, scripts, actions, `infra/`, workflows    | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, SonarCloud              |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](.github/workflows/terraform.yml): checks and apply on `main`; `terraform-plan`, checks and plan elsewhere |
-| `infra-tests`     | `infra/auth0/` or other workflows, no code     | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
+| `infra-tests`     | `infra/` or other workflows, when no `java`    | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
 | `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                         |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                              |
 | `publish`         | a new image on `main`, a release tag           | [`publish.yml`](.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag                 |
@@ -545,7 +545,9 @@ What runs depends on the event:
 - **Push to another branch with no pull request:** the checks that need no secret (format, build, unit tests,
   coverage, the API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
 - **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
-- **Dependabot and `security/fix-*` branches:** the same pipeline, without the mutation tests and Sonar.
+- **Dependabot and `security/fix-*` branches:** the same pipeline, without the mutation tests and, while the change
+  holds only what the update writes (versions, lock files), without SonarCloud. Once it takes a change of the code to
+  make the new version work, SonarCloud analyses it like any other.
 
 In the merge queue and for a release tag, `native` pushes the verified image as `sha-<commit>`. The queue's commit becomes
 `main`, and `publish` adds the version tag to that same image, so what is published is what was tested. The two go to two
@@ -596,9 +598,14 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 | Migrations (Squawk)                               | a new one would lock or break a live version                                       |
 | The API (oasdiff)                                 | a change breaks its clients and no commit says so                                  |
 | Performance (k6)                                  | the smoke test is over its response times                                          |
-| Code (CodeQL, SonarCloud)                         | there is a new error or a high severity finding; the quality gate fails            |
+| Code (CodeQL)                                     | there is a new error or a high severity finding                                    |
+| Code (SonarCloud)                                 | the quality gate fails, or an issue of the pull request is open                    |
 
-CodeQL runs outside `ci.yml`, in GitHub's own setup, and the branch ruleset stops the merge.
+CodeQL runs outside `ci.yml`, in GitHub's own setup, and the branch ruleset stops the merge. SonarCloud is a step of
+`java`, so it stops the merge through `CI result`, for whatever it analyses: the application, its tests, the scripts,
+the Terraform files, the workflows and the `pom.xml`. An issue marked there as accepted or as a false positive (with the
+reason) no longer counts. Its free plan analyses pull requests to `main` only, so those to a release branch are not
+held to it.
 
 A vulnerability can turn up when nothing changes, which must not stop whoever changes something else. So every Friday
 `weekly-vulnerability-fix.yml` looks for them in the dependencies, and opens a pull request with the versions that fix

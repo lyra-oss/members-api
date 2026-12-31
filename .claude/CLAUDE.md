@@ -87,7 +87,9 @@ Before finishing a change, and always before committing it:
      clean.
 2. `./scripts/check-changes.sh` passes, and you say which checks it did not run. For coverage, write the missing tests;
    only generated code may be added to `sonar.coverage.exclusions`.
-3. After the push, read what only CI can tell, even when it passes: the new issues of SonarCloud and CodeQL.
+3. After the push, read what only CI can tell, even when it passes: the new issues of SonarCloud and CodeQL. Correct
+   every SonarCloud issue before the merge (`CI result` fails while one is open): marking one as accepted or as a false
+   positive needs its reason and the user's approval.
 4. The README, `docs/` and any other affected files are updated.
 5. Never silence a finding with a change that makes no sense; explain the false positive instead.
 6. Read your own diff (`git diff`, then `git diff --cached`) for leftovers before committing: a line a scripted edit

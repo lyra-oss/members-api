@@ -18,6 +18,8 @@
 #   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
 #   CI_IMAGE_READY        true for a push to main whose image the merge queue has tested: that image is published
 #   CI_DEPENDENCY_UPDATE  true for Dependabot and security/fix-* branches, which skip the analyses that need secrets
+#                         unless (for SonarCloud) they change code too: making a new version work takes a change that
+#                         has to be analysed like any other
 #
 # Usage: git diff --name-only origin/main...HEAD | scripts/plan-ci.sh
 set -euo pipefail
@@ -25,12 +27,26 @@ set -euo pipefail
 # What the change can break: something the "java" job checks, the image or the tests against it, the logic that the
 # mutation tests mutate or the tests that catch the mutants, and what the other jobs are named for.
 code=false image=false logic=false infra=false api=false k6deps=false workflows=false dependencies=false
+# adapted: the change holds more than what an update of a dependency writes. sources: it holds something that SonarCloud
+# analyses (sonar.sources) and that nothing else would build.
+adapted=false sources=false
 build() { code=true image=true logic=true; }
 mode=${CI_MODE:-full}
 seen=0
 
 while IFS= read -r file || [[ -n $file ]]; do
   [[ -n $file ]] && seen=$((seen + 1))
+  # What an update of a dependency writes, or what is generated: anything else is code that someone changed.
+  case "$file" in
+    '' | pom.xml | .mvn/* | src/test/k6/package.json | src/test/k6/package-lock.json | src/test/k6/generated/*) ;;
+    infra/* | .github/* | postman/* | *.md | .grype.yaml | osv-scanner.toml) ;;
+    *) adapted=true ;;
+  esac
+  case "$file" in
+    infra/*.tf | infra/*.js | .github/workflows/*.yml) sources=true ;;
+    scripts/auth0-stack.sh | scripts/scan-infrastructure.sh) sources=true ;;
+    *) ;;
+  esac
   # What the scan of the dependencies reads: nothing else can bring a vulnerability.
   case "$file" in
     '*' | pom.xml | .grype.yaml | scripts/scan-dependencies.sh | .github/workflows/ci.yml) dependencies=true ;;
@@ -79,6 +95,9 @@ if [[ $seen -eq 0 || ${CI_RELEASE_PUSH:-false} == true || ${CI_RELEASE_TAG:-fals
   build; infra=true api=true k6deps=true workflows=true dependencies=true
 fi
 
+# The analysis is a step of "java", which has to run for sources that nothing else builds.
+if [[ $mode == full && $sources == true && ${CI_DEPENDENCY_UPDATE:-false} != true ]]; then code=true; fi
+
 # On main an infrastructure change is applied first, and the application is then tested against the tenant it made.
 image_ready=${CI_IMAGE_READY:-false}
 if [[ ${CI_MAIN_PUSH:-false} == true && $infra == true ]]; then code=true image=true image_ready=false; fi
@@ -99,7 +118,7 @@ echo "dependency-scan=$(both "$full" "$dependencies")"
 echo "java=$(both "$live" "$code")"
 native=$(unless "$image_ready" "$(both "$full" "$image")")
 echo "native=$native"
-analysis=$(both "$(both "$reports" "$code")" "$not_dependency_update")
+analysis=$(both "$(both "$reports" "$code")" "$(either "$not_dependency_update" "$adapted")")
 echo "analysis=$analysis"
 # Not on main: the pull request and the queue have run them, and there they could stop nothing.
 echo "mutation=$(unless "${CI_MAIN_PUSH:-false}" "$(both "$(both "$full" "$logic")" "$not_dependency_update")")"

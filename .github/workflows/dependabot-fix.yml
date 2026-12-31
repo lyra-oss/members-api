@@ -137,6 +137,9 @@ jobs:
             5. Commit with a message starting `fix:` and push to the SAME branch:
                `git push origin HEAD:${{ github.event.workflow_run.head_branch }}`.
 
+            SonarCloud has to pass too. If the step "Check that SonarCloud has no open issue" failed, its log names the
+            file, line, rule and message of each issue: correct them all, in the code.
+
             Hard rules: never delete, disable or weaken tests, coverage or mutation thresholds; never edit
             anything under `.github/`; never touch other branches; do not revert the vulnerability fixes
             (if it genuinely cannot be made to work, change nothing and explain why in a PR comment with
@@ -166,6 +169,9 @@ jobs:
                and may be skipped locally; unit tests, ArchUnit and JaCoCo checks must pass).
             5. Commit with a message starting `fix:` and push to the SAME branch:
                `git push origin HEAD:${{ github.event.workflow_run.head_branch }}`.
+
+            SonarCloud has to pass too. If the step "Check that SonarCloud has no open issue" failed, its log names the
+            file, line, rule and message of each issue: correct them all, in the code.
 
             Hard rules: never delete, disable or weaken tests, coverage or mutation thresholds; never edit
             anything under `.github/`; never touch other branches; do not revert the dependency bump

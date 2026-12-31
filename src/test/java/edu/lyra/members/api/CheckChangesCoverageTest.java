@@ -18,6 +18,8 @@ class CheckChangesCoverageTest {
     private static final Set<String> ONLY_IN_CI = Set.of("native", "analysis", "sonar", "push", "publish",
                                                          "release", "candidate");
 
+    private static final String SONAR_ISSUES = "scripts/check-sonar-issues.sh";
+
     private static final Pattern PLANNED = Pattern.compile("(?m)^echo \"([\\w-]+)=");
     private static final Pattern SCRIPT  = Pattern.compile("scripts/\\w[\\w-]*\\.(?:sh|java)");
 
@@ -38,8 +40,10 @@ class CheckChangesCoverageTest {
         scripts.addAll(all(SCRIPT, ci.jobs().get("dependency-scan").toString()));
         scripts.addAll(all(SCRIPT, Workflow.named("terraform.yml").jobs().get("check").toString()));
         assertThat(scripts).contains("scripts/lint-migrations.sh", "scripts/CheckCoverage.java",
-                                     "scripts/scan-infrastructure.sh")
-                           .allSatisfy(script -> assertThat(CHECKS).contains(script));
+                                     "scripts/scan-infrastructure.sh", SONAR_ISSUES);
+        // It reads SonarCloud's analysis of a pull request, which only CI makes.
+        scripts.remove(SONAR_ISSUES);
+        assertThat(scripts).isNotEmpty().allSatisfy(script -> assertThat(CHECKS).contains(script));
     }
 
     private static Set<String> all(final Pattern pattern, final String text) {
