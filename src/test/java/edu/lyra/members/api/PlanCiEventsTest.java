@@ -85,6 +85,14 @@ class PlanCiEventsTest extends PlanCiFixture {
                 .contains("java").doesNotContain("analysis", "sonar");
     }
 
+    /** The images that Dependabot updates in Compose files are versions that it writes too. */
+    @Test
+    void anUpdateOfAPinnedImageSkipsTheAnalyses() {
+        assertThat(plan("full", Map.of("CI_DEPENDENCY_UPDATE", "true"), "src/buildpacks/compose.yml",
+                        "infra/aws/modules/platform/compose.yml"))
+                .contains("java", "native").doesNotContain("analysis", "sonar");
+    }
+
     /** What it takes to make a new version work is analysed like any other change. */
     @ParameterizedTest
     @ValueSource(strings = { "src/main/java/A.java", "src/test/java/ATest.java",

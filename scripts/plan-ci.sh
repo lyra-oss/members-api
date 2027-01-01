@@ -39,7 +39,7 @@ while IFS= read -r file || [[ -n $file ]]; do
   # What an update of a dependency writes, or what is generated: anything else is code that someone changed.
   case "$file" in
     '' | pom.xml | .mvn/* | src/test/k6/package.json | src/test/k6/package-lock.json | src/test/k6/generated/*) ;;
-    infra/* | .github/* | postman/* | *.md | .grype.yaml | osv-scanner.toml) ;;
+    infra/* | .github/* | postman/* | src/buildpacks/compose.yml | *.md | .grype.yaml | osv-scanner.toml) ;;
     *) adapted=true ;;
   esac
   case "$file" in
