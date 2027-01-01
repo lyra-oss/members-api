@@ -18,7 +18,7 @@ class ApiWebConfiguration
 
     @Override
     public void addInterceptors(final @NonNull InterceptorRegistry registry) {
-        registry.addInterceptor(new ListParametersInterceptor());
+        registry.addInterceptor(new QueryParametersInterceptor());
     }
 
     @Bean

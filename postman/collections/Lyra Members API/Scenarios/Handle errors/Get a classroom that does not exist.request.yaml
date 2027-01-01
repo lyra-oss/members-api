@@ -26,4 +26,4 @@ scripts:
     code: pm.test('Responds 404 Not Found', () => pm.response.to.have.status(404));
     language: text/javascript
 examples: ./.resources/Get a classroom that does not exist.resources/examples
-order: 4000
+order: 5000

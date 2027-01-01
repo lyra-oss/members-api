@@ -74,9 +74,10 @@ class StandardResponsesTest
     }
 
     @Test
-    void aPlainReturnTypeGainsNoStatus() {
+    void aPlainReturnTypeOnlyGainsTheRefusalOfAnUnknownParameter() {
         final Operation operation = this.run("plain", this.withOk());
-        assertEquals(List.of("200"), List.copyOf(operation.getResponses().keySet()));
+        assertEquals(List.of("200", "400"), List.copyOf(operation.getResponses().keySet()));
+        assertEquals("A parameter of the request is invalid", operation.getResponses().get("400").getDescription());
     }
 
     @Test
@@ -86,7 +87,6 @@ class StandardResponsesTest
         final ApiResponse bad = operation.getResponses().get("400");
         assertEquals("The request is invalid", bad.getDescription());
         assertNotNull(bad.getContent().get("application/problem+json"));
-        assertNull(this.run("plain", this.withOk()).getResponses().get("400"));
     }
 
     @Test
@@ -95,7 +95,6 @@ class StandardResponsesTest
         final ApiResponse bad = operation.getResponses().get("400");
         assertEquals("A parameter of the request is invalid", bad.getDescription());
         assertNotNull(bad.getContent().get("application/problem+json"));
-        assertNull(this.run("plain", this.withOk().parameters(List.of())).getResponses().get("400"));
     }
 
     @Test

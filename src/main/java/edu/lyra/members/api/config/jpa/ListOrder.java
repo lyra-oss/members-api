@@ -112,15 +112,15 @@ public final class ListOrder {
      */
     public Pageable of(final Pageable pageable) {
         final Pageable asked = this.asked(pageable);
-        return PageRequest.of(asked.getPageNumber(), asked.getPageSize(), this.bySortKeys(asked.getSort()));
+        final Sort     order = asked.getSort();
+        // The id makes the order total. Only the query has it: in a link, it could need a direction of its own.
+        final Sort total = order.getOrderFor(ID) == null ? order.and(Sort.by(ID)) : order;
+        return PageRequest.of(asked.getPageNumber(), asked.getPageSize(), this.bySortKeys(total));
     }
 
     private Pageable asked(final Pageable pageable) {
         this.verify(pageable);
-        final Sort order = pageable.getSortOr(this.usual);
-        // The links to the other pages carry this order, so the id is already there when one of them is followed.
-        final Sort total = order.getOrderFor(ID) == null ? order.and(Sort.by(ID)) : order;
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), total);
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), pageable.getSortOr(this.usual));
     }
 
     private Sort bySortKeys(final Sort asked) {
@@ -146,10 +146,14 @@ public final class ListOrder {
         if(pageable.getPageNumber() > MAX_PAGE) {
             throw new InvalidListRequestException("The last page that can be asked for is %d".formatted(MAX_PAGE));
         }
-        pageable.getSort().stream().map(Sort.Order::getProperty).filter(field -> ! this.sortable.contains(field))
-                .findFirst().ifPresent(field -> {
-                    throw new InvalidListRequestException("The list cannot be sorted by " + field);
-                });
+        final List<String> fields = pageable.getSort().stream().map(Sort.Order::getProperty).toList();
+        fields.stream().filter(field -> ! this.sortable.contains(field)).findFirst().ifPresent(field -> {
+            throw new InvalidListRequestException("The list cannot be sorted by " + field);
+        });
+        final Set<String> seen = new HashSet<>();
+        fields.stream().filter(field -> ! seen.add(field)).findFirst().ifPresent(field -> {
+            throw new InvalidListRequestException("The list is sorted by %s more than once".formatted(field));
+        });
     }
 
 }
