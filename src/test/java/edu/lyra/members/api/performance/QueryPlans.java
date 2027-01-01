@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import edu.lyra.members.api.environment.Sql;
+import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -12,15 +13,12 @@ import tools.jackson.databind.json.JsonMapper;
  * Asks PostgreSQL how it would run a statement, with sequential scans off, so that it reads a whole table only where no
  * index can serve. The connection has to speak the simple protocol ({@code preferQueryMode=simple}).
  */
+@RequiredArgsConstructor
 final class QueryPlans {
 
     private static final List<String> CONDITIONS = List.of("Filter", "Join Filter", "Hash Cond", "Merge Cond");
 
     private final Sql database;
-
-    QueryPlans(final Sql database) {
-        this.database = database;
-    }
 
     /**
      * @param sql a statement, with {@code ?} for its parameters

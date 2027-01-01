@@ -12,6 +12,7 @@ import java.util.concurrent.locks.LockSupport;
 
 import edu.lyra.members.api.environment.Auth0Tenant;
 import edu.lyra.members.api.environment.IntegrationTestEnvironment;
+import lombok.experimental.UtilityClass;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.output.WaitingConsumer;
 import org.testcontainers.k6.K6Container;
@@ -28,7 +29,8 @@ import org.testcontainers.utility.MountableFile;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-public final class K6PerformanceSupport {
+@UtilityClass
+public class K6PerformanceSupport {
 
     private static final Path K6_SOURCE_DIR = Path.of("src", "test", "k6");
     private static final Path SUMMARY_OUTPUT_DIR = Path.of("target", "k6");
@@ -44,9 +46,6 @@ public final class K6PerformanceSupport {
 
     private static final Duration EXIT_POLL_INTERVAL = Duration.ofMillis(200);
     private static final Duration EXIT_POLL_TIMEOUT = Duration.ofSeconds(10);
-
-    private K6PerformanceSupport() {
-    }
 
     /**
      * Runs {@code <scenario>.ts} to completion against {@link IntegrationTestEnvironment}'s application

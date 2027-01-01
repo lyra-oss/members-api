@@ -31,14 +31,18 @@ class VisibilityRulesTest {
             classes().that().arePublic().and().areTopLevelClasses()
                      .and(not(
                              belongToAnyOf(MembersApiApplication.class, ApiExamples.class)))
-                     .should(new ArchCondition<>("be used by another package") {
-                         @Override
-                         public void check(final JavaClass type, final ConditionEvents events) {
-                             final boolean used = type.getDirectDependenciesToSelf().stream().anyMatch(dependency ->
-                                     ! dependency.getOriginClass().getPackageName().equals(type.getPackageName()));
-                             events.add(new SimpleConditionEvent(type, used,
-                                     "%s is public and only its package uses it".formatted(type.getName())));
-                         }
-                     });
+                     .should(beUsedByAnotherPackage());
+
+    static ArchCondition<JavaClass> beUsedByAnotherPackage() {
+        return new ArchCondition<>("be used by another package") {
+            @Override
+            public void check(final JavaClass type, final ConditionEvents events) {
+                final boolean used = type.getDirectDependenciesToSelf().stream().anyMatch(dependency ->
+                        ! dependency.getOriginClass().getPackageName().equals(type.getPackageName()));
+                events.add(new SimpleConditionEvent(type, used,
+                        "%s is public and only its package uses it".formatted(type.getName())));
+            }
+        };
+    }
 
 }

@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Map;
 
 import edu.lyra.members.api.environment.Sql;
+import lombok.experimental.UtilityClass;
 
 /**
  * Puts one row in every table of a database, built from its catalog: a value of the column's type, and for a foreign
  * key the referenced row's value. A migration that works on an empty table but not on one with rows then fails here.
  */
-final class RowSeeder {
+@UtilityClass
+class RowSeeder {
 
     private static final String COLUMNS = """
             select table_name, column_name, data_type from information_schema.columns
@@ -26,9 +28,6 @@ final class RowSeeder {
               join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
               join pg_attribute ra on ra.attrelid = k.confrelid and ra.attnum = k.confkey[1]
              where k.contype = 'f' and k.connamespace = 'public'::regnamespace""";
-
-    private RowSeeder() {
-    }
 
     /**
      * @return the tables it filled

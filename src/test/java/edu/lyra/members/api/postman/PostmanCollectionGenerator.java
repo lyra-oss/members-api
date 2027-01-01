@@ -23,7 +23,7 @@ import static edu.lyra.members.api.postman.PostmanJson.pretty;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-public final class PostmanCollectionGenerator {
+final class PostmanCollectionGenerator {
 
     // Operations whose happy path needs a caller other than the admin (POST /kids requires the caller to already be a
     // registered parent).
@@ -64,7 +64,7 @@ public final class PostmanCollectionGenerator {
      * @throws IllegalStateException if a scenario names an unknown operation or persona, or if some operation has no
      *                               step that expects its success status
      */
-    public static ObjectNode generate(final JsonNode spec, final Scenarios scenarios, final List<String> tokenScript) {
+    static ObjectNode generate(final JsonNode spec, final Scenarios scenarios, final List<String> tokenScript) {
         return new PostmanCollectionGenerator(spec, scenarios, tokenScript).build();
     }
 
@@ -75,7 +75,7 @@ public final class PostmanCollectionGenerator {
      *
      * @return its text
      */
-    public static String print(final ObjectNode collection) {
+    static String print(final ObjectNode collection) {
         return pretty(collection) + "\n";
     }
 

@@ -3,6 +3,7 @@ package edu.lyra.members.api.config.web;
 import java.lang.reflect.Method;
 import java.util.UUID;
 
+import lombok.experimental.UtilityClass;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,10 +12,8 @@ import org.springframework.web.method.HandlerMethod;
 /**
  * Builds the {@link HandlerMethod}s the OpenAPI customizers are given, from a fixture named like a real controller.
  */
-final class OpenApiHandlers {
-
-    private OpenApiHandlers() {
-    }
+@UtilityClass
+class OpenApiHandlers {
 
     static HandlerMethod of(final String methodName) {
         for(final Method method : SchoolController.class.getDeclaredMethods()) {

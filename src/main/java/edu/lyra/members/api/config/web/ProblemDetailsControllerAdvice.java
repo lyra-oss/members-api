@@ -37,7 +37,7 @@ class ProblemDetailsControllerAdvice
         extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
+    ResponseEntity<ProblemDetail> handleConflictException(final ConflictException ex) {
         return this.problem(CONFLICT, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
@@ -49,17 +49,17 @@ class ProblemDetailsControllerAdvice
     }
 
     @ExceptionHandler(BusinessRuleException.class)
-    public ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
+    ResponseEntity<ProblemDetail> handleBusinessRuleException(final BusinessRuleException ex) {
         return this.problem(UNPROCESSABLE_CONTENT, ex.getProblem(), ex.getTitle(), ex.getMessage());
     }
 
     @ExceptionHandler(InvalidListRequestException.class)
-    public ResponseEntity<ProblemDetail> handleInvalidListRequestException(final InvalidListRequestException ex) {
+    ResponseEntity<ProblemDetail> handleInvalidListRequestException(final InvalidListRequestException ex) {
         return this.problem(BAD_REQUEST, "invalid-parameter", "Invalid request parameter", ex.getMessage());
     }
 
     @ExceptionHandler(ConversionFailedException.class)
-    public ResponseEntity<ProblemDetail> handleConversionFailedException(final ConversionFailedException ex) {
+    ResponseEntity<ProblemDetail> handleConversionFailedException(final ConversionFailedException ex) {
         return this.invalidParameter("'%s' is not a valid %s".formatted(ex.getValue(), ex.getTargetType().getType()
                                                                                         .getSimpleName()));
     }
@@ -73,7 +73,7 @@ class ProblemDetailsControllerAdvice
      * client's mistake is an error with its stack trace in the log.
      */
     @ExceptionHandler(InvalidParameterException.class)
-    public ResponseEntity<ProblemDetail> handleInvalidParameterException() {
+    ResponseEntity<ProblemDetail> handleInvalidParameterException() {
         return this.invalidParameter("The query string cannot be read");
     }
 

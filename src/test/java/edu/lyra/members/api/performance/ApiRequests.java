@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import edu.lyra.members.api.config.security.TestClaims;
+import lombok.experimental.UtilityClass;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -14,12 +15,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /** The requests of {@code statement-budgets.csv}: a role, a method, a path and a body with the seeded records' ids. */
-final class ApiRequests {
+@UtilityClass
+class ApiRequests {
 
     static final String BUDGETS = "/performance/statement-budgets.csv";
-
-    private ApiRequests() {
-    }
 
     static MockHttpServletRequestBuilder of(final String contextPath, final String role, final String method,
                                             final String path, final String body, final Map<String, UUID> ids) {

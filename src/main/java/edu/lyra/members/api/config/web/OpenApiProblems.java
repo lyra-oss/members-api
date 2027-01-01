@@ -13,6 +13,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import lombok.experimental.UtilityClass;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.http.HttpStatus;
 
@@ -21,7 +22,8 @@ import org.springframework.http.HttpStatus;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-final class OpenApiProblems {
+@UtilityClass
+class OpenApiProblems {
 
     /** The body a request that fails validation is answered with. */
     static final Example VALIDATION_EXAMPLE = new Example().value(validationExample());
@@ -32,9 +34,6 @@ final class OpenApiProblems {
     private static final String TITLE     = "title";
     private static final String STATUS    = "status";
     private static final String TIMESTAMP = "timestamp";
-
-    private OpenApiProblems() {
-    }
 
     /**
      * Adds the {@code Problem} schema every error response refers to: the RFC 9457 problem details

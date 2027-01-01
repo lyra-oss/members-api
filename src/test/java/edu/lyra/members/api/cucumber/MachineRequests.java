@@ -3,19 +3,19 @@ package edu.lyra.members.api.cucumber;
 import java.util.Map;
 import java.util.UUID;
 
+import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The writes of the scenarios of an application's calls. Each body is valid, so that what refuses the request is who
  * asks.
  */
-final class MachineRequests {
+@UtilityClass
+class MachineRequests {
 
     private static final Map<String, Object> PERSON =
             Map.of("name", "Pablo", "surname", "Garcia", "mail", "pablo@example.com");
     private static final Map<String, Object> RENAMED = Map.of("surname", "Garcia");
-
-    private MachineRequests() {}
 
     /**
      * @param method the HTTP method

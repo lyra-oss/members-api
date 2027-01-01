@@ -2,6 +2,7 @@ package edu.lyra.members.api.environment;
 
 import java.util.Map;
 
+import lombok.experimental.UtilityClass;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 
@@ -10,12 +11,10 @@ import org.flywaydb.core.api.configuration.FluentConfiguration;
  * has tables but no history is baselined at version 1 (what Hibernate built) instead of refused. The plugin's
  * settings are in the pom, and {@code FlywayPluginSettingsTest} keeps these two in step.
  */
-public final class DatabaseMigrator {
+@UtilityClass
+public class DatabaseMigrator {
 
     public static final String LOCATION = "filesystem:src/main/resources/db/migration";
-
-    private DatabaseMigrator() {
-    }
 
     public static void migrate(final String url, final String username, final String password) {
         migrateTo(url, username, password, "latest");
