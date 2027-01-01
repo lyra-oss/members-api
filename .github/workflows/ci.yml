@@ -437,7 +437,7 @@ jobs:
           ./scripts/comment-performance.sh ${{ github.event.pull_request.number }}
           "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Look for known vulnerabilities in the image
-        # It fails on a critical one that the distribution has already fixed.
+        # It fails on a high or critical one that the distribution has already fixed.
         run: ./scripts/scan-image.sh ${{ steps.image.outputs.reference }}
       - name: Upload the results to GitHub
         # Of a pull request, to show what it adds: "publish" scans what is published.

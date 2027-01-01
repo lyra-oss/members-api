@@ -122,7 +122,7 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 | Mutation tests (PIT)                              | a mutant survives                                                                  |
 | Null safety (NullAway, in the compiler)           | something that can be null (`@Nullable`) is used as if it could not                |
 | Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
-| The image (OSV-Scanner)                           | it has a critical vulnerability (CVSS 9.0) that the distribution has already fixed |
+| The image (OSV-Scanner)                           | it has a fixed vulnerability of CVSS 7.0 or more (high or critical)                |
 | `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |
 | Migrations (Squawk)                               | a new one would lock or break a live version                                       |
 | The API (oasdiff)                                 | a change breaks its clients and no commit says so                                  |
@@ -153,7 +153,7 @@ reason and a date. The results of the scans are in the repository's code scannin
 
 `./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. CI adds
 `-Dspring-boot.build-image.builder` with the [pinned builder](#pins); without it, Spring Boot takes the latest one. The
-run image that the builder names is taken by its tag either way.
+run image, the base of the result, is still taken by its tag.
 
 The same image is a plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
 [AWS Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter) starts next to the application and turns each
