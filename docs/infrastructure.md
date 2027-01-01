@@ -168,7 +168,8 @@ image is gone stops working.
 
 | File                                  | What it creates                                                                   |
 |---------------------------------------|-----------------------------------------------------------------------------------|
-| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups, and its replica  |
+| `database.tf`, `database-key.tf`      | an Aurora PostgreSQL cluster, encrypted with its own KMS key, a week of backups   |
+| `backup.tf`                           | a daily copy of the database in AWS Backup, kept for five weeks                   |
 | `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
 | `network.tf`, `firewall.tf`           | the network around them: who reaches the database                                 |
@@ -188,14 +189,14 @@ Nobody handles a password:
   takes as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
   `SPRING_DATASOURCE_PASSWORD` is not.
 - **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
-  changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
+  changes it every day. CodeBuild reads it when a build starts; the application's role cannot.
 
 Nor can another server take the place of the database to read what they send it. Both connect with
 `sslmode=verify-full`: the certificate of the server must be for the name of the database and come from its CA. AWS has
 [one CA for each Region](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html); its certificate
 is beside `database.tf`, which puts it in the URL. To use another CA, change that file and `ca_cert_identifier`.
 
-The database writes to CloudWatch too (`/aws/rds/instance/members-api/postgresql`), with the settings in
+The database writes to CloudWatch too (`/aws/rds/cluster/members-api/postgresql`), with the settings in
 `database.tf`: each statement that takes more than half a second, with its time, which is how a missing index or a table
 that has grown shows with real data. The statement has placeholders where its values were, and an error says what failed
 without the value (`DatabaseLogPrivacyTest` proves both against PostgreSQL). So a `DETAIL`, which would say which key
@@ -210,8 +211,30 @@ That is one of the settings that the application has only on AWS, at the end of
 [`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it
 runs on Lambda, so Terraform has nothing to say about them.
 
-`database_reader` adds a [read replica](database.md#read-replica), `false` by default: it is for when the database is
-the limit. It is another instance of the database's size, billed as one, and twice with `database_multi_az`.
+The database is [Aurora PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html):
+PostgreSQL, whose instances share one storage with copies of the data in three zones. One instance writes. The
+environment can have a second one:
+
+- `database_multi_az` adds it in another zone, where it takes over if the first one or its zone fails. AWS says that
+  service is usually back in less than 60 seconds, and in less than 10 minutes with one instance alone
+  ([high availability](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html)).
+- `database_reader` sends the application's queries to it, through the cluster's
+  [read replica](database.md#read-replica) address. It is the same instance: with both set there are two, not three.
+  The application does not fall back to the writer, so queries can fail while the reader is replaced.
+
+AWS bills each instance by the hour, also when nobody uses the API, so a second one costs as much as the first. It bills
+the storage once, by what it holds, and each read or write of it
+([current prices](https://aws.amazon.com/rds/aurora/pricing/)).
+
+The default `database_instance_class`, `db.t4g.medium`, is the smallest that Aurora takes. AWS advises the `t` classes
+[for development and tests only](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.DBInstanceClass.Types.html):
+give production `db.r8g.large` or larger, which costs several times as much.
+
+The database has a KMS key of its own, which rotates every 90 days. AWS bills it
+[by the month](https://aws.amazon.com/kms/pricing/), and for more after each of its first two rotations. Besides the
+cluster's week of backups, [AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for
+35 days, which stays when the cluster is deleted and is billed by what it holds. So what is removed from the database
+can stay in a copy for those 35 days.
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
@@ -258,13 +281,14 @@ once:
 Production is the same once more, later: `trust.yml` in its account and the workspace `members-api-production`, with its
 account added to the registry's `environment_account_ids`. Its workspace takes these Terraform variables:
 
-| Variable            | Value                                                                                    |
-|---------------------|------------------------------------------------------------------------------------------|
-| `environment`       | `production`                                                                             |
-| `image_repository`  | The registry's output `repository_url`                                                   |
-| `issuer`            | `https://<domain>/` of production's own Auth0 tenant, never the development one          |
-| `database_multi_az` | Optional, `false` by default: `true` keeps a standby database in another zone, for money |
-| `database_reader`   | Optional, `false` by default: `true` adds a read replica for the queries                 |
+| Variable                  | Value                                                                                   |
+|---------------------------|-----------------------------------------------------------------------------------------|
+| `environment`             | `production`                                                                            |
+| `image_repository`        | The registry's output `repository_url`                                                  |
+| `issuer`                  | `https://<domain>/` of production's own Auth0 tenant, never the development one         |
+| `database_instance_class` | Optional, but advised: `db.r8g.large` or larger (see above)                             |
+| `database_multi_az`       | Optional, `false` by default: `true` adds a standby instance in another zone, for money |
+| `database_reader`         | Optional, `false` by default: `true` sends the queries to the second instance           |
 
 Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
 required reviewer on the environment `production`, a deployment to it stops.

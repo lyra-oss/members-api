@@ -1,6 +1,6 @@
 locals {
   migrations_name  = "${var.name}-migrations"
-  owner_secret_arn = aws_db_instance.this.master_user_secret[0].secret_arn
+  owner_secret_arn = aws_rds_cluster.this.master_user_secret[0].secret_arn
   # What EC2 calls the account and Region this runs in.
   ec2_arn = "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
 }

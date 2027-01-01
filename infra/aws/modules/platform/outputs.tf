@@ -25,12 +25,10 @@ output "database" {
     url        = local.database_url
     reader_url = local.reader_url
     user       = local.database_user
-    connect_arns = [
-      for database in concat([aws_db_instance.this], aws_db_instance.reader) : join(":", [
-        "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
-        "${database.resource_id}/${local.database_user}"
-      ])
-    ]
+    connect_arn = join(":", [
+      "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
+      "${aws_rds_cluster.this.cluster_resource_id}/${local.database_user}"
+    ])
   }
 }
 
@@ -39,7 +37,9 @@ output "migrations_project" {
   value       = aws_codebuild_project.migrations.name
 
   # What a build needs to reach the source, the secret and the database.
+  # A cluster has an address before it has an instance that answers there.
   depends_on = [
+    aws_rds_cluster_instance.this,
     aws_iam_role_policy.migrations,
     aws_route_table_association.private,
     aws_route_table_association.public,

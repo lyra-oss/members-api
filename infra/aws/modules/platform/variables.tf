@@ -5,19 +5,19 @@ variable "name" {
 }
 
 variable "database_instance_class" {
-  description = "Size of the database. IAM logins take up to 1 GB of its memory, so a micro instance is too small."
+  description = "Size of each instance. The default is the smallest that Aurora takes, for all but production."
   type        = string
-  default     = "db.t4g.small"
+  default     = "db.t4g.medium"
 }
 
 variable "database_multi_az" {
-  description = "Keeps a second copy of the database in another zone, ready to take over."
+  description = "Adds a second instance in another zone, ready to take over."
   type        = bool
   default     = false
 }
 
 variable "database_reader" {
-  description = "Adds a read replica, which answers the application's queries."
+  description = "Sends the application's queries to the second instance, adding it if there is none."
   type        = bool
   default     = false
 }
