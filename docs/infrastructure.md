@@ -199,8 +199,8 @@ live version that nobody asked to remove. One change of the Stack runs at a time
 A deployment to production first applies staging from the same commit, with what staging runs, and checks that every
 version there answers. Only then does it ask for production's approval.
 
-The outputs come from an endpoint that HashiCorp does not document, and no run has reached HCP Terraform yet: the first
-deployment is also the first proof of `aws-stack.sh`.
+The outputs come from the description of a run, whose content HashiCorp does not document, and no run of this Stack
+has reached HCP Terraform yet: the first deployment is also the first proof of `aws-stack.sh`.
 
 There is no password anywhere:
 
