@@ -75,7 +75,11 @@ change the version of the pom in a pull request, and CI regenerates the rest.
 ./scripts/generate-api-artifacts.sh --check   # verify without writing
 ```
 
+The script installs the Postman CLI and `openapi-to-k6` at the versions of `src/test/k6/package-lock.json`, which
+Dependabot updates.
+
 CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
+It leaves Dependabot's branches alone: if a new version of a tool changes the files, regenerate them on that branch.
 The pre-push hook catches it before (see [Git hooks](contributing.md#git-hooks)).
 
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a

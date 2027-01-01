@@ -17,7 +17,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](../.github/workflows/terraform.yml): checks, and on `main` the apply of a planned commit; `terraform-plan`, checks and plan elsewhere |
 | `infra-tests`     | `infra/` or other workflows, when no `java`    | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
-| `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                         |
+| `api-artifacts`   | `postman/` or k6's npm files alone             | the collection's own tests, against the application                                                                         |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                              |
 | `publish`         | a new image on `main`, a release tag           | [`publish.yml`](../.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag                 |
 | `candidate`       | a push to a release branch                     | [`release-candidate.yml`](../.github/workflows/release-candidate.yml): tags the next one, once the checks passed               |

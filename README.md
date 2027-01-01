@@ -12,7 +12,8 @@ AWS Lambda function.
 | JDK 25               | Everything (CI uses GraalVM). Maven comes with the wrapper, `./mvnw`          |
 | Docker               | Running locally, the contract and integration tests, the native image         |
 | Node.js and npm      | Generating the API artifacts, type-checking the k6 scripts                    |
-| Postman CLI and `jq` | Generating the API artifacts, checking API compatibility (`jq`)               |
+| `jq`                 | Generating the API artifacts, checking API compatibility                      |
+| Postman CLI          | The collection's integration test and the mock                                |
 | Terraform            | Reading the test users' credentials, working on `infra/`                      |
 | ShellCheck           | Checking the shell scripts                                                    |
 

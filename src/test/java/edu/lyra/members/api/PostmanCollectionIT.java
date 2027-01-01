@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PostmanCollectionIT {
 
-    // On the PATH: CI installs it through Postman's GitHub Action (see .github/actions/setup-postman-cli).
+    // On the PATH: CI installs the pinned one (see .github/actions/setup-postman-cli).
     private static final String CLI = "postman";
     private static final Path COLLECTION  = Path.of("postman", "collections", "Lyra Members API");
     private static final Path ENVIRONMENT = Path.of("postman", "environments", "local.environment.yaml");

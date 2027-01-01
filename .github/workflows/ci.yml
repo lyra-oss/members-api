@@ -171,14 +171,11 @@ jobs:
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
       - name: Cache npm packages
-        # Covers npx's on-demand download (@grafana/openapi-to-k6) and "npm ci"'s install of
-        # src/test/k6/package.json's type-checking devDependencies - both share the same ~/.npm cache.
+        # What "npm ci" downloads of src/test/k6/package.json: the tools of the API artifacts and of the type check.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.npm
-          key: >-
-            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
-            hashFiles('src/test/k6/package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/test/k6/package-lock.json') }}
       - name: Check the tag is a release
         # Before anything is published, because a tag never moves and a release can't be changed.
         if: needs.changes.outputs.release == 'true'
@@ -220,8 +217,8 @@ jobs:
           BASE: ${{ needs.changes.outputs.base }}
         run: ./scripts/check-api-compatibility.sh "$BASE"
       - name: Type-check the k6 performance scripts
-        # --ignore-scripts: neither devDependency (typescript, @types/k6) needs an install-time lifecycle script to
-        # function, so this removes the arbitrary-code-execution surface a compromised postinstall script would have.
+        # --ignore-scripts: no devDependency needs an install-time lifecycle script to function, so this removes the
+        # arbitrary-code-execution surface a compromised postinstall script would have.
         working-directory: src/test/k6
         run: |
           npm ci --ignore-scripts
@@ -300,7 +297,8 @@ jobs:
 
   api-artifacts:
     name: Check the API artifacts
-    # A change to nothing but the Postman files or their publishing: the collection's own checks, and no other test.
+    # A change to nothing but the Postman files, their publishing or the tools that write them: the collection's own
+    # checks, and no other test.
     needs: changes
     if: needs.changes.outputs.api-artifacts == 'true'
     runs-on: ubuntu-24.04-arm
@@ -313,9 +311,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.npm
-          key: >-
-            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
-            hashFiles('src/test/k6/package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/test/k6/package-lock.json') }}
       - name: Set up the Postman CLI
         uses: ./.github/actions/setup-postman-cli
       - name: Read the Auth0 test credentials
@@ -379,6 +375,10 @@ jobs:
         # the build is as right, and slower.
         run: nohup docker pull --quiet paketobuildpacks/ubuntu-resolute-builder:latest > /dev/null 2>&1 &
       - uses: ./.github/actions/setup-java-build
+      # Before the image exists, so that no install touches what is pushed.
+      - name: Set up the Postman CLI
+        # PostmanCollectionIT runs the collection's scenarios against the image verified below.
+        uses: ./.github/actions/setup-postman-cli
       - name: Build the native image
         # Without the tests: "java" runs them.
         run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests
@@ -388,9 +388,6 @@ jobs:
         run: |
           version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "reference=ghcr.io/lyra-oss/members-api:$version" >> "$GITHUB_OUTPUT"
-      - name: Set up the Postman CLI
-        # PostmanCollectionIT runs the collection's scenarios against the image verified below.
-        uses: ./.github/actions/setup-postman-cli
       - name: Read the Auth0 test credentials
         id: auth0
         uses: ./.github/actions/auth0-test-credentials

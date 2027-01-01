@@ -55,9 +55,9 @@ edits made in the Postman app are overwritten the next time the collection is re
   `postman-sync.yml` generates it from the specification before it publishes the workspace.
 - Generation must stay deterministic (same input, same bytes): no random ids, timestamps or `Map.of` with several
   entries in anything that reaches the OpenAPI description or the generator - `--check` is a plain diff.
-- The Postman CLI's version is deliberately not pinned (its output has been identical across releases): CI installs the
-  latest through Postman's GitHub Action (`.github/actions/setup-postman-cli`); install any recent one locally. If a
-  release ever changes the generated files, `--check` fails and the autofix job (or you) regenerates and commits.
+- The Postman CLI and `openapi-to-k6` are pinned in `src/test/k6/package-lock.json`, and the generator script installs
+  them from it: never `npm install -g` or `npx` another one. Dependabot updates them. If a new release changes the
+  generated files, `--check` fails on its pull request: regenerate on that branch and commit.
 - Pass `-Dmaven.build.cache.enabled=false` when running `OpenApiExportTest` by hand: the build cache skips the
   executions that set the test JVM's arguments, and the fork then fails to start. The generator script already does.
 - Identity-provider details (token URL, grant type, client, usernames, scopes) live only in the environment file; the
