@@ -154,7 +154,11 @@ DSQL, the database on AWS, has no reader address, so nothing sets it there.
 ## Errors without values
 
 An error of PostgreSQL has a detail with the values that broke a rule, such as `Key (email)=(...) already exists`, or
-the whole row. Hibernate logs what the driver tells it, and those values are personal data. So `application.properties`
-sets the driver's `logServerErrorDetail=false`, which leaves the detail out of every message of every deployment: the
-log keeps the SQL state and the name of the constraint. The [migration step](#the-migration-step) connects by itself,
-and its log still has the details.
+the whole row. Hibernate and Flyway log what the driver tells them, and those values are personal data. So the
+driver's `logServerErrorDetail=false` leaves the detail out of every message: `application.properties` sets it for
+every deployment, and the pom for the [migration step](#the-migration-step), which connects by itself.
+
+The log keeps the SQL state and the message, which names the constraint or the column, and for a migration also the
+file and the line. The driver leaves out the hint and the context of the error too. The setting does not touch the
+message itself, and PostgreSQL quotes a value in some, such as a text that a statement cannot convert
+(`invalid input syntax for type integer: "..."`): check the values before a migration converts them.

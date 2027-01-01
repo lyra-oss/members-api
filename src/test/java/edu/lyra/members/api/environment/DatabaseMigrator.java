@@ -30,6 +30,7 @@ public class DatabaseMigrator {
                      .outOfOrder(true)
                      .ignoreMigrationPatterns("*:missing", "*:future")
                      .executeInTransaction(false)
+                     .jdbcProperties(Map.of("logServerErrorDetail", "false"))
                      .placeholders(Map.of("async", ""));
     }
 

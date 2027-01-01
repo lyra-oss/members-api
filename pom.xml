@@ -717,6 +717,11 @@
                          know are no error is the property "flyway.ignoreMigrationPatterns", which a check of the
                          database's history overrides. -->
                     <outOfOrder>true</outOfOrder>
+                    <!-- The detail of a PostgreSQL error has the values that broke a rule, which are personal data:
+                         the driver leaves it out. The log keeps the SQL state, the message, the file and the line. -->
+                    <jdbcProperties>
+                        <logServerErrorDetail>false</logServerErrorDetail>
+                    </jdbcProperties>
                 </configuration>
             </plugin>
             <plugin>
