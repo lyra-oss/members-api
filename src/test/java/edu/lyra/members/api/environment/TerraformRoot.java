@@ -50,11 +50,13 @@ final class TerraformRoot
 
     /** Applies the root in this subdirectory of the first directory, which may use modules beside it. */
     TerraformRoot in(final String root) {
-        return this.withWorkingDirectory(WORKDIR + root);
+        return this.withWorkingDirectory(WORKDIR + root + "/");
     }
 
+    /** Puts the file in the directory that Terraform runs in. */
     TerraformRoot with(final Path file) {
-        return this.withCopyFileToContainer(MountableFile.forHostPath(file), WORKDIR + file.getFileName());
+        return this.withCopyFileToContainer(
+                MountableFile.forHostPath(file), this.getWorkingDirectory() + file.getFileName());
     }
 
     /**

@@ -82,7 +82,7 @@ curl -fsS $github/OWASP/ASVS/v5.0.0_release/5.0/docs_en/OWASP_Application_Securi
 curl -fsS $github/OWASP/CheatSheetSeries/master/IndexASVS.md
 curl -fsS $github/zizmorcore/zizmor/main/docs/audits.md
 # A resource of the AWS provider, at the version that is locked
-version=$(grep -A1 'hashicorp/aws"' infra/aws/environment/.terraform.lock.hcl | grep -oE '[0-9]+(\.[0-9]+)+')
+version=$(grep -A1 'hashicorp/aws"' infra/aws/.terraform.lock.hcl | grep -oE '[0-9]+(\.[0-9]+)+')
 curl -fsS "$github/hashicorp/terraform-provider-aws/v$version/website/docs/r/db_instance.html.markdown"
 ```
 

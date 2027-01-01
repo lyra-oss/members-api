@@ -50,8 +50,8 @@ jobs:
       fail-fast: false
       matrix:
         environment: ${{ fromJSON(vars.AWS_PRODUCTION == 'true' && '["staging","production"]' || '["staging"]') }}
-    # One change of an environment at a time, as for a deployment (deploy.yml).
-    concurrency: { group: 'deploy-${{ matrix.environment }}', cancel-in-progress: false, queue: max }
+    # One change of the Stack at a time, as for a deployment (deploy.yml).
+    concurrency: { group: deploy-aws, cancel-in-progress: false, queue: max }
     env:
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
     steps:
@@ -65,7 +65,7 @@ jobs:
         shell: bash # For its pipefail: a change that fails must fail the step.
         env:
           ENVIRONMENT: ${{ matrix.environment }}
-          TF_VAR_image_repository: ${{ needs.registry.outputs.url }}
+          IMAGE_REPOSITORY: ${{ needs.registry.outputs.url }}
         run: java scripts/release/RetireFromAws.java remove "$RELEASES" "$ENVIRONMENT" | tee -a "$GITHUB_STEP_SUMMARY"
 
   images:

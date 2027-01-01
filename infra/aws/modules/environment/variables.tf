@@ -1,5 +1,5 @@
 variable "environment" {
-  description = "Which environment the workspace is."
+  description = "Which environment this is."
   type        = string
 
   validation {

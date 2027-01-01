@@ -11,11 +11,12 @@ permissions:
   contents: read
 
 env:
-  # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS.
+  # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS: its
+  # image registry and the Stack of its environments.
   STACK: infra/auth0
   TEST_USERS: infra/auth0/test-users
   AWS_REGISTRY: infra/aws/registry
-  AWS_ENVIRONMENT: infra/aws/environment
+  AWS_STACK: infra/aws
   GITHUB_SETTINGS: infra/github
 
 jobs:
@@ -34,21 +35,23 @@ jobs:
       - name: Format the Stack
         run: |
           terraform -chdir="$STACK" stacks fmt
+          terraform -chdir="$AWS_STACK" stacks fmt
           git diff --exit-code -- infra
-      - name: Validate the Stack
+      # It does not read the deployments: only an upload to HCP Terraform does.
+      - name: Validate the Stacks
         run: |
-          terraform -chdir="$STACK" stacks init
-          terraform -chdir="$STACK" stacks validate
+          for root in "$STACK" "$AWS_STACK"; do
+            terraform -chdir="$root" stacks init
+            terraform -chdir="$root" stacks validate
+          done
       - name: Validate the test users root
         run: |
           terraform -chdir="$TEST_USERS" init -backend=false
           terraform -chdir="$TEST_USERS" validate
-      - name: Validate the AWS roots
+      - name: Validate the registry root
         run: |
-          for root in "$AWS_REGISTRY" "$AWS_ENVIRONMENT"; do
-            terraform -chdir="$root" init -backend=false
-            terraform -chdir="$root" validate
-          done
+          terraform -chdir="$AWS_REGISTRY" init -backend=false
+          terraform -chdir="$AWS_REGISTRY" validate
       - name: Validate the GitHub settings root
         # The provider asks for the app's three values even to validate, which signs in nowhere.
         env:
@@ -60,7 +63,7 @@ jobs:
           terraform -chdir="$GITHUB_SETTINGS" validate
       - name: Test the modules
         run: |
-          for module in infra/*/modules/* infra/aws/environment; do
+          for module in infra/*/modules/*; do
             echo "== $module"
             # Without a backend: a root names its workspace in HCP Terraform, and this job has no token.
             terraform -chdir="$module" init -backend=false

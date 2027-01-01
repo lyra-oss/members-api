@@ -5,10 +5,9 @@
  *
  * A deployment that a release starts by itself only moves forward: a patch of an older minor version must not replace a
  * newer one. One that a person starts may go back. Production takes final versions alone. It needs what
- * AwsEnvironment.java does, and "curl". It prints what the environment runs, and the log of Terraform apart from that.
+ * AwsEnvironment.java does. It prints what the environment runs, and the log of Terraform apart from that.
  */
 import java.util.List;
-import java.util.Map;
 import java.util.SortedMap;
 
 void main(final String[] args) {
@@ -31,18 +30,6 @@ void main(final String[] args) {
     }
     services.put(major, release);
     environment.run(services);
-    final String url = environment.endpoint() + "/" + major;
-    this.requireThatItAnswers(url);
+    final String url = environment.requireThatItAnswers(major);
     IO.println(name + " runs " + release.version() + " at " + url + "/");
-}
-
-void requireThatItAnswers(final String url) {
-    Commands.show(Map.of(), "curl", "--fail", "--silent", "--show-error", "--retry", "10", "--retry-all-errors",
-                  "--retry-delay", "6", "--url", url + "/actuator/health");
-    // The entry point has a route of its own, which only AWS itself can prove.
-    final String status = Commands.run("curl", "--silent", "--output", "/dev/null", "--write-out", "%{http_code}",
-                                       "--url", url + "/");
-    if(status.equals("404")) {
-        Commands.fail("The entry point " + url + "/ is not found");
-    }
 }
