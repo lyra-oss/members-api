@@ -73,7 +73,8 @@ public class IntegrationTestEnvironment {
                 .withUsername(POSTGRES_USERNAME)
                 .withPassword(POSTGRES_PASSWORD)
                 .withNetwork(NETWORK)
-                .withNetworkAliases(POSTGRES_ALIAS);
+                .withNetworkAliases(POSTGRES_ALIAS)
+                .withEnv("POSTGRES_INITDB_ARGS", TestEnvironmentConfiguration.LIKE_DSQL);
         //@formatter:on
         container.start();
         // The release's step, before the application is deployed: the application only checks the schema.

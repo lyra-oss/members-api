@@ -35,7 +35,7 @@ class RepositoryAdultDirectory
 
     @Override
     public Page<AdultSummary> findTeachers(final Collection<UUID> adultIds, final Pageable pageable) {
-        return this.views.findTeacherSummaries(adultIds, Adult.ORDER.of(pageable));
+        return Adult.ORDER.page(pageable, ordered -> this.views.findTeacherSummaries(adultIds, ordered));
     }
 
 }

@@ -47,7 +47,7 @@ public class KidAssociationsQueryService {
             return Optional.empty();
         }
         this.policy.authorizeParentListing(parentId);
-        return Optional.of(this.views.findByParentId(parentId, Kid.ORDER.of(pageable)));
+        return Optional.of(Kid.ORDER.page(pageable, ordered -> this.views.findByParentId(parentId, ordered)));
     }
 
     /**
@@ -69,7 +69,7 @@ public class KidAssociationsQueryService {
             return Optional.empty();
         }
         this.policy.authorizeClassroomListing(classroomId);
-        return Optional.of(this.views.findByClassroomId(classroomId, Kid.ORDER.of(pageable)));
+        return Optional.of(Kid.ORDER.page(pageable, ordered -> this.views.findByClassroomId(classroomId, ordered)));
     }
 
 }

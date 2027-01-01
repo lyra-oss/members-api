@@ -11,6 +11,7 @@ create table if not exists schools (
     optlock integer not null,
     director_id uuid,
     name varchar(100) not null,
+    name_order varchar(200) not null,
     primary key (id)
 );
 create table if not exists adults (
@@ -22,9 +23,11 @@ create table if not exists adults (
     optlock integer not null,
     email varchar(200) not null,
     name varchar(100) not null,
+    name_order varchar(200) not null,
     parent boolean not null,
     parent_revoked boolean default false not null,
     surname varchar(100) not null,
+    surname_order varchar(200) not null,
     teacher boolean not null,
     teacher_revoked boolean default false not null,
     primary key (id),
@@ -72,8 +75,10 @@ create table if not exists kids (
     birthdate date not null,
     classroom_id uuid,
     name varchar(100) not null,
+    name_order varchar(200) not null,
     parent_id uuid not null,
     surname varchar(100) not null,
+    surname_order varchar(200) not null,
     primary key (id),
     constraint UK_KIDS_PARENT_NAME_BIRTHDATE unique (parent_id, name, birthdate)
 );
@@ -81,5 +86,5 @@ create index ${async} if not exists IDX_CLASSROOM_TEACHERS_TEACHER_ID on classro
 create index ${async} if not exists IDX_CLASSROOMS_TUTOR_ID on classrooms (tutor_id);
 create index ${async} if not exists IDX_KIDS_CLASSROOM_ID on kids (classroom_id);
 create index ${async} if not exists IDX_STAFF_MEMBERS_SCHOOL_ID on staff_members (school_id);
-create index ${async} if not exists IDX_ADULTS_PARENT on adults (parent, name, surname, id);
-create index ${async} if not exists IDX_ADULTS_TEACHER on adults (teacher, name, surname, id);
+create index ${async} if not exists IDX_ADULTS_PARENT on adults (parent, name_order, surname_order);
+create index ${async} if not exists IDX_ADULTS_TEACHER on adults (teacher, name_order, surname_order);

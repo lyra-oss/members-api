@@ -50,7 +50,7 @@ public class AdultQueryService {
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(ADULTS_READ);
         this.policy.authorizeAdministration();
-        return this.views.findAll(Adult.ORDER.of(pageable));
+        return Adult.ORDER.page(pageable, this.views::findAll);
     }
 
 }

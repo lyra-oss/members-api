@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import javax.sql.DataSource;
+
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
+import edu.lyra.members.api.environment.Sql;
 import edu.lyra.members.api.environment.TestEnvironmentConfiguration;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -20,7 +23,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.DockerClientFactory;
 
@@ -36,7 +38,7 @@ class DsqlDialectOnPostgresqlTest {
 
     @Autowired private EntityManager       entityManager;
     @Autowired private TransactionTemplate transaction;
-    @Autowired private JdbcTemplate        jdbc;
+    @Autowired private DataSource          dataSource;
     @Autowired private List<String>        sentSql;
 
     static boolean dockerIsHereOrThisIsCi() {
@@ -59,10 +61,11 @@ class DsqlDialectOnPostgresqlTest {
 
     @Test
     void createsTheForeignKeysCheckedAndTheIndexes() {
-        assertThat(this.jdbc.queryForList("select convalidated from pg_constraint where contype = 'f'", Boolean.class))
-                .isNotEmpty().containsOnly(true);
-        assertThat(this.jdbc.queryForObject("select count(*) from pg_indexes where indexname like 'idx\\_%'",
-                                            Integer.class)).isPositive();
+        final Sql sql = new Sql(this.dataSource::getConnection);
+
+        assertThat(sql.column("select convalidated from pg_constraint where contype = 'f'")).isNotEmpty()
+                                                                                            .containsOnly("t");
+        assertThat(sql.column("select indexname from pg_indexes where indexname like 'idx\\_%'")).isNotEmpty();
     }
 
     private String lockingSql(final LockModeType lock) {

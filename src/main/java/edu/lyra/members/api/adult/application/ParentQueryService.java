@@ -53,7 +53,7 @@ public class ParentQueryService {
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(PARENTS_READ, ADULTS_READ);
         this.policy.authorizeListing();
-        return this.views.findParents(Adult.ORDER.of(pageable));
+        return Adult.ORDER.page(pageable, this.views::findParents);
     }
 
 }

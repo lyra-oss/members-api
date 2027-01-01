@@ -52,10 +52,9 @@ public class TeacherQueryService {
      */
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
-        final Pageable ordered = Adult.ORDER.of(pageable);
-        return AuthenticatedPrincipal.isApplication() ?
+        return Adult.ORDER.page(pageable, ordered -> AuthenticatedPrincipal.isApplication() ?
                 this.views.findTeachersByIdIn(this.scope.teachersOfApplication(), ordered) :
-                this.views.findTeachers(ordered);
+                this.views.findTeachers(ordered));
     }
 
 }

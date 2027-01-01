@@ -53,13 +53,14 @@ public class ClassroomQueryService {
      */
     public Page<ClassroomView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ);
-        final Pageable ordered = Classroom.ORDER.of(pageable);
-        if(! AuthenticatedPrincipal.isApplication()) {
-            return this.views.findViewsBy(ordered);
-        }
-        return AuthenticatedPrincipal.schoolOfApplication()
-                                     .map(own -> this.views.findViewsBySchoolId(own, ordered))
-                                     .orElseGet(() -> Page.empty(ordered));
+        return Classroom.ORDER.page(pageable, ordered -> {
+            if(! AuthenticatedPrincipal.isApplication()) {
+                return this.views.findViewsBy(ordered);
+            }
+            return AuthenticatedPrincipal.schoolOfApplication()
+                                         .map(own -> this.views.findViewsBySchoolId(own, ordered))
+                                         .orElseGet(() -> Page.empty(ordered));
+        });
     }
 
     /**
@@ -75,7 +76,8 @@ public class ClassroomQueryService {
         if(! AuthenticatedPrincipal.mayRead(schoolId) || ! this.schools.existsById(schoolId)) {
             return Optional.empty();
         }
-        return Optional.of(this.views.findViewsBySchoolId(schoolId, Classroom.ORDER.of(pageable)));
+        return Optional.of(Classroom.ORDER.page(pageable,
+                                                 ordered -> this.views.findViewsBySchoolId(schoolId, ordered)));
     }
 
 }

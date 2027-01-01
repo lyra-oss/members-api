@@ -57,9 +57,10 @@ public class KidQueryService {
 
     private Page<KidView> findOwnOrAll(final Pageable pageable) {
         if(AuthenticatedPrincipal.isAdmin()) {
-            return this.views.findAll(Kid.ORDER.of(pageable));
+            return Kid.ORDER.page(pageable, this.views::findAll);
         }
-        return this.views.findByParentId(AuthenticatedPrincipal.requireCurrentId(), Kid.ORDER.of(pageable));
+        return Kid.ORDER.page(pageable, ordered ->
+                this.views.findByParentId(AuthenticatedPrincipal.requireCurrentId(), ordered));
     }
 
 }

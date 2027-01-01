@@ -4,12 +4,15 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
 import edu.lyra.members.api.config.jpa.ListOrder;
+import edu.lyra.members.api.config.jpa.SortKey;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -40,7 +43,8 @@ public class School
         extends Auditable {
 
     /** The usual order of a list of them. */
-    public static final ListOrder ORDER = ListOrder.by("name");
+    public static final ListOrder ORDER =
+            ListOrder.by("name").withSortKeys("name");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -51,8 +55,18 @@ public class School
     @Column(name = "NAME", length = 100, nullable = false)
     private String name;
 
+    /** {@link #name} as lists sort it ({@link SortKey}). */
+    @Column(name = "NAME_ORDER", length = 200, nullable = false)
+    private @Nullable String nameOrder;
+
     @Setter
     @Column(name = "DIRECTOR_ID")
     private @Nullable UUID directorId;
+
+    @PrePersist
+    @PreUpdate
+    void keyTheNames() {
+        this.nameOrder = SortKey.of(this.name);
+    }
 
 }
