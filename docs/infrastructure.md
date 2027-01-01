@@ -222,26 +222,19 @@ environment can have a second one:
   [read replica](../README.md#read-replica) address. It is the same instance: with both set there are two, not three.
   The application does not fall back to the writer, so queries can fail while the reader is replaced.
 
-Each instance is billed by the hour, and the storage and each read or write of it apart. In Ireland, with 20 GB,
-before those reads and writes (0.22 US dollars a million), estimated from AWS's price list of December 2026
-([current prices](https://aws.amazon.com/rds/aurora/pricing/)):
+AWS bills each instance by the hour, also when nobody uses the API, so a second one costs as much as the first. It bills
+the storage once, by what it holds, and each read or write of it
+([current prices](https://aws.amazon.com/rds/aurora/pricing/)).
 
-| `database_instance_class`  | Instances | US dollars a month |
-|----------------------------|-----------|--------------------|
-| `db.t4g.medium`, default   | 1         | 59                 |
-| `db.t4g.medium`            | 2         | 116                |
-| `db.r8g.large`             | 2         | 446                |
-
-The default is the smallest that Aurora takes. AWS advises the `t` classes
+The default `database_instance_class`, `db.t4g.medium`, is the smallest that Aurora takes. AWS advises the `t` classes
 [for development and tests only](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.DBInstanceClass.Types.html):
-give production `db.r8g.large` or larger.
+give production `db.r8g.large` or larger, which costs several times as much.
 
-The database has a [KMS key of its own](https://aws.amazon.com/kms/pricing/), which rotates every 90 days: 1 US dollar a month, up to
-3 after the second rotation. Besides the cluster's week of backups,
-[AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for 35 days, which stays when
-the cluster is deleted and is billed by what it holds. So what is removed from the database can stay in a copy for those
-35 days.
-
+The database has a KMS key of its own, which rotates every 90 days. AWS bills it
+[by the month](https://aws.amazon.com/kms/pricing/), and for more after each of its first two rotations. Besides the
+cluster's week of backups, [AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for
+35 days, which stays when the cluster is deleted and is billed by what it holds. So what is removed from the database
+can stay in a copy for those 35 days.
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
