@@ -40,7 +40,7 @@ Before formatting, it rejects hand edits to files that a tool owns:
 
 | Files                                                | Accepted only when                                          |
 |------------------------------------------------------|-------------------------------------------------------------|
-| `postman/collections/`, `postman/specs/`, `src/test/k6/generated/` | they match `./scripts/generate-api-artifacts.sh` |
+| `postman/collections/`, `postman/specs/`             | they match `./scripts/generate-api-artifacts.sh`            |
 | Vendored skills (`.agents/skills/`) and their lock   | the files and their `skills-lock.json` entry change together |
 | `mvnw`, `mvnw.cmd`                                   | `.mvn/wrapper/maven-wrapper.properties` changes too         |
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |

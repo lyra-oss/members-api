@@ -66,8 +66,6 @@ public class K6PerformanceSupport {
                 .withNetwork(IntegrationTestEnvironment.NETWORK)
                 .withCopyFileToContainer(hostFile("support.ts"), CONTAINER_WORKDIR + "/support.ts")
                 .withCopyFileToContainer(hostFile("handleSummary.ts"), CONTAINER_WORKDIR + "/handleSummary.ts")
-                .withCopyFileToContainer(hostFile("generated/lyraMembersAPI.ts"),
-                        CONTAINER_WORKDIR + "/generated/lyraMembersAPI.ts")
                 .withTestScript(hostFile(scenario + ".ts"))
                 .withCmdOptions("--quiet", "--no-usage-report")
                 // One token for the whole run: this measures the application, not how fast Auth0 logs people in.

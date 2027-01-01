@@ -179,11 +179,15 @@ tools.
 
 ## API artifacts
 
-The Postman collection and specification (`postman/collections/`, `postman/specs/`) and the k6 client
-(`src/test/k6/generated/`) are generated from the application's OpenAPI description: never edit them by hand. **Any
-change to an endpoint, a request/response record or model, a validation rule, a security requirement or scope, an error
-response, or `OpenApiConfiguration` follows the `api-artifacts` skill**: document it with the OpenAPI annotations, cover
-it in `scenarios.yaml`, regenerate, and commit the result with the change.
+The Postman collection and specification (`postman/collections/`, `postman/specs/`) are generated from the
+application's OpenAPI description: never edit them by hand. **Any change to an endpoint, a request/response record or
+model, a validation rule, a security requirement or scope, an error response, or `OpenApiConfiguration` follows the
+`api-artifacts` skill**: document it with the OpenAPI annotations, cover it in `scenarios.yaml`, regenerate, and commit
+the result with the change.
+
+**Every change of the API also updates the performance test scripts** (`src/test/k6/`, written by hand). Only read
+endpoints are in scope for now. `PerformanceScriptsConsistencyTest` fails when a list endpoint is in no script and has
+no stated reason for that.
 
 `scripts/check-api-compatibility.sh` (oasdiff) fails when a change breaks the clients of the same major version. Prefer
 a compatible change; if it is on purpose, a commit says it (`feat!: ...` or `BREAKING CHANGE: ...`).

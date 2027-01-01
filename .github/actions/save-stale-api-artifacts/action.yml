@@ -12,7 +12,7 @@ runs:
       shell: bash
       run: |
         ./scripts/generate-api-artifacts.sh
-        git add --all -- postman security src/test/k6/generated
+        git add --all -- postman security
         git diff --cached --binary > "$RUNNER_TEMP/artifacts.patch"
         if [ -s "$RUNNER_TEMP/artifacts.patch" ]; then stale=true; else stale=false; fi
         echo "stale=$stale" >> "$GITHUB_OUTPUT"
