@@ -9,5 +9,12 @@
     },
     "scripts": {
         "typecheck": "tsc --noEmit"
+    },
+    "overrides": {
+        "@faker-js/faker": "^10.5.0",
+        "js-yaml": "^4.3.3",
+        "@ibm-cloud/openapi-ruleset": {
+            "minimatch": "^11.0.25"
+        }
     }
 }
