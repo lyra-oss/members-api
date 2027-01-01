@@ -53,15 +53,6 @@ class ReadReplicaTest {
     }
 
     @Test
-    void refusesAReplicaTogetherWithTheCache() {
-        this.environment.setProperty(ReadReplica.READER_URL, READER);
-        this.environment.setProperty("members.cache.enabled", "true");
-
-        assertThatThrownBy(() -> this.replica.customize(this.hibernate))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("members.cache.enabled");
-    }
-
-    @Test
     void givesTheReplicasConnectionsOnlyWhileAReadOnlyTransactionBegins() throws SQLException {
         final ConnectionProvider connections = this.connections();
         final TransactionExecution query = mock();

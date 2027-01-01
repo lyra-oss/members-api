@@ -2,8 +2,8 @@
 
 REST API for the members of Lyra: schools, classrooms, adults (parents and teachers) and their kids.
 
-Java 25, Spring Boot 4, PostgreSQL, Auth0, and an optional Valkey cache. It ships as one GraalVM native image that runs
-as an HTTP server or as an AWS Lambda function.
+Java 25, Spring Boot 4, PostgreSQL and Auth0. It ships as one GraalVM native image that runs as an HTTP server or as an
+AWS Lambda function.
 
 ## Requirements
 
@@ -86,12 +86,7 @@ Set these as environment variables. Each is also a Spring property (`SPRING_DATA
 | `SPRING_DATASOURCE_PASSWORD`                           | none                           | Database password. Without one, and with `AWS_REGION`, IAM login  |
 | `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` | required                       | Auth0 tenant, such as `https://<tenant>.us.auth0.com/`            |
 | `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES`  | `https://api.lyra.edu/members` | The API's identifier                                              |
-| `MEMBERS_CACHE_ENABLED`                                | `false`                        | Turns the [cache](docs/cache.md) on                               |
-| `MEMBERS_CACHE_ADDRESS`                                | `redis://localhost:6379`       | Valkey address, `rediss://` with TLS                              |
-| `MEMBERS_CACHE_USER`                                   | none                           | ElastiCache user for IAM login                                    |
-| `MEMBERS_CACHE_NAME`                                   | none                           | Replication group, only with a user                               |
-| `MEMBERS_CACHE_CA`                                     | none                           | CA in PEM, for a certificate that Java does not trust             |
-| `MEMBERS_DATABASE_READER_URL`                          | none                           | [Read replica](docs/database.md#read-replica). Not with the cache |
+| `MEMBERS_DATABASE_READER_URL`                          | none                           | [Read replica](docs/database.md#read-replica) for the queries    |
 
 Other variables:
 
@@ -145,7 +140,7 @@ Don't edit generated files by hand: the pre-commit hook [rejects it](docs/contri
 | Path                               | Contents                                                          |
 |------------------------------------|-------------------------------------------------------------------|
 | `src/main/java/.../adult`, `school`, `kid` | The modules, each with `rest`, `application` and `domain` |
-| `src/main/java/.../config`         | Shared security, web, persistence and cache setup                 |
+| `src/main/java/.../config`         | Shared security, web and persistence setup                        |
 | `src/main/resources/db/migration`  | Flyway migrations                                                 |
 | `src/test`                         | Tests, Postman scenarios and k6 scripts (`src/test/k6`)           |
 | `infra/`                           | Terraform for Auth0, GitHub and AWS                               |
@@ -160,7 +155,6 @@ Don't edit generated files by hand: the pre-commit hook [rejects it](docs/contri
 | [Authorization](docs/authorization.md)     | Permissions, roles and client applications           |
 | [API](docs/api.md)                         | Postman, mock, breaking changes, generated files     |
 | [Database](docs/database.md)               | Schema, migrations and the read replica              |
-| [Cache](docs/cache.md)                     | How the Valkey cache stays correct                   |
 | [Testing](docs/testing.md)                 | Each kind of test                                    |
 | [Contributing](docs/contributing.md)       | Formatting, Git hooks and protected files            |
 | [CI](docs/ci.md)                           | Pipeline, what fails the build and the image         |

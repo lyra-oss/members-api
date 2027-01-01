@@ -33,7 +33,7 @@ variable "database_multi_az" {
 }
 
 variable "database_reader" {
-  description = "Adds a read replica for the application's queries, in place of its cache. It costs as much as the database."
+  description = "Adds a read replica for the application's queries. It costs as much as the database."
   type        = bool
   default     = false
 }

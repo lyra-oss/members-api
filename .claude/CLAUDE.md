@@ -46,7 +46,7 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   to make a change. Keep it short and to the point, with commands that you have run. No design rationale, no internals.
 - How and why things work goes in `docs/`: read the one for the area before you change it, and update it with the
   change. `architecture.md` (modules, layers, CQRS, locking), `authorization.md` (permissions, roles, consumers),
-  `api.md` (Postman, mock, breaking changes), `database.md` (migrations, read replica), `cache.md`, `testing.md`,
+  `api.md` (Postman, mock, breaking changes), `database.md` (migrations, read replica), `testing.md`,
   `ci.md` (jobs, what fails the build, the image), `contributing.md` (formatting, hooks, protected files),
   `infrastructure.md`, `releases.md`.
 - A new command or environment variable goes in the README too.

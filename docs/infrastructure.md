@@ -168,11 +168,10 @@ image is gone stops working.
 
 | File                                  | What it creates                                                                   |
 |---------------------------------------|-----------------------------------------------------------------------------------|
-| `cache.tf`                            | a Valkey in ElastiCache with its own KMS key, that only an IAM login gets into    |
 | `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups, and its replica  |
 | `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
-| `network.tf`, `firewall.tf`           | the network around them: who reaches the database and the cache                   |
+| `network.tf`, `firewall.tf`           | the network around them: who reaches the database                                 |
 
 [`modules/service`](../infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the
 container image, the role it runs as, and the routes that send it the requests for `/v0` and under it.
@@ -188,9 +187,6 @@ Nobody handles a password:
 - **The application** logs in to the database as `members_api` with IAM. The function's role signs a token that RDS
   takes as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
   `SPRING_DATASOURCE_PASSWORD` is not.
-- **The application** logs in to the cache the same way, as the ElastiCache user `members-api` (`IamCacheLogin`), where
-  `MEMBERS_CACHE_USER` names one. Only the functions reach the cache, as the security groups say, and only their
-  roles may `elasticache:Connect` to it.
 - **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
   changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
 
@@ -214,16 +210,8 @@ That is one of the settings that the application has only on AWS, at the end of
 [`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it
 runs on Lambda, so Terraform has nothing to say about them.
 
-The cache is two nodes of the smallest size (`cache.t4g.micro`, the platform module's `cache_node_type`), in two zones,
-so that one takes over if the other or its zone fails. AWS bills each by the hour: together about 20 to 26 US dollars a
-month in Ireland, estimated from third-party price lists
-([ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/) has the current price). What they write to disk is
-encrypted with a [KMS key of their own](https://aws.amazon.com/kms/pricing/): 1 US dollar a month, up to 3 after two
-yearly rotations. While the cache is away, the functions read the database ([Cache](cache.md)).
-
 `database_reader` adds a [read replica](database.md#read-replica), `false` by default: it is for when the database is
-the limit. It is another instance of the database's size, billed as one, and twice with `database_multi_az`. The
-functions then run without the cache, though its nodes stay, and stay billed, until they are removed from the platform.
+the limit. It is another instance of the database's size, billed as one, and twice with `database_multi_az`.
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
@@ -276,7 +264,7 @@ account added to the registry's `environment_account_ids`. Its workspace takes t
 | `image_repository`  | The registry's output `repository_url`                                                   |
 | `issuer`            | `https://<domain>/` of production's own Auth0 tenant, never the development one          |
 | `database_multi_az` | Optional, `false` by default: `true` keeps a standby database in another zone, for money |
-| `database_reader`   | Optional, `false` by default: `true` adds a read replica for the queries, without cache  |
+| `database_reader`   | Optional, `false` by default: `true` adds a read replica for the queries                 |
 
 Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
 required reviewer on the environment `production`, a deployment to it stops.

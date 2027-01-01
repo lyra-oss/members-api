@@ -72,8 +72,7 @@ each:
   answer it.
 
 `CqrsRulesTest`, `CqrsReadModelRulesTest` and `CqrsWebRulesTest` enforce it: a query that writes or locks, a command
-that reads the read model, and a `GET` that runs a command each fail the build. A read by id is cached as a query
-result, which any write to its table invalidates, and no longer as an entity.
+that reads the read model, and a `GET` that runs a command each fail the build.
 
 A class is public only if another package uses it (`VisibilityRulesTest`).
 
@@ -106,7 +105,7 @@ query has no order of its own (`JpaRepositoryRulesTest`).
 The database is asked in JPQL, the language of JPA, or by the name of a repository's method. `JpqlRulesTest` fails for
 SQL, and for what only Hibernate's own language (HQL) allows, such as a `limit` or a `select` without a `from`. Two
 things stay in SQL: the migrations, since JPA has no language to change a schema, and the tests that need PostgreSQL
-without the application (its plans, roles and logs, rows for a migration to find, a change behind the cache).
+without the application (its plans, roles and logs, rows for a migration to find).
 
 ## Between modules
 

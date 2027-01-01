@@ -4,7 +4,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.config.cache.CachedQuery;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -30,7 +29,6 @@ public interface ClassroomRepository
      *
      * @return the number of classrooms at that school
      */
-    @CachedQuery
     long countBySchoolId(final UUID schoolId);
 
     /**
@@ -41,7 +39,6 @@ public interface ClassroomRepository
      *
      * @return the ids of the classrooms the teacher is the tutor of, or a member of the teaching staff of
      */
-    @CachedQuery
     @Query(
             "select c.id from Classroom c where c.tutorId = :teacherId " +
             "union select c.id from Classroom c join c.teacherIds t where t = :teacherId"
@@ -56,7 +53,6 @@ public interface ClassroomRepository
      *
      * @return {@code true} if it is
      */
-    @CachedQuery
     boolean existsByIdAndSchoolId(final UUID id, final UUID schoolId);
 
     /**
@@ -67,7 +63,6 @@ public interface ClassroomRepository
      *
      * @return {@code true} if the teacher is its tutor or on its teaching staff
      */
-    @CachedQuery
     @Query(
             "select case when count(c) > 0 then true else false end from Classroom c left join c.teacherIds t " +
             "where c.id = :classroomId and (c.tutorId = :teacherId or t = :teacherId)"
@@ -107,7 +102,6 @@ public interface ClassroomRepository
      *
      * @return {@code true} if they are that school's director
      */
-    @CachedQuery
     @Query(
             "select case when count(c) > 0 then true else false end from Classroom c " +
             "where c.id = :classroomId and c.school.directorId = :adultId"

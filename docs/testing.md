@@ -88,10 +88,7 @@ Docker), and asks how each statement would run with sequential scans off. It fai
 index to find some rows of it: add the index, or write the query so that one can serve it. A list without a filter reads
 everything on purpose, and is not a finding, even when it sorts the whole table for each page.
 
-`CachedRequestsTest` sends the same requests with the [cache](cache.md) on (it needs Docker): a read sent again must ask
-the database nothing.
-
-Neither of the first two tests measures time: a query can be slow because a table has grown. On AWS, the database
+Neither of these tests measures time: a query can be slow because a table has grown. On AWS, the database
 [logs the statements that take long](infrastructure.md).
 
 ## Coverage and mutation tests

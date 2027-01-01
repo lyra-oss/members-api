@@ -4,7 +4,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.config.cache.CachedQuery;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -24,7 +23,6 @@ public interface StaffMemberRepository
         extends CrudRepository<StaffMember, UUID> {
 
     @Override
-    @CachedQuery
     boolean existsById(final UUID id);
 
     /**
@@ -34,7 +32,6 @@ public interface StaffMemberRepository
      *
      * @return the ids of the school's teachers
      */
-    @CachedQuery
     @Query("select s.id from StaffMember s where s.school.id = :schoolId")
     Set<UUID> findTeacherIdsBySchoolId(final @Param("schoolId") UUID schoolId);
 
@@ -45,7 +42,6 @@ public interface StaffMemberRepository
      *
      * @return the number of teachers at that school
      */
-    @CachedQuery
     long countBySchoolId(final UUID schoolId);
 
     /**

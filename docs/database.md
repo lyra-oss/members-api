@@ -127,8 +127,6 @@ database answers everything. When it is set:
   of its own.
 - A replica lags the database, usually by little and without any limit. A `GET` right after a change may not show it,
   and a permission that was just taken away still reads for that long. A command answers with what it wrote.
-- The [cache](cache.md) has to be off: what a query read from a replica that lags would stay in it as if it were current.
-  The application refuses to start with both.
 
 `ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. On AWS,
 the variable `database_reader` adds the replica ([Infrastructure](infrastructure.md)).

@@ -37,11 +37,11 @@ class ClassroomsOfAnApplicationTest
     void listsTheClassroomsOfItsSchoolAlone() {
         this.asItsApplication();
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.views.findViewsOfSchool(this.own.getId(), Classroom.ORDER.of(pageable)))
+        when(this.views.findViewsBySchoolId(this.own.getId(), Classroom.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aClassroom(this.own)))));
 
         assertEquals("A", this.queries.findAll(pageable).getContent().getFirst().group());
-        verify(this.views, never()).findViews(any(Pageable.class));
+        verify(this.views, never()).findViewsBy(any(Pageable.class));
     }
 
     @Test
@@ -49,7 +49,7 @@ class ClassroomsOfAnApplicationTest
         authenticateWithoutAPerson(CLASSROOMS_READ);
 
         assertTrue(this.queries.findAll(PageRequest.of(0, 20)).isEmpty());
-        verify(this.views, never()).findViews(any(Pageable.class));
+        verify(this.views, never()).findViewsBy(any(Pageable.class));
     }
 
     @Test
