@@ -90,15 +90,14 @@ class ParentPolicyTest {
 
     @Test
     void onlyTheParentThemselfOrAnAdminReadsAParent() {
-        final UUID   id     = UUID.randomUUID();
-        final Adult parent = anAdult(id);
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(parent.getId()));
+        final UUID id = UUID.randomUUID();
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(id));
         authenticateAs(UUID.randomUUID(), "parent");
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(parent.getId()));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(id));
         authenticateAs(id, "parent");
-        assertDoesNotThrow(() -> this.policy.authorizeRead(parent.getId()));
+        assertDoesNotThrow(() -> this.policy.authorizeRead(id));
         authenticateAs(UUID.randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeRead(parent.getId()));
+        assertDoesNotThrow(() -> this.policy.authorizeRead(id));
     }
 
     @Test

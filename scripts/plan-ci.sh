@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Decides which CI jobs a change needs. It reads the paths the change touches (one per line, on standard input; a line
 # with just "*" means "unknown, assume everything") and prints one "job=true|false" line per job, ready for
-# $GITHUB_OUTPUT. This is the only place that lists which files can affect which job (see README, "Continuous
-# integration"), and PlanCiScriptTest holds it to what the jobs read.
+# $GITHUB_OUTPUT. This is the only place that lists which files can affect which job (see
+# docs/ci.md), and PlanCiScriptTest holds it to what the jobs read.
 #
 # A file that is not listed below is application code: it starts the whole pipeline, so a path nobody thought of never
 # skips work. Building and verifying the image takes twice as long as the rest, so what neither the image nor the

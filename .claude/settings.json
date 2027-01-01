@@ -2,6 +2,7 @@
     "permissions": {
         "allow": [
             "mcp__codegraph__*",
+            "mcp__aws-knowledge__*",
             "Bash(./mvnw validate *)",
             "Bash(./mvnw test *)",
             "Bash(./mvnw verify *)",

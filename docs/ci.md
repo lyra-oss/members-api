@@ -1,0 +1,150 @@
+# Continuous integration
+
+One workflow, [`ci.yml`](../.github/workflows/ci.yml), runs for every push and pull request. Its first job, `changes`,
+decides which of the others run: from the event that started it ([`scripts/plan-run.sh`](../scripts/plan-run.sh)) and from
+the files a change touches. The list of those is [`scripts/plan-ci.sh`](../scripts/plan-ci.sh), and `PlanCiScriptTest` holds
+it to what the jobs read. A file that script does not know runs everything. Try it on your own change:
+
+```shell
+git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
+```
+
+| Job               | Runs for                                       | What it does                                                                                                                |
+|-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
+| `dependency-scan` | `pom.xml`                                      | Grype on the libraries that the application ships                                                                           |
+| `java`            | code, scripts, actions, `infra/`, workflows    | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, SonarCloud              |
+| `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
+| `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](../.github/workflows/terraform.yml): checks, and on `main` the apply of a planned commit; `terraform-plan`, checks and plan elsewhere |
+| `infra-tests`     | `infra/` or other workflows, when no `java`    | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
+| `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                         |
+| `k6`              | k6's npm files alone                           | the type check                                                                                                              |
+| `publish`         | a new image on `main`, a release tag           | [`publish.yml`](../.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag                 |
+| `candidate`       | a push to a release branch                     | [`release-candidate.yml`](../.github/workflows/release-candidate.yml): tags the next one, once the checks passed               |
+| `CI result`       | always                                         | passes when every job that was needed passed                                                                                |
+
+`native` takes about 13 minutes and `java` 7, almost 3 of them for the mutation tests. So a change to nothing but unit
+tests, Terraform tests, the scripts of the release or an action that `native` does not use skips `native`, and only a
+change to the code or its unit tests runs the mutation tests. `PlanCiImageTest` holds the list to what `native` runs and
+to the classes that the integration tests use.
+
+The branch ruleset requires `CI result` (and the pull request title check) and nothing else, from the pull request and
+from the merge queue. A workflow with a required check must run on `merge_group` too: the queue waits an hour for the
+check and then gives up. A job that a change does not need is skipped, and GitHub counts a skipped job as passed; a path
+filter on the trigger would leave the required check pending for ever, so there is none. When you add a job, add it to
+`needs` of `CI result` and to `plan-ci.sh`.
+
+What runs depends on the event:
+
+- **Pull request (to `main` or a release branch), manual run:** everything the files call for. A new push to a pull
+  request replaces its run in progress.
+- **Merge queue:** what the pull request ran, on the commit that will be `main`: the pull request on top of all that is
+  merged or queued before it. So a pull request needs no update when `main` moves. It sends no report to SonarCloud or
+  code scanning, which follow branches and pull requests. A pull request whose checks fail there leaves the queue.
+- **Push to `main`:** what only `main` can do: apply the infrastructure, publish the image that the queue tested, and
+  report to SonarCloud and code scanning, which compare each pull request with that. If the queue tested no image for the
+  commit (an administrator may merge without it), or the infrastructure changed, `native` builds and tests one. Every
+  commit gets its run.
+- **Push to a release branch, or of a release tag (`v*`):** everything, whatever the files, and a later push doesn't
+  cancel it. A release branch takes direct pushes, so this run is its check. SonarCloud analyses `main` and pull
+  requests to it only.
+- **Push to another branch with no pull request:** the checks that need no secret (format, build, unit tests,
+  coverage, the API artifacts, Terraform's checks, the linters), so a branch gets feedback before it has a pull request.
+- **Push to a branch that has a pull request:** nothing; the pull request's run does the work once.
+- **Dependabot and `security/fix-*` branches:** the same pipeline, without the mutation tests and, while the change
+  holds only what the update writes (versions, lock files), without SonarCloud. Once it takes a change of the code to
+  make the new version work, SonarCloud analyses it like any other.
+
+In the merge queue and for a release tag, `native` pushes the verified image as `sha-<commit>`. The queue's commit becomes
+`main`, and `publish` adds the version tag to that same image, so what is published is what was tested. The two go to two
+packages:
+
+- `ghcr.io/lyra-oss/members-api-snapshot`, what `main` publishes. Only the latest image and those of the queue stay, and
+  nothing is published when a newer commit has reached `main`.
+- `ghcr.io/lyra-oss/members-api`, the releases. Nothing cleans it up.
+
+For a release tag, `publish` then attests the migration package, creates the GitHub release and starts its deployment.
+Whoever verifies a release asks for the signature of `publish.yml`, so no other workflow can sign one.
+
+An infrastructure change on `main` is applied before `native` runs against the tenant it produced. Anywhere else it is
+only planned, and `native` does not wait for that.
+
+The integration tests run once, against the native image. A GitHub-hosted runner for public repositories is free; to
+compile on a larger one, set the repository variable `NATIVE_RUNNER` to its label.
+
+Dependabot proposes the minor and patch updates of an ecosystem together, and waits a week after a release. When `CI`
+passes, `dependabot-auto-merge.yml` puts them in the merge queue, whatever the ecosystem, and the weekly vulnerability
+fixes too. It does so with a GitHub App of its own
+([`docs/infrastructure.md`](infrastructure.md#the-merge-app)). An update of a Terraform provider is planned like
+any change of Terraform ([`docs/infrastructure.md`](infrastructure.md#no-apply-without-a-plan)).
+`dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
+branch.
+
+## Before a push
+
+One command runs what CI will run for the files that you changed, committed or not, and ends with a list of the results:
+
+```shell
+./scripts/check-changes.sh           # everything this machine can check: some 5 minutes for a change of the code
+./scripts/check-changes.sh --quick   # what takes seconds: formatting, workflows, scripts, migrations, the API's clients
+```
+
+It asks `plan-ci.sh` which checks the files need. What a machine lacks (Docker, the Postman CLI) shows as `NOT RUN`,
+and only CI builds the native image, plans Terraform, and runs CodeQL and SonarCloud. `CheckChangesCoverageTest` fails
+when CI gets a check that this command does not have. The pre-push hook runs the quick ones (see
+[Git hooks](contributing.md#git-hooks)), and so does Claude Code before it finishes.
+
+## What fails the build
+
+| Check                                             | It fails when                                                                      |
+|---------------------------------------------------|------------------------------------------------------------------------------------|
+| Coverage (JaCoCo)                                 | less than 90 % of the lines or branches is covered, overall or in new code         |
+| Mutation tests (PIT)                              | a mutant survives                                                                  |
+| Null safety (NullAway, in the compiler)           | something that can be null (`@Nullable`) is used as if it could not                |
+| Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
+| The image (OSV-Scanner)                           | it has a critical vulnerability (CVSS 9.0) that the distribution has already fixed |
+| `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |
+| Migrations (Squawk)                               | a new one would lock or break a live version                                       |
+| The API (oasdiff)                                 | a change breaks its clients and no commit says so                                  |
+| Performance (k6)                                  | the smoke test is over its response times                                          |
+| Code (CodeQL)                                     | there is a new error or a high severity finding                                    |
+| Code (SonarCloud)                                 | the quality gate fails, or an issue of the pull request is open                    |
+
+CodeQL runs outside `ci.yml`, in GitHub's own setup, and the branch ruleset stops the merge. SonarCloud is a step of
+`java`, so it stops the merge through `CI result`, for whatever it analyses: the application, its tests, the scripts,
+the Terraform files, the workflows and the `pom.xml`. An issue marked there as accepted or as a false positive (with the
+reason) no longer counts. Its free plan analyses pull requests to `main` only, so those to a release branch are not
+held to it.
+
+A vulnerability can turn up when nothing changes, which must not stop whoever changes something else. So every Friday
+`weekly-vulnerability-fix.yml` looks for them in the dependencies, and opens a pull request with the versions that fix
+them. It also scans the published image. (The federation rule that authenticates Claude is pinned to that file.)
+
+To accept a vulnerability for a while, add it to `.grype.yaml` (dependencies) or `osv-scanner.toml` (the image) with a
+reason and a date. The results of the scans are in the repository's code scanning alerts. To run them:
+
+```shell
+./scripts/scan-dependencies.sh          # compared with origin/main; downloads some 230 MB of data once a day
+./scripts/scan-image.sh <reference>     # needs Docker
+./scripts/scan-infrastructure.sh        # needs Docker
+```
+
+## Container image
+
+`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. The same image is a
+plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
+[AWS Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter) starts next to the application and turns each
+event into an HTTP request. Its `AWS_LWA_*` environment variables configure it.
+
+On AWS the adapter compresses the answers (gzip or Brotli) of a caller that sends `Accept-Encoding`
+(`AWS_LWA_ENABLE_COMPRESSION`, in [`function.tf`](../infra/aws/modules/service/function.tf)). The image run as a plain
+HTTP server does not.
+
+The adapter comes from a small buildpack of our own, [`src/buildpacks/lambda-web-adapter`](../src/buildpacks), which the
+`native` profile adds to Paketo's. To update it, change the version in its `buildpack.toml` and the two digests in its
+`bin/build` together; Dependabot does not know about them. Each digest is the one layer of that architecture's image:
+
+```shell
+docker buildx imagetools inspect public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 --format '{{json .Manifest.Manifests}}'
+docker buildx imagetools inspect --raw public.ecr.aws/awsguru/aws-lambda-adapter@<digest of an architecture>
+```

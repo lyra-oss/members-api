@@ -19,8 +19,8 @@ client) is written once. It sets an environment up and nothing else: no accounts
   in `deployments.tfdeploy.hcl`. The application is the tenant's machine-to-machine one for the Management API, with
   the `read`, `create`, `update` and `delete` scopes of every resource the module manages (including
   `connections_options`, `client_credentials` and `client_grants`; a missing one shows up as a 403, or as a plan that
-  never settles). The consumers' grants are only made once a consumer is listed (README, "Applications that call on
-  their own behalf").
+  never settles). The consumers' grants are only made once a consumer is listed
+  ([Authorization](authorization.md#applications-that-call-on-their-own-behalf)).
 - `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
   up after 12 rounds). Both fail when HCP Terraform refuses a request for half a minute. A Stack hides its sensitive
@@ -179,7 +179,7 @@ container image, the role it runs as, and the routes that send it the requests f
 
 The `environment` root takes what runs in `services`, for each version the release and its commit, such as `{ v0 = {
 release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform
-starts the [migration step](../README.md#the-migration-step) of a version's release inside the network, waits for it,
+starts the [migration step](database.md#the-migration-step) of a version's release inside the network, waits for it,
 and only then changes its function. If a migration fails, the run stops there: the function stays as it was, and the
 next run tries again. A version left out of `services` is removed, its function and its path, but not the data.
 
@@ -219,29 +219,22 @@ environment can have a second one:
   service is usually back in less than 60 seconds, and in less than 10 minutes with one instance alone
   ([high availability](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html)).
 - `database_reader` sends the application's queries to it, through the cluster's
-  [read replica](../README.md#read-replica) address. It is the same instance: with both set there are two, not three.
+  [read replica](database.md#read-replica) address. It is the same instance: with both set there are two, not three.
   The application does not fall back to the writer, so queries can fail while the reader is replaced.
 
-Each instance is billed by the hour, and the storage and each read or write of it apart. In Ireland, with 20 GB,
-before those reads and writes (0.22 US dollars a million), estimated from AWS's price list of December 2026
-([current prices](https://aws.amazon.com/rds/aurora/pricing/)):
+AWS bills each instance by the hour, also when nobody uses the API, so a second one costs as much as the first. It bills
+the storage once, by what it holds, and each read or write of it
+([current prices](https://aws.amazon.com/rds/aurora/pricing/)).
 
-| `database_instance_class`  | Instances | US dollars a month |
-|----------------------------|-----------|--------------------|
-| `db.t4g.medium`, default   | 1         | 59                 |
-| `db.t4g.medium`            | 2         | 116                |
-| `db.r8g.large`             | 2         | 446                |
-
-The default is the smallest that Aurora takes. AWS advises the `t` classes
+The default `database_instance_class`, `db.t4g.medium`, is the smallest that Aurora takes. AWS advises the `t` classes
 [for development and tests only](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.DBInstanceClass.Types.html):
-give production `db.r8g.large` or larger.
+give production `db.r8g.large` or larger, which costs several times as much.
 
-The database has a [KMS key of its own](https://aws.amazon.com/kms/pricing/), which rotates every 90 days: 1 US dollar a month, up to
-3 after the second rotation. Besides the cluster's week of backups,
-[AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for 35 days, which stays when
-the cluster is deleted and is billed by what it holds. So what is removed from the database can stay in a copy for those
-35 days.
-
+The database has a KMS key of its own, which rotates every 90 days. AWS bills it
+[by the month](https://aws.amazon.com/kms/pricing/), and for more after each of its first two rotations. Besides the
+cluster's week of backups, [AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for
+35 days, which stays when the cluster is deleted and is billed by what it holds. So what is removed from the database
+can stay in a copy for those 35 days.
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
@@ -249,7 +242,7 @@ from inside a network: AWS bills it by the hour, also when nobody uses the API.
 ## The AWS accounts
 
 There is no AWS account yet. Until then the integration tests apply all of this to an emulator (see
-[Testing](../README.md#testing)). When there are accounts, one for the registry and one for each environment, do this
+[Testing](testing.md)). When there are accounts, one for the registry and one for each environment, do this
 once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
