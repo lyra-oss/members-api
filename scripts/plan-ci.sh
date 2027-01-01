@@ -44,8 +44,8 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
   case "$file" in
     infra/*.tf | infra/*.js | .github/workflows/*.yml) sources=true ;;
-    scripts/auth0-stack.sh | scripts/hcp-stack.sh | scripts/aws-stack.sh) sources=true ;;
-    scripts/scan-infrastructure.sh) sources=true ;;
+    scripts/auth0-stack.sh | scripts/hcp-stack.sh | scripts/aws-stack.sh | \
+      scripts/scan-infrastructure.sh) sources=true ;;
     *) ;;
   esac
   # What the scan of the dependencies reads: nothing else can bring a vulnerability.

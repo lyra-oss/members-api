@@ -38,7 +38,7 @@ abstract class AwsEnvironmentFixture {
         final Path commands = this.repository.commands().directory();
         this.repository.write("scripts/aws-stack.sh", """
                 case "$1" in
-                    outputs) cat '%1$s/outputs' ;;
+                    outputs) echo "read $2" >> '%1$s/calls'; cat '%1$s/outputs' ;;
                     apply)
                         services=$(sed -n "s/^    $2 = //p" infra/aws/releases.tfdeploy.hcl)
                         echo "applied $2 $services removed:${*:3}" >> '%1$s/calls'

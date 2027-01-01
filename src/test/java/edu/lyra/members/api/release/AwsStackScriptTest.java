@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,6 +32,20 @@ class AwsStackScriptTest extends AwsStackFixture {
 
         assertThat(this.stack("outputs", "staging").output().strip()).isEqualTo("{}");
         assertThat(this.stack("outputs", "qa").output().strip()).isEqualTo("{}");
+    }
+
+    // Else a deployment would take it that nothing runs, and might remove what does.
+    @ParameterizedTest
+    @ValueSource(strings = {"/stacks?", "stack-configuration-summaries", "stack-deployment-groups",
+                            "stack-deployment-runs", "stack-deployment-steps"})
+    void whatCannotBeReadIsAFailureAndNoEmptyAnswer(final String refused) {
+        this.hcpHas("succeeded", "succeeded", "no-op");
+        this.hcpRefuses(refused);
+
+        final TinyRepository.Result result = this.stack("outputs", "staging");
+
+        assertThat(result.status()).as(result.output()).isNotZero();
+        assertThat(result.output()).doesNotContain("{}");
     }
 
     @Test

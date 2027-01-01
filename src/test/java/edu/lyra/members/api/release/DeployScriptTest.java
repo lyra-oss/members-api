@@ -46,6 +46,15 @@ class DeployScriptTest extends AwsEnvironmentFixture {
                 .contains("    production = {" + service("v1", "1.4.0") + "}\n");
     }
 
+    // A second read that said less would allow the deletion of a live version.
+    @Test
+    void whatRunsAndWhatMayBeDeletedComeFromOneRead() {
+        assertThat(this.deploy("0.1.0", "staging", "true").status()).isZero();
+
+        // What runs there, then the endpoint after the change.
+        assertThat(this.repository.commands().calls()).filteredOn("read staging"::equals).hasSize(2);
+    }
+
     @ParameterizedTest
     @CsvSource({
             "0.1.0-RC2,  0.1.0-RC1, true,  true",

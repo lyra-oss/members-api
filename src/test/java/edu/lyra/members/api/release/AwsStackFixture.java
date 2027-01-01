@@ -36,6 +36,7 @@ abstract class AwsStackFixture {
      * @param change what the uploaded one does to a function of "v0"
      */
     void hcpHas(final String old, final String newer, final String change) {
+        // A group's summary is another resource, with an ID of its own: only a group's ID lists its runs.
         this.repository.commands().write("groups", """
                 {"data": [{"id": "gNs", "attributes": {"name": "staging_default"}},
                           {"id": "gNp", "attributes": {"name": "production_default"}}]}""");
@@ -48,6 +49,7 @@ abstract class AwsStackFixture {
                 status=pending-operator; [ ! -e "$here/approved" ] || status=succeeded
                 outputs() { echo '{"outputs": {"endpoint": {"change": {"after": "https://'$1'.example"}}}}'; }
                 run() { echo '{"data": [{"id": "'$1'", "attributes": {"status": "'$2'", "created-at": "1"}}]}'; }
+                [ ! -e "$here/broken" ] || case "$url" in *"$(cat "$here/broken")"*) exit 22 ;; esac
                 case "$url" in
                   *organizations/acme/stacks?*) echo '{"data": [{"id": "st1", "attributes":
                                                                   {"name": "members-api"}}]}' ;;
@@ -56,7 +58,7 @@ abstract class AwsStackFixture {
                      {"id": "c1"}}}},
                     {"attributes": {"sequence-number": 2}, "relationships": {"stack-configuration": {"data":
                      {"id": "c2"}}}}]}' ;;
-                  *stack-deployment-group-summaries) sed "s/gN/g$n/g" "$here/groups" ;;
+                  *stack-configurations/c?/stack-deployment-groups) sed "s/gN/g$n/g" "$here/groups" ;;
                   *stack-deployment-groups/g1?/stack-deployment-runs) run r1 %s ;;
                   *stack-deployment-groups/g2?/stack-deployment-runs) run r2 %s ;;
                   *stack-deployment-groups/g3s/stack-deployment-runs) run r3s $status ;;
@@ -75,6 +77,11 @@ abstract class AwsStackFixture {
                               "relationships": {"stack-deployment-group": {"data": {"id": "g3s"}}}}}' ;;
                   *) exit 9 ;;
                 esac""".formatted(old, newer));
+    }
+
+    /** HCP refuses every request whose URL says this. */
+    void hcpRefuses(final String url) {
+        this.repository.commands().write("broken", url);
     }
 
     TinyRepository.Result stack(final String... arguments) {

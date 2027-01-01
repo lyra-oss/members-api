@@ -19,23 +19,24 @@ stack=members-api
 source "$(dirname "$0")/hcp-stack.sh"
 cd "$(dirname "$0")/../infra/aws"
 
-# All the pages of a list, as one array.
+# Leaves in `listed` all the pages of a list, as one array. Not for use inside $(...), where a request that fails would
+# leave a list that is short, and the script would go on (see "get").
 list() {
-  local path=$1 page=1 answer all='[]' next
+  local path=$1 page=1 answer next
+  listed='[]'
   while true; do
     answer=$(get "$path?page%5Bsize%5D=100&page%5Bnumber%5D=$page")
-    all=$(jq -c --argjson all "$all" '$all + .data' <<< "$answer")
+    listed=$(jq -c --argjson all "$listed" '$all + .data' <<< "$answer")
     next=$(jq -r '.meta.pagination["next-page"] // empty' <<< "$answer")
     [[ -n $next ]] || break
     page=$next
   done
-  echo "$all"
 }
 
 # The ID of the group of the deployment in a configuration: nothing if the configuration has no such deployment.
 group_of() {
   local configuration=$1
-  get "stack-configurations/$configuration/stack-deployment-group-summaries" |
+  get "stack-configurations/$configuration/stack-deployment-groups" |
     jq -r --arg name "${deployment}_default" '.data[] | select(.attributes.name == $name) | .id'
 }
 
@@ -52,14 +53,14 @@ outputs_after() {
 }
 
 outputs() {
-  local stacks id summaries configurations configuration group run
-  stacks=$(list "organizations/$TF_CLOUD_ORGANIZATION/stacks")
+  local id configurations configuration group run
+  list "organizations/$TF_CLOUD_ORGANIZATION/stacks"
   id=$(jq -r --arg name "$stack" \
-    'map(select(.attributes.name == $name)) | if length == 1 then first.id else empty end' <<< "$stacks")
+    'map(select(.attributes.name == $name)) | if length == 1 then first.id else empty end' <<< "$listed")
   [[ -n $id ]] || fail "The organization $TF_CLOUD_ORGANIZATION does not have one Stack $stack."
-  summaries=$(list "stacks/$id/stack-configuration-summaries")
+  list "stacks/$id/stack-configuration-summaries"
   configurations=$(jq -r 'sort_by(-.attributes["sequence-number"]) | .[].relationships["stack-configuration"].data.id' \
-    <<< "$summaries")
+    <<< "$listed")
   for configuration in $configurations; do
     group=$(group_of "$configuration")
     [[ -n $group ]] || continue
@@ -90,7 +91,7 @@ apply() {
   upload
   mine=$(group_of "$configuration")
   [[ -n $mine ]] || fail "There is no deployment $deployment."
-  groups=$(get "stack-configurations/$configuration/stack-deployment-group-summaries" | jq -r '.data[].id')
+  groups=$(get "stack-configurations/$configuration/stack-deployment-groups" | jq -r '.data[].id')
   for group in $groups; do
     [[ $group != "$mine" ]] || continue
     run=$(latest_run "$group")

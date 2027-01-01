@@ -13,6 +13,8 @@ final class AwsEnvironment {
 
     private final String name;
 
+    private SortedMap<String, ReleasedCommit> found;
+
     AwsEnvironment(final String name) {
         if(! name.matches("[a-z]+")) {
             Commands.fail("\"" + name + "\" is no environment");
@@ -23,8 +25,16 @@ final class AwsEnvironment {
         this.name = name;
     }
 
-    // The release of each live version, such as "v0", as the last change that worked recorded it.
+    // The release of each live version, such as "v0", as the last change that worked recorded it. It is read once: what
+    // a change may delete must follow from what the change was made from.
     SortedMap<String, ReleasedCommit> running() {
+        if(this.found == null) {
+            this.found = this.read();
+        }
+        return new TreeMap<>(this.found);
+    }
+
+    private SortedMap<String, ReleasedCommit> read() {
         final String rows = this.output(
                 ".services // {} | to_entries[] | \"\\(.key) \\(.value.release)@\\(.value.commit)\"");
         return rows.lines().map(row -> row.split(" ")).collect(Collectors.toMap(
