@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Deleted;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import jakarta.validation.Valid;
@@ -82,6 +84,7 @@ public class SchoolCommandService {
         final School school = found.get();
         this.policy.authorizeDelete(school);
         this.repository.delete(school);
+        SecurityEvents.deleted(Deleted.SCHOOL, id);
         return true;
     }
 

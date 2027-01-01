@@ -6,6 +6,8 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMember;
@@ -99,6 +101,7 @@ public class SchoolStaffCommandService {
         if(! onStaff) {
             throw new DirectorNotOnStaffException("Teacher %s does not work at this school".formatted(teacherId));
         }
+        SecurityEvents.passed(Held.DIRECTOR, school.get().getDirectorId(), teacherId, schoolId);
         school.get().setDirectorId(teacherId);
         this.repository.save(school.get());
         log.debug("Appointed teacher {} director of school {}", teacherId, schoolId);
@@ -116,6 +119,7 @@ public class SchoolStaffCommandService {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_UPDATE);
         return this.repository.findById(schoolId).map(school -> {
             this.policy.authorizeDirectorChange(school);
+            SecurityEvents.passed(Held.DIRECTOR, school.getDirectorId(), null, schoolId);
             school.setDirectorId(null);
             this.repository.save(school);
             log.debug("Removed the director of school {}", schoolId);

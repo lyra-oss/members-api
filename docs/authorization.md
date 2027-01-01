@@ -91,3 +91,24 @@ dashboard under *Applications*. It asks `https://<tenant>/oauth/token` for the a
 
 The application records who called: the logs carry `client.id` beside `user.id`, and a row that a consumer
 created or changed would name it as `client:<client ID>`.
+
+## Security events
+
+The log says who was refused, who was given or lost a role, and what was deleted
+([OWASP ASVS 5.0, V16.3](https://github.com/OWASP/ASVS/tree/master/5.0)). Each entry starts with `Security event:` and
+names ids alone, never a name or a mail. `by` is the caller: a person's id, `client:<client ID>` for an application, or
+`-` for nobody.
+
+| Event             | When                                                                             |
+|-------------------|----------------------------------------------------------------------------------|
+| `request-refused` | A request is answered `401` or `403`: method, route and the ids in its path      |
+| `role-granted`    | Somebody becomes a parent, a teacher, a school's director or a classroom's tutor |
+| `role-removed`    | Somebody stops being one                                                         |
+| `deleted`         | A kid, a school or a classroom is deleted                                        |
+
+A change is written once the database keeps it (`SecurityEvents`), so one that is rolled back or run again leaves no
+false entry. A new use case that gives, takes or deletes calls `SecurityEvents`. An entry point that is not HTTP has to
+write its own refusals.
+
+The path of a request is whatever the caller typed, so the entry keeps only the ids in it, and the route only if the
+request got as far as matching one: a `401` usually has none.

@@ -57,6 +57,7 @@ class SpringSecurityConfiguration {
             final JwtAuthenticationConverter jwtAuthenticationConverter,
             @Qualifier("requestMappingHandlerMapping") final RequestMappingHandlerMapping handlerMapping
     ) {
+        final LoggedRefusals refusals = new LoggedRefusals();
         //@formatter:off
         return http.authorizeHttpRequests(auth -> auth
                            .dispatcherTypeMatchers(DispatcherType.ERROR)
@@ -67,7 +68,12 @@ class SpringSecurityConfiguration {
                                    .access(new SecurityRequirementAuthorizationManager(handlerMapping)))
                    .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                    .csrf(AbstractHttpConfigurer::disable)
+                   // Both, for a request with a token that is refused and for one with none.
+                   .exceptionHandling(refused -> refused.authenticationEntryPoint(refusals)
+                                                        .accessDeniedHandler(refusals))
                    .oauth2ResourceServer(oauth2 -> oauth2
+                           .authenticationEntryPoint(refusals)
+                           .accessDeniedHandler(refusals)
                            .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
                    .addFilterAfter(new JwtMdcFilter(), BearerTokenAuthenticationFilter.class)
                    .build();

@@ -6,6 +6,9 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Deleted;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
@@ -62,6 +65,7 @@ public class ClassroomCommandService {
         classroom.setTutorId(tutorId);
         final Classroom saved = this.classroomRepository.save(classroom);
         log.debug("Created classroom {} at school {}", saved.getId(), school.getId());
+        SecurityEvents.passed(Held.TUTOR, null, tutorId, saved.getId());
         return this.mapper.toView(saved);
     }
 
@@ -105,6 +109,8 @@ public class ClassroomCommandService {
         final Classroom classroom = found.get();
         this.policy.authorizeDelete(classroom);
         this.classroomRepository.delete(classroom);
+        SecurityEvents.passed(Held.TUTOR, classroom.getTutorId(), null, id);
+        SecurityEvents.deleted(Deleted.CLASSROOM, id);
         return true;
     }
 

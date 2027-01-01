@@ -7,6 +7,8 @@ import java.util.function.BiConsumer;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import lombok.AccessLevel;
@@ -55,7 +57,10 @@ public class ClassroomStaffCommandService {
      */
     public boolean setTutor(final UUID classroomId, final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
-        return this.linkTeacher(classroomId, teacherId, Classroom::setTutorId);
+        return this.linkTeacher(classroomId, teacherId, (classroom, id) -> {
+            SecurityEvents.passed(Held.TUTOR, classroom.getTutorId(), id, classroomId);
+            classroom.setTutorId(id);
+        });
     }
 
     private boolean linkTeacher(
@@ -108,6 +113,7 @@ public class ClassroomStaffCommandService {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
         return this.classroomRepository.findById(classroomId).map(classroom -> {
             this.policy.authorizeUpdate(classroom);
+            SecurityEvents.passed(Held.TUTOR, classroom.getTutorId(), null, classroomId);
             classroom.setTutorId(null);
             this.classroomRepository.save(classroom);
             log.debug("Removed the tutor of classroom {}", classroomId);
