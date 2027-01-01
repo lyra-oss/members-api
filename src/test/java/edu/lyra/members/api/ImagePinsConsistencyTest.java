@@ -26,6 +26,12 @@ class ImagePinsConsistencyTest extends InfrastructureFixture {
                 .isEqualTo(valueIn("pom.xml", "<java.version>(\\d+)</java.version>"));
     }
 
+    // Terraform names the copy of Amazon, whose tags it refuses to list to Dependabot: Docker Hub does not.
+    @Test
+    void theMigrationsImageIsNamedAsDockerHubNamesIt() {
+        assertThat(read(MIGRATIONS)).contains("image: maven:");
+    }
+
     @Test
     void theImageIsBuiltWithThePinnedBuilder() {
         assertThat(Workflow.named("ci.yml").jobs().get("native").toString())
