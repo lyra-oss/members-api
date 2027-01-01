@@ -47,6 +47,15 @@ class AwsTrustConsistencyTest extends InfrastructureFixture {
     }
 
     @Test
+    void aDeploymentNamesTheIdentitiesThatItMayChange() {
+        final String role = valueIn(TRUST, "(?s)\\n  Deployment:\\n(.+)\\nOutputs:");
+
+        assertThat(Pattern.compile("(?<!Not)Action: [^\\n]*iam:[^\\n]*\\n\\s+Resource: '\\*'").matcher(role).results())
+                .isEmpty();
+        assertThat(role).contains(":role/aws-service-role/*'");
+    }
+
+    @Test
     void terraformManagesTheRolesOfTheApplicationButNotItsOwn() {
         final String managed = valueIn(TRUST, ":role/([^*'\\s]+)\\*'");
         for(final String module : new String[]{"platform", "registry", "service"}) {

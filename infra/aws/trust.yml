@@ -117,7 +117,7 @@ Resources:
                 Condition: { StringLike: { 'app.terraform.io:sub': '*:operation:apply' } }
               - Effect: Allow
                 Action: [ 'iam:CreateServiceLinkedRole', 'iam:DeleteServiceLinkedRole' ]
-                Resource: '*'
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-service-role/*'
                 Condition: { StringLike: { 'app.terraform.io:sub': '*:operation:apply' } }
               - Effect: Allow
                 Action: iam:*
