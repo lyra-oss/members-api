@@ -36,4 +36,4 @@ scripts:
       pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
     language: text/javascript
 examples: ./.resources/Create a classroom in a school that does not exist.resources/examples
-order: 3000
+order: 4000

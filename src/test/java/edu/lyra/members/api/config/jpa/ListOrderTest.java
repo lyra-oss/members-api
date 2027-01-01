@@ -10,6 +10,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.HateoasSortHandlerMethodArgumentResolver;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -80,7 +82,7 @@ class ListOrderTest {
                 .isEqualTo(PageRequest.of(1, 2, Sort.by(Sort.Order.desc("surnameOrder"), Sort.Order.asc("nameOrder"),
                                                         Sort.Order.desc("surname"), Sort.Order.asc("name"),
                                                         Sort.Order.asc("id"))));
-        assertThat(page.getSort()).isEqualTo(asked.and(Sort.by("id")));
+        assertThat(page.getSort()).isEqualTo(asked);
         assertThat(page.getContent()).containsExactly("c", "d");
         assertThat(page.getTotalElements()).isEqualTo(5);
     }
@@ -99,11 +101,25 @@ class ListOrderTest {
     }
 
     @Test
-    void aFieldThatIsAskedForAgainOnlyCountsTheFirstTime() {
-        final Sort asked = Sort.by(Sort.Order.desc("mail"), Sort.Order.asc("name"), Sort.Order.asc("mail"),
-                                   Sort.Order.desc("id"), Sort.Order.desc("name"), Sort.Order.asc("id"));
-        assertThat(this.order.of(PageRequest.of(0, 5, asked)).getSort())
-                .isEqualTo(Sort.by(Sort.Order.desc("mail"), Sort.Order.asc("name"), Sort.Order.desc("id")));
+    void anOrderThatNamesAFieldAgainIsRefused() {
+        final Pageable again = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("mail"), Sort.Order.asc("name"),
+                                                            Sort.Order.asc("mail")));
+        assertThatThrownBy(() -> this.order.of(again))
+                .isInstanceOf(InvalidListRequestException.class).hasMessage("The list is sorted by mail more than once");
+    }
+
+    @Test
+    void theLinksToTheOtherPagesSortByOneParameter() {
+        assertThat(this.sortOfTheLinks(PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "mail"))))
+                .containsExactly("mail,desc");
+        assertThat(this.sortOfTheLinks(PageRequest.of(0, 5))).containsExactly("name,surname,asc");
+    }
+
+    private List<String> sortOfTheLinks(final Pageable asked) {
+        final Page<String>         page = this.order.page(asked, Page::empty);
+        final UriComponentsBuilder link = UriComponentsBuilder.newInstance();
+        new HateoasSortHandlerMethodArgumentResolver().enhance(link, null, page.getSort());
+        return link.build().getQueryParams().get("sort");
     }
 
     @Test

@@ -17,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.core.ResolvableType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.method.HandlerMethod;
 
@@ -29,9 +28,9 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
  * controller method: {@code 201 Created} (with its {@code Location} header) for a {@code POST}, {@code 204 No
  * Content} for any other method returning a bodiless {@link ResponseEntity}, which changes a resource and so can also
  * end in a {@code 409} when another request changes it at the same time, {@code 401}/{@code 403} for every secured
- * operation, {@code 400} for every operation taking a request body or a parameter, and {@code 404} for every
- * {@link ResponseEntity} that is {@code 404} when its resource is missing. Only the responses specific to one
- * operation (a {@code 409} for another reason, say) are declared on its controller method.
+ * operation, {@code 400} for every operation, since each refuses a query parameter that it does not take, and
+ * {@code 404} for every {@link ResponseEntity} that is {@code 404} when its resource is missing. Only the responses
+ * specific to one operation (a {@code 409} for another reason, say) are declared on its controller method.
  *
  * @author Esteban Cristóbal Rodríguez
  */
@@ -64,7 +63,8 @@ class StandardResponses
         if(operation.getRequestBody() != null) {
             responses.addApiResponse("400", OpenApiProblems.problem(
                     "The request is invalid", OpenApiProblems.VALIDATION_EXAMPLE));
-        } else if(! CollectionUtils.isEmpty(operation.getParameters())) {
+        } else {
+            // Also without parameters of its own: a request is refused for one that it does not take.
             responses.addApiResponse("400", OpenApiProblems.problem("A parameter of the request is invalid",
                                                                     OpenApiProblems.PARAMETER_EXAMPLE));
         }

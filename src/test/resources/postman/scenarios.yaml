@@ -200,6 +200,10 @@ scenarios:
         label: Sort adults by a field that they do not have
         params: { sort: password }
         expect: 400
+      - op: adultFindAll
+        label: Sort adults by the same field twice
+        params: { sort: "surname,surname" }
+        expect: 400
       - op: classroomCreate
         label: Create a classroom in a school that does not exist
         body: { school: 00000000-0000-0000-0000-000000000000, tutor: null }

@@ -21,7 +21,7 @@ class StandardResponsesDetailsTest
     @Test
     void sortsTheResponsesByStatus() {
         final Operation operation = this.withOk().addSecurityItem(new SecurityRequirement());
-        assertEquals(List.of("200", "401", "403", "404"),
+        assertEquals(List.of("200", "400", "401", "403", "404"),
                      List.copyOf(this.run("get", operation).getResponses().keySet()));
     }
 

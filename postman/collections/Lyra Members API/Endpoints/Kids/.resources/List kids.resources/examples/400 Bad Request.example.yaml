@@ -20,7 +20,7 @@ request:
     - key: sort
       value: ""
       disabled: true
-      description: Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
+      description: Some of id, name, surname, birthdate, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.
 response:
   statusCode: 400
   statusText: Bad Request
