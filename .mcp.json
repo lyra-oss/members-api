@@ -11,6 +11,10 @@
     "auth0": {
       "type": "http",
       "url": "https://mcp.auth0.com/mcp/management"
+    },
+    "aws-knowledge": {
+      "type": "http",
+      "url": "https://knowledge-mcp.global.api.aws"
     }
   }
 }
