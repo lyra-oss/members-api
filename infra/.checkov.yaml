@@ -7,6 +7,9 @@ compact: true
 quiet: true
 skip-download: true
 skip-check:
+  # The database's stack, the only one: Terraform alone drives it, waits for it and reports why it failed, and a topic
+  # with no subscriber would tell nobody. Decide again if another stack appears.
+  - CKV_AWS_124 # CloudFormation: send the stack's events to an SNS topic
   # They do not apply. The function runs an image, which Lambda cannot check the signature of (a release is verified
   # before it is deployed: docs/releases.md); API Gateway waits for its answer, so there is no failed event to keep; and
   # the application itself authorizes every request.
