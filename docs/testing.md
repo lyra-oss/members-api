@@ -134,11 +134,16 @@ reflect the native image actually shipped. `load.ts`, `stress.ts` and `soak.ts` 
 (`NightlyPerformanceIT`, `nightly-performance.yml`) that isn't scheduled yet - the workflow's schedule trigger is
 commented out until it's needed; `workflow_dispatch` still lets you run it by hand.
 
-`src/test/k6/generated/lyraMembersAPI.ts` is a typed client generated from the application's own OpenAPI
-description (see [Generated API artifacts](api.md#generated-api-artifacts)), the same source of truth the committed Postman
-collection comes from - `support.ts` builds on it for the one scenario every script shares (list
-every domain resource), differing only in injection profile and thresholds. It is regenerated together with the
-Postman collection.
+`support.ts` holds the one scenario that every script shares: it reads the entry point and lists the schools, parents,
+kids, teachers and classrooms with `k6/http`. The scripts differ only in their load profile and thresholds.
+
+Every change of the API also updates these scripts; only read endpoints are in scope for now.
+`PerformanceScriptsConsistencyTest` fails when a list endpoint of the
+[specification](api.md#generated-api-artifacts) is in no script and the test states no reason for that, and when a
+script calls a path that the API does not have. It reads the calls of `get()`, so write each path there as a literal.
+
+**Later work:** replace these requests with scenarios that are closer to what real users do (for example, open a school,
+then one of its classrooms, then its kids). The lists that need the id of a record belong there.
 
 The easiest way to run a script yourself is through its `*IT` wrapper, the same way CI does: `K6PerformanceSupport`
 runs k6 as its own container on the same Docker network as the (already-running, reused) Testcontainers

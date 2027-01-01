@@ -27,7 +27,6 @@ class PostmanEnvironmentConsistencyTest
 
         assertThat(allowed.split("\\s+")).contains(
                 "postman/collections", "postman/specs",
-                valueIn(generator, "\nk6_client=(src/test/k6/generated)/"),
                 valueIn(generator, "\npermissions=(\\S+)"),
                 valueIn(generator, "\nenvironment=(\\S+)"));
     }

@@ -22,7 +22,7 @@ case "$kind" in
   artifacts)
     message="chore: regenerate API artifacts"
     changes=AMD
-    paths=(postman/collections postman/specs src/test/k6/generated security/permissions.json
+    paths=(postman/collections postman/specs security/permissions.json
       postman/environments/local.environment.yaml) ;;
   *) echo "Unknown kind of patch: $kind" >&2; exit 2 ;;
 esac
