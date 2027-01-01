@@ -46,9 +46,9 @@ class PostmanCollectionExportTest {
     @Test
     void exportsThePostmanCollection()
             throws Exception {
-        final String contextPath = this.contextPath;
         //@formatter:off
-        final String openApi = this.mvc.perform(get(contextPath + "/v3/api-docs").contextPath(contextPath).with(jwt()))
+        final String openApi = this.mvc.perform(get(this.contextPath + "/v3/api-docs")
+                                                        .contextPath(this.contextPath).with(jwt()))
                                        .andExpect(status().isOk())
                                        .andReturn().getResponse().getContentAsString();
         //@formatter:on

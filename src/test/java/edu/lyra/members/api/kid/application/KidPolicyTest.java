@@ -75,14 +75,14 @@ class KidPolicyTest
 
     @Test
     void aKidIsNotReadByAnyoneElse() {
-        final Kid enrolled   = aKid(randomUUID(), randomUUID());
-        final Kid unenrolled = aKid(randomUUID(), null);
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(view(enrolled)));
+        final KidView enrolled   = view(aKid(randomUUID(), randomUUID()));
+        final KidView unenrolled = view(aKid(randomUUID(), null));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
         authenticateAs(randomUUID(), "parent");
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(view(enrolled)));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
         authenticateAs(randomUUID(), "teacher");
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(view(enrolled)));
-        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(view(unenrolled)));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
+        assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(unenrolled));
     }
 
     private static KidView view(final Kid kid) {
