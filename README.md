@@ -86,6 +86,7 @@ Set these as environment variables. Each is also a Spring property (`SPRING_DATA
 | `SPRING_DATASOURCE_PASSWORD`                           | none                           | Database password                                                 |
 | `SPRING_DATASOURCE_DRIVER_CLASS_NAME`                  | by the URL                     | Only for [another driver](docs/database.md#what-aurora-dsql-takes) |
 | `SPRING_JPA_DATABASE_PLATFORM`                         | by the database                | Only for another Hibernate dialect                                |
+| `DATABASE_CA_CERTIFICATE`                              | none                           | The database's CA, where the URL names it (on AWS it does)        |
 | `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` | required                       | Auth0 tenant, such as `https://<tenant>.us.auth0.com/`            |
 | `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES`  | `https://api.lyra.edu/members` | The API's identifier                                              |
 | `MEMBERS_DATABASE_READER_URL`                          | none                           | [Read replica](docs/database.md#read-replica) for the queries    |

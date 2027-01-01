@@ -28,6 +28,8 @@ output "database" {
     driver  = "software.amazon.dsql.jdbc.DSQLConnector"
     dialect = "software.amazon.dsql.hibernate.dialect.AuroraDSQLDialect"
     arn     = local.database_arn
+    # What the URL reads the server's CA from.
+    environment = tomap({ (local.database_ca_variable) = local.database_ca })
   }
 }
 

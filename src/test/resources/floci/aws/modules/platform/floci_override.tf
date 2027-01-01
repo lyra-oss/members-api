@@ -24,5 +24,18 @@ resource "aws_codebuild_project" "migrations" {
       name  = "FLYWAY_USER"
       value = "admin"
     }
+
+    environment_variable {
+      name  = local.database_ca_variable
+      value = local.database_ca
+    }
   }
+}
+
+# A commit under test has no release, so no package and no attestation: its files come from the archive of the commit.
+# The history check and the migration stay as they are.
+locals {
+  fetch_migrations = <<-EOT
+    curl -fsSL "https://github.com/lyra-oss/members-api/archive/$COMMIT.tar.gz" | tar xz --strip-components=1
+  EOT
 }

@@ -53,9 +53,10 @@ does not find one that is only on your machine, and it does not see changes you 
 An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the
 function and the migrations reach what they need only shows on AWS, as do the limits and start-up times of Lambda. Its
 DSQL is a PostgreSQL that refuses a part of what DSQL refuses, it does not know which VPC a login comes from, and its
-certificate does not cover a database's name inside a network. Only HCP Terraform and GitHub can sign the tokens AWS
-trusts. The files in `src/test/resources/floci` stand in for all that, so the first release to AWS is the first to
-prove those.
+certificate does not cover a database's name inside a network. It runs the migration step's script with `sh`, where the
+`[[` of the history check fails without stopping it: only `MigrationHistoryCheckTest` runs that check. Only HCP
+Terraform and GitHub can sign the tokens AWS trusts. The files in `src/test/resources/floci` stand in for all that, so
+the first release to AWS is the first to prove those.
 
 ## Contract test
 

@@ -28,6 +28,12 @@ resource "aws_codebuild_project" "migrations" {
       name  = "FLYWAY_USER"
       value = "admin"
     }
+
+    # The URL names it.
+    environment_variable {
+      name  = local.database_ca_variable
+      value = local.database_ca
+    }
   }
 
   source {

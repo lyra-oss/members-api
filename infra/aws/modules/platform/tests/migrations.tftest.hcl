@@ -8,7 +8,7 @@ run "has_no_password" {
     condition = {
       for variable in aws_codebuild_project.migrations.environment[0].environment_variable :
       variable.name => variable.value if variable.name != "FLYWAY_URL"
-    } == { FLYWAY_USER = "admin" }
+    } == { FLYWAY_USER = "admin", DATABASE_CA_CERTIFICATE = file("amazon-root-ca-1.pem") }
     error_message = "The driver signs each login: there is no password to hold."
   }
 }

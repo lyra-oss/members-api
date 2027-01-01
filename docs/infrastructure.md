@@ -196,7 +196,7 @@ address in the network (its resource policy, `aws:SourceVpc`), whatever IAM perm
 another server take its place to read what the function and the migrations send it: both connect with
 `sslmode=verify-full`, so the certificate of the server must be for the name of the database and come from
 [Amazon's root CA](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/configure-root-certificates.html), whose
-certificate is beside `database.tf`.
+certificate is beside `database-login.tf` and reaches them in `DATABASE_CA_CERTIFICATE`, which the URL names.
 
 The database writes no log of statements. Aurora DSQL can
 [deliver audit records](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/audit-logging-iam.html); this setup

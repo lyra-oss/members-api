@@ -11,12 +11,14 @@ locals {
     ".dsql.", ".${reverse(split(".", local.database_service))[0]}."
   )
   # AWS's driver signs each login with IAM. The function and the migrations only talk to a server whose certificate is
-  # for this name and comes from Amazon's root CA, which the driver takes from the URL, so neither needs a file.
+  # for this name and comes from Amazon's root CA. The URL names the variable that holds that certificate: the driver
+  # decodes a URL's query and reads it again, which a certificate in it does not survive.
   database_url = join("", [
     "jdbc:aws-dsql:postgresql://${local.database_host}:5432/postgres?region=${data.aws_region.current.region}",
     "&sslmode=verify-full&sslfactory=org.postgresql.ssl.SingleCertValidatingFactory",
-    "&sslfactoryarg=${urlencode(file(local.database_ca))}"
+    "&sslfactoryarg=env:${local.database_ca_variable}"
   ])
+  database_ca_variable = "DATABASE_CA_CERTIFICATE"
   # From https://www.amazontrust.com/repository/: what Aurora DSQL's certificates come from.
-  database_ca = "${path.module}/amazon-root-ca-1.pem"
+  database_ca = file("${path.module}/amazon-root-ca-1.pem")
 }

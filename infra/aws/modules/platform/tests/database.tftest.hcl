@@ -24,9 +24,9 @@ run "lets_nobody_pass_for_the_database" {
     error_message = "The application would go outside the network, or not look at the certificate of the server."
   }
   assert {
-    condition = endswith(
-      output.database.url,
-      "SingleCertValidatingFactory&sslfactoryarg=${urlencode(file("amazon-root-ca-1.pem"))}"
+    condition = (
+      endswith(output.database.url, "SingleCertValidatingFactory&sslfactoryarg=env:DATABASE_CA_CERTIFICATE")
+      && output.database.environment == tomap({ DATABASE_CA_CERTIFICATE = file("amazon-root-ca-1.pem") })
     )
     error_message = "The application would trust another CA."
   }

@@ -17,6 +17,9 @@ variables {
     driver  = "software.amazon.dsql.jdbc.DSQLConnector"
     dialect = "software.amazon.dsql.hibernate.dialect.AuroraDSQLDialect"
     arn     = "arn:aws:dsql:eu-west-1:123456789012:cluster/abcdefghijklmnopqrstuvwxyz"
+    environment = {
+      DATABASE_CA_CERTIFICATE = "certificate"
+    }
   }
 }
 
@@ -31,6 +34,7 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
       SPRING_DATASOURCE_USERNAME                           = "members_api"
       SPRING_DATASOURCE_DRIVER_CLASS_NAME                  = var.database.driver
       SPRING_JPA_DATABASE_PLATFORM                         = var.database.dialect
+      DATABASE_CA_CERTIFICATE                              = "certificate"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/"
       AWS_LWA_ENABLE_COMPRESSION                           = "true"
     })
