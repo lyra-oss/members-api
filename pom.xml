@@ -35,9 +35,13 @@
         <!-- Migrations of other versions, which the database has and this one does not, are no error (the Flyway
              plugin below). -->
         <flyway.ignoreMigrationPatterns>*:missing,*:future</flyway.ignoreMigrationPatterns>
-        <!-- Flyway keeps others out with a lock of its session, not of a transaction: "create index concurrently" waits
-             for every transaction to end, so it would wait for Flyway's own for ever. -->
-        <flyway.postgresql.transactional.lock>false</flyway.postgresql.transactional.lock>
+        <!-- Aurora DSQL takes one change of the schema in each transaction, so every statement of a migration commits on
+             its own, on PostgreSQL too. -->
+        <flyway.executeInTransaction>false</flyway.executeInTransaction>
+        <!-- DSQL builds an index apart from "create index async", which PostgreSQL doesn't have: a release on DSQL sets
+             this to "async" (-Dflyway.placeholders.async=async), and then waits until the index is built. -->
+        <flyway.placeholders.async></flyway.placeholders.async>
+        <flyway.dsql.awaitAsyncIndexes>true</flyway.dsql.awaitAsyncIndexes>
         <!-- Maven settings -->
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -61,6 +65,9 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <awssdk.version>2.61.7</awssdk.version>
+        <aurora-dsql-hibernate-dialect.version>2.2.0</aurora-dsql-hibernate-dialect.version>
+        <aurora-dsql-jdbc-connector.version>1.5.1</aurora-dsql-jdbc-connector.version>
+        <flyway-database-dsql.version>10.26.5</flyway-database-dsql.version>
         <springdoc-openapi.version>3.3.1</springdoc-openapi.version>
         <testcontainers-k6.version>2.0.5</testcontainers-k6.version>
         <k6.image>grafana/k6:2.3.0</k6.image>
@@ -176,6 +183,18 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
+        <!-- What speaks to Aurora DSQL, the database on AWS: only settings of the deployment and the migrations use these.
+             No code of the application knows which database it has. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-dsql</artifactId>
+            <version>${flyway-database-dsql.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.dsql</groupId>
+            <artifactId>aurora-dsql-hibernate-dialect</artifactId>
+            <version>${aurora-dsql-hibernate-dialect.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-hateoas</artifactId>
@@ -199,9 +218,15 @@
             <artifactId>postgresql</artifactId>
         </dependency>
         <dependency>
-            <!-- Only signs the tokens that log in to the database with IAM (IamDatabaseLogin), so it needs no client. -->
+            <!-- AWS's JDBC driver, for a "jdbc:aws-dsql:" URL: it signs each login with IAM, so there is no password. -->
+            <groupId>software.amazon.dsql</groupId>
+            <artifactId>aurora-dsql-jdbc-connector</artifactId>
+            <version>${aurora-dsql-jdbc-connector.version}</version>
+        </dependency>
+        <dependency>
+            <!-- What the driver signs with: only that, so it needs no HTTP client. -->
             <groupId>software.amazon.awssdk</groupId>
-            <artifactId>rds</artifactId>
+            <artifactId>dsql</artifactId>
             <version>${awssdk.version}</version>
             <exclusions>
                 <exclusion>
@@ -686,9 +711,6 @@
                     <locations>
                         <location>filesystem:src/main/resources/db/migration</location>
                     </locations>
-                    <!-- A database Hibernate built, with tables but no history, is taken as version 1. -->
-                    <baselineOnMigrate>true</baselineOnMigrate>
-                    <baselineVersion>1</baselineVersion>
                     <validateMigrationNaming>true</validateMigrationNaming>
                     <!-- Several versions can share a database. A fix of an older one brings a migration that is newer
                          than some of the next version's: those still run afterwards. That migrations a version does not

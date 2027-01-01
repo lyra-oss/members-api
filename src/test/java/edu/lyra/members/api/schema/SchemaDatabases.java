@@ -5,6 +5,7 @@ import java.util.stream.Stream;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
 import edu.lyra.members.api.environment.Sql;
+import edu.lyra.members.api.environment.TestEnvironmentConfiguration;
 import lombok.experimental.UtilityClass;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -17,7 +18,8 @@ import org.testcontainers.utility.DockerImageName;
 @UtilityClass
 public class SchemaDatabases {
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:18.1"));
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse(
+            "postgres:18.1")).withEnv("POSTGRES_INITDB_ARGS", TestEnvironmentConfiguration.LIKE_DSQL);
 
     static {
         POSTGRES.start();

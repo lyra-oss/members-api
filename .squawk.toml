@@ -1,14 +1,17 @@
 # The rules of scripts/lint-migrations.sh: https://squawkhq.com/docs/rules
 pg_version = "18.1"
 
-# Flyway runs each migration in a transaction, and rolls it back whole.
-assume_in_transaction = true
+# Flyway runs no migration in a transaction (pom.xml): each has to be safe to run again after it failed halfway.
+assume_in_transaction = false
 
 excluded_rules = [
     # The entities choose the types of the columns: Hibernate writes them, and checks them at startup.
     "prefer-bigint-over-int",
     "prefer-text-field",
     "prefer-timestamp-tz",
+    # Aurora DSQL builds and drops every index without locking the table, and has no "concurrently".
+    "require-concurrent-index-creation",
+    "require-concurrent-index-deletion",
     # How long a migration may wait or take is for whoever runs all of them to say, not for each file.
     "require-lock-timeout",
     "require-statement-timeout",

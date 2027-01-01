@@ -29,8 +29,7 @@ class VisibilityRulesTest {
     @ArchTest
     static final ArchRule publicClassesAreUsedByAnotherPackage =
             classes().that().arePublic().and().areTopLevelClasses()
-                     .and(not(
-                             belongToAnyOf(MembersApiApplication.class, ApiExamples.class)))
+                     .and(not(belongToAnyOf(MembersApiApplication.class, ApiExamples.class)))
                      .should(beUsedByAnotherPackage());
 
     static ArchCondition<JavaClass> beUsedByAnotherPackage() {

@@ -84,18 +84,13 @@ class ReadReplicaTest {
     }
 
     @Test
-    void setsUpTheReplicasPoolAsTheWritersWithALoginOfItsOwn() {
-        this.environment.setProperty("AWS_REGION", "eu-west-1");
-        IamDatabaseLoginPostProcessor.logInWithIam(this.writer, this.environment);
-
+    void setsUpTheReplicasPoolAsTheWriters() {
         try(HikariDataSource reader = this.replica.replicaOf(this.writer, READER)) {
             assertThat(reader.getJdbcUrl()).isEqualTo(READER);
             assertThat(reader.getUsername()).isEqualTo("members_api");
             assertThat(reader.getMaximumPoolSize()).isEqualTo(2);
             assertThat(reader.isReadOnly()).isTrue();
             assertThat(reader.getPoolName()).isEqualTo("reader");
-            assertThat(reader.getCredentialsProvider()).isInstanceOf(IamDatabaseLogin.class)
-                                                       .isNotSameAs(this.writer.getCredentialsProvider());
         }
     }
 

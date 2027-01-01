@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class TeacherQueryService {
 
     private final AdultViewRepository views;
@@ -50,10 +52,9 @@ public class TeacherQueryService {
      */
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
-        final Pageable ordered = Adult.ORDER.of(pageable);
-        return AuthenticatedPrincipal.isApplication() ?
+        return Adult.ORDER.page(pageable, ordered -> AuthenticatedPrincipal.isApplication() ?
                 this.views.findTeachersByIdIn(this.scope.teachersOfApplication(), ordered) :
-                this.views.findTeachers(ordered);
+                this.views.findTeachers(ordered));
     }
 
 }

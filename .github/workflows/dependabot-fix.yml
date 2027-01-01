@@ -271,7 +271,7 @@ jobs:
 
   write-migration:
     name: Write the migration the entities need
-    # The schema checks (MigrationsMatchEntitiesIT, MigrationDraftIT, MigrationsKeepDataIT, LegacyDatabasesIT) run in
+    # The schema checks (MigrationsMatchEntitiesIT, MigrationDraftIT, MigrationsKeepDataIT) run in
     # "native" with every other integration test. This job runs them again, on any other same-repository branch whose
     # build failed, and only when one of them fails does it ask Claude to write the migration. Claude may only add
     # files to src/main/resources/db/migration (checked below), and nothing is pushed unless the four checks then pass.

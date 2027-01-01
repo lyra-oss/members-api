@@ -4,11 +4,14 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
 import edu.lyra.members.api.config.jpa.ListOrder;
+import edu.lyra.members.api.config.jpa.SortKey;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Builder;
@@ -17,6 +20,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.ColumnDefault;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
@@ -39,15 +43,16 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
         uniqueConstraints = @UniqueConstraint(name = "UK_ADULTS_EMAIL", columnNames = "EMAIL"),
         // The lists of parents and of teachers, in their usual order: a page is read without the other adults.
         indexes = {
-                @Index(name = "IDX_ADULTS_PARENT", columnList = "PARENT, NAME, SURNAME, ID"),
-                @Index(name = "IDX_ADULTS_TEACHER", columnList = "TEACHER, NAME, SURNAME, ID")
+                @Index(name = "IDX_ADULTS_PARENT", columnList = "PARENT, NAME_ORDER, SURNAME_ORDER"),
+                @Index(name = "IDX_ADULTS_TEACHER", columnList = "TEACHER, NAME_ORDER, SURNAME_ORDER")
         }
 )
 public class Adult
         extends Auditable {
 
     /** The usual order of a list of them. */
-    public static final ListOrder ORDER = ListOrder.by("name", "surname").alsoSortableBy("mail");
+    public static final ListOrder ORDER =
+            ListOrder.by("name", "surname").alsoSortableBy("mail").withSortKeys("name", "surname", "mail");
 
     @Setter
     @Id
@@ -58,13 +63,28 @@ public class Adult
     @Column(name = "NAME", length = 100, nullable = false)
     private String name;
 
+    /** {@link #name} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
+    @Column(name = "NAME_ORDER", length = 200, nullable = false)
+    private @Nullable String nameOrder;
+
     @Setter
     @Column(name = "SURNAME", length = 100, nullable = false)
     private String surname;
 
+    /** {@link #surname} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
+    @Column(name = "SURNAME_ORDER", length = 200, nullable = false)
+    private @Nullable String surnameOrder;
+
     @Setter
     @Column(name = "EMAIL", length = 200, nullable = false)
     private String mail;
+
+    /** {@link #mail} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
+    @Column(name = "EMAIL_ORDER", length = 200, nullable = false)
+    private @Nullable String mailOrder;
 
     @Setter
     @Column(name = "PARENT", nullable = false)
@@ -101,6 +121,14 @@ public class Adult
         this.mail    = mail;
         this.parent  = parent;
         this.teacher = teacher;
+    }
+
+    @PrePersist
+    @PreUpdate
+    void keyTheTexts() {
+        this.nameOrder = SortKey.of(this.name);
+        this.surnameOrder = SortKey.of(this.surname);
+        this.mailOrder = SortKey.of(this.mail);
     }
 
 }

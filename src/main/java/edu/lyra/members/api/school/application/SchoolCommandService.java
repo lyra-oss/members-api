@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
@@ -26,6 +27,7 @@ import static edu.lyra.members.api.config.security.Permission.SCHOOLS_UPDATE;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Validated
 @Transactional
+@RetryOnConflict
 public class SchoolCommandService {
 
     private final SchoolRepository repository;

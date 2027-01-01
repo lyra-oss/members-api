@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.school.ClassroomDirectory;
@@ -24,6 +25,7 @@ import static edu.lyra.members.api.config.security.Permission.PARENTS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class KidAssociationsQueryService {
 
     private final KidViewRepository     views;
@@ -45,7 +47,7 @@ public class KidAssociationsQueryService {
             return Optional.empty();
         }
         this.policy.authorizeParentListing(parentId);
-        return Optional.of(this.views.findByParentId(parentId, Kid.ORDER.of(pageable)));
+        return Optional.of(Kid.ORDER.page(pageable, ordered -> this.views.findByParentId(parentId, ordered)));
     }
 
     /**
@@ -67,7 +69,7 @@ public class KidAssociationsQueryService {
             return Optional.empty();
         }
         this.policy.authorizeClassroomListing(classroomId);
-        return Optional.of(this.views.findByClassroomId(classroomId, Kid.ORDER.of(pageable)));
+        return Optional.of(Kid.ORDER.page(pageable, ordered -> this.views.findByClassroomId(classroomId, ordered)));
     }
 
 }

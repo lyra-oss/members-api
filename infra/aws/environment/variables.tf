@@ -26,24 +26,6 @@ variable "issuer" {
   }
 }
 
-variable "database_instance_class" {
-  description = "Size of each instance of the database. AWS advises the t classes against production: db.r8g.large."
-  type        = string
-  default     = "db.t4g.medium"
-}
-
-variable "database_multi_az" {
-  description = "Adds a second instance of the database in another zone, ready to take over. It is billed as one more."
-  type        = bool
-  default     = false
-}
-
-variable "database_reader" {
-  description = "Sends the application's queries to that second instance, which it adds if database_multi_az did not."
-  type        = bool
-  default     = false
-}
-
 variable "image_repository" {
   description = "The repository of the images: the output \"repository_url\" of the registry's workspace."
   type        = string

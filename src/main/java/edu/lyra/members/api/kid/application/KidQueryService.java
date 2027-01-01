@@ -3,6 +3,7 @@ package edu.lyra.members.api.kid.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import lombok.AccessLevel;
@@ -20,6 +21,7 @@ import static edu.lyra.members.api.config.security.Permission.KIDS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class KidQueryService {
 
     private final KidViewRepository views;
@@ -55,9 +57,10 @@ public class KidQueryService {
 
     private Page<KidView> findOwnOrAll(final Pageable pageable) {
         if(AuthenticatedPrincipal.isAdmin()) {
-            return this.views.findAll(Kid.ORDER.of(pageable));
+            return Kid.ORDER.page(pageable, this.views::findAll);
         }
-        return this.views.findByParentId(AuthenticatedPrincipal.requireCurrentId(), Kid.ORDER.of(pageable));
+        return Kid.ORDER.page(pageable, ordered ->
+                this.views.findByParentId(AuthenticatedPrincipal.requireCurrentId(), ordered));
     }
 
 }

@@ -12,11 +12,12 @@ base=${1:-origin/main}
 migrations=src/main/resources/db/migration
 failures=()
 
-while IFS=$'\t' read -r status path; do
-  if [[ $status != A ]]; then
+# What replaced-migrations.txt names, by content and file name, may change: no database ran it.
+while read -r _ _ old _ status path; do
+  if [[ $status != A ]] && ! grep -qsxF "$old ${path##*/}" scripts/replaced-migrations.txt; then
     failures+=("$path ($status)")
   fi
-done < <(git diff --name-status --no-renames "$base...HEAD" -- "$migrations")
+done < <(git diff --raw --no-abbrev --no-renames "$base...HEAD" -- "$migrations")
 
 # A release's migrations may not all be on the base yet (a fix on a release branch), so only those that differ count.
 while IFS= read -r tag; do

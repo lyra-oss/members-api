@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
@@ -32,6 +33,7 @@ import static edu.lyra.members.api.config.security.Permission.KIDS_UPDATE;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Validated
 @Transactional
+@RetryOnConflict
 public class KidCommandService {
 
     private final KidRepository      kidRepository;

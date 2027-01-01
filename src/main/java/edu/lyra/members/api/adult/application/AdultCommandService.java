@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.Role;
 import edu.lyra.members.api.adult.domain.AdultRepository;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import static edu.lyra.members.api.config.security.Permission.ADULTS_UPDATE;
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional
+@RetryOnConflict
 public class AdultCommandService {
 
     private final AdultRepository adultRepository;

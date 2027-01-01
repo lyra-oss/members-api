@@ -49,7 +49,9 @@ variable "network" {
 
 variable "database" {
   description = "The platform's output \"database\"."
-  type        = object({ url = string, reader_url = optional(string), user = string, connect_arn = string })
+  type = object({
+    url = string, user = string, driver = string, dialect = string, arn = string, environment = map(string)
+  })
 }
 
 variable "gateway" {

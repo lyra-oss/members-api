@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.School;
 import lombok.AccessLevel;
@@ -22,6 +23,7 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class SchoolQueryService {
 
     private final SchoolViewRepository views;
@@ -47,13 +49,14 @@ public class SchoolQueryService {
      */
     public Page<SchoolView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(SCHOOLS_READ);
-        final Pageable ordered = School.ORDER.of(pageable);
-        if(! AuthenticatedPrincipal.isApplication()) {
-            return this.views.findAll(ordered);
-        }
-        return AuthenticatedPrincipal.schoolOfApplication()
-                                     .map(own -> this.views.findPageById(own, ordered))
-                                     .orElseGet(() -> Page.empty(ordered));
+        return School.ORDER.page(pageable, ordered -> {
+            if(! AuthenticatedPrincipal.isApplication()) {
+                return this.views.findAll(ordered);
+            }
+            return AuthenticatedPrincipal.schoolOfApplication()
+                                         .map(own -> this.views.findPageById(own, ordered))
+                                         .orElseGet(() -> Page.empty(ordered));
+        });
     }
 
     /**

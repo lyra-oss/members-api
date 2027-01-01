@@ -1,12 +1,12 @@
-# A network for the functions and the database. The database has no way in or out of it; a function goes out through
-# a NAT gateway, to read the keys of the token issuer.
+# A network for the functions and the migrations, which reach the database through an address inside it. A function
+# goes out through a NAT gateway, to read the keys of the token issuer.
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
 locals {
   cidr_block = "10.0.0.0/16"
-  # The least a database's subnet group takes.
+  # Two, so that a zone that fails does not take the API with it.
   zones = slice(data.aws_availability_zones.available.names, 0, 2)
 }
 

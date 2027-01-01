@@ -6,14 +6,31 @@ resource "aws_kms_key" "database" {
   # The shortest that KMS takes. It keeps the older material, so what it encrypted stays readable.
   rotation_period_in_days = 90
 
-  # As a key has without a policy, written out: IAM decides who of the account may use it.
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
-      Action    = "kms:*"
-      Resource  = "*"
-    }]
+    Statement = [
+      # As a key has without a policy, written out: IAM decides who of the account may use it.
+      {
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      # Aurora DSQL, for the clusters of this account alone.
+      {
+        Effect    = "Allow"
+        Principal = { Service = "dsql.amazonaws.com" }
+        Action = [
+          "kms:Decrypt", "kms:DescribeKey", "kms:Encrypt", "kms:GenerateDataKey",
+          "kms:ReEncryptFrom", "kms:ReEncryptTo"
+        ]
+        Resource = "*"
+        Condition = {
+          ArnLike = { "aws:SourceArn" = join(":", [
+            "arn:aws:dsql", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "cluster/*"
+          ]) }
+        }
+      },
+    ]
   })
 }

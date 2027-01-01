@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.Classroom;
 import lombok.AccessLevel;
@@ -21,6 +22,7 @@ import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class ClassroomQueryService {
 
     private final ClassroomViewRepository views;
@@ -51,13 +53,14 @@ public class ClassroomQueryService {
      */
     public Page<ClassroomView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_READ);
-        final Pageable ordered = Classroom.ORDER.of(pageable);
-        if(! AuthenticatedPrincipal.isApplication()) {
-            return this.views.findViewsBy(ordered);
-        }
-        return AuthenticatedPrincipal.schoolOfApplication()
-                                     .map(own -> this.views.findViewsBySchoolId(own, ordered))
-                                     .orElseGet(() -> Page.empty(ordered));
+        return Classroom.ORDER.page(pageable, ordered -> {
+            if(! AuthenticatedPrincipal.isApplication()) {
+                return this.views.findViewsBy(ordered);
+            }
+            return AuthenticatedPrincipal.schoolOfApplication()
+                                         .map(own -> this.views.findViewsBySchoolId(own, ordered))
+                                         .orElseGet(() -> Page.empty(ordered));
+        });
     }
 
     /**
@@ -73,7 +76,8 @@ public class ClassroomQueryService {
         if(! AuthenticatedPrincipal.mayRead(schoolId) || ! this.schools.existsById(schoolId)) {
             return Optional.empty();
         }
-        return Optional.of(this.views.findViewsBySchoolId(schoolId, Classroom.ORDER.of(pageable)));
+        return Optional.of(Classroom.ORDER.page(pageable,
+                                                 ordered -> this.views.findViewsBySchoolId(schoolId, ordered)));
     }
 
 }

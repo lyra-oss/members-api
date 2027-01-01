@@ -31,6 +31,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
   (`CqrsRulesTest`). A command answers with what it wrote itself: a query may be read from a replica that lags.
 - Queries read through the module's `*ViewRepository`, which selects `*View`s and loads no entity; commands go through
   the repositories of `domain` (`CqrsReadModelRulesTest`).
+- A use case may run again after a conflict (`@RetryOnConflict`, on every service), so it does nothing outside the
+  database. A text that a list sorts by has a column with its `SortKey`.
 - A class is no more visible than its users need: public only if another package uses it (`VisibilityRulesTest`,
   `TestVisibilityRulesTest`). A test lives in the package of what it tests rather than widening it.
 - What can be null says so with JSpecify's `@Nullable`; everything else cannot. NullAway stops the compilation where the
@@ -63,6 +65,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 - Never edit, rename or delete a migration that is on `main`. Every live version of the application must keep working on
   the new schema (add first, drop once no live version uses it), and migrations run out of order, so one must not
   depend on another branch's having run first.
+- The schema must also work on Aurora DSQL, which only an emulator runs. Each statement of a migration commits by
+  itself: write it so that it can run again, and read what DSQL refuses in `docs/database.md`.
 - `scripts/lint-migrations.sh` (Squawk) must pass: it finds what locks or breaks a live version. Rewrite the migration
   before you think of `-- squawk-ignore`, which needs its reason in a comment above it.
 - Name every unique constraint and foreign key in the entities: Hibernate looks unique keys up by name when validating.

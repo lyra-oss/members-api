@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 
 import com.github.dockerjava.api.DockerClient;
@@ -34,17 +33,15 @@ final class Floci
     private static final int    POSTGRES_PORT = 5432;
 
     private Floci(final Network network) {
-        super(DockerImageName.parse("floci/floci:2.7.0"));
+        super(DockerImageName.parse("floci/floci:2.8.0"));
         this.withNetwork(network);
         this.withNetworkAliases(HOST);
         this.withExposedPorts(API_PORT);
         this.withFileSystemBind(DockerClientFactory.instance().getRemoteDockerUnixSocketPath(), "/var/run/docker.sock",
                                 BindMode.READ_WRITE);
         this.withEnv("FLOCI_SERVICES_DOCKER_NETWORK", network.getId());
-        // As on AWS: a role can do what its policies allow, and a database is inside its VPC under the name RDS gives.
+        // As on AWS: a role can do what its policies allow.
         this.withEnv("FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED", "true");
-        this.withEnv("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC", "true");
-        this.withEnv("FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE", IntegrationTestEnvironment.POSTGRES_IMAGE);
         // Repositories under "localhost", the only name for which Docker does not insist on TLS.
         this.withEnv("FLOCI_SERVICES_ECR_URI_STYLE", "path");
         // Testcontainers removes what the emulator created, networks included, when the tests end.
@@ -91,18 +88,14 @@ final class Floci
      * Puts a real network between what runs in a VPC and the database in it. Docker looks for a name among the
      * containers of a network before it asks the emulator, so this takes the place of the database.
      *
-     * @param host    the name RDS gave the database
+     * @param host    the database's name
      * @param latency what it adds to each answer
      */
     SlowedConnection toDatabase(final String host, final Latency latency) {
-        //@formatter:off
-        // The emulator has a container with the database's address in each network the database is reachable on.
-        final ContainerNetwork vpc = DockerClientFactory.instance().client().listContainersCmd()
-                .withNameFilter(List.of(DockerClientFactory.SESSION_ID + "-rds-endpoint")).exec().stream()
-                .flatMap(container -> container.getNetworkSettings().getNetworks().values().stream())
+        // The emulator is the database, and it joins the VPC: its address there is where the database's name leads.
+        final ContainerNetwork vpc = this.getCurrentContainerInfo().getNetworkSettings().getNetworks().values().stream()
                 .filter(attached -> ! this.getNetwork().getId().equals(attached.getNetworkID()))
-                .findFirst().orElseThrow(() -> new IllegalStateException("The emulator has no database in a VPC"));
-        //@formatter:on
+                .findFirst().orElseThrow(() -> new IllegalStateException("The emulator is in no VPC"));
         return new SlowedConnection(vpc.getNetworkID(), host, vpc.getIpAddress(), POSTGRES_PORT, latency);
     }
 

@@ -9,10 +9,6 @@ locals {
 
 module "platform" {
   source = "../modules/platform"
-
-  database_instance_class = var.database_instance_class
-  database_multi_az       = var.database_multi_az
-  database_reader         = var.database_reader
 }
 
 module "service" {

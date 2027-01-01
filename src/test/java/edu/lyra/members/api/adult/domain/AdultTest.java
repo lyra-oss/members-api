@@ -21,4 +21,16 @@ class AdultTest {
                 .containsExactly(id, "Marta", "Gil", "marta@example.com", true, true);
     }
 
+    // What Hibernate calls before it writes the row.
+    @Test
+    void keysTheTextsThatListsSortByBeforeItIsWritten() {
+        final Adult adult = Adult.builder().name("Ángel").surname("Núñez").mail("A.Nunez@example.com").build();
+
+        adult.keyTheTexts();
+
+        assertThat(adult)
+                .extracting(Adult::getNameOrder, Adult::getSurnameOrder, Adult::getMailOrder)
+                .containsExactly("angel", "nun~ez", "a.nunez@example.com");
+    }
+
 }

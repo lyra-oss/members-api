@@ -22,9 +22,10 @@ resource "aws_iam_role_policy" "database" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = "rds-db:connect"
-      Resource = var.database.connect_arn
+      Effect = "Allow"
+      # Only as a database user that the role was given, never as the owner of the tables.
+      Action   = "dsql:DbConnect"
+      Resource = var.database.arn
     }]
   })
 }

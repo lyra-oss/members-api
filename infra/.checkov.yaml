@@ -1,5 +1,5 @@
 # What scripts/scan-infrastructure.sh checks in infra/. Any other finding fails the build, so each rule left out has its
-# reason here.
+# reason here, or, where it concerns one resource alone, in a "checkov:skip" comment in that resource.
 directory: [infra]
 framework: [terraform, cloudformation]
 skip-path: [/tests/] # Terraform's tests, which deploy nothing and which it cannot read.

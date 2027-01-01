@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
@@ -26,6 +27,7 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_UPDATE;
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional
+@RetryOnConflict
 public class SchoolStaffCommandService {
 
     private final SchoolRepository      repository;
