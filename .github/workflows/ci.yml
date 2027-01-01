@@ -78,6 +78,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Decide which jobs the change needs
         id: plan
         env:
@@ -102,6 +103,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Check the workflows and actions
         # actionlint also runs shellcheck over every "run" script.
         run: |
@@ -128,6 +131,7 @@ jobs:
         with:
           # The dependencies are compared with those before the change.
           fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: Look for vulnerabilities that the change brings
         env:
@@ -156,6 +160,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: Read the version to publish
         id: version
@@ -290,6 +295,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       # Without the feature files: none has the tag, and their suite fails if it finds no scenario.
       - name: Run the tests tagged "infra"
@@ -306,6 +313,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: Cache npm packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -344,6 +353,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Type-check the k6 performance scripts
         # --ignore-scripts: see the same step in "java".
         working-directory: src/test/k6
@@ -369,6 +380,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Start pulling the builder of the image
         # It takes half a minute, in which Java is set up and the code compiled. The build then pulls only what is
         # missing. This is the builder that Spring Boot's plugin uses unless the pom names one: with another name here
