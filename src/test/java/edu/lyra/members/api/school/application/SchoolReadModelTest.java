@@ -35,11 +35,11 @@ class SchoolReadModelTest
     @Test
     void aSchoolsClassroomsArePagedAtAConstantCost() {
         final List<UUID> classrooms =
-                this.classroomViews.findViewsOfSchool(this.schoolId, Classroom.ORDER.of(PageRequest.of(0, 10)))
+                this.classroomViews.findViewsBySchoolId(this.schoolId, Classroom.ORDER.of(PageRequest.of(0, 10)))
                                         .map(ClassroomView::id).getContent();
         this.entityManager.clear();
         assertPaging("a school's classrooms", classrooms,
-                     page -> this.classroomViews.findViewsOfSchool(this.schoolId, inOrder(Classroom.ORDER, page)),
+                     page -> this.classroomViews.findViewsBySchoolId(this.schoolId, inOrder(Classroom.ORDER, page)),
                      ClassroomView::id);
     }
 
@@ -64,7 +64,7 @@ class SchoolReadModelTest
         assertTrue(this.classroomViews.findViewByIdAndSchoolId(this.classroomId, UUID.randomUUID()).isEmpty());
         assertEquals(Optional.of(this.schoolId), this.classroomViews.findSchoolId(this.classroomId));
         assertEquals(Set.copyOf(this.classroomStaffIds), this.classroomViews.findTeacherIds(this.classroomId));
-        assertEquals(3, this.classroomViews.findViews(PageRequest.of(0, 5)).getTotalElements());
+        assertEquals(3, this.classroomViews.findViewsBy(PageRequest.of(0, 5)).getTotalElements());
     }
 
 }

@@ -2,7 +2,6 @@ package edu.lyra.members.api.kid.domain;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.config.cache.CachedQuery;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +23,6 @@ public interface KidRepository
      *
      * @return the number of kids linked to that parent
      */
-    @CachedQuery
     long countByParentId(final UUID parentId);
 
     /**
@@ -34,7 +32,6 @@ public interface KidRepository
      *
      * @return the number of kids enrolled in that classroom
      */
-    @CachedQuery
     long countByClassroomId(final UUID classroomId);
 
 }

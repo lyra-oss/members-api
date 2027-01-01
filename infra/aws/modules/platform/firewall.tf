@@ -1,7 +1,7 @@
-# Who reaches the database and the cache. Both clients also go out on HTTPS, and nothing reaches either of them.
+# Who reaches the database. Both clients also go out on HTTPS, and nothing reaches either of them.
 locals {
   clients = {
-    function   = "The function: reaches the database, the cache and, for the token issuer, HTTPS"
+    function   = "The function: reaches the database and, for the token issuer, HTTPS"
     migrations = "The migrations: reach the database and, for the source and Maven Central, HTTPS"
   }
 }
@@ -56,29 +56,4 @@ resource "aws_vpc_security_group_ingress_rule" "database" {
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432
-}
-
-# Only the functions cache: the migrations have no business there.
-resource "aws_security_group" "cache" {
-  name        = "${var.name}-cache"
-  description = "The cache: only the function reaches it"
-  vpc_id      = aws_vpc.this.id
-}
-
-resource "aws_vpc_security_group_egress_rule" "cache" {
-  security_group_id            = aws_security_group.client["function"].id
-  description                  = "The cache"
-  referenced_security_group_id = aws_security_group.cache.id
-  ip_protocol                  = "tcp"
-  from_port                    = aws_elasticache_replication_group.this.port
-  to_port                      = aws_elasticache_replication_group.this.port
-}
-
-resource "aws_vpc_security_group_ingress_rule" "cache" {
-  security_group_id            = aws_security_group.cache.id
-  description                  = "From the function"
-  referenced_security_group_id = aws_security_group.client["function"].id
-  ip_protocol                  = "tcp"
-  from_port                    = aws_elasticache_replication_group.this.port
-  to_port                      = aws_elasticache_replication_group.this.port
 }

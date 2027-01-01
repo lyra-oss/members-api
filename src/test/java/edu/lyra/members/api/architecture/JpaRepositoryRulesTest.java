@@ -162,13 +162,11 @@ class JpaRepositoryRulesTest {
      * <p>Compliant: {@code this.kidRepository.findAll(Kid.ORDER.of(pageable))}
      *
      * <p>Violation: {@code this.kidRepository.findAll(pageable)}
-     *
-     * <p>A repository's {@code default} method passes on the page that its caller asked for, so it is not looked at.
      */
     @ArchTest
     static final ArchRule pagesAreAskedForInAnOrder =
             //@formatter:off
-            classes().that().resideInAPackage("..application..").and().areNotAssignableTo(Repository.class)
+            classes().that().resideInAPackage("..application..")
                      .should(new ArchCondition<>("only ask for a page in the order of a ListOrder") {
 
                          @Override

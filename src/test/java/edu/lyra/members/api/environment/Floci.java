@@ -45,9 +45,6 @@ final class Floci
         this.withEnv("FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED", "true");
         this.withEnv("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC", "true");
         this.withEnv("FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE", IntegrationTestEnvironment.POSTGRES_IMAGE);
-        this.withEnv("FLOCI_SERVICES_ELASTICACHE_DEFAULT_IMAGE", IntegrationTestEnvironment.VALKEY_IMAGE);
-        // A name for the certificate of the cache besides "localhost", which a function does not reach it under.
-        this.withEnv("FLOCI_SERVICES_ELASTICACHE_CLUSTER_ANNOUNCE_HOSTNAME", HOST);
         // Repositories under "localhost", the only name for which Docker does not insist on TLS.
         this.withEnv("FLOCI_SERVICES_ECR_URI_STYLE", "path");
         // Testcontainers removes what the emulator created, networks included, when the tests end.

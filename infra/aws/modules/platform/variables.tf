@@ -17,7 +17,7 @@ variable "database_multi_az" {
 }
 
 variable "database_reader" {
-  description = "Adds a read replica, which answers the application's queries. The application then drops its cache."
+  description = "Adds a read replica, which answers the application's queries."
   type        = bool
   default     = false
 }
@@ -26,10 +26,4 @@ variable "database_deletion_protection" {
   description = "Refuses to delete the database, and takes a last snapshot if that protection is lifted first."
   type        = bool
   default     = true
-}
-
-variable "cache_node_type" {
-  description = "Size of each of the cache's two nodes. What they hold expires within minutes: the smallest is enough."
-  type        = string
-  default     = "cache.t4g.micro"
 }

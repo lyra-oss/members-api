@@ -21,9 +21,7 @@ import org.springframework.transaction.TransactionExecutionListener;
  *
  * <p>A read-only transaction takes its connection as it begins, between the two calls of the listener, which is when
  * Hibernate asks {@link ReplicaConnectionProvider} for it.
- *
- * <p>It does so without the cache: what a query read from a replica that lags would stay in it, as if it were current,
- * until it expired. As {@link IamDatabaseLoginPostProcessor}, it decides as it starts, and not with a bean condition.
+ * As {@link IamDatabaseLoginPostProcessor}, it decides as it starts, and not with a bean condition.
  */
 @Component
 @RequiredArgsConstructor
@@ -44,11 +42,6 @@ class ReadReplica
         final String url = this.environment.getProperty(READER_URL, "");
         if(url.isEmpty()) {
             return;
-        }
-        if(Boolean.TRUE.equals(this.environment.getProperty("members.cache.enabled", Boolean.class))) {
-            throw new IllegalStateException(
-                    "%s excludes members.cache.enabled: the cache would keep what a replica that lags says, as current"
-                            .formatted(READER_URL));
         }
         final HikariDataSource writer = this.database.getObject();
         final HikariDataSource reader = this.replicaOf(writer, url);
