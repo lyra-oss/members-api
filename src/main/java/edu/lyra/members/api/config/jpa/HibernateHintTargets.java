@@ -1,11 +1,14 @@
 package edu.lyra.members.api.config.jpa;
 
+import lombok.experimental.UtilityClass;
+
 /**
  * The Hibernate classes and resources {@link HibernateRuntimeHints} registers for the native image.
  *
  * @author Esteban Cristóbal Rodríguez
  */
-final class HibernateHintTargets {
+@UtilityClass
+class HibernateHintTargets {
 
     // Every org.hibernate.**.*_$logger class present in hibernate-core 7.4.5.Final.
     /** The JBoss Logging implementations Hibernate looks up by name. */
@@ -104,8 +107,5 @@ final class HibernateHintTargets {
               "org/hibernate/xsd/cfg/configuration-3.2.0.xsd", "org/hibernate/xsd/cfg/legacy-configuration-4.0.xsd",
               "org/hibernate/xsd/mapping/legacy-mapping-4.0.xsd", "org/hibernate/xsd/mapping/mapping-3.1.0.xsd",
               "org/hibernate/xsd/mapping/mapping-7.0.xsd", };
-
-    private HibernateHintTargets() {
-    }
 
 }

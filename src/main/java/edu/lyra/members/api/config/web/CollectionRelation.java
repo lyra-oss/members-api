@@ -3,6 +3,7 @@ package edu.lyra.members.api.config.web;
 import java.util.Map;
 
 import io.swagger.v3.oas.models.media.Schema;
+import lombok.experimental.UtilityClass;
 
 /**
  * The relation a model's collection is embedded under: the one the model declares with the {@value #EXTENSION}
@@ -10,15 +11,13 @@ import io.swagger.v3.oas.models.media.Schema;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-final class CollectionRelation {
+@UtilityClass
+class CollectionRelation {
 
     /** The vendor extension a model sets when its relation is not its name pluralised; it is removed once used. */
     static final String EXTENSION = "x-collection-rel";
 
     private static final String MODEL_SUFFIX = "Model";
-
-    private CollectionRelation() {
-    }
 
     @SuppressWarnings("rawtypes")
     static String of(final String model, final Map<String, Schema> schemas) {

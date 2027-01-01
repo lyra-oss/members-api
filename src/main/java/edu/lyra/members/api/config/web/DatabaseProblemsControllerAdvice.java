@@ -27,7 +27,7 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 class DatabaseProblemsControllerAdvice {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ProblemDetail> handleDataIntegrityViolationException(
+    ResponseEntity<ProblemDetail> handleDataIntegrityViolationException(
             final DataIntegrityViolationException ex
     ) {
         if(isDuplicate(ex)) {
@@ -68,7 +68,7 @@ class DatabaseProblemsControllerAdvice {
      * @return a 409 problem
      */
     @ExceptionHandler(ConcurrencyFailureException.class)
-    public ResponseEntity<ProblemDetail> handleConcurrencyFailureException(final ConcurrencyFailureException ex) {
+    ResponseEntity<ProblemDetail> handleConcurrencyFailureException(final ConcurrencyFailureException ex) {
         log.debug("Rejected a concurrent change", ex);
         return ProblemDetailBuilder.forStatus(CONFLICT)
                                    .type("https://lyra.sagittec.com/problems/concurrent-modification")
