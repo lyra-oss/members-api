@@ -76,7 +76,10 @@ change the version of the pom in a pull request, and CI regenerates the rest.
 ```
 
 The script installs the Postman CLI and `openapi-to-k6` at the versions of `src/test/k6/package-lock.json`, which
-Dependabot updates.
+Dependabot updates. The `overrides` of its `package.json` force releases with security fixes on what
+`openapi-to-k6` depends on. `orval` has none: `openapi-to-k6` 0.4.1 writes no client with `orval` 8, so
+the advisories of `orval` 7 stay open until a release of `openapi-to-k6` works with it. Remove an override
+once its parent asks for a fixed version itself.
 
 CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
 It leaves Dependabot's branches alone: if a new version of a tool changes the files, regenerate them on that branch.
