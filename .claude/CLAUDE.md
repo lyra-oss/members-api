@@ -17,7 +17,7 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is 
 ## Architecture
 
 A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest` -> `application` -> `domain` layers
-(the README has the details).
+(`docs/architecture.md` has the details).
 
 - Other modules may only use a module's top-level package. Ask through a `*Directory` interface, veto through a
   `*Guard`; never reach for another module's repository or entity, and reference its data by id.
@@ -39,6 +39,17 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 - A new rule about structure goes in the ArchUnit tests, and in `import-control.xml` if it is about imports.
 - Only Spring Modulith's annotations ship at runtime: its runtime features scan the classpath and stop the native
   image from starting.
+
+## Documentation
+
+- `README.md` is the development guide for people: requirements, quick start, commands, environment variables and how
+  to make a change. Keep it short and to the point, with commands that you have run. No design rationale, no internals.
+- How and why things work goes in `docs/`: read the one for the area before you change it, and update it with the
+  change. `architecture.md` (modules, layers, CQRS, locking), `authorization.md` (permissions, roles, consumers),
+  `api.md` (Postman, mock, breaking changes), `database.md` (migrations, read replica), `testing.md`,
+  `ci.md` (jobs, what fails the build, the image), `contributing.md` (formatting, hooks, protected files),
+  `infrastructure.md`, `releases.md`.
+- A new command or environment variable goes in the README too.
 
 ## Database schema
 
@@ -86,7 +97,7 @@ Before finishing a change, and always before committing it:
    SonarQube), say which files its inspections did not check, and never report them as clean.
 2. `./scripts/check-changes.sh` passes, and you say which checks it did not run. For coverage, write the missing tests;
    only generated code may be added to `sonar.coverage.exclusions`.
-3. The README, `docs/` and any other affected files are updated.
+3. The README, `docs/` and any other affected files are updated (see **Documentation**).
 4. You have read your own diff (`git diff`, then `git diff --cached`) for leftovers: a line that a scripted edit
    duplicated, a line over 120 characters (`awk 'length > 120'`), an import out of its group (`java.*` first, then the
    rest alphabetically, `static` last), a comment or test name that describes what the code no longer does. Prefer the
@@ -146,8 +157,9 @@ as it exists.
 
 ## Protected files
 
-The pre-commit hook rejects hand edits to files that a tool owns, both lock files included (the README lists the files
-and rules). When it rejects a commit, run the generator or tool that owns the file.
+The pre-commit hook rejects hand edits to files that a tool owns, both lock files included
+(`docs/contributing.md` lists the files and rules). When it rejects a commit, run the generator or tool that owns the
+file.
 
 Skip it (`SKIP_PROTECTED_FILES_CHECK=1 git commit`) only where the owning tool itself made the change, such as an
 `npm audit fix` or a skill update that changes only the lock file. Ask before skipping, saying which file and why.
@@ -158,7 +170,8 @@ Skipping turns off every rule for that commit, so commit the exception alone, wi
 
 The vendored skills (`skills-lock.json`), and what an MCP server answers, give general advice: where they disagree with
 this file or with the project's conventions, the project wins. In particular, k6 scripts live in `src/test/k6/` (not
-`k6/scripts/`) and are run through their `*IT` wrappers (see the README); ask before installing or building tools.
+`k6/scripts/`) and are run through their `*IT` wrappers (see `docs/testing.md`); ask before installing or building
+tools.
 
 ## API artifacts
 

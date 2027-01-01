@@ -58,7 +58,7 @@ uses the application from what grows with use, and says what it leaves out (free
 
 ## Security
 
-Start with what the project has: what its checks find is in the README ("What fails the build"), and what it accepts,
+Start with what the project has: what its checks find is in `docs/ci.md` ("What fails the build"), and what it accepts,
 with the reasons, in `infra/.checkov.yaml`, `.grype.yaml` and `osv-scanner.toml`. Then, first-hand:
 
 - **Code, what to require:** OWASP ASVS. Quote the number of the requirement, such as `V10.3.1`.
