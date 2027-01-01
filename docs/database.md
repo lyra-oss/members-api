@@ -85,7 +85,8 @@ It reads the pull request description, so say there when a field is renamed rath
 ## What Aurora DSQL takes
 
 The application runs on PostgreSQL and on [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/),
-which speaks PostgreSQL's protocol and a part of its SQL. No test runs DSQL, so check a migration against these:
+which speaks PostgreSQL's protocol and a part of its SQL. Only the [deployment test](testing.md) runs the migrations on
+an emulation of DSQL, which refuses a part of what DSQL does, so check a migration against these:
 
 - [`alter table`](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/alter-table-syntax-support.html) adds a
   column with no constraint and no default, and changes no column type: add a new column and copy.
@@ -96,7 +97,8 @@ which speaks PostgreSQL's protocol and a part of its SQL. No test runs DSQL, so 
 
 The application meets the other differences like this:
 
-- `DsqlDialect` is Hibernate's dialect for DSQL, on PostgreSQL too: a link locks `for key share`.
+- On AWS the deployment names AWS's Hibernate dialect for DSQL (`SPRING_JPA_DATABASE_PLATFORM`), which locks a row
+  `for update` for a link too: two links to the same row at once conflict, and one runs again.
 - DSQL refuses at the commit a transaction that lost a conflict, and the use case
   [runs again](architecture.md#between-modules).
 - DSQL compares text byte by byte, so lists sort names and addresses by a
@@ -105,11 +107,13 @@ The application meets the other differences like this:
 ## The migration step
 
 `./mvnw flyway:migrate` migrates the database that `FLYWAY_URL` (`jdbc:postgresql://<host>:<port>/<database>`),
-`FLYWAY_USER` and `FLYWAY_PASSWORD` name; its settings are in the pom, and the Flyway version is the application's. The
-user must own the tables, since only an owner changes one, and may create roles: `V2` creates `members_api`, the account
-of the application, which can `select`, `insert`, `update` and `delete` rows and change no table. It has no password. On
-AWS it logs in with IAM (see [Infrastructure](infrastructure.md#the-application-on-aws)); anywhere else, give it
-one to use it. On PostgreSQL several runs at once wait for each other's lock. DSQL has no such lock: run one at a time.
+`FLYWAY_USER` and `FLYWAY_PASSWORD` name (a `jdbc:aws-dsql:` URL needs no password: the driver signs the login); its
+settings are in the pom, and the Flyway version is the application's. The user must own the tables, since only an owner
+changes one, and may create roles: `V2` creates `members_api`, the account of the application, which can `select`,
+`insert`, `update` and `delete` rows and change no table. It has no password. On AWS it logs in with IAM (see
+[Infrastructure](infrastructure.md#the-application-on-aws)); anywhere else, give it one to use it. On PostgreSQL several
+runs at once wait for each other's lock. DSQL has no such lock: run one at a time. CodeBuild refuses a second build of
+the step while one runs: run the deployment again.
 
 On AWS the database has no address outside its network, so CodeBuild runs the step inside it, and Terraform starts it as
 part of a release (`infra/aws/modules/service/schema.tf`). Before it migrates, the build:
@@ -121,12 +125,14 @@ part of a release (`infra/aws/modules/service/schema.tf`). Before it migrates, t
 2. Stops if the database has applied a migration that is neither on `main` nor in a `v*` tag, candidates included:
    somebody migrated it with other files. From those refs it takes only the `V*.sql` and `R*.sql` files, so the check
    runs no SQL of theirs.
+3. Migrates, and gives `members_api` to the role of the function (`AWS IAM GRANT`, which only DSQL has). If a
+   migration fails, `flyway:repair` removes its record, so that the next run tries again.
 
 So the step only takes releases, candidates included. The role that releases cannot replace the build's commands
-(`infra/aws/trust.yml`). This stops a release from migrating with other files. It does not stop a person with the
-database owner's password, or one who may change the CodeBuild project or the variables of a build. And whoever may push
-a `v*` tag can make the history check accept a migration by putting it in the tag. The version of `gh` that verifies,
-and its checksum, are pinned in `migrations-package.tf`: update them by hand.
+(`infra/aws/trust.yml`). This stops a release from migrating with other files. It does not stop a person who may log in
+as the owner of the tables, or one who may change the CodeBuild project or the variables of a build. And whoever may
+push a `v*` tag can make the history check accept a migration by putting it in the tag. The version of `gh` that
+verifies, and its checksum, are pinned in `migrations-package.tf`: update them by hand.
 
 No workflow of GitHub holds the login of a database or migrates one itself. For a database that is not on AWS, run the
 step from a machine that reaches it, at the commit to release. **A release to such a database must run it before it
@@ -137,13 +143,10 @@ deploys.**
 `members.database.reader-url` names a read replica, as a JDBC URL, for the queries. It is not set by default, and the
 database answers everything. When it is set:
 
-- A read-only transaction, which is what every query of [CQRS](architecture.md#layers) runs in, asks the replica. Commands, their
-  checks and the startup check of the schema ask the database. The replica takes the same user, and on AWS an IAM token
-  of its own.
+- A read-only transaction, which is what every query of [CQRS](architecture.md#layers) runs in, asks the replica.
+  Commands, their checks and the startup check of the schema ask the database. The replica takes the same user.
 - A replica lags the database, usually by little and without any limit. A `GET` right after a change may not show it,
   and a permission that was just taken away still reads for that long. A command answers with what it wrote.
 
-`ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. On AWS
-the database is an Aurora PostgreSQL cluster, and the variable `database_reader` sends the queries to its second
-instance ([Infrastructure](infrastructure.md)). AWS says such a reader is usually
-[much less than 100 ms behind](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html).
+`ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. Aurora
+DSQL, the database on AWS, has no reader address, so nothing sets it there.

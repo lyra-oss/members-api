@@ -124,9 +124,9 @@ Modules talk through plain Java interfaces, in the same transaction:
   whether something still depends on it. A module that comes to depend on one of them adds its own guard.
 
 References across modules are ids, with no JPA association or foreign key. What a foreign key would have prevented is
-prevented by locking: creating a link locks the row it points to `for key share`, and removing that row (or that role)
-locks it `for update` before asking its guards. On PostgreSQL one waits for the other; DSQL refuses the one that lost,
-and it runs again. `ConcurrencyIT` checks this against PostgreSQL.
+prevented by locking: creating a link takes a shared lock on the row it points to, and removing that row (or that role)
+takes a write lock before asking its guards. On PostgreSQL one waits for the other; DSQL refuses the one that lost, and
+it runs again. `ConcurrencyIT` checks this against PostgreSQL.
 
 Splitting a module out means implementing its interfaces with a client, and finding another mechanism than row locks
 for the references that then cross services.

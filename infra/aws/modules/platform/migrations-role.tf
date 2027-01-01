@@ -1,6 +1,5 @@
 locals {
-  migrations_name  = "${var.name}-migrations"
-  owner_secret_arn = aws_rds_cluster.this.master_user_secret[0].secret_arn
+  migrations_name = "${var.name}-migrations"
   # What EC2 calls the account and Region this runs in.
   ec2_arn = "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
 }
@@ -32,10 +31,10 @@ resource "aws_iam_role_policy" "migrations" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "ReadTheLoginOfTheOwner"
+        Sid      = "LogInAsTheOwnerOfTheTables"
         Effect   = "Allow"
-        Action   = "secretsmanager:GetSecretValue"
-        Resource = local.owner_secret_arn
+        Action   = "dsql:DbConnectAdmin"
+        Resource = local.database_arn
       },
       {
         Sid      = "WriteTheLog"

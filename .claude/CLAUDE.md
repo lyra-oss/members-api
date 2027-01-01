@@ -65,8 +65,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 - Never edit, rename or delete a migration that is on `main`. Every live version of the application must keep working on
   the new schema (add first, drop once no live version uses it), and migrations run out of order, so one must not
   depend on another branch's having run first.
-- The schema must also work on Aurora DSQL, which no test runs, and each statement of a migration commits by itself:
-  write it so that it can run again, and read what DSQL refuses in `docs/database.md`.
+- The schema must also work on Aurora DSQL, which only an emulator runs. Each statement of a migration commits by
+  itself: write it so that it can run again, and read what DSQL refuses in `docs/database.md`.
 - `scripts/lint-migrations.sh` (Squawk) must pass: it finds what locks or breaks a live version. Rewrite the migration
   before you think of `-- squawk-ignore`, which needs its reason in a comment above it.
 - Name every unique constraint and foreign key in the entities: Hibernate looks unique keys up by name when validating.

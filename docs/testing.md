@@ -22,11 +22,11 @@ Two properties say what the integration tests run against:
 With `lambda`, as in CI, the tests start [Floci](https://floci.io), an emulator of AWS, and do there what a first
 release does: Terraform, in a container and with the permissions `trust.yml` gives it, creates the registry, the image
 is pushed to it, and Terraform creates the rest, for which it migrates the database in CodeBuild. Every request then
-goes through API Gateway and Lambda to an application that logs in with IAM. It needs no AWS account and no credentials.
-Starting takes a few minutes, most of it the database: the AWS provider waits a minute before it first looks whether one
-is ready. Terraform downloads that provider on each run, and the API's host name, under `localhost.floci.io`, has to
-resolve: it is a public name for `127.0.0.1`. Each run leaves a tag of the image in Docker,
-`localhost:<port>/000000000000/eu-west-1/members-api`, which keeps an old image from being pruned until you remove it.
+goes through API Gateway and Lambda to an application that logs in to Aurora DSQL with IAM. It needs no AWS account and
+no credentials. Starting takes a few minutes. Terraform downloads that provider on each run, and the API's host name,
+under `localhost.floci.io`, has to resolve: it is a public name for `127.0.0.1`. Each run leaves a tag of the image in
+Docker, `localhost:<port>/000000000000/eu-west-1/members-api`, which keeps an old image from being pruned until you
+remove it.
 
 The emulator has everything on one machine, where the network takes no time. So
 [Toxiproxy](https://github.com/Shopify/toxiproxy) stands in two places and adds some to each answer, in whole
@@ -51,10 +51,11 @@ does not find one that is only on your machine, and it does not see changes you 
 ```
 
 An emulator does not prove everything. Floci lets any traffic through security groups and routes, so whether the
-function and the migrations reach what they need only shows on AWS, as do the limits and start-up times of Lambda. It
-also does not read a secret for a build, as CodeBuild does, and only HCP Terraform and GitHub can sign the tokens AWS
-trusts. The files in `src/test/resources/floci` stand in for that, so the first release to AWS is the first to prove
-those logins.
+function and the migrations reach what they need only shows on AWS, as do the limits and start-up times of Lambda. Its
+DSQL is a PostgreSQL that refuses a part of what DSQL refuses, it does not know which VPC a login comes from, and its
+certificate does not cover a database's name inside a network. Only HCP Terraform and GitHub can sign the tokens AWS
+trusts. The files in `src/test/resources/floci` stand in for all that, so the first release to AWS is the first to
+prove those.
 
 ## Contract test
 

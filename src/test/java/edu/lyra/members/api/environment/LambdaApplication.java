@@ -22,9 +22,10 @@ import static edu.lyra.members.api.ApiRoot.MAJOR;
 
 /**
  * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
- * Gateway HTTP API, with its database in RDS and a network around both. The Terraform roots that create them there
- * create them here, under {@code infra/aws}, with the permissions they have there and in the order of a first release:
- * the registry, the image in it, and then the environment, which migrates the database before it creates the function.
+ * Gateway HTTP API, with its database in Aurora DSQL and a network around both. The Terraform roots that create them
+ * there create them here, under {@code infra/aws}, with the permissions they have there and in the order of a first
+ * release: the registry, the image in it, and then the environment, which migrates the database before it creates the
+ * function.
  *
  * <p>Two properties say how many milliseconds the network adds to an answer, as a number or a range to choose from each
  * time ({@link Latency}): {@code it.latency.database}, on the way from the database to the function, and

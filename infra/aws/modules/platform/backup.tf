@@ -1,4 +1,4 @@
-# Copies of the database that stay when the cluster is deleted, and longer than its own backups: one a day, for five
+# Copies of the database that stay when the cluster is deleted, and longer than its own recovery: one a day, for five
 # weeks (AWS Backup).
 resource "aws_backup_vault" "database" {
   name        = var.name
@@ -42,7 +42,7 @@ resource "aws_backup_selection" "database" {
   name         = var.name
   plan_id      = aws_backup_plan.database.id
   iam_role_arn = aws_iam_role.backup.arn
-  resources    = [aws_rds_cluster.this.arn]
+  resources    = [local.database_arn]
 
   depends_on = [aws_iam_role_policy_attachment.backup]
 }

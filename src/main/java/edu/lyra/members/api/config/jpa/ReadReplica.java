@@ -21,7 +21,7 @@ import org.springframework.transaction.TransactionExecutionListener;
  *
  * <p>A read-only transaction takes its connection as it begins, between the two calls of the listener, which is when
  * Hibernate asks {@link ReplicaConnectionProvider} for it.
- * As {@link IamDatabaseLoginPostProcessor}, it decides as it starts, and not with a bean condition.
+ * It decides as it starts, and not with a bean condition: the native image fixes those when it is built.
  */
 @Component
 @RequiredArgsConstructor
@@ -67,8 +67,6 @@ class ReadReplica
         reader.setJdbcUrl(url);
         reader.setReadOnly(true);
         reader.setPoolName("reader");
-        // An IAM token is signed for one host: the replica needs its own.
-        IamDatabaseLoginPostProcessor.logInWithIam(reader, this.environment);
         return reader;
     }
 

@@ -23,7 +23,7 @@ final class TerraformRoot
     private static final Path   VERSION     = Path.of("infra", "auth0", ".terraform-version");
     private static final String WORKDIR     = "/root-module/";
     // What infra/aws/modules/platform/database.tf reads.
-    private static final String DATABASE_CA = "modules/platform/rds-ca-rsa2048-g1-eu-west-1.pem";
+    private static final String DATABASE_CA = "modules/platform/amazon-root-ca-1.pem";
     // Terraform's output goes to the container's log, where it shows while Terraform runs.
     private static final String LOGGED      = "timeout 900 terraform \"$@\" > /proc/1/fd/1 2>&1";
 

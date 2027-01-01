@@ -16,9 +16,12 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 // For the use cases that RetryOnConflict runs again.
 @EnableResilientMethods
 @ImportRuntimeHints(HibernateRuntimeHints.class)
-// Only the URL of a database on AWS names the first one (infra/aws/modules/platform/database.tf), only
-// application.properties the second, and only an annotation the third: the native image can't see any of them.
-@RegisterReflection(classes = { SingleCertValidatingFactory.class, DsqlDialectResolver.class,
-                                OutermostTransaction.class },
-                    memberCategories = MemberCategory.INVOKE_DECLARED_CONSTRUCTORS)
+// The native image can't see what only the deployment names (infra/aws/modules): the dialect of the database, its
+// driver, which reads its settings by reflection, and the URL's certificate check. Nor what only an annotation does.
+@RegisterReflection(classes = { SingleCertValidatingFactory.class, OutermostTransaction.class },
+                    classNames = { "software.amazon.dsql.hibernate.dialect.AuroraDSQLDialect",
+                                   "software.amazon.dsql.jdbc.DSQLConnector",
+                                   "software.amazon.dsql.jdbc.PropertyDefinition" },
+                    memberCategories = { MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
+                                         MemberCategory.ACCESS_DECLARED_FIELDS })
 class SpringDataJpaConfiguration {}

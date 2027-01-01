@@ -22,13 +22,12 @@ output "network" {
 output "database" {
   description = "How a function reaches the database: it has no password, IAM vouches for it."
   value = {
-    url        = local.database_url
-    reader_url = local.reader_url
-    user       = local.database_user
-    connect_arn = join(":", [
-      "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
-      "${aws_rds_cluster.this.cluster_resource_id}/${local.database_user}"
-    ])
+    url  = local.database_url
+    user = local.database_user
+    # The driver of that URL, and which SQL Hibernate writes for the database. The application's code knows neither.
+    driver  = "software.amazon.dsql.jdbc.DSQLConnector"
+    dialect = "software.amazon.dsql.hibernate.dialect.AuroraDSQLDialect"
+    arn     = local.database_arn
   }
 }
 
@@ -37,9 +36,8 @@ output "migrations_project" {
   value       = aws_codebuild_project.migrations.name
 
   # What a build needs to reach the source, the secret and the database.
-  # A cluster has an address before it has an instance that answers there.
   depends_on = [
-    aws_rds_cluster_instance.this,
+    aws_vpc_endpoint.database,
     aws_iam_role_policy.migrations,
     aws_route_table_association.private,
     aws_route_table_association.public,

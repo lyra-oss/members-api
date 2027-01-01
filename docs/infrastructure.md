@@ -168,7 +168,7 @@ image is gone stops working.
 
 | File                                  | What it creates                                                                   |
 |---------------------------------------|-----------------------------------------------------------------------------------|
-| `database.tf`, `database-key.tf`      | an Aurora PostgreSQL cluster, encrypted with its own KMS key, a week of backups   |
+| `database*.tf`                        | an Aurora DSQL cluster, its address in the network, its own KMS key and its URL   |
 | `backup.tf`                           | a daily copy of the database in AWS Backup, kept for five weeks                   |
 | `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
@@ -183,25 +183,24 @@ starts the [migration step](database.md#the-migration-step) of a version's relea
 and only then changes its function. If a migration fails, the run stops there: the function stays as it was, and the
 next run tries again. A version left out of `services` is removed, its function and its path, but not the data.
 
-Nobody handles a password:
+There is no password anywhere:
 
-- **The application** logs in to the database as `members_api` with IAM. The function's role signs a token that RDS
-  takes as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
-  `SPRING_DATASOURCE_PASSWORD` is not.
-- **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
-  changes it every day. CodeBuild reads it when a build starts; the application's role cannot.
+- **The application** logs in to the database as `members_api`. AWS's JDBC driver signs each login with the function's
+  role, which may only `dsql:DbConnect`: as a database user that the role was given, and the migration step gives it
+  that one.
+- **The migrations** log in as `admin`, the owner of the tables, signed with the role of the CodeBuild project, the one
+  role of the application with `dsql:DbConnectAdmin`.
 
-Nor can another server take the place of the database to read what they send it. Both connect with
-`sslmode=verify-full`: the certificate of the server must be for the name of the database and come from its CA. AWS has
-[one CA for each Region](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html); its certificate
-is beside `database.tf`, which puts it in the URL. To use another CA, change that file and `ca_cert_identifier`.
+The database has no address on the internet that it answers. It refuses every login that does not come through its
+address in the network (its resource policy, `aws:SourceVpc`), whatever IAM permissions the caller has. Nor can
+another server take its place to read what the function and the migrations send it: both connect with
+`sslmode=verify-full`, so the certificate of the server must be for the name of the database and come from
+[Amazon's root CA](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/configure-root-certificates.html), whose
+certificate is beside `database.tf`.
 
-The database writes to CloudWatch too (`/aws/rds/cluster/members-api/postgresql`), with the settings in
-`database.tf`: each statement that takes more than half a second, with its time, which is how a missing index or a table
-that has grown shows with real data. The statement has placeholders where its values were, and an error says what failed
-without the value (`DatabaseLogPrivacyTest` proves both against PostgreSQL). So a `DETAIL`, which would say which key
-was taken or which queries were in a deadlock, is not there either. An error whose message itself quotes what it could
-not read still does.
+The database writes no log of statements. Aurora DSQL can
+[deliver audit records](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/audit-logging-iam.html); this setup
+does not turn them on, since they hold the values of the statements, which here are personal data.
 
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
@@ -211,30 +210,23 @@ That is one of the settings that the application has only on AWS, at the end of
 [`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it
 runs on Lambda, so Terraform has nothing to say about them.
 
-The database is [Aurora PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html):
-PostgreSQL, whose instances share one storage with copies of the data in three zones. One instance writes. The
-environment can have a second one:
-
-- `database_multi_az` adds it in another zone, where it takes over if the first one or its zone fails. AWS says that
-  service is usually back in less than 60 seconds, and in less than 10 minutes with one instance alone
-  ([high availability](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html)).
-- `database_reader` sends the application's queries to it, through the cluster's
-  [read replica](database.md#read-replica) address. It is the same instance: with both set there are two, not three.
-  The application does not fall back to the writer, so queries can fail while the reader is replaced.
-
-AWS bills each instance by the hour, also when nobody uses the API, so a second one costs as much as the first. It bills
-the storage once, by what it holds, and each read or write of it
-([current prices](https://aws.amazon.com/rds/aurora/pricing/)).
-
-The default `database_instance_class`, `db.t4g.medium`, is the smallest that Aurora takes. AWS advises the `t` classes
-[for development and tests only](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.DBInstanceClass.Types.html):
-give production `db.r8g.large` or larger, which costs several times as much.
+The database is [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html): a
+serverless database that speaks PostgreSQL's protocol and a part of its SQL, with copies of the data in three zones.
+There is no instance to size or to stop: AWS bills what the statements use and what is stored
+([current prices](https://aws.amazon.com/rds/aurora/dsql/pricing/)). The application's code does not know that it is
+there: Terraform gives the function the URL, the driver and the Hibernate dialect (`modules/platform/outputs.tf`).
+Terraform creates the cluster through CloudFormation (`database.tf`), since its AWS providers cannot turn on
+point-in-time recovery yet.
 
 The database has a KMS key of its own, which rotates every 90 days. AWS bills it
-[by the month](https://aws.amazon.com/kms/pricing/), and for more after each of its first two rotations. Besides the
-cluster's week of backups, [AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for
-35 days, which stays when the cluster is deleted and is billed by what it holds. So what is removed from the database
-can stay in a copy for those 35 days.
+[by the month](https://aws.amazon.com/kms/pricing/), and for more after each of its first two rotations. The cluster
+restores its data as it was at any moment of the last 7 days, also for that long after it is deleted. Besides that,
+[AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for 35 days, which stays when
+the cluster is deleted and is billed by what it holds. So what is removed from the database can stay in a copy for
+those 35 days.
+
+The database's address in the network is a VPC endpoint in two zones, which AWS bills by the hour
+([PrivateLink prices](https://aws.amazon.com/privatelink/pricing/)).
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
@@ -286,9 +278,6 @@ account added to the registry's `environment_account_ids`. Its workspace takes t
 | `environment`             | `production`                                                                            |
 | `image_repository`        | The registry's output `repository_url`                                                  |
 | `issuer`                  | `https://<domain>/` of production's own Auth0 tenant, never the development one         |
-| `database_instance_class` | Optional, but advised: `db.r8g.large` or larger (see above)                             |
-| `database_multi_az`       | Optional, `false` by default: `true` adds a standby instance in another zone, for money |
-| `database_reader`         | Optional, `false` by default: `true` sends the queries to the second instance           |
 
 Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
 required reviewer on the environment `production`, a deployment to it stops.

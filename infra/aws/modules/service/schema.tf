@@ -15,13 +15,22 @@ action "aws_codebuild_start_build" "migrations" {
       value = var.release
       type  = "PLAINTEXT"
     }
+
+    # Who the migration step gives the application's database user to.
+    environment_variables_override {
+      name  = "FUNCTION_ROLE_ARN"
+      value = aws_iam_role.api.arn
+      type  = "PLAINTEXT"
+    }
   }
 }
 
-# The commit the database was last migrated to for this version. The migrations run before it is recorded: if they fail,
-# Terraform stops here, the function stays as it was, and the next run tries again.
+# What the database was last migrated for, for this version. The migrations run before it is recorded: if they fail,
+# Terraform stops here, the function stays as it was, and the next run tries again. The same happens to a second
+# version that needs the project while it migrates for another one.
 resource "terraform_data" "schema" {
-  input = var.commit
+  # A new database or a new role needs the migration step as much as a new commit does.
+  input = { commit = var.commit, database = var.database.arn, role = aws_iam_role.api.arn }
 
   lifecycle {
     action_trigger {
