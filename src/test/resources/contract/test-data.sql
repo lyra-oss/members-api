@@ -7,10 +7,10 @@ select md5('school ' || i)::uuid, 'test', now(), 0, 'School ' || i, 'school ' ||
 from generate_series(1, 40) i;
 
 -- 1 to 50 are teachers, and 31 to 80 parents.
-insert into adults (id, created_by, created_date, optlock, email, name, name_order, surname,
-                    surname_order, teacher, parent)
-select md5('adult ' || i)::uuid, 'test', now(), 0, 'adult' || i || '@example.com', 'Name ' || i, 'name ' || i,
-       'Surname', 'surname', i <= 50, i > 30
+insert into adults (id, created_by, created_date, optlock, email, email_order, name, name_order,
+                    surname, surname_order, teacher, parent)
+select md5('adult ' || i)::uuid, 'test', now(), 0, 'adult' || i || '@example.com', 'adult' || i || '@example.com',
+       'Name ' || i, 'name ' || i, 'Surname', 'surname', i <= 50, i > 30
 from generate_series(1, 80) i;
 
 -- Teachers 41 to 50 are at no school, and those from 21 on teach no classroom.
@@ -38,12 +38,12 @@ from generate_series(1, 40) i;
 insert into schools (id, created_by, created_date, optlock, name, name_order)
 values ('3f6c1a52-8a0e-4d0b-9c1e-5b7a2f4d6e10', 'test', now(), 0, 'Example', 'example');
 
-insert into adults (id, created_by, created_date, optlock, email, name, name_order, surname,
-                    surname_order, teacher, parent)
-values ('9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31', 'test', now(), 0, 'teacher@example.com', 'Example', 'example', 'Teacher',
-        'teacher', true, false),
-       ('c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62', 'test', now(), 0, 'parent@example.com', 'Example', 'example', 'Parent',
-        'parent', false, true);
+insert into adults (id, created_by, created_date, optlock, email, email_order, name, name_order,
+                    surname, surname_order, teacher, parent)
+values ('9d2b7e44-1c3f-4a58-b6a1-0e8f5c2d7a31', 'test', now(), 0, 'teacher@example.com',
+        'teacher@example.com', 'Example', 'example', 'Teacher', 'teacher', true, false),
+       ('c4a81f07-6e2d-4b93-8d15-7a3e9b0c1f62', 'test', now(), 0, 'parent@example.com',
+        'parent@example.com', 'Example', 'example', 'Parent', 'parent', false, true);
 
 insert into classrooms (id, created_by, created_date, optlock, course, group_name, school_id)
 values ('5a9e2d18-0b7c-4f31-9e64-8c1a3d7b5f90', 'test', now(), 0, 1, 'Z', md5('school 1')::uuid);

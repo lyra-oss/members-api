@@ -56,6 +56,7 @@ public class School
     private String name;
 
     /** {@link #name} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
     @Column(name = "NAME_ORDER", length = 200, nullable = false)
     private @Nullable String nameOrder;
 

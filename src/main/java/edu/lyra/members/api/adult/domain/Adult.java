@@ -52,7 +52,7 @@ public class Adult
 
     /** The usual order of a list of them. */
     public static final ListOrder ORDER =
-            ListOrder.by("name", "surname").alsoSortableBy("mail").withSortKeys("name", "surname");
+            ListOrder.by("name", "surname").alsoSortableBy("mail").withSortKeys("name", "surname", "mail");
 
     @Setter
     @Id
@@ -64,6 +64,7 @@ public class Adult
     private String name;
 
     /** {@link #name} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
     @Column(name = "NAME_ORDER", length = 200, nullable = false)
     private @Nullable String nameOrder;
 
@@ -72,12 +73,18 @@ public class Adult
     private String surname;
 
     /** {@link #surname} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
     @Column(name = "SURNAME_ORDER", length = 200, nullable = false)
     private @Nullable String surnameOrder;
 
     @Setter
     @Column(name = "EMAIL", length = 200, nullable = false)
     private String mail;
+
+    /** {@link #mail} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
+    @Column(name = "EMAIL_ORDER", length = 200, nullable = false)
+    private @Nullable String mailOrder;
 
     @Setter
     @Column(name = "PARENT", nullable = false)
@@ -118,9 +125,10 @@ public class Adult
 
     @PrePersist
     @PreUpdate
-    void keyTheNames() {
+    void keyTheTexts() {
         this.nameOrder = SortKey.of(this.name);
         this.surnameOrder = SortKey.of(this.surname);
+        this.mailOrder = SortKey.of(this.mail);
     }
 
 }

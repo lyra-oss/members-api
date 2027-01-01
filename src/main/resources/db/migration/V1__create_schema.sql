@@ -22,6 +22,7 @@ create table if not exists adults (
     updated_by varchar(100),
     optlock integer not null,
     email varchar(200) not null,
+    email_order varchar(200) not null,
     name varchar(100) not null,
     name_order varchar(200) not null,
     parent boolean not null,

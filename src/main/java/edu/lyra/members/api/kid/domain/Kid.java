@@ -58,6 +58,7 @@ public class Kid
     private String name;
 
     /** {@link #name} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
     @Column(name = "NAME_ORDER", length = 200, nullable = false)
     private @Nullable String nameOrder;
 
@@ -66,6 +67,7 @@ public class Kid
     private String surname;
 
     /** {@link #surname} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
     @Column(name = "SURNAME_ORDER", length = 200, nullable = false)
     private @Nullable String surnameOrder;
 
