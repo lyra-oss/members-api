@@ -45,7 +45,7 @@ class ReadReplica
         if(url.isEmpty()) {
             return;
         }
-        if(this.environment.getProperty("members.cache.enabled", Boolean.class, false)) {
+        if(Boolean.TRUE.equals(this.environment.getProperty("members.cache.enabled", Boolean.class))) {
             throw new IllegalStateException(
                     "%s excludes members.cache.enabled: the cache would keep what a replica that lags says, as current"
                             .formatted(READER_URL));

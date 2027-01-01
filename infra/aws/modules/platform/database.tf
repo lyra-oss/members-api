@@ -93,8 +93,8 @@ resource "aws_db_instance" "this" {
   enabled_cloudwatch_logs_exports = ["postgresql"]
 }
 
-# Answers the queries of the application (ReadReplica), a moment behind the database. It holds no data of
-# its own: it is made again from the database, so it takes no backup and no last snapshot.
+# Answers the queries of the application (ReadReplica), a moment behind the database. It holds no data of its own: it is
+# made again from the database, so it takes no last snapshot. It keeps backups for the day it is promoted.
 resource "aws_db_instance" "reader" {
   count = var.database_reader ? 1 : 0
 
@@ -118,9 +118,10 @@ resource "aws_db_instance" "reader" {
   publicly_accessible    = false
   multi_az               = var.database_multi_az
 
-  copy_tags_to_snapshot = true
-  deletion_protection   = var.database_deletion_protection
-  skip_final_snapshot   = true
+  backup_retention_period = 7
+  copy_tags_to_snapshot   = true
+  deletion_protection     = var.database_deletion_protection
+  skip_final_snapshot     = true
 
   enabled_cloudwatch_logs_exports = ["postgresql"]
 }
