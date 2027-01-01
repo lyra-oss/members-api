@@ -77,8 +77,33 @@ passes, `dependabot-auto-merge.yml` puts them in the merge queue, whatever the e
 fixes too. It does so with a GitHub App of its own
 ([`docs/infrastructure.md`](infrastructure.md#the-merge-app)). An update of a Terraform provider is planned like
 any change of Terraform ([`docs/infrastructure.md`](infrastructure.md#no-apply-without-a-plan)).
-`dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
-branch.
+
+## Repairs of a failing branch
+
+When `CI` fails on a branch of this repository, `dependabot-fix.yml` tries to repair it and pushes to the same branch,
+which runs `CI` again. Claude adapts the code to a Maven update or a vulnerability fix, and writes a missing migration
+([`docs/database.md`](database.md)), twice at most for each pull request. Stale API artifacts are generated again
+without Claude. What Claude cannot repair, it explains in a comment on the pull request.
+
+The workflow runs with the rights of `main` (`workflow_run`) on code that a branch chose, so no job has both:
+
+| Jobs                                                            | Run code of the branch | May                                         |
+|----------------------------------------------------------------|------------------------|---------------------------------------------|
+| `fix-gate`, `branch-gate`, `migration-gate`, `report`          | no, nor check it out   | label and comment on the pull request       |
+| `regenerate-api-artifacts`, `check-schema`, `verify-migration` | yes                    | read, and upload a patch                    |
+| `fix`, `write-migration` (Claude)                              | no                     | sign in to Claude, read, and upload a patch |
+| `push`                                                         | no                     | push, with the key of the merge app         |
+
+- `id-token: write`, with which Claude signs in, is as good as write access: whoever has it can get a token of Claude's
+  GitHub App. So Claude has no shell there, reads no settings of the branch, and edits only the paths of its repair. It
+  cannot build: for a dependency update CI tests what it wrote, and for a migration `verify-migration` does, before the
+  push.
+- `push` runs [`scripts/commit-branch-patch.sh`](../scripts/commit-branch-patch.sh) of `main`, which refuses a patch
+  that leaves the paths of its repair. No workflow, action or script is in them.
+- The jobs that build a branch save no Maven cache, because the jobs of `main` would use it.
+
+`DependabotFixConsistencyTest` fails when a job gets more than that. The workflow runs from `main`, so a change to it
+takes effect once merged. (The federation rule that authenticates Claude is pinned to that file.)
 
 ## Before a push
 
