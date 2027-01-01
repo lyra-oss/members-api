@@ -1,7 +1,10 @@
 package edu.lyra.members.api.architecture;
 
 import java.util.Set;
+import java.util.stream.Stream;
 
+import com.tngtech.archunit.core.domain.AccessTarget;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -13,7 +16,6 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import edu.lyra.members.api.AccessModel;
 import org.junit.jupiter.api.Tag;
-import org.springframework.transaction.annotation.Transactional;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
@@ -31,7 +33,7 @@ class ConsumerAccessRulesTest {
      * a policy who the caller is, takes at least one permission that no consumer may hold. Granting a consumer a
      * permission is then enough to know what it can do.
      *
-     * <p>Compliant: {@code SchoolService.findAll} reads and asks no policy, so {@code schools.read} may be granted
+     * <p>Compliant: {@code SchoolQueryService.findAll} reads and asks no policy, so {@code schools.read} may be granted
      *
      * <p>Violation: adding {@code kids.read} to the consumers, whose use cases ask {@code KidPolicy}
      */
@@ -42,8 +44,7 @@ class ConsumerAccessRulesTest {
                      .should(new ArchCondition<>("only read, and ask no policy") {
                          @Override
                          public void check(final JavaMethod method, final ConditionEvents events) {
-                             final boolean writes = method.isAnnotatedWith(Transactional.class) &&
-                                     ! method.getAnnotationOfType(Transactional.class).readOnly();
+                             final boolean writes = Transactions.writes(method);
                              final boolean guarded = method.getMethodCallsFromSelf().stream().anyMatch(
                                      call -> call.getTargetOwner().getSimpleName().endsWith("Policy"));
                              events.add(new SimpleConditionEvent(method, ! writes && ! guarded,
@@ -56,7 +57,7 @@ class ConsumerAccessRulesTest {
      * A consumer reads its own school's alone, so every read it may run asks what limits it: the principal, or a scope
      * another module implements.
      *
-     * <p>Compliant: {@code SchoolService.findById} drops a school that the caller may not read
+     * <p>Compliant: {@code SchoolQueryService.findById} drops a school that the caller may not read
      *
      * <p>Violation: a new list of classrooms that returns those of every school
      */
@@ -74,9 +75,13 @@ class ConsumerAccessRulesTest {
 
     // Directly, or through a private method of the same class.
     private static boolean asksForTheLimit(final JavaCodeUnit method, final int depth) {
-        return method.getMethodCallsFromSelf().stream().anyMatch(call ->
-                LIMITS.contains(call.getName()) || depth > 0 && call.getTargetOwner().equals(method.getOwner()) &&
-                        call.getTarget().resolveMember().map(own -> asksForTheLimit(own, depth - 1)).orElse(false));
+        final Stream<JavaAccess<?>> used = Stream.concat(method.getMethodCallsFromSelf().stream(),
+                                                         method.getMethodReferencesFromSelf().stream());
+        return used.anyMatch(access ->
+                LIMITS.contains(access.getName()) || depth > 0 && access.getTargetOwner().equals(method.getOwner()) &&
+                        access.getTarget() instanceof final AccessTarget.CodeUnitAccessTarget target &&
+                        target.resolveMember().map(own -> own instanceof final JavaCodeUnit unit &&
+                                asksForTheLimit(unit, depth - 1)).orElse(false));
     }
 
     private static boolean isOpenToAConsumer(final JavaMethod method) {

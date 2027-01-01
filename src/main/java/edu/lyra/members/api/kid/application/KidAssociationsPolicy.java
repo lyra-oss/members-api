@@ -40,7 +40,7 @@ class KidAssociationsPolicy {
     void authorizeBinding(final Kid kid, final UUID parentId) {
         log.debug("Authorizing binding of kid {} to parent {}", kid.getId(), parentId);
         final boolean mayBind = AuthenticatedPrincipal.isAdmin() ||
-                                AuthenticatedPrincipal.isSelf(parentId) && this.roles.isOwnKid(kid);
+                                AuthenticatedPrincipal.isSelf(parentId) && this.roles.isOwnKid(kid.getParentId());
         if(! mayBind) {
             throw new AccessDeniedException("Authenticated user cannot bind this kid to this parent");
         }

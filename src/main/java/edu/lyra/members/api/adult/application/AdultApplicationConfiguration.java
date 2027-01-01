@@ -3,6 +3,7 @@ package edu.lyra.members.api.adult.application;
 import java.util.Set;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.AdultRepository;
@@ -12,13 +13,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
-@RegisterReflectionForBinding({ RegisterAdultCommand.class, UpdateAdultCommand.class })
+@RegisterReflectionForBinding({ RegisterAdultCommand.class, UpdateAdultCommand.class,
+        AdultView.class, AdultSummary.class })
 @Configuration
 class AdultApplicationConfiguration {
 
     @Bean
-    AdultDirectory adultDirectory(final AdultRepository adultRepository, final AdultMapper mapper) {
-        return new RepositoryAdultDirectory(adultRepository, mapper);
+    AdultDirectory adultDirectory(final AdultRepository adultRepository, final AdultViewRepository views) {
+        return new RepositoryAdultDirectory(adultRepository, views);
     }
 
     @Bean
@@ -32,13 +34,17 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    AdultService adultService(
+    AdultQueryService adultQueryService(final AdultViewRepository views, final AdultPolicy policy) {
+        return new AdultQueryService(views, policy);
+    }
+
+    @Bean
+    AdultCommandService adultCommandService(
             final AdultRepository adultRepository,
-            final AdultMapper mapper,
             final RoleRevocation roleRevocation,
             final AdultPolicy policy
     ) {
-        return new AdultService(adultRepository, mapper, roleRevocation, policy);
+        return new AdultCommandService(adultRepository, roleRevocation, policy);
     }
 
     @Bean
@@ -47,12 +53,17 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    ParentService parentService(
+    ParentQueryService parentQueryService(final AdultViewRepository views, final ParentPolicy policy) {
+        return new ParentQueryService(views, policy);
+    }
+
+    @Bean
+    ParentCommandService parentCommandService(
             final AdultRepository adultRepository,
             final AdultMapper mapper,
             final ParentPolicy policy
     ) {
-        return new ParentService(adultRepository, mapper, policy);
+        return new ParentCommandService(adultRepository, mapper, policy);
     }
 
     @Bean
@@ -61,13 +72,20 @@ class AdultApplicationConfiguration {
     }
 
     @Bean
-    TeacherService teacherService(
-            final AdultRepository adultRepository,
-            final AdultMapper mapper,
-            final TeacherPolicy policy,
+    TeacherQueryService teacherQueryService(
+            final AdultViewRepository views,
             final ObjectProvider<TeacherScope> scope
     ) {
-        return new TeacherService(adultRepository, mapper, policy, scope.getIfAvailable(() -> Set::of));
+        return new TeacherQueryService(views, scope.getIfAvailable(() -> Set::of));
+    }
+
+    @Bean
+    TeacherCommandService teacherCommandService(
+            final AdultRepository adultRepository,
+            final AdultMapper mapper,
+            final TeacherPolicy policy
+    ) {
+        return new TeacherCommandService(adultRepository, mapper, policy);
     }
 
 }

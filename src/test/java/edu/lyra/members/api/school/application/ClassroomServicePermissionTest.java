@@ -25,17 +25,19 @@ class ClassroomServicePermissionTest
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
         return Stream.of(
-                useCase("findById", s -> s.findById(id), CLASSROOMS_READ),
-                useCase("findAll", s -> s.findAll(Pageable.ofSize(1)), CLASSROOMS_READ),
-                useCase("findBySchool", s -> s.findBySchool(id, Pageable.ofSize(1)), SCHOOLS_READ, CLASSROOMS_READ),
-                useCase("create", s -> s.create(new CreateClassroomCommand(1, "A", id, null)), CLASSROOMS_CREATE),
-                useCase("update", s -> s.update(id, new UpdateClassroomCommand(2, null)), CLASSROOMS_UPDATE),
-                useCase("delete", s -> s.delete(id), CLASSROOMS_DELETE));
+                useCase("findById", s -> s.queries.findById(id), CLASSROOMS_READ),
+                useCase("findAll", s -> s.queries.findAll(Pageable.ofSize(1)), CLASSROOMS_READ),
+                useCase("findBySchool", s -> s.queries.findBySchool(id, Pageable.ofSize(1)),
+                        SCHOOLS_READ, CLASSROOMS_READ),
+                useCase("create", s -> s.commands.create(new CreateClassroomCommand(1, "A", id, null)),
+                        CLASSROOMS_CREATE),
+                useCase("update", s -> s.commands.update(id, new UpdateClassroomCommand(2, null)), CLASSROOMS_UPDATE),
+                useCase("delete", s -> s.commands.delete(id), CLASSROOMS_DELETE));
     }
 
     private static Arguments useCase(
             final String method,
-            final Consumer<ClassroomService> call,
+            final Consumer<ClassroomServiceFixture> call,
             final Permission... required
     ) {
         return argumentSet(method, call, required);
@@ -43,9 +45,10 @@ class ClassroomServicePermissionTest
 
     @ParameterizedTest
     @MethodSource("useCases")
-    void refusesACallerWithoutItsPermissions(final Consumer<ClassroomService> call, final Permission[] required) {
-        assertRefusedWithoutAnyOf(() -> call.accept(this.service), required);
-        verifyNoInteractions(this.classroomRepository, this.schoolRepository);
+    void refusesACallerWithoutItsPermissions(final Consumer<ClassroomServiceFixture> call,
+                                             final Permission[] required) {
+        assertRefusedWithoutAnyOf(() -> call.accept(this), required);
+        verifyNoInteractions(this.classroomRepository, this.schoolRepository, this.views, this.schools);
     }
 
 }

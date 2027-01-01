@@ -1,6 +1,7 @@
 package edu.lyra.members.api.architecture;
 
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -19,6 +20,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 
@@ -41,6 +43,7 @@ class CacheRulesTest {
             methods().that().areDeclaredInClassesThat().areAssignableTo(Repository.class)
                      .and().areNotAnnotatedWith(Lock.class)
                      .and().areNotAnnotatedWith(Modifying.class)
+                     .and(describe("run a query of their own", method -> ! isDefault(method)))
                      .should().beAnnotatedWith(CachedQuery.class);
 
     /** Spring Data counts a derived query's pages in a way that skips the cache. */
@@ -48,6 +51,7 @@ class CacheRulesTest {
     static final ArchRule pagedQueriesDeclareTheirCount =
             methods().that().areDeclaredInClassesThat().areAssignableTo(Repository.class)
                      .and().haveRawReturnType(Page.class)
+                     .and(describe("run a query of their own", method -> ! isDefault(method)))
                      .should(new ArchCondition<>("declare a count query, or be findAll") {
                          @Override
                          public void check(final JavaMethod method, final ConditionEvents events) {
@@ -61,5 +65,10 @@ class CacheRulesTest {
                              }
                          }
                      });
+
+    // A default method only puts together what other methods of the repository ask.
+    private static boolean isDefault(final JavaMethod method) {
+        return ! method.getModifiers().contains(JavaModifier.ABSTRACT);
+    }
 
 }

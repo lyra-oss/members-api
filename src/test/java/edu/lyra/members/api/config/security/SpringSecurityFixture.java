@@ -1,8 +1,8 @@
 package edu.lyra.members.api.config.security;
 
-import edu.lyra.members.api.config.web.ApiBasePath;
 import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -19,8 +19,8 @@ abstract class SpringSecurityFixture {
     @Autowired
     MockMvc mvc;
 
-    @Autowired
-    ApiBasePath apiBasePath;
+    @Value("${server.servlet.context-path}")
+    String contextPath;
 
     ResultActions perform(final MockHttpServletRequestBuilder request)
             throws Exception {
@@ -28,7 +28,7 @@ abstract class SpringSecurityFixture {
     }
 
     String base() {
-        return apiBasePath.contextPath();
+        return contextPath;
     }
 
 }

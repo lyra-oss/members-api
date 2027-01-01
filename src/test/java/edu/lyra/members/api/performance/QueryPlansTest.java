@@ -1,13 +1,12 @@
 package edu.lyra.members.api.performance;
 
+import edu.lyra.members.api.schema.SchemaDatabases;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.DockerClientFactory;
-
-import edu.lyra.members.api.schema.SchemaDatabases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,7 +23,7 @@ class QueryPlansTest {
 
     @BeforeAll
     static void migrate() {
-        plans = new QueryPlans(SchemaDatabases.jdbc(SchemaDatabases.migrated("plans") + "?preferQueryMode=simple"));
+        plans = new QueryPlans(SchemaDatabases.sql(SchemaDatabases.migrated("plans") + "?preferQueryMode=simple"));
     }
 
     @ParameterizedTest

@@ -25,8 +25,8 @@ class AdultRoleRevocationServiceTest
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findParentForUpdate(id)).thenReturn(Optional.empty());
         when(this.adultRepository.existsById(id)).thenReturn(true, false);
-        assertTrue(this.service.revokeParentRole(id));
-        assertFalse(this.service.revokeParentRole(id));
+        assertTrue(this.commands.revokeParentRole(id));
+        assertFalse(this.commands.revokeParentRole(id));
         verifyNoInteractions(this.roleRevocation);
     }
 
@@ -36,7 +36,7 @@ class AdultRoleRevocationServiceTest
         adult.setParent(true);
         adult.setTeacher(true);
         when(this.adultRepository.findParentForUpdate(adult.getId())).thenReturn(Optional.of(adult));
-        assertTrue(this.service.revokeParentRole(adult.getId()));
+        assertTrue(this.commands.revokeParentRole(adult.getId()));
         verify(this.roleRevocation).verify(adult.getId(), Role.PARENT);
         assertFalse(adult.isParent());
         assertTrue(adult.isParentRevoked());
@@ -50,8 +50,8 @@ class AdultRoleRevocationServiceTest
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findTeacherForUpdate(id)).thenReturn(Optional.empty());
         when(this.adultRepository.existsById(id)).thenReturn(true, false);
-        assertTrue(this.service.revokeTeacherRole(id));
-        assertFalse(this.service.revokeTeacherRole(id));
+        assertTrue(this.commands.revokeTeacherRole(id));
+        assertFalse(this.commands.revokeTeacherRole(id));
         verifyNoInteractions(this.roleRevocation);
     }
 
@@ -60,7 +60,7 @@ class AdultRoleRevocationServiceTest
         final Adult adult = aTeacher();
         adult.setParent(true);
         when(this.adultRepository.findTeacherForUpdate(adult.getId())).thenReturn(Optional.of(adult));
-        assertTrue(this.service.revokeTeacherRole(adult.getId()));
+        assertTrue(this.commands.revokeTeacherRole(adult.getId()));
         verify(this.roleRevocation).verify(adult.getId(), Role.TEACHER);
         assertFalse(adult.isTeacher());
         assertTrue(adult.isTeacherRevoked());
@@ -75,7 +75,7 @@ class AdultRoleRevocationServiceTest
         final UUID   id     = adult.getId();
         when(this.adultRepository.findTeacherForUpdate(id)).thenReturn(Optional.of(adult));
         doThrow(new IllegalStateException("still referenced")).when(this.roleRevocation).verify(id, Role.TEACHER);
-        assertThrows(IllegalStateException.class, () -> this.service.revokeTeacherRole(id));
+        assertThrows(IllegalStateException.class, () -> this.commands.revokeTeacherRole(id));
         verify(this.adultRepository, never()).save(any());
         assertTrue(adult.isTeacher());
     }

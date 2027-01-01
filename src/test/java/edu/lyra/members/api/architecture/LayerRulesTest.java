@@ -32,9 +32,9 @@ class LayerRulesTest {
      * The three layers depend in one direction only: "..rest" on "..application", and "..application" on "..domain".
      * The web layer never reaches persistence on its own, and nothing depends on the web layer.
      *
-     * <p>Compliant: {@code KidController} calls {@code KidService}, which calls {@code KidRepository}
+     * <p>Compliant: {@code KidController} calls {@code KidQueryService}, which calls {@code KidRepository}
      *
-     * <p>Violation: {@code KidController} reads a {@code Kid}, or {@code KidService} returns a {@code KidModel}
+     * <p>Violation: {@code KidController} reads a {@code Kid}, or {@code KidQueryService} returns a {@code KidModel}
      */
     @ArchTest
     static final ArchRule layersDependDownwardsOnly =
@@ -52,7 +52,7 @@ class LayerRulesTest {
      * The service layer knows no protocol: no web, HTTP, HATEOAS, servlet or OpenAPI type. This is what lets another
      * protocol, such as gRPC, be added as one more adapter over the same services.
      *
-     * <p>Compliant: {@code SchoolService.findAll(Pageable)} returns {@code Page<SchoolView>}
+     * <p>Compliant: {@code SchoolQueryService.findAll(Pageable)} returns {@code Page<SchoolView>}
      *
      * <p>Violation: a service returns {@code ResponseEntity} or builds a HATEOAS link
      */
@@ -67,7 +67,7 @@ class LayerRulesTest {
      * The service layer reports its own failures, never the persistence ones: a database error's message describes
      * the schema, so the web layer replaces it with a generic one, and a rule's explanation would be lost with it.
      *
-     * <p>Compliant: {@code ParentService.register} throws {@code AlreadyRegisteredException}
+     * <p>Compliant: {@code ParentCommandService.register} throws {@code AlreadyRegisteredException}
      *
      * <p>Violation: a service throws {@code DuplicateKeyException}
      */
@@ -105,7 +105,7 @@ class LayerRulesTest {
      * Every service is {@code @Transactional}: a use case is one unit of work, and the views it returns are built while
      * it is still open, so no caller depends on a persistence context outliving the service.
      *
-     * <p>Compliant: {@code @Transactional(readOnly = true) public class SchoolService}
+     * <p>Compliant: {@code @Transactional(readOnly = true) public class SchoolQueryService}
      *
      * <p>Violation: a service without {@code @Transactional}
      */

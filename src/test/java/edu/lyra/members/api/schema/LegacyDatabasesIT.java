@@ -25,9 +25,9 @@ class LegacyDatabasesIT {
     @ValueSource(strings = {"create", "update"})
     void isAdoptedWithItsDataAndEndsLikeANewOne(final String action) throws IOException {
         final String legacy = SchemaDatabases.create("legacy_" + action);
-        SchemaDatabases.jdbc(legacy).execute(Files.readString(Path.of("src/test/resources/schema/hibernate-%s.sql"
+        SchemaDatabases.sql(legacy).execute(Files.readString(Path.of("src/test/resources/schema/hibernate-%s.sql"
                                                                          .formatted(action))));
-        SchemaDatabases.jdbc(legacy).execute(ADULT);
+        SchemaDatabases.sql(legacy).execute(ADULT);
 
         SchemaDatabases.migrate(legacy);
 

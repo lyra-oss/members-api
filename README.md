@@ -19,6 +19,22 @@ The application requires a PostgreSQL database. Configure the connection with:
 The application never changes the schema (it needs no right to): the release migrates it first, and at startup the
 application only checks the result. See [Database schema](#database-schema).
 
+#### Read replica
+
+`members.database.reader-url` names a read replica, as a JDBC URL, for the queries. It is not set by default, and the
+database answers everything. When it is set:
+
+- A read-only transaction, which is what every query of [CQRS](#layers) runs in, asks the replica. Commands, their
+  checks and the startup check of the schema ask the database. The replica takes the same user, and on AWS an IAM token
+  of its own.
+- A replica lags the database, usually by little and without any limit. A `GET` right after a change may not show it,
+  and a permission that was just taken away still reads for that long. A command answers with what it wrote.
+- The [cache](#cache) has to be off: what a query read from a replica that lags would stay in it as if it were current.
+  The application refuses to start with both.
+
+`ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. On AWS,
+the variable `database_reader` adds the replica ([docs/infrastructure.md](docs/infrastructure.md)).
+
 ### OAuth2
 
 The application is an OAuth2 resource server for JWT access tokens issued by [Auth0](https://auth0.com/), whose tenant
@@ -357,7 +373,7 @@ Inside a module, dependencies only point downwards:
 |------------------------|-------------------------------------------------------------------------------------------------|
 | `<module>`             | The public API: the only types other modules may use                                            |
 | `<module>.rest`        | Controllers, request and response types, and the `*Adapter` that translates to and from them    |
-| `<module>.application` | `*Service` use cases and their `*Policy` authorization, speaking `*Command` and `*View` records |
+| `<module>.application` | `*QueryService` and `*CommandService` use cases, the `*ViewRepository` read model, `*Policy`, `*Command`s and `*View`s |
 | `<module>.domain`      | JPA entities and their Spring Data repositories                                                 |
 
 The service layer knows no protocol: it takes commands, returns views and does its own authorization, and each service
@@ -377,9 +393,24 @@ request holds there too, whatever that entry point checks by itself:
 failures (`AccessDeniedException`, `ConstraintViolationException`, `InvalidListRequestException` and the `exceptions`
 of the modules) into its own protocol's answers, and authenticates its caller.
 
-A resource's use cases are split by what they change: `ClassroomService` manages classrooms and
-`ClassroomStaffService` their teachers and tutor, `SchoolService` and `SchoolStaffService` do the same for schools,
-`KidService` and `KidAssociationsService` for kids and their links. Their policies follow (`KidPolicy`,
+Commands and queries are separate ([CQRS](https://martinfowler.com/bliki/CQRS.html)), on one database, with a model for
+each:
+
+- A `*CommandService` changes: it loads the entities of `domain`, locks what it must and asks the guards. It answers
+  with what it wrote itself.
+- A `*QueryService` only reads, in a read-only transaction, and asks a `*ViewRepository`, whose queries select the
+  `*View`s straight from the database. It loads no entity, changes nothing and locks nothing, so a read replica can
+  answer it.
+
+`CqrsRulesTest`, `CqrsReadModelRulesTest` and `CqrsWebRulesTest` enforce it: a query that writes or locks, a command
+that reads the read model, and a `GET` that runs a command each fail the build. A read by id is cached as a query
+result, which any write to its table invalidates, and no longer as an entity.
+
+A class is public only if another package uses it (`VisibilityRulesTest`).
+
+A resource's use cases are also split by what they change: `Classroom*Service` manages classrooms and
+`ClassroomStaff*Service` their teachers and tutor, `School*Service` and `SchoolStaff*Service` do the same for schools,
+`Kid*Service` and `KidAssociations*Service` for kids and their links. Their policies follow (`KidPolicy`,
 `KidAssociationsPolicy`), and the endpoints that change a link live in the resource's `*AssociationsController`.
 
 A failure the API reports as a problem extends `ConflictException` (409) or `BusinessRuleException` (422), and

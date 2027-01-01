@@ -16,68 +16,29 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import static edu.lyra.members.api.config.security.Permission.KIDS_CREATE;
 import static edu.lyra.members.api.config.security.Permission.KIDS_DELETE;
-import static edu.lyra.members.api.config.security.Permission.KIDS_READ;
 import static edu.lyra.members.api.config.security.Permission.KIDS_UPDATE;
 
 /**
- * Manages kids, whatever protocol the request arrived through.
+ * Changes kids, whatever protocol the request arrived through.
  *
  * @author Esteban Cristóbal Rodríguez
  */
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Validated
-@Transactional(readOnly = true)
-public class KidService {
+@Transactional
+public class KidCommandService {
 
     private final KidRepository      kidRepository;
     private final AdultDirectory     adultDirectory;
     private final ClassroomDirectory classroomDirectory;
-
-    private final KidMapper mapper;
-    private final KidPolicy policy;
-
-    /**
-     * Finds a kid by id.
-     *
-     * @param id the kid's id
-     *
-     * @return the kid, if they exist
-     */
-    public Optional<KidView> findById(final UUID id) {
-        AuthenticatedPrincipal.requirePermission(KIDS_READ);
-        return this.kidRepository.findById(id).map(kid -> {
-            this.policy.authorizeRead(kid);
-            return this.mapper.toView(kid);
-        });
-    }
-
-    /**
-     * Lists the caller's own kids, or every kid for an admin. An application calling on its own behalf has no kids,
-     * and is refused.
-     *
-     * @param pageable the requested page
-     *
-     * @return the page of kids
-     */
-    public Page<KidView> findAll(final Pageable pageable) {
-        AuthenticatedPrincipal.requirePermission(KIDS_READ);
-        return this.findOwnOrAll(pageable).map(this.mapper::toView);
-    }
-
-    private Page<Kid> findOwnOrAll(final Pageable pageable) {
-        if(AuthenticatedPrincipal.isAdmin()) {
-            return this.kidRepository.findAll(Kid.ORDER.of(pageable));
-        }
-        return this.kidRepository.findByParentId(AuthenticatedPrincipal.requireCurrentId(), Kid.ORDER.of(pageable));
-    }
+    private final KidMapper          mapper;
+    private final KidPolicy          policy;
 
     /**
      * Registers a kid under the authenticated parent.
@@ -86,7 +47,6 @@ public class KidService {
      *
      * @return the registered kid
      */
-    @Transactional
     public KidView create(final @Valid CreateKidCommand command) {
         AuthenticatedPrincipal.requirePermission(KIDS_CREATE);
         requirePast(command.birthdate());
@@ -113,12 +73,11 @@ public class KidService {
      *
      * @return the updated kid, if they exist
      */
-    @Transactional
     public Optional<KidView> update(final UUID id, final @Valid UpdateKidCommand command) {
         AuthenticatedPrincipal.requirePermission(KIDS_UPDATE);
         return this.kidRepository.findById(id).map(kid -> {
             this.policy.authorizeUpdate(kid, command);
-            Optional.ofNullable(command.birthdate()).ifPresent(KidService::requirePast);
+            Optional.ofNullable(command.birthdate()).ifPresent(KidCommandService::requirePast);
             this.relink(command, kid);
             this.mapper.update(command, kid);
             return this.mapper.toView(this.kidRepository.save(kid));
@@ -149,7 +108,6 @@ public class KidService {
      *
      * @return {@code false} if there is no such kid
      */
-    @Transactional
     public boolean delete(final UUID id) {
         AuthenticatedPrincipal.requirePermission(KIDS_DELETE);
         final Optional<Kid> found = this.kidRepository.findById(id);

@@ -24,7 +24,7 @@ class SchoolWriteServiceTest
     void createMapsAndSavesTheCommand() {
         final School saved = aSchool("Gloria Fuertes");
         when(this.repository.save(any(School.class))).thenReturn(saved);
-        final SchoolView view = this.service.create(new SchoolCommand("Gloria Fuertes"));
+        final SchoolView view = this.commands.create(new SchoolCommand("Gloria Fuertes"));
         assertEquals("Gloria Fuertes", view.name());
         verify(this.policy).authorizeCreate();
     }
@@ -33,7 +33,7 @@ class SchoolWriteServiceTest
     void createSavesNothingWhenThePolicyRefuses() {
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeCreate();
         final SchoolCommand command = new SchoolCommand("Gloria Fuertes");
-        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.create(command));
         verify(this.repository, never()).save(any());
     }
 
@@ -41,7 +41,7 @@ class SchoolWriteServiceTest
     void updateReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.repository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.update(id, new SchoolCommand("New name")));
+        assertEquals(Optional.empty(), this.commands.update(id, new SchoolCommand("New name")));
     }
 
     @Test
@@ -50,7 +50,7 @@ class SchoolWriteServiceTest
         final School school = aSchool("Old name");
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
         when(this.repository.save(school)).thenReturn(school);
-        final SchoolView view = this.service.update(id, new SchoolCommand("New name")).orElseThrow();
+        final SchoolView view = this.commands.update(id, new SchoolCommand("New name")).orElseThrow();
         verify(this.policy).authorizeUpdate(school);
         assertEquals("New name", view.name());
     }
@@ -62,7 +62,7 @@ class SchoolWriteServiceTest
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(school);
         final SchoolCommand command = new SchoolCommand("New name");
-        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.update(id, command));
         verify(this.repository, never()).save(any());
     }
 
@@ -70,7 +70,7 @@ class SchoolWriteServiceTest
     void deleteReturnsFalseWhenTheSchoolDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.repository.findById(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.delete(id));
+        assertFalse(this.commands.delete(id));
     }
 
     @Test
@@ -78,7 +78,7 @@ class SchoolWriteServiceTest
         final UUID   id     = UUID.randomUUID();
         final School school = aSchool("Gloria Fuertes");
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
-        assertTrue(this.service.delete(id));
+        assertTrue(this.commands.delete(id));
         verify(this.policy).authorizeDelete(school);
         verify(this.repository).delete(school);
     }
@@ -89,7 +89,7 @@ class SchoolWriteServiceTest
         final School school = aSchool("Gloria Fuertes");
         when(this.repository.findById(id)).thenReturn(Optional.of(school));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(school);
-        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.delete(id));
         verify(this.repository, never()).delete(any());
     }
 

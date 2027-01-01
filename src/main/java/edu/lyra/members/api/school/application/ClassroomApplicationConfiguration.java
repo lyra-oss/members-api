@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
-@RegisterReflectionForBinding({ CreateClassroomCommand.class, UpdateClassroomCommand.class })
+@RegisterReflectionForBinding({ CreateClassroomCommand.class, UpdateClassroomCommand.class, ClassroomView.class })
 @Configuration
 class ClassroomApplicationConfiguration {
 
@@ -32,7 +32,15 @@ class ClassroomApplicationConfiguration {
     }
 
     @Bean
-    ClassroomService classroomService(
+    ClassroomQueryService classroomQueryService(
+            final ClassroomViewRepository views,
+            final SchoolViewRepository schools
+    ) {
+        return new ClassroomQueryService(views, schools);
+    }
+
+    @Bean
+    ClassroomCommandService classroomCommandService(
             final ClassroomRepository classroomRepository,
             final SchoolRepository schoolRepository,
             final AdultDirectory adultDirectory,
@@ -40,17 +48,26 @@ class ClassroomApplicationConfiguration {
             final ClassroomMapper mapper,
             final ClassroomPolicy policy
     ) {
-        return new ClassroomService(classroomRepository, schoolRepository, adultDirectory, staffCheck, mapper, policy);
+        return new ClassroomCommandService(classroomRepository, schoolRepository, adultDirectory, staffCheck, mapper,
+                                           policy);
     }
 
     @Bean
-    ClassroomStaffService classroomStaffService(
+    ClassroomStaffQueryService classroomStaffQueryService(
+            final ClassroomViewRepository views,
+            final AdultDirectory adultDirectory
+    ) {
+        return new ClassroomStaffQueryService(views, adultDirectory);
+    }
+
+    @Bean
+    ClassroomStaffCommandService classroomStaffCommandService(
             final ClassroomRepository classroomRepository,
             final AdultDirectory adultDirectory,
             final SchoolStaffCheck staffCheck,
             final ClassroomPolicy policy
     ) {
-        return new ClassroomStaffService(classroomRepository, adultDirectory, staffCheck, policy);
+        return new ClassroomStaffCommandService(classroomRepository, adultDirectory, staffCheck, policy);
     }
 
 }

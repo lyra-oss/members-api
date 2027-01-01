@@ -102,7 +102,7 @@ class WebRulesTest {
      * Controllers translate requests and responses through their {@code *Adapter} only: no mapper, policy or other
      * collaborator of their own, so that a controller is routing and HTTP semantics and nothing else.
      *
-     * <p>Compliant: {@code SchoolController} uses {@code SchoolService} and {@code SchoolAdapter}
+     * <p>Compliant: {@code SchoolController} uses {@code SchoolQueryService} and {@code SchoolAdapter}
      *
      * <p>Violation: {@code SchoolController} calls {@code SchoolRestMapper} or {@code SchoolPolicy} itself
      */

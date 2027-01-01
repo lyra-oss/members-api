@@ -6,12 +6,9 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.cache.CachedQuery;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
-import org.springframework.data.repository.ListPagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,27 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @Transactional
 public interface ClassroomRepository
-        extends CrudRepository<Classroom, UUID>, ListPagingAndSortingRepository<Classroom, UUID> {
-
-    @Override
-    @CachedQuery
-    Page<Classroom> findAll(final Pageable pageable);
-
-    /**
-     * Finds a page of the classrooms at the given school.
-     *
-     * <p>The school's unique constraint is already stored in the usual order ({@code SCHOOL_ID, COURSE, GROUP_NAME}),
-     * so the same index that narrows to the school also returns the rows almost sorted.
-     *
-     * @param schoolId the school's id
-     * @param pageable the requested page, in the order of {@link Classroom#ORDER}
-     *
-     * @return the matching page of classrooms
-     */
-    @CachedQuery
-    @Query(value = "select c from Classroom c where c.school.id = :schoolId",
-            countQuery = "select count(c) from Classroom c where c.school.id = :schoolId")
-    Page<Classroom> findBySchoolId(final @Param("schoolId") UUID schoolId, final Pageable pageable);
+        extends CrudRepository<Classroom, UUID> {
 
     /**
      * Counts the classrooms at the given school, without loading them.

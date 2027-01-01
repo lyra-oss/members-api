@@ -16,7 +16,7 @@ class RepositoryAdultDirectory
         implements AdultDirectory {
 
     private final AdultRepository adultRepository;
-    private final AdultMapper     mapper;
+    private final AdultViewRepository views;
 
     @Override
     public boolean isParent(final UUID adultId) {
@@ -35,8 +35,7 @@ class RepositoryAdultDirectory
 
     @Override
     public Page<AdultSummary> findTeachers(final Collection<UUID> adultIds, final Pageable pageable) {
-        return this.adultRepository.findByTeacherTrueAndIdIn(adultIds, Adult.ORDER.of(pageable))
-                                   .map(this.mapper::toSummary);
+        return this.views.findTeacherSummaries(adultIds, Adult.ORDER.of(pageable));
     }
 
 }

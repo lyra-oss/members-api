@@ -23,23 +23,23 @@ class AdultServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheAdultDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.adultRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findById(id));
+        when(this.views.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
     void findByIdReturnsTheViewWhenTheAdultExists() {
         final UUID id = UUID.randomUUID();
-        when(this.adultRepository.findById(id)).thenReturn(Optional.of(anAdult(id)));
-        assertEquals("Esteban", this.service.findById(id).orElseThrow().name());
+        when(this.views.findById(id)).thenReturn(Optional.of(this.mapper.toView(anAdult(id))));
+        assertEquals("Esteban", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
     void findAllReturnsAPageOfAdults() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.adultRepository.findAll(Adult.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(anAdult(UUID.randomUUID()))));
-        assertEquals("Esteban", this.service.findAll(pageable).getContent().getFirst().name());
+        when(this.views.findAll(Adult.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(anAdult(UUID.randomUUID())))));
+        assertEquals("Esteban", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
     @Test
@@ -47,13 +47,13 @@ class AdultServiceTest
         final UUID id = UUID.randomUUID();
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeAdministration();
         final Pageable pageable = PageRequest.of(0, 20);
-        assertThrows(AccessDeniedException.class, () -> this.service.findById(id));
-        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
-        assertThrows(AccessDeniedException.class, () -> this.service.grantParentRole(id));
-        assertThrows(AccessDeniedException.class, () -> this.service.grantTeacherRole(id));
-        assertThrows(AccessDeniedException.class, () -> this.service.revokeParentRole(id));
-        assertThrows(AccessDeniedException.class, () -> this.service.revokeTeacherRole(id));
-        verifyNoInteractions(this.adultRepository, this.roleRevocation);
+        assertThrows(AccessDeniedException.class, () -> this.queries.findById(id));
+        assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
+        assertThrows(AccessDeniedException.class, () -> this.commands.grantParentRole(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.grantTeacherRole(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.revokeParentRole(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.revokeTeacherRole(id));
+        verifyNoInteractions(this.adultRepository, this.views, this.roleRevocation);
     }
 
 }

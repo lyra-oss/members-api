@@ -3,7 +3,6 @@ package edu.lyra.members.api.kid.application;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -18,8 +17,8 @@ class KidRoles {
 
     private final ClassroomDirectory classroomDirectory;
 
-    boolean isOwnKid(final Kid kid) {
-        return AuthenticatedPrincipal.isSelf(kid.getParentId());
+    boolean isOwnKid(final UUID parentId) {
+        return AuthenticatedPrincipal.isSelf(parentId);
     }
 
     boolean worksWith(final UUID classroomId) {

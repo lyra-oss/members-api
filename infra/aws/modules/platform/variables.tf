@@ -16,6 +16,12 @@ variable "database_multi_az" {
   default     = false
 }
 
+variable "database_reader" {
+  description = "Adds a read replica, which answers the application's queries. The application then drops its cache."
+  type        = bool
+  default     = false
+}
+
 variable "database_deletion_protection" {
   description = "Refuses to delete the database, and takes a last snapshot if that protection is lifted first."
   type        = bool

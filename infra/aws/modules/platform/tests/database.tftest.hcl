@@ -6,8 +6,8 @@ mock_provider "aws" {
 run "names_only_the_application_as_who_a_function_logs_in_as" {
   assert {
     condition = (
-      output.database.connect_arn
-      == "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
+      tolist(output.database.connect_arns)
+      == tolist(["arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"])
     )
     error_message = "A function could log in as another user, such as the owner, or to another database."
   }
@@ -87,5 +87,37 @@ run "lets_a_test_delete_its_database" {
   assert {
     condition     = !aws_db_instance.this.deletion_protection && aws_db_instance.this.skip_final_snapshot
     error_message = "A test could not remove what it creates."
+  }
+}
+
+run "has_no_replica_unless_asked" {
+  assert {
+    condition     = length(aws_db_instance.reader) == 0 && output.database.reader_url == null
+    error_message = "A replica would cost money and replace the cache without anyone asking for it."
+  }
+}
+
+run "adds_a_replica_as_closed_as_the_database" {
+  variables {
+    database_reader = true
+  }
+
+  assert {
+    condition = (
+      aws_db_instance.reader[0].replicate_source_db == aws_db_instance.this.identifier
+      && !aws_db_instance.reader[0].publicly_accessible && aws_db_instance.reader[0].storage_encrypted
+      && aws_db_instance.reader[0].vpc_security_group_ids == toset([aws_security_group.database.id])
+      && aws_db_instance.reader[0].parameter_group_name == aws_db_parameter_group.this.name
+      && aws_db_instance.reader[0].ca_cert_identifier == "rds-ca-rsa2048-g1"
+      && aws_db_instance.reader[0].backup_retention_period == 7
+    )
+    error_message = "The replica would hold the same data with less protection, or log what the database does not."
+  }
+  assert {
+    condition = (
+      strcontains(output.database.reader_url, "?sslmode=verify-full&")
+      && length(output.database.connect_arns) == 2
+    )
+    error_message = "The application would not check the replica's certificate, or could not log in to it."
   }
 }

@@ -19,7 +19,7 @@ class CodingRulesTest {
      * <p>Violation:
      * <pre>{@code
      * private static final java.util.logging.Logger LOG =
-     *         java.util.logging.Logger.getLogger(AdultService.class.getName());
+     *         java.util.logging.Logger.getLogger(AdultQueryService.class.getName());
      * }</pre>
      */
     @ArchTest

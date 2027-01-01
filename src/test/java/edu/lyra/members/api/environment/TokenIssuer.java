@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import org.testcontainers.Testcontainers;
-
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -23,9 +21,9 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
-
 import edu.lyra.members.api.config.security.Permission;
-import edu.lyra.members.api.config.security.TokenClaims;
+import edu.lyra.members.api.config.security.TestClaims;
+import org.testcontainers.Testcontainers;
 
 /**
  * An authorization server of a test's own, for one that needs no login: it serves the metadata and the key the
@@ -67,9 +65,9 @@ public final class TokenIssuer
         final var claims = new JWTClaimsSet.Builder()
                 .issuer(this.url).subject("test|" + person).audience("https://api.lyra.edu/members")
                 .expirationTime(Date.from(Instant.now().plusSeconds(3600)))
-                .claim(TokenClaims.ID, person.toString())
-                .claim(TokenClaims.ROLES, List.of(roles))
-                .claim(TokenClaims.PERMISSIONS, Stream.of(Permission.values()).map(Permission::scope).toList())
+                .claim(TestClaims.ID, person.toString())
+                .claim(TestClaims.ROLES, List.of(roles))
+                .claim(TestClaims.PERMISSIONS, Stream.of(Permission.values()).map(Permission::scope).toList())
                 .build();
         final var token  = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
                                                                                   .keyID(this.key.getKeyID()).build(),

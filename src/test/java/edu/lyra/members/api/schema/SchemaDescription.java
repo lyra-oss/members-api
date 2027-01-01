@@ -35,7 +35,7 @@ final class SchemaDescription {
     }
 
     static List<String> of(final String url) {
-        return SchemaDatabases.jdbc(url).queryForList(QUERY, String.class);
+        return SchemaDatabases.sql(url).column(QUERY);
     }
 
     static String differences(final List<String> expected, final List<String> actual) {

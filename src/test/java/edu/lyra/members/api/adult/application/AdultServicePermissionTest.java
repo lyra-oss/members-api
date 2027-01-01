@@ -22,17 +22,17 @@ class AdultServicePermissionTest
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
         return Stream.of(
-                useCase("findById", s -> s.findById(id), ADULTS_READ),
-                useCase("findAll", s -> s.findAll(Pageable.ofSize(1)), ADULTS_READ),
-                useCase("grantParentRole", s -> s.grantParentRole(id), ADULTS_UPDATE),
-                useCase("grantTeacherRole", s -> s.grantTeacherRole(id), ADULTS_UPDATE),
-                useCase("revokeParentRole", s -> s.revokeParentRole(id), ADULTS_UPDATE),
-                useCase("revokeTeacherRole", s -> s.revokeTeacherRole(id), ADULTS_UPDATE));
+                useCase("findById", s -> s.queries.findById(id), ADULTS_READ),
+                useCase("findAll", s -> s.queries.findAll(Pageable.ofSize(1)), ADULTS_READ),
+                useCase("grantParentRole", s -> s.commands.grantParentRole(id), ADULTS_UPDATE),
+                useCase("grantTeacherRole", s -> s.commands.grantTeacherRole(id), ADULTS_UPDATE),
+                useCase("revokeParentRole", s -> s.commands.revokeParentRole(id), ADULTS_UPDATE),
+                useCase("revokeTeacherRole", s -> s.commands.revokeTeacherRole(id), ADULTS_UPDATE));
     }
 
     private static Arguments useCase(
             final String method,
-            final Consumer<AdultService> call,
+            final Consumer<AdultServiceFixture> call,
             final Permission... required
     ) {
         return argumentSet(method, call, required);
@@ -40,9 +40,9 @@ class AdultServicePermissionTest
 
     @ParameterizedTest
     @MethodSource("useCases")
-    void refusesACallerWithoutItsPermissions(final Consumer<AdultService> call, final Permission[] required) {
-        assertRefusedWithoutAnyOf(() -> call.accept(this.service), required);
-        verifyNoInteractions(this.adultRepository);
+    void refusesACallerWithoutItsPermissions(final Consumer<AdultServiceFixture> call, final Permission[] required) {
+        assertRefusedWithoutAnyOf(() -> call.accept(this), required);
+        verifyNoInteractions(this.adultRepository, this.views);
     }
 
 }

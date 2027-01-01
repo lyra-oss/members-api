@@ -24,7 +24,7 @@ resource "aws_iam_role_policy" "database" {
     Statement = [{
       Effect   = "Allow"
       Action   = "rds-db:connect"
-      Resource = var.database.connect_arn
+      Resource = var.database.connect_arns
     }]
   })
 }

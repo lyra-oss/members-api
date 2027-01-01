@@ -8,20 +8,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
+import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
-
-import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
-import jakarta.persistence.EntityManagerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -39,7 +38,8 @@ class CachedWritesTest
         extends ValkeyFixture {
 
     @Autowired private MockMvc              mvc;
-    @Autowired private ApiBasePath          apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
     @Autowired private EntityManagerFactory factory;
     @Autowired private StatementCountSeed   seed;
 
@@ -55,7 +55,7 @@ class CachedWritesTest
         final List<String[]>    reads = reads();
         this.answersTo(reads, ids);
 
-        this.mvc.perform(ApiRequests.of(this.apiBasePath.contextPath(), role, method, path, body, ids))
+        this.mvc.perform(ApiRequests.of(this.contextPath, role, method, path, body, ids))
                 .andExpect(status().is(answer));
         final List<String> afterTheWrite = this.answersTo(reads, ids);
         this.factory.unwrap(SessionFactory.class).getCache().evictAllRegions();
@@ -80,7 +80,7 @@ class CachedWritesTest
         assertThat(reads).isNotEmpty();
         final List<String> answers = new ArrayList<>();
         for(final String[] read : reads) {
-            final var response = this.mvc.perform(ApiRequests.of(this.apiBasePath.contextPath(), read[0], "GET",
+            final var response = this.mvc.perform(ApiRequests.of(this.contextPath, read[0], "GET",
                                                                  read[2], null, ids))
                                          .andReturn().getResponse();
             answers.add(read[0] + ' ' + read[2] + " -> " + response.getStatus() + ' ' + response.getContentAsString());

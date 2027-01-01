@@ -32,7 +32,7 @@ class TeacherWriteServiceTest
         when(this.adultRepository.findById(subject)).thenReturn(Optional.of(existing));
         when(this.adultRepository.save(existing)).thenReturn(existing);
         final AdultView view =
-                this.service.register(new RegisterAdultCommand("Marta", "Ibáñez", "marta.ibanez@example.com"));
+                this.commands.register(new RegisterAdultCommand("Marta", "Ibáñez", "marta.ibanez@example.com"));
         assertEquals("Already", view.name());
         assertEquals("Registered", view.surname());
         assertTrue(existing.isTeacher());
@@ -46,7 +46,7 @@ class TeacherWriteServiceTest
         when(this.adultRepository.findById(subject)).thenReturn(Optional.empty());
         when(this.adultRepository.save(any(Adult.class))).thenAnswer(inv -> inv.getArgument(0));
         final AdultView view =
-                this.service.register(new RegisterAdultCommand("Marta", "Ibáñez", "marta.ibanez@example.com"));
+                this.commands.register(new RegisterAdultCommand("Marta", "Ibáñez", "marta.ibanez@example.com"));
         assertEquals("Marta", view.name());
         final ArgumentCaptor<Adult> saved = ArgumentCaptor.forClass(Adult.class);
         verify(this.adultRepository).save(saved.capture());
@@ -61,7 +61,7 @@ class TeacherWriteServiceTest
         authenticateAs(teacher.getId());
         when(this.adultRepository.findById(teacher.getId())).thenReturn(Optional.of(teacher));
         final RegisterAdultCommand command = new RegisterAdultCommand("Marta", "Ibáñez", "marta.ibanez@example.com");
-        assertThrows(AlreadyRegisteredException.class, () -> this.service.register(command));
+        assertThrows(AlreadyRegisteredException.class, () -> this.commands.register(command));
         verify(this.adultRepository, never()).save(any());
     }
 
@@ -73,7 +73,7 @@ class TeacherWriteServiceTest
         when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRegistration(adult);
         final RegisterAdultCommand command = new RegisterAdultCommand("Someone", "Else", "someone@example.com");
-        assertThrows(AccessDeniedException.class, () -> this.service.register(command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.register(command));
         assertFalse(adult.isTeacher());
         verify(this.adultRepository, never()).save(any());
     }
@@ -82,7 +82,7 @@ class TeacherWriteServiceTest
     void updateReturnsEmptyWhenTheTeacherDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findByIdAndTeacherTrue(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.update(id, new UpdateAdultCommand(null, "New surname", null)));
+        assertEquals(Optional.empty(), this.commands.update(id, new UpdateAdultCommand(null, "New surname", null)));
     }
 
     @Test
@@ -90,7 +90,7 @@ class TeacherWriteServiceTest
         final Adult teacher = aTeacher();
         when(this.adultRepository.findByIdAndTeacherTrue(teacher.getId())).thenReturn(Optional.of(teacher));
         when(this.adultRepository.save(teacher)).thenReturn(teacher);
-        final AdultView view = this.service
+        final AdultView view = this.commands
                 .update(teacher.getId(), new UpdateAdultCommand(null, "New surname", null)).orElseThrow();
         verify(this.policy).authorizeUpdate(teacher);
         assertEquals("New surname", view.surname());
@@ -103,7 +103,7 @@ class TeacherWriteServiceTest
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(teacher);
         final UpdateAdultCommand command = new UpdateAdultCommand(null, "New surname", null);
         final UUID                id      = teacher.getId();
-        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.update(id, command));
         verify(this.adultRepository, never()).save(any());
     }
 

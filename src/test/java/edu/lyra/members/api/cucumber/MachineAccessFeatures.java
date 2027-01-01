@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.AccessModel;
 import edu.lyra.members.api.config.security.Permission;
-import edu.lyra.members.api.config.security.TokenClaims;
+import edu.lyra.members.api.config.security.TestClaims;
 import io.cucumber.java.en.When;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
@@ -26,9 +26,9 @@ public class MachineAccessFeatures
             final GrantedAuthority... authorities
     ) {
         return jwt().jwt(token -> {
-            token.claim(TokenClaims.CLIENT_ID, "a-consumer");
+            token.claim(TestClaims.CLIENT_ID, "a-consumer");
             if(school != null) {
-                token.claim(TokenClaims.SCHOOL, school.toString());
+                token.claim(TestClaims.SCHOOL, school.toString());
             }
         }).authorities(authorities);
     }
@@ -75,7 +75,7 @@ public class MachineAccessFeatures
                 "{teacher}", "teacher:Marta Ibáñez", "{parent}", "parent:Marta Ibáñez",
                 "{adult}", "adult:Marta Ibáñez", "{otherSchool}", "school:Cervantes",
                 "{otherClassroom}", "classroom:2 B", "{otherTeacher}", "teacher:Lucas Moreno");
-        String resolved = this.apiBasePath.contextPath() + path;
+        String resolved = this.contextPath + path;
         for(final Map.Entry<String, String> named : records.entrySet()) {
             if(resolved.contains(named.getKey())) {
                 resolved = resolved.replace(named.getKey(), this.idOf(named.getValue()).toString());

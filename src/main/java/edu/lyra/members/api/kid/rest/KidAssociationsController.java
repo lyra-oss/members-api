@@ -3,7 +3,8 @@ package edu.lyra.members.api.kid.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.kid.application.KidAssociationsService;
+import edu.lyra.members.api.kid.application.KidAssociationsCommandService;
+import edu.lyra.members.api.kid.application.KidAssociationsQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,7 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class KidAssociationsController {
 
-    private final KidAssociationsService service;
+    private final KidAssociationsQueryService   queries;
+    private final KidAssociationsCommandService commands;
 
     private final KidAdapter adapter;
 
@@ -37,7 +39,7 @@ class KidAssociationsController {
     ) {
         log.debug("Listing kids for parent {}, page {}", parentId, pageable);
         return ResponseEntities.okOrNotFound(
-                this.service.findByParent(parentId, pageable).map(this.adapter::toPagedModel));
+                this.queries.findByParent(parentId, pageable).map(this.adapter::toPagedModel));
     }
 
     @Operation(summary = "Link a kid to a parent",
@@ -48,7 +50,7 @@ class KidAssociationsController {
     @PutMapping("/parents/{id}/kids/{kidId}")
     ResponseEntity<Void> bindParent(final @PathVariable UUID id, final @PathVariable UUID kidId) {
         log.debug("Linking kid {} to parent {}", kidId, id);
-        return ResponseEntities.noContentOrNotFound(this.service.bindParent(id, kidId));
+        return ResponseEntities.noContentOrNotFound(this.commands.bindParent(id, kidId));
     }
 
     @Operation(summary = "Enroll a kid in a classroom",
@@ -59,7 +61,7 @@ class KidAssociationsController {
     @PutMapping("/classrooms/{id}/kids/{kidId}")
     ResponseEntity<Void> enroll(final @PathVariable UUID id, final @PathVariable UUID kidId) {
         log.debug("Enrolling kid {} in classroom {}", kidId, id);
-        return ResponseEntities.noContentOrNotFound(this.service.enroll(id, kidId));
+        return ResponseEntities.noContentOrNotFound(this.commands.enroll(id, kidId));
     }
 
     @Operation(summary = "Take a kid out of a classroom",
@@ -69,7 +71,7 @@ class KidAssociationsController {
     @DeleteMapping("/classrooms/{id}/kids/{kidId}")
     ResponseEntity<Void> unenroll(final @PathVariable UUID id, final @PathVariable UUID kidId) {
         log.debug("Taking kid {} out of classroom {}", kidId, id);
-        return ResponseEntities.noContentOrNotFound(this.service.unenroll(id, kidId));
+        return ResponseEntities.noContentOrNotFound(this.commands.unenroll(id, kidId));
     }
 
     @Operation(summary = "List a classroom's kids",
@@ -84,7 +86,7 @@ class KidAssociationsController {
     ) {
         log.debug("Listing kids for classroom {} of school {}, page {}", classroomId, schoolId, pageable);
         return ResponseEntities.okOrNotFound(
-                this.service.findByClassroom(schoolId, classroomId, pageable).map(this.adapter::toPagedModel));
+                this.queries.findByClassroom(schoolId, classroomId, pageable).map(this.adapter::toPagedModel));
     }
 
 }

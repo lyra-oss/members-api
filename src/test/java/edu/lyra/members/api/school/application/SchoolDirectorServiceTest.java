@@ -26,8 +26,8 @@ class SchoolDirectorServiceTest
         final School school = aSchool("Gloria Fuertes");
         final UUID   adult = UUID.randomUUID();
         when(this.repository.findById(school.getId())).thenReturn(Optional.empty()).thenReturn(Optional.of(school));
-        assertFalse(this.staff.appointDirector(school.getId(), adult));
-        assertFalse(this.staff.appointDirector(school.getId(), adult));
+        assertFalse(this.staffCommands.appointDirector(school.getId(), adult));
+        assertFalse(this.staffCommands.appointDirector(school.getId(), adult));
         verify(this.repository, never()).save(any());
     }
 
@@ -40,7 +40,7 @@ class SchoolDirectorServiceTest
         when(this.staffMemberRepository.findForShare(teacher)).thenReturn(
                 Optional.of(StaffMember.builder().id(teacher).school(aSchool("Montessori Norte")).build()));
         final UUID schoolId = school.getId();
-        assertThrows(DirectorNotOnStaffException.class, () -> this.staff.appointDirector(schoolId, teacher));
+        assertThrows(DirectorNotOnStaffException.class, () -> this.staffCommands.appointDirector(schoolId, teacher));
         verify(this.repository, never()).save(any());
     }
 
@@ -52,7 +52,7 @@ class SchoolDirectorServiceTest
         when(this.adultDirectory.lockIfTeacher(teacher)).thenReturn(true);
         when(this.staffMemberRepository.findForShare(teacher))
                 .thenReturn(Optional.of(StaffMember.builder().id(teacher).school(school).build()));
-        assertTrue(this.staff.appointDirector(school.getId(), teacher));
+        assertTrue(this.staffCommands.appointDirector(school.getId(), teacher));
         verify(this.policy).authorizeDirectorChange(school);
         verify(this.repository).save(school);
         assertEquals(teacher, school.getDirectorId());
@@ -62,13 +62,13 @@ class SchoolDirectorServiceTest
     void removeDirectorIsDoneWhenThereIsNone() {
         final School school = aSchool("Gloria Fuertes");
         when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
-        assertTrue(this.staff.removeDirector(school.getId()));
+        assertTrue(this.staffCommands.removeDirector(school.getId()));
         verify(this.policy).authorizeDirectorChange(school);
     }
 
     @Test
     void removeDirectorReturnsFalseWhenThereIsNoSchool() {
-        assertFalse(this.staff.removeDirector(UUID.randomUUID()));
+        assertFalse(this.staffCommands.removeDirector(UUID.randomUUID()));
         verify(this.repository, never()).save(any());
     }
 
@@ -77,7 +77,7 @@ class SchoolDirectorServiceTest
         final School school = aSchool("Gloria Fuertes");
         school.setDirectorId(UUID.randomUUID());
         when(this.repository.findById(school.getId())).thenReturn(Optional.of(school));
-        assertTrue(this.staff.removeDirector(school.getId()));
+        assertTrue(this.staffCommands.removeDirector(school.getId()));
         verify(this.policy).authorizeDirectorChange(school);
         verify(this.repository).save(school);
         assertNull(school.getDirectorId());

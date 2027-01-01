@@ -4,10 +4,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CacheUnavailableTest {
 
     @Autowired private MockMvc            mvc;
-    @Autowired private ApiBasePath        apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
     @Autowired private StatementCountSeed seed;
 
     @Test
@@ -40,7 +41,7 @@ class CacheUnavailableTest {
 
     private ResultActions send(final Map<String, UUID> ids, final String method, final String body)
             throws Exception {
-        return this.mvc.perform(ApiRequests.of(this.apiBasePath.contextPath(), "admin", method, "/schools/{school}",
+        return this.mvc.perform(ApiRequests.of(this.contextPath, "admin", method, "/schools/{school}",
                                                body, ids));
     }
 

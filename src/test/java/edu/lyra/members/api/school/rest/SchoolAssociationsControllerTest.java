@@ -3,8 +3,8 @@ package edu.lyra.members.api.school.rest;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.school.application.SchoolService;
-import edu.lyra.members.api.school.application.SchoolStaffService;
+import edu.lyra.members.api.school.application.SchoolQueryService;
+import edu.lyra.members.api.school.application.SchoolStaffCommandService;
 import edu.lyra.members.api.school.application.SchoolView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,10 +20,10 @@ import static org.mockito.Mockito.when;
 class SchoolAssociationsControllerTest {
 
     @Mock
-    private SchoolService service;
+    private SchoolQueryService service;
 
     @Mock
-    private SchoolStaffService staff;
+    private SchoolStaffCommandService staff;
 
     @Mock
     private SchoolAdapter adapter;

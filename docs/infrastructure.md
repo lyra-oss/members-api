@@ -169,7 +169,7 @@ image is gone stops working.
 | File                                  | What it creates                                                                   |
 |---------------------------------------|-----------------------------------------------------------------------------------|
 | `cache.tf`                            | a Valkey in ElastiCache with its own KMS key, that only an IAM login gets into    |
-| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups                   |
+| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups, and its replica  |
 | `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
 | `network.tf`, `firewall.tf`           | the network around them: who reaches the database and the cache                   |
@@ -220,6 +220,10 @@ month in Ireland, estimated from third-party price lists
 ([ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/) has the current price). What they write to disk is
 encrypted with a [KMS key of their own](https://aws.amazon.com/kms/pricing/): 1 US dollar a month, up to 3 after two
 yearly rotations. While the cache is away, the functions read the database ([README](../README.md#cache)).
+
+`database_reader` adds a [read replica](../README.md#read-replica), `false` by default: it is for when the database is
+the limit. It is another instance of the database's size, billed as one, and twice with `database_multi_az`. The
+functions then run without the cache, though its nodes stay, and stay billed, until they are removed from the platform.
 
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
@@ -272,6 +276,7 @@ account added to the registry's `environment_account_ids`. Its workspace takes t
 | `image_repository`  | The registry's output `repository_url`                                                   |
 | `issuer`            | `https://<domain>/` of production's own Auth0 tenant, never the development one          |
 | `database_multi_az` | Optional, `false` by default: `true` keeps a standby database in another zone, for money |
+| `database_reader`   | Optional, `false` by default: `true` adds a read replica for the queries, without cache  |
 
 Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
 required reviewer on the environment `production`, a deployment to it stops.
