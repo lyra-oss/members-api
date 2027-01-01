@@ -54,7 +54,6 @@ class CommitBranchPatchScriptTest {
             "fix, .github/workflows/ci.yml", "fix, .github/actions/a/action.yml", "fix, scripts/a.sh", "fix, mvnw",
             "fix, .mvn/extensions.xml", "fix, pom.xml.bak", "fix, src/mainly/A.java", "fix, src/main/a\"b.java",
             "migration, pom.xml", "migration, src/main/resources/db/migration/V1__two.sql",
-            "migration, src/main/resources/db/migration/V20270101000000__one.sql",
             "artifacts, .github/workflows/ci.yml", "artifacts, src/test/k6/smoke.ts" })
     void aPatchWithAnyOtherFileIsRefusedWhole(final String kind, final String file)
             throws IOException {
@@ -62,6 +61,24 @@ class CommitBranchPatchScriptTest {
         this.repository.write(file, "two\n");
 
         this.isRefused(kind);
+    }
+
+    // The migrations of main are beside the script.
+    @Test
+    void aMigrationOfMainIsNotChanged()
+            throws IOException {
+        this.repository.write("src/main/resources/db/migration/V1__create_schema.sql", "two\n");
+
+        this.isRefused("migration");
+    }
+
+    @Test
+    void aMigrationThatOnlyTheBranchHasCanBeCorrected()
+            throws IOException {
+        this.repository.write(MIGRATION + "one.sql", "two\n");
+
+        assertThat(this.commit("migration").status()).isZero();
+        assertThat(this.repository.git("show", "HEAD:" + MIGRATION + "one.sql")).isEqualTo("two");
     }
 
     @Test

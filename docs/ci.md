@@ -81,29 +81,33 @@ any change of Terraform ([`docs/infrastructure.md`](infrastructure.md#no-apply-w
 ## Repairs of a failing branch
 
 When `CI` fails on a branch of this repository, `dependabot-fix.yml` tries to repair it and pushes to the same branch,
-which runs `CI` again. Claude adapts the code to a Maven update or a vulnerability fix, and writes a missing migration
-([`docs/database.md`](database.md)), twice at most for each pull request. Stale API artifacts are generated again
-without Claude. What Claude cannot repair, it explains in a comment on the pull request.
+which runs `CI` again:
 
-The workflow runs with the rights of `main` (`workflow_run`) on code that a branch chose, so no job has both:
+| What failed                                   | What `CI` leaves as an artifact                          | Who repairs it                             |
+|-----------------------------------------------|----------------------------------------------------------|--------------------------------------------|
+| A Maven update or a vulnerability fix         | nothing: its log is enough                               | Claude adapts the code                     |
+| The schema checks ([database](database.md))   | `missing-migration`: their reports and Hibernate's draft | Claude writes the migration                |
+| The check of the API artifacts                | `stale-api-artifacts`: a patch that updates them         | nobody has to decide: the patch is applied |
 
-| Jobs                                                           | Run code of the branch | May                                         |
-|----------------------------------------------------------------|------------------------|---------------------------------------------|
-| `fix-gate`, `branch-gate`, `migration-gate`, `report`          | no, nor check it out   | label and comment on the pull request       |
-| `regenerate-api-artifacts`, `check-schema`, `verify-migration` | yes                    | read, and upload a patch                    |
-| `fix`, `write-migration` (Claude)                              | no                     | sign in to Claude, read, and upload a patch |
-| `push`                                                         | no                     | push, with the key of the merge app         |
+Claude gets two attempts for each pull request. What it cannot repair, it explains in a comment there.
+
+The workflow runs with the rights of `main` (`workflow_run`) on code that a branch chose. So it runs nothing of the
+branch: what needs a build, `CI` does, with the rights of the branch. It also tests every repair, after the push.
+
+| Jobs                                                  | May                                         |
+|-------------------------------------------------------|---------------------------------------------|
+| `fix-gate`, `branch-gate`, `migration-gate`, `report` | label and comment on the pull request       |
+| `fix`, `write-migration` (Claude)                     | sign in to Claude, read, and upload a patch |
+| `push`                                                | push, with the key of the merge app         |
 
 - `id-token: write`, with which Claude signs in, is as good as write access: whoever has it can get a token of Claude's
-  GitHub App. So Claude has no shell there, reads no settings of the branch, and edits only the paths of its repair. It
-  cannot build: for a dependency update CI tests what it wrote, and for a migration `verify-migration` does, before the
-  push.
+  GitHub App. So Claude has no shell there, reads no settings of the branch, and edits only the paths of its repair.
 - `push` runs [`scripts/commit-branch-patch.sh`](../scripts/commit-branch-patch.sh) of `main`, which refuses a patch
-  that leaves the paths of its repair. No workflow, action or script is in them.
-- The jobs that build a branch save no Maven cache, because the jobs of `main` would use it.
+  that leaves the paths of its repair. No workflow, action or script is in them, and no migration that `main` has.
 
-`DependabotFixConsistencyTest` fails when a job gets more than that. The workflow runs from `main`, so a change to it
-takes effect once merged. (The federation rule that authenticates Claude is pinned to that file.)
+`DependabotFixConsistencyTest` fails when a job runs code of the branch or gets more rights. The workflow runs from
+`main`, so a change to it takes effect once merged. It keeps the name of its file, although it repairs more than
+Dependabot's updates, because the federation rule that authenticates Claude is pinned to it.
 
 ## Before a push
 

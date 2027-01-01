@@ -7,13 +7,14 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@code dependabot-fix.yml} runs with the rights of main on code that a branch chose. No job has both: what runs code
- * of the branch can write nothing, and what can write, or sign in, runs nothing of it.
+ * {@code dependabot-fix.yml} runs with the rights of main on code that a branch chose, so it runs nothing of the
+ * branch: {@code ci.yml} builds it, and leaves what a repair needs. If a job ever does run it, it can write nothing.
  */
 class DependabotFixConsistencyTest extends InfrastructureFixture {
 
@@ -33,9 +34,14 @@ class DependabotFixConsistencyTest extends InfrastructureFixture {
 
     @Test
     void theJobsAreTheOnesThatTheseTestsHoldToTheirRights() {
-        assertThat(jobsOnTheBranch()).containsExactlyInAnyOrder(
-                "fix", "regenerate-api-artifacts", "check-schema", "write-migration", "verify-migration");
+        assertThat(jobsOnTheBranch()).containsExactlyInAnyOrder("fix", "write-migration");
         assertThat(jobsWithClaude()).containsExactlyInAnyOrder("fix", "write-migration");
+    }
+
+    @ParameterizedTest
+    @MethodSource("jobsOnTheBranch")
+    void noJobRunsCodeOfTheBranch(final String job) {
+        assertThat(steps(job)).isNotEmpty().noneMatch(DependabotFixConsistencyTest::runsCode);
     }
 
     @ParameterizedTest
@@ -83,7 +89,7 @@ class DependabotFixConsistencyTest extends InfrastructureFixture {
                 .singleElement().satisfies(checkout -> assertThat(checkout).doesNotContainKey("ref"));
         assertThat(JOBS.get("push").toString()).contains("./scripts/commit-branch-patch.sh branch")
                                                .doesNotContain("branch/", "working-directory");
-        assertThat(permissions("push")).containsExactly(Map.entry("contents", "read"));
+        assertThat(permissions("push").values()).isNotEmpty().containsOnly("read");
     }
 
     @Test
@@ -92,10 +98,16 @@ class DependabotFixConsistencyTest extends InfrastructureFixture {
                 .isNotEmpty().allSatisfy(checkout -> assertThat(checkout).containsEntry("persist-credentials", false));
     }
 
-    /** The jobs of main would take what a branch left in it. */
-    @Test
-    void noJobSavesACache() {
-        assertThat(JOBS.toString()).doesNotContain("cache=", "actions/cache", "setup-java-build");
+    /** It repairs nothing, and fails nowhere, when it looks for an artifact that CI does not leave. */
+    @ParameterizedTest
+    @CsvSource({ "stale-api-artifacts, .github/actions/save-stale-api-artifacts/action.yml",
+                 "missing-migration, .github/workflows/ci.yml" })
+    void ciLeavesWhatTheRepairsTake(final String artifact, final String file) {
+        assertThat(read(file)).contains("name: " + artifact + "\n");
+        assertThat(steps("branch-gate").toList().toString()).contains("grep -qx " + artifact + " ");
+        assertThat(JOBS.keySet().stream().flatMap(job -> inputs(job, "actions/download-artifact@")))
+                .filteredOn(download -> artifact.equals(download.get("name")))
+                .singleElement().satisfies(download -> assertThat(download).containsKeys("run-id", "github-token"));
     }
 
     private static boolean runsCode(final Map<String, Object> step) {

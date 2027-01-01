@@ -75,8 +75,8 @@ change the version of the pom in a pull request, and CI regenerates the rest.
 ./scripts/generate-api-artifacts.sh --check   # verify without writing
 ```
 
-CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
-The pre-push hook catches it before (see [Git hooks](contributing.md#git-hooks)).
+CI runs the check, and on a same-repository branch where it fails, `dependabot-fix.yml` pushes what
+CI regenerated ([repairs](ci.md#repairs-of-a-failing-branch)). The pre-push hook catches it before (see [Git hooks](contributing.md#git-hooks)).
 
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a
 build-time artifact (see `OpenApiExportTest`) and as the committed specification.

@@ -212,8 +212,12 @@ jobs:
       - name: Set up the Postman CLI
         uses: ./.github/actions/setup-postman-cli
       - name: Check the generated API artifacts are up to date
+        id: api-artifacts
         # The Postman collection and specification and the k6 client, generated from the OpenAPI description.
         run: ./scripts/generate-api-artifacts.sh --check
+      - name: Save them for the repair of the branch
+        if: failure() && steps.api-artifacts.outcome == 'failure'
+        uses: ./.github/actions/save-stale-api-artifacts
       - name: Check that the API's clients keep working
         # The specification is the application's: the step before proved it.
         env:
@@ -336,7 +340,11 @@ jobs:
           ./mvnw -B '-Dtest=OpenApiExportTest,PostmanCollection*Test' -Dsurefire.failIfNoSpecifiedTests=false
           -Dit.test=PostmanCollectionIT -Djacoco.skip=true -Dmaven.build.cache.enabled=false verify
       - name: Check the generated API artifacts are up to date
+        id: api-artifacts
         run: ./scripts/generate-api-artifacts.sh --check
+      - name: Save them for the repair of the branch
+        if: failure() && steps.api-artifacts.outcome == 'failure'
+        uses: ./.github/actions/save-stale-api-artifacts
 
   k6:
     name: Type-check the k6 scripts
@@ -399,6 +407,7 @@ jobs:
           project: ${{ vars.TF_CLOUD_PROJECT }}
           token: ${{ secrets.TF_API_TOKEN }}
       - name: Verify the native image
+        id: verify
         # Every integration test, the k6 performance smoke test among them, in one run and with no unit test (-Dtest
         # excludes them all). clean first: the native build leaves target/spring-aot's generated bean-definition classes
         # on disk, which ArchUnit's architecture tests would otherwise misidentify as real REST classes. JaCoCo has no
@@ -410,6 +419,28 @@ jobs:
         run: >
           ./mvnw -B clean verify -Dit.image=${{ steps.image.outputs.reference }} -Dit.platform=lambda
           '-Dtest=!*' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true -Dmaven.build.cache.enabled=false
+      - name: Save what the missing migration has to do
+        # If the migrations don't give the schema of the entities. dependabot-fix.yml has Claude write one from it, and
+        # builds nothing itself. The XML reports hold the environment of the job, so they stay here.
+        id: schema
+        if: failure() && steps.verify.outcome == 'failure'
+        run: |
+          mkdir -p target/schema
+          failed=false
+          for check in MigrationsMatchEntitiesIT MigrationDraftIT MigrationsKeepDataIT; do
+            report=edu.lyra.members.api.schema.$check
+            if grep -qE '<(failure|error)' "target/failsafe-reports/TEST-$report.xml" 2>/dev/null; then failed=true; fi
+            cp "target/failsafe-reports/$report.txt" target/schema/ 2>/dev/null || true
+          done
+          if [ -s target/migration-draft.sql ]; then cp target/migration-draft.sql target/schema/; fi
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      - name: Upload what the missing migration has to do
+        if: failure() && steps.schema.outputs.failed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: missing-migration
+          path: target/schema
+          retention-days: 7
       - name: Comment the performance results on the pull request
         # Reads target/k6/smoke-summary.json, the summary k6's handleSummary.ts wrote; it is there even when a
         # threshold failed, which is when the comment matters most.

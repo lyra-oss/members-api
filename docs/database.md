@@ -39,10 +39,9 @@ setting that adds it at startup is ignored.
 
 When the schema checks fail on a branch of this repository because the entities changed without their migration, the
 job `write-migration` of `dependabot-fix.yml` (it is there because the federation rule that authenticates Claude is
-pinned to that file) asks Claude to write the migration: Hibernate's draft from `scripts/NewMigration.java`, completed
-with what Hibernate cannot write. Claude may only add files to `src/main/resources/db/migration`. Another job runs
-`scripts/run-schema-checks.sh` and `scripts/lint-migrations.sh` on the result, and only if both pass is it pushed
-([how the jobs share the work](ci.md#repairs-of-a-failing-branch)). The push re-runs CI. It makes two attempts
+pinned to that file) asks Claude to write the migration: the draft that `MigrationDraftIT` left in CI, completed with
+what Hibernate cannot write. Claude can change no migration that `main` has, and builds nothing: the push re-runs
+CI, which checks the result ([how they share the work](ci.md#repairs-of-a-failing-branch)). It makes two attempts
 per pull request (labels `claude-migration-attempt-<n>`), then comments and leaves it to a person. The tests cannot
 tell whether a drop or a rename is what you meant:
 **review the generated migration like any other change** (a CODEOWNERS entry for

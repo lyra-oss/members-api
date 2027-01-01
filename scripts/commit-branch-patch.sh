@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Commits a patch that a job of dependabot-fix.yml made of a branch, if it changes only what that repair may change.
-# Whoever made the patch ran code of the branch or read what others wrote, and what is committed here is pushed with the
-# rights of an app. So the paths are listed: a workflow, an action or a script is in none of the lists.
+# Commits a patch that repairs a branch (dependabot-fix.yml), if it changes only what that repair may change. CI made
+# the patch with the code of the branch, or Claude after it read what others wrote, and what is committed here is pushed
+# with the rights of an app. So the paths are listed: a workflow, an action or a script is in none of the lists.
 #
 # It applies the patch to the index alone, and runs nothing of the clone.
 #
 # Usage: scripts/commit-branch-patch.sh <clone of the branch> <fix|migration|artifacts> <patch>
 set -euo pipefail
 
+main=$(dirname "$0")/..
 clone=$1 kind=$2 patch=$(realpath "$3")
 
 # changes: what may happen to a file (A added, M modified, D deleted). paths: files, or directories with all they hold.
@@ -17,7 +18,7 @@ case "$kind" in
     changes=AMD paths=(pom.xml src/main src/test) ;;
   migration)
     message="feat(db): write the migration for the entity changes"
-    changes=A paths=(src/main/resources/db/migration) ;;
+    changes=AM paths=(src/main/resources/db/migration) ;;
   artifacts)
     message="chore: regenerate API artifacts"
     changes=AMD
@@ -29,6 +30,8 @@ esac
 allowed() {
   local file=$1 path
   if [[ $kind == migration && ! $file =~ /V[0-9]{14}__[a-z0-9_]+\.sql$ ]]; then return 1; fi
+  # A migration on main never changes. One that only the branch has, a second attempt may correct.
+  if [[ $kind == migration && -e $main/$file ]]; then return 1; fi
   for path in "${paths[@]}"; do
     if [[ $file == "$path" || $file == "$path"/* ]]; then return 0; fi
   done
