@@ -12,9 +12,9 @@ base=${1:-origin/main}
 migrations=src/main/resources/db/migration
 failures=()
 
-# The contents that replaced-migrations.txt names may change: no database ran them.
+# What replaced-migrations.txt names, by content and file name, may change: no database ran it.
 while read -r _ _ old _ status path; do
-  if [[ $status != A ]] && ! grep -qs "^$old " scripts/replaced-migrations.txt; then
+  if [[ $status != A ]] && ! grep -qsxF "$old ${path##*/}" scripts/replaced-migrations.txt; then
     failures+=("$path ($status)")
   fi
 done < <(git diff --raw --no-abbrev --no-renames "$base...HEAD" -- "$migrations")

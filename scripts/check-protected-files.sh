@@ -95,7 +95,7 @@ migrations=src/main/resources/db/migration
 if main=$(git rev-parse -q --verify origin/main); then
   while IFS=$'\t' read -r status path; do
     if [[ $status != A && $path == "$migrations"/* ]] && old=$(git rev-parse -q --verify "$main:$path") &&
-      ! grep -qs "^$old " scripts/replaced-migrations.txt; then
+      ! grep -qsxF "$old ${path##*/}" scripts/replaced-migrations.txt; then
       fail "$path: already on main, so it has run; write a new migration instead of changing it."
     fi
   done < <(git diff --cached --name-status --no-renames)
