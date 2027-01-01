@@ -403,6 +403,11 @@ A list is always in a total order, so no page repeats or skips an element: the o
 usual one of its entity (`ORDER`), and then the id. A service gives it to the page before it asks the repository, whose
 query has no order of its own (`JpaRepositoryRulesTest`).
 
+The database is asked in JPQL, the language of JPA, or by the name of a repository's method. `JpqlRulesTest` fails for
+SQL, and for what only Hibernate's own language (HQL) allows, such as a `limit` or a `select` without a `from`. Two
+things stay in SQL: the migrations, since JPA has no language to change a schema, and the tests that need PostgreSQL
+without the application (its plans, roles and logs, rows for a migration to find, a change behind the cache).
+
 ### Between modules
 
 Modules talk through plain Java interfaces, in the same transaction:

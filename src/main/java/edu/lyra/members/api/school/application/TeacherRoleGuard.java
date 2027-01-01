@@ -24,7 +24,7 @@ class TeacherRoleGuard
 
     @Override
     public void verifyRevocable(final UUID adultId) {
-        if(this.classroomRepository.existsByTutorIdOrTeacherIds(adultId)) {
+        if(! this.classroomRepository.findIdsTaughtOrTutoredBy(adultId).isEmpty()) {
             throw new TeacherAssignedToClassroomException(
                     ("Teacher %s still tutors or teaches at least one classroom; unassign them before removing the " +
                      "teacher role").formatted(adultId));

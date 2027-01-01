@@ -1,6 +1,7 @@
 package edu.lyra.members.api.school.domain;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.cache.CachedQuery;
@@ -56,20 +57,19 @@ public interface ClassroomRepository
     long countBySchoolId(final UUID schoolId);
 
     /**
-     * Checks whether the given teacher tutors or teaches at least one classroom.
+     * Finds the ids of the classrooms that the given teacher tutors or teaches. Each half of the union has an index
+     * that serves it; no index would serve an "or" across their two tables.
      *
      * @param teacherId the teacher's id
      *
-     * @return {@code true} if the teacher is the tutor of, or a member of the teaching staff of, at least one
-     * classroom; {@code false} otherwise
+     * @return the ids of the classrooms the teacher is the tutor of, or a member of the teaching staff of
      */
     @CachedQuery
     @Query(
-            "select case when exists (select 1 from Classroom c where c.tutorId = :teacherId) " +
-            "or exists (select 1 from Classroom c join c.teacherIds t where t = :teacherId) " +
-            "then true else false end"
+            "select c.id from Classroom c where c.tutorId = :teacherId " +
+            "union select c.id from Classroom c join c.teacherIds t where t = :teacherId"
     )
-    boolean existsByTutorIdOrTeacherIds(final @Param("teacherId") UUID teacherId);
+    Set<UUID> findIdsTaughtOrTutoredBy(final @Param("teacherId") UUID teacherId);
 
     /**
      * Checks whether the given classroom is one of the given school's.

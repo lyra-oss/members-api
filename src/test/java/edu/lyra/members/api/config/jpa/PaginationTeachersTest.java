@@ -12,6 +12,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,6 +47,14 @@ class PaginationTeachersTest
         assertTrue(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.staffTeacherId));
         assertFalse(this.classroomRepository.isTaughtOrTutoredBy(this.classroomId, this.parentId));
         assertFalse(this.classroomRepository.isTaughtOrTutoredBy(this.parentId, this.tutorId));
+    }
+
+    @Test
+    void aTeacherHasTheClassroomsTheyTutorAndTheOnesTheyTeach() {
+        final Set<UUID> theirs = Set.of(this.classroomId);
+        assertEquals(theirs, this.classroomRepository.findIdsTaughtOrTutoredBy(this.tutorId));
+        assertEquals(theirs, this.classroomRepository.findIdsTaughtOrTutoredBy(this.staffTeacherId));
+        assertEquals(Set.of(), this.classroomRepository.findIdsTaughtOrTutoredBy(this.parentId));
     }
 
     @Test

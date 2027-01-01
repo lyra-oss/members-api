@@ -74,7 +74,7 @@ class SchoolPolicy {
                     "Teacher %s directs this school; remove that appointment before taking them off its staff"
                             .formatted(teacherId));
         }
-        if(this.classroomRepository.existsByTutorIdOrTeacherIds(teacherId)) {
+        if(! this.classroomRepository.findIdsTaughtOrTutoredBy(teacherId).isEmpty()) {
             throw new TeacherAssignedToClassroomException(
                     ("Teacher %s still tutors or teaches at least one classroom; unassign them before removing them " +
                      "from their school").formatted(teacherId));

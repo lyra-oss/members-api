@@ -1,5 +1,6 @@
 package edu.lyra.members.api.school.application;
 
+import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.school.domain.StaffMember;
@@ -40,7 +41,7 @@ class SchoolStaffRemovalPolicyTest
     void rejectsRemovingATeacherWhoStillHasAClassroom() {
         authenticateAs(randomUUID(), "admin");
         final UUID teacherId = randomUUID();
-        when(this.classroomRepository.existsByTutorIdOrTeacherIds(teacherId)).thenReturn(true);
+        when(this.classroomRepository.findIdsTaughtOrTutoredBy(teacherId)).thenReturn(Set.of(randomUUID()));
         final StaffMember member = aStaffMemberAt(randomUUID(), teacherId);
         assertThrows(TeacherAssignedToClassroomException.class, () -> this.policy.authorizeStaffRemoval(member));
     }

@@ -1,5 +1,6 @@
 package edu.lyra.members.api.school.application;
 
+import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.school.domain.School;
@@ -34,7 +35,7 @@ class SchoolAssignmentPolicyTest
         assertDoesNotThrow(
                 () -> this.policy.authorizeStaffAssignment(aSchoolWithId(schoolId), teacherId,
                                                                   aStaffMemberAt(schoolId, teacherId)));
-        verify(this.classroomRepository, never()).existsByTutorIdOrTeacherIds(teacherId);
+        verify(this.classroomRepository, never()).findIdsTaughtOrTutoredBy(teacherId);
     }
 
     @Test
@@ -70,7 +71,7 @@ class SchoolAssignmentPolicyTest
     void rejectsMovingATeacherWhoStillHasAClassroom() {
         authenticateAs(randomUUID(), "admin");
         final UUID teacherId = randomUUID();
-        when(this.classroomRepository.existsByTutorIdOrTeacherIds(teacherId)).thenReturn(true);
+        when(this.classroomRepository.findIdsTaughtOrTutoredBy(teacherId)).thenReturn(Set.of(randomUUID()));
         final UUID        schoolId = randomUUID();
         final StaffMember current  = aStaffMemberAt(randomUUID(), teacherId);
         final School school = aSchoolWithId(schoolId);
