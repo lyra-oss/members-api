@@ -2,9 +2,11 @@ package edu.lyra.members.api.config.jpa;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import edu.lyra.members.api.exceptions.InvalidListRequestException;
@@ -117,10 +119,16 @@ public final class ListOrder {
 
     private Pageable asked(final Pageable pageable) {
         this.verify(pageable);
-        final Sort order = pageable.getSortOr(this.usual);
+        final Sort order = onceEach(pageable.getSortOr(this.usual));
         // The links to the other pages carry this order, so the id is already there when one of them is followed.
         final Sort total = order.getOrderFor(ID) == null ? order.and(Sort.by(ID)) : order;
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), total);
+    }
+
+    // A field that is asked for again orders nothing more, but would be one more column for the database to sort by.
+    private static Sort onceEach(final Sort order) {
+        return Sort.by(new ArrayList<>(order.stream().collect(Collectors.toMap(
+                Sort.Order::getProperty, Function.identity(), (first, again) -> first, LinkedHashMap::new)).values()));
     }
 
     private Sort bySortKeys(final Sort asked) {

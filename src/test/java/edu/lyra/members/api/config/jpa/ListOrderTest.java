@@ -99,6 +99,14 @@ class ListOrderTest {
     }
 
     @Test
+    void aFieldThatIsAskedForAgainOnlyCountsTheFirstTime() {
+        final Sort asked = Sort.by(Sort.Order.desc("mail"), Sort.Order.asc("name"), Sort.Order.asc("mail"),
+                                   Sort.Order.desc("id"), Sort.Order.desc("name"), Sort.Order.asc("id"));
+        assertThat(this.order.of(PageRequest.of(0, 5, asked)).getSort())
+                .isEqualTo(Sort.by(Sort.Order.desc("mail"), Sort.Order.asc("name"), Sort.Order.desc("id")));
+    }
+
+    @Test
     void aListIsSortableByItsUsualOrderTheIdAndWhatIsAdded() {
         assertThat(ListOrder.by("name", "surname").alsoSortableBy("mail").sortableFields())
                 .containsExactlyInAnyOrder("id", "name", "surname", "mail");

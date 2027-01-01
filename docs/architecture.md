@@ -103,8 +103,9 @@ What keeps the description and the application equal:
   longer one.
 
 A list is always in a total order, so no page repeats or skips an element: the one that `sort` asks for, or else the
-usual one of its entity (`ORDER`), and then the id. A service queries its page through it
-(`ORDER.page(pageable, query)`), so the query has no order of its own (`JpaRepositoryRulesTest`).
+usual one of its entity (`ORDER`), and then the id. A field that is asked for again, in the same `sort` or in another,
+only counts the first time. A service queries its page through it (`ORDER.page(pageable, query)`), so the query has no
+order of its own (`JpaRepositoryRulesTest`).
 
 Aurora DSQL compares text byte by byte, where "Zoe" comes before "ana". A text is therefore sorted by its `SortKey`
 (lower case, without accents, "ñ" after "n"), which the entity writes to a column of its own. A new text that a list
