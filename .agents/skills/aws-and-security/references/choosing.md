@@ -32,7 +32,9 @@ change too: read the one you need again, and work out what each option costs (`S
   PostgreSQL if it needs extensions, procedural languages or triggers, or on DynamoDB if it only looks things up by key.
   [Its comparison][aurora-rds], partly written by AI, starts on RDS when the load is small or you are unsure, as moving
   to Aurora later is easy.
-  - Aurora Serverless v2 for a load that varies a lot, and for development and tests: [it can stop][serverless-v2].
+  - Aurora Serverless v2 for a load that varies a lot, and for [development and tests][serverless-v2], where it can
+    stop. Not here: a stopped one takes [15 seconds to start, and 30 or more after a day][auto-pause], and the owner
+    does not accept that wait. With a minimum capacity above 0 it never stops.
   - DSQL does not wait for a lock: a conflict fails at the commit, and the application must try again. This one waits
     for locks (`*ForUpdate`, `*ForShare`).
   - A second zone (Multi-AZ) can double the cost: weigh it against the harm while the database is away ([cost][]).
@@ -74,6 +76,7 @@ change too: read the one you need again, and work out what each option costs (`S
 [databases]: https://docs.aws.amazon.com/decision-guides/latest/decision-guides/databases-on-aws-how-to-choose.html
 [aurora-rds]: https://aws.amazon.com/compare/aurora-and-rds/
 [serverless-v2]: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html
+[auto-pause]: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html
 [cache]: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.deployment.html
 [http-rest]: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html
 [function-url]: https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html
