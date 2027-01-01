@@ -3,6 +3,7 @@ package edu.lyra.members.api.adult.application;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.config.jpa.ListOrder;
 import edu.lyra.members.api.exceptions.InvalidListRequestException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -85,8 +86,9 @@ class TeacherMailVisibilityTest {
     void onlyWhoSeesTheMailSortsByIt() {
         assertDoesNotThrow(() -> TeacherMailVisibility.order(true).of(BY_MAIL));
 
-        final InvalidListRequestException refusal = assertThrows(
-                InvalidListRequestException.class, () -> TeacherMailVisibility.order(false).of(BY_MAIL));
+        final ListOrder                   order   = TeacherMailVisibility.order(false);
+        final InvalidListRequestException refusal =
+                assertThrows(InvalidListRequestException.class, () -> order.of(BY_MAIL));
 
         assertEquals("The list cannot be sorted by mail", refusal.getMessage());
     }
