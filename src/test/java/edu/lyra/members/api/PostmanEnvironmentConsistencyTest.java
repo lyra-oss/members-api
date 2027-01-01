@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The hand-written Postman environment calls the version that is built here: the generator of the API artifacts writes
- * that into it, and the CI job that commits what the generator writes takes the file with it.
+ * that into it, and CI, when it commits what the generator writes, takes the file with it.
  */
 class PostmanEnvironmentConsistencyTest
         extends InfrastructureFixture {
@@ -19,14 +19,13 @@ class PostmanEnvironmentConsistencyTest
                 .contains("value: http://localhost:8080" + API_PATH + "\n");
     }
 
-    // The job stops, and commits nothing, when the generator changes a file that it was not told to add.
+    // The script stops, and commits nothing, when the generator changes a file that is not in its list.
     @Test
-    void theRegenerationJobCommitsAllThatTheGeneratorWrites() {
+    void aRegenerationMayChangeAllThatTheGeneratorWrites() {
         final String generator = "scripts/generate-api-artifacts.sh";
-        final String job = read(".github/workflows/dependabot-fix.yml");
-        final String added = job.substring(job.indexOf("`git add postman/")).split("`")[1];
+        final String allowed = valueIn("scripts/commit-branch-patch.sh", "paths=\\((postman/[^)]+)\\)");
 
-        assertThat(added.split("\\s+")).contains(
+        assertThat(allowed.split("\\s+")).contains(
                 "postman/collections", "postman/specs",
                 valueIn(generator, "\nk6_client=(src/test/k6/generated)/"),
                 valueIn(generator, "\npermissions=(\\S+)"),

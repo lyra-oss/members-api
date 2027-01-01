@@ -81,9 +81,10 @@ Dependabot updates. The `overrides` of its `package.json` force releases with se
 the advisories of `orval` 7 stay open until a release of `openapi-to-k6` works with it. Remove an override
 once its parent asks for a fixed version itself.
 
-CI runs the check, and on a same-repository branch where it fails, an autofix job regenerates and pushes the result.
-It leaves Dependabot's branches alone: if a new version of a tool changes the files, regenerate them on that branch.
-The pre-push hook catches it before (see [Git hooks](contributing.md#git-hooks)).
+CI runs the check, and on a same-repository branch where it fails, `dependabot-fix.yml` pushes what CI regenerated
+([repairs](ci.md#repairs-of-a-failing-branch)). It leaves Dependabot's branches alone: if a new version of a tool changes
+the files, regenerate them on that branch. The pre-push hook catches it before (see
+[Git hooks](contributing.md#git-hooks)).
 
 The OpenAPI description itself is never served live (there is no `/v3/api-docs` endpoint) — it exists only as a
 build-time artifact (see `OpenApiExportTest`) and as the committed specification.

@@ -144,10 +144,11 @@ reaches every repository that the app is installed on.
 
 ### The merge app
 
-`dependabot-auto-merge.yml` puts the dependency updates in the merge queue with this app. Its client ID is in the
-repository variable `MERGE_APP_CLIENT_ID`, and its private key in the secret `MERGE_APP_PRIVATE_KEY` of the environment
+`dependabot-auto-merge.yml` puts the dependency updates in the merge queue with this app, and `dependabot-fix.yml`
+pushes its [repairs](ci.md#repairs-of-a-failing-branch) with it. Its client ID is in the repository
+variable `MERGE_APP_CLIENT_ID`, and its private key in the secret `MERGE_APP_PRIVATE_KEY` of the environment
 `merge-queue`, which takes `main` alone. It bypasses no ruleset. GitHub starts no workflow for what `GITHUB_TOKEN` does,
-so with that token the queue would wait for its checks until it gives up.
+so with that token the queue would wait for its checks until it gives up, and nothing would test a repair.
 
 ## The application on AWS
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the schema checks: the migrations against the entities, what the entities still need, and the migrations on
-# tables with rows. They need Docker. The migration writer of CI
-# (dependabot-fix.yml) and the person writing a migration use the same command, and NewMigration.java runs one of them.
+# tables with rows. They need Docker. CI runs them with the other integration tests, and NewMigration.java runs one of
+# them.
 #
 # Usage: scripts/run-schema-checks.sh [test classes, separated by commas]      (default: all of them)
 set -euo pipefail
