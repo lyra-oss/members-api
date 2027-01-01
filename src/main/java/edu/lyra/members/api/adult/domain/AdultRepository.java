@@ -3,7 +3,6 @@ package edu.lyra.members.api.adult.domain;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.config.cache.CachedQuery;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -23,7 +22,6 @@ public interface AdultRepository
         extends CrudRepository<Adult, UUID> {
 
     @Override
-    @CachedQuery
     boolean existsById(final UUID id);
 
     /**
@@ -33,7 +31,6 @@ public interface AdultRepository
      *
      * @return the parent, or {@link Optional#empty()} if there is no such adult or they are not a parent
      */
-    @CachedQuery
     Optional<Adult> findByIdAndParentTrue(final UUID id);
 
     /**
@@ -43,7 +40,6 @@ public interface AdultRepository
      *
      * @return the teacher, or {@link Optional#empty()} if there is no such adult or they are not a teacher
      */
-    @CachedQuery
     Optional<Adult> findByIdAndTeacherTrue(final UUID id);
 
     /**
@@ -53,7 +49,6 @@ public interface AdultRepository
      *
      * @return {@code true} if that adult exists and is a parent
      */
-    @CachedQuery
     boolean existsByIdAndParentTrue(final UUID id);
 
     /**

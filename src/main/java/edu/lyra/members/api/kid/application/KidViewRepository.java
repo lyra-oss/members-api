@@ -3,7 +3,6 @@ package edu.lyra.members.api.kid.application;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.config.cache.CachedQuery;
 import edu.lyra.members.api.kid.domain.Kid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,22 +24,18 @@ interface KidViewRepository extends Repository<Kid, UUID> {
     String COUNT = "select count(k) from Kid k";
 
     /** The kid. */
-    @CachedQuery
     @Query(VIEW + " where k.id = :id")
     Optional<KidView> findById(final @Param("id") UUID id);
 
     /** Every kid. */
-    @CachedQuery
     @Query(value = VIEW, countQuery = COUNT)
     Page<KidView> findAll(final Pageable pageable);
 
     /** The parent's kids. */
-    @CachedQuery
     @Query(value = VIEW + " where k.parentId = :parentId", countQuery = COUNT + " where k.parentId = :parentId")
     Page<KidView> findByParentId(final @Param("parentId") UUID parentId, final Pageable pageable);
 
     /** The kids enrolled in the classroom. */
-    @CachedQuery
     @Query(value = VIEW + " where k.classroomId = :classroomId",
             countQuery = COUNT + " where k.classroomId = :classroomId")
     Page<KidView> findByClassroomId(final @Param("classroomId") UUID classroomId, final Pageable pageable);

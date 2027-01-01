@@ -9,7 +9,6 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import edu.lyra.members.api.MembersApiApplication;
-import edu.lyra.members.api.config.cache.ValkeyRegionFactory;
 import edu.lyra.members.api.config.web.ApiExamples;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
@@ -31,7 +30,7 @@ class VisibilityRulesTest {
     static final ArchRule publicClassesAreUsedByAnotherPackage =
             classes().that().arePublic().and().areTopLevelClasses()
                      .and(not(
-                             belongToAnyOf(MembersApiApplication.class, ValkeyRegionFactory.class, ApiExamples.class)))
+                             belongToAnyOf(MembersApiApplication.class, ApiExamples.class)))
                      .should(new ArchCondition<>("be used by another package") {
                          @Override
                          public void check(final JavaClass type, final ConditionEvents events) {

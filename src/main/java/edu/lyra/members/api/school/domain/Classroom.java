@@ -26,8 +26,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.ToString.Exclude;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -82,7 +80,6 @@ public class Classroom
     private @Nullable UUID tutorId;
 
     @Exclude
-    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "CLASSROOM_TEACHERS",
