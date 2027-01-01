@@ -94,7 +94,7 @@ class DependabotFixConsistencyTest extends InfrastructureFixture {
 
     @Test
     void aRepairThatDoesNotFitTheBranchIsReported() {
-        assertThat(JOBS.get("push").get("outputs")).isEqualTo(Map.of("failed", "${{ steps.push.outputs.failed }}"));
+        assertThat(JOBS.get("push")).containsEntry("outputs", Map.of("failed", "${{ steps.push.outputs.failed }}"));
         assertThat(JOBS.get("report").get("needs").toString()).contains("push");
         assertThat(JOBS.get("report").get("if").toString()).contains("needs.push.outputs.failed");
     }
