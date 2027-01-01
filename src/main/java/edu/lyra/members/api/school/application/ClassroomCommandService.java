@@ -108,6 +108,8 @@ public class ClassroomCommandService {
         }
         final Classroom classroom = found.get();
         this.policy.authorizeDelete(classroom);
+        classroom.getTeacherIds()
+                 .forEach(teacher -> SecurityEvents.removed(Held.CLASSROOM_TEACHER, teacher, id));
         this.classroomRepository.delete(classroom);
         SecurityEvents.passed(Held.TUTOR, classroom.getTutorId(), null, id);
         SecurityEvents.deleted(Deleted.CLASSROOM, id);

@@ -10,8 +10,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Writes the changes that matter for security to the log (OWASP ASVS 5.0, V16.3): who was given or lost a role, and
- * what was deleted. It takes ids and nothing else, so that no personal data gets there.
+ * Writes the changes that matter for security to the log (OWASP ASVS 5.0, V16.3): who was given or lost a role, a
+ * teaching assignment or a link to a kid, and what was deleted. It takes ids and nothing else, so that no personal
+ * data gets there.
  *
  * <p>An entry is written once the database keeps the change: a use case may be rolled back, or run again.
  *
@@ -21,9 +22,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @UtilityClass
 public class SecurityEvents {
 
-    /** What a person holds that lets them see or change data: the last two are over one school or classroom. */
+    /**
+     * What a person holds that lets them see or change data. {@link #PARENT} and {@link #TEACHER} are the roles
+     * themselves, and {@code PARENT} over a kid is the link to them. The others are over one school or classroom.
+     */
     public enum Held {
-        PARENT, TEACHER, DIRECTOR, TUTOR
+        PARENT, TEACHER, DIRECTOR, TUTOR, SCHOOL_TEACHER, CLASSROOM_TEACHER
     }
 
     /** What can be deleted, besides a role. */
@@ -42,6 +46,17 @@ public class SecurityEvents {
     }
 
     /**
+     * A person was given a role over one school, classroom or kid.
+     *
+     * @param role   what they hold now
+     * @param person their id
+     * @param over   the school's, the classroom's or the kid's id
+     */
+    public void granted(final Held role, final UUID person, final UUID over) {
+        SecurityEvents.role("role-granted", role, person, over);
+    }
+
+    /**
      * A person lost a role.
      *
      * @param role   what they held
@@ -52,13 +67,24 @@ public class SecurityEvents {
     }
 
     /**
-     * A role over one school or classroom passed from a person to another. Nothing is written if it stays with
+     * A person lost a role over one school, classroom or kid.
+     *
+     * @param role   what they held
+     * @param person their id
+     * @param over   the school's, the classroom's or the kid's id
+     */
+    public void removed(final Held role, final UUID person, final UUID over) {
+        SecurityEvents.role("role-removed", role, person, over);
+    }
+
+    /**
+     * A role over one school, classroom or kid passed from a person to another. Nothing is written if it stays with
      * whoever had it.
      *
      * @param role the role
      * @param from who had it, if anybody
      * @param to   who has it now, if anybody
-     * @param over the school's or the classroom's id
+     * @param over the school's, the classroom's or the kid's id
      */
     public void passed(
             final Held role,
@@ -70,10 +96,10 @@ public class SecurityEvents {
             return;
         }
         if(from != null) {
-            SecurityEvents.role("role-removed", role, from, over);
+            SecurityEvents.removed(role, from, over);
         }
         if(to != null) {
-            SecurityEvents.role("role-granted", role, to, over);
+            SecurityEvents.granted(role, to, over);
         }
     }
 

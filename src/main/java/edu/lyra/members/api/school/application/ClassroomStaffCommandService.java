@@ -44,7 +44,11 @@ public class ClassroomStaffCommandService {
      */
     public boolean addTeacher(final UUID classroomId, final UUID teacherId) {
         AuthenticatedPrincipal.requirePermission(CLASSROOMS_UPDATE);
-        return this.linkTeacher(classroomId, teacherId, (classroom, id) -> classroom.getTeacherIds().add(id));
+        return this.linkTeacher(classroomId, teacherId, (classroom, id) -> {
+            if(classroom.getTeacherIds().add(id)) {
+                SecurityEvents.granted(Held.CLASSROOM_TEACHER, id, classroomId);
+            }
+        });
     }
 
     /**
@@ -99,6 +103,7 @@ public class ClassroomStaffCommandService {
         classroom.getTeacherIds().remove(teacherId);
         this.classroomRepository.save(classroom);
         log.debug("Removed teacher {} from classroom {}", teacherId, classroomId);
+        SecurityEvents.removed(Held.CLASSROOM_TEACHER, teacherId, classroomId);
         return true;
     }
 
