@@ -13,6 +13,15 @@ run "has_no_password" {
   }
 }
 
+run "runs_an_image_pinned_by_its_digest" {
+  assert {
+    condition = length(regexall(
+      "^public\\.ecr\\.aws/docker/library/maven@sha256:[0-9a-f]{64}$",
+    aws_codebuild_project.migrations.environment[0].image)) == 1
+    error_message = "A tag can be moved: the migrations run with rights on the database."
+  }
+}
+
 run "migrates_one_at_a_time" {
   assert {
     condition     = aws_codebuild_project.migrations.concurrent_build_limit == 1

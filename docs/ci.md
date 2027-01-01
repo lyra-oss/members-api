@@ -17,7 +17,7 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
 | `terraform`       | `infra/` and what only Terraform reads         | [`terraform.yml`](../.github/workflows/terraform.yml): checks, and on `main` the apply of a planned commit; `terraform-plan`, checks and plan elsewhere |
 | `infra-tests`     | `infra/` or other workflows, when no `java`    | the tests tagged `infra`, which read the Terraform files and the workflows                                                  |
-| `api-artifacts`   | `postman/` alone                               | the collection's own tests, against the application                                                                         |
+| `api-artifacts`   | `postman/` or k6's npm files alone             | the collection's own tests, against the application                                                                         |
 | `k6`              | k6's npm files alone                           | the type check                                                                                                              |
 | `publish`         | a new image on `main`, a release tag           | [`publish.yml`](../.github/workflows/publish.yml): publishes the tested image, and the GitHub release of a tag                 |
 | `candidate`       | a push to a release branch                     | [`release-candidate.yml`](../.github/workflows/release-candidate.yml): tags the next one, once the checks passed               |
@@ -80,6 +80,26 @@ any change of Terraform ([`docs/infrastructure.md`](infrastructure.md#no-apply-w
 `dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
 branch.
 
+## Pins
+
+A tag or a URL can come to hold something else, so these are pinned by their content. Dependabot updates them, and its
+pull requests merge like the others:
+
+| What                                    | Where                                          |
+|-----------------------------------------|------------------------------------------------|
+| Actions                                 | the commit, next to each `uses:`               |
+| The Postman CLI, `openapi-to-k6`        | `src/test/k6/package-lock.json`                |
+| The builder of the image                | `src/buildpacks/compose.yml`                   |
+| The image that migrates the database    | `infra/aws/modules/platform/compose.yml`       |
+
+Nothing runs the two Compose files: they are where Dependabot can write a digest that `ci.yml` and Terraform read. The
+integration tests run the migrations' image too, from Docker Hub. A new JDK in its tag fails
+`ImagePinsConsistencyTest` until the pom has it.
+
+Nothing updates the version of Maven. Change `distributionUrl` and `distributionSha256Sum` in
+`.mvn/wrapper/maven-wrapper.properties` together, with the SHA-256 of a ZIP that matches the `.sha512` that Apache
+publishes: `./mvnw` refuses any other.
+
 ## Before a push
 
 One command runs what CI will run for the files that you changed, committed or not, and ends with a list of the results:
@@ -102,7 +122,7 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 | Mutation tests (PIT)                              | a mutant survives                                                                  |
 | Null safety (NullAway, in the compiler)           | something that can be null (`@Nullable`) is used as if it could not                |
 | Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
-| The image (OSV-Scanner)                           | it has a critical vulnerability (CVSS 9.0) that the distribution has already fixed |
+| The image (OSV-Scanner)                           | it has a fixed vulnerability of CVSS 7.0 or more (high or critical)                |
 | `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |
 | Migrations (Squawk)                               | a new one would lock or break a live version                                       |
 | The API (oasdiff)                                 | a change breaks its clients and no commit says so                                  |
@@ -131,8 +151,11 @@ reason and a date. The results of the scans are in the repository's code scannin
 
 ## Container image
 
-`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. The same image is a
-plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
+`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. CI adds
+`-Dspring-boot.build-image.builder` with the [pinned builder](#pins); without it, Spring Boot takes the latest one. The
+run image, the base of the result, is still taken by its tag.
+
+The same image is a plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
 [AWS Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter) starts next to the application and turns each
 event into an HTTP request. Its `AWS_LWA_*` environment variables configure it.
 

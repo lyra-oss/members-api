@@ -174,6 +174,7 @@ image is gone stops working.
 | `backup.tf`                           | a daily copy of the database in AWS Backup, kept for five weeks                   |
 | `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
+| `compose.yml`                         | nothing: it pins that project's image by its digest ([`ci.md`](ci.md#pins))       |
 | `network.tf`, `firewall.tf`           | the network around them: who reaches the database                                 |
 
 [`modules/service`](../infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the

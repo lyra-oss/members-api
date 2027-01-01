@@ -1,3 +1,9 @@
+locals {
+  # compose.yml pins it. CodeBuild takes an image by its tag or by its digest: here without the tag.
+  migrations_image = replace(
+  yamldecode(file("${path.module}/compose.yml")).services.migrations.image, "/:[^:@/]+@/", "@")
+}
+
 # Brings the database to the schema of a release. Each live version starts it before its function changes
 # (modules/service). Only something inside the network reaches the database, so CodeBuild runs the migrations there.
 resource "aws_codebuild_project" "migrations" {
@@ -15,8 +21,8 @@ resource "aws_codebuild_project" "migrations" {
   environment {
     type         = "LINUX_CONTAINER"
     compute_type = "BUILD_GENERAL1_SMALL"
-    # A JDK with curl. Amazon's copy of the official image: Docker Hub limits how often CodeBuild may download one.
-    image = "public.ecr.aws/docker/library/maven:3-eclipse-temurin-25"
+    # A JDK with curl.
+    image = local.migrations_image
 
     environment_variable {
       name  = "FLYWAY_URL"

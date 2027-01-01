@@ -24,8 +24,8 @@ class ScanImageScriptTest {
     }
 
     @Test
-    void aCriticalVulnerabilityThatIsFixedFails() {
-        this.osvScannerFinds(9.0, "Ubuntu:24.04:LTS", "\"fixed\": \"3.1\"", 1);
+    void aHighVulnerabilityThatIsFixedFails() {
+        this.osvScannerFinds(7.0, "Ubuntu:24.04:LTS", "\"fixed\": \"3.1\"", 1);
         final TinyRepository.Result result = this.scan();
         assertThat(result.status()).isEqualTo(1);
         assertThat(result.output()).contains("openssl 3.0: USN-1, fixed in 3.1");
@@ -33,7 +33,7 @@ class ScanImageScriptTest {
 
     @ParameterizedTest
     @CsvSource(quoteCharacter = '`', textBlock = """
-            8.9, Ubuntu:24.04:LTS, `"fixed": "3.1"`
+            6.9, Ubuntu:24.04:LTS, `"fixed": "3.1"`
             9.8, Ubuntu:24.04:LTS, `"introduced": "0"`
             9.8, Ubuntu:26.04:LTS, `"fixed": "3.1"`
             """)

@@ -1,8 +1,7 @@
 name: Set up the Postman CLI
 description: >-
-  Installs the Postman CLI through npm, at its latest version (the generated collection has
-  been byte-identical across CLI releases, so no version is pinned; if a release ever changes the output, the stale-
-  artifact autofix regenerates it). The CLI stays on the PATH for the rest of the job.
+  Installs the Postman CLI at the version that src/test/k6/package-lock.json pins, which Dependabot updates, and
+  openapi-to-k6 beside it, for generate-api-artifacts.sh. "postman" stays on the PATH for the rest of the job.
 
 runs:
   using: composite
@@ -10,5 +9,12 @@ runs:
     - name: Install the Postman CLI
       shell: bash
       # Postman's GitHub Action is not used: it references a third-party action by tag, which the repository's
-      # "pin every action to a SHA" policy rejects. The runner image already ships Node and npm; sudo is needed to write the global prefix.
-      run: sudo npm install --global postman-cli
+      # "pin every action to a SHA" policy rejects. The runner image already ships Node and npm.
+      # --ignore-scripts: no install script runs (the CLI comes as a package of the platform). Only "postman" goes on
+      # the PATH, not every command of every package.
+      working-directory: src/test/k6
+      run: |
+        npm ci --ignore-scripts
+        mkdir -p "$RUNNER_TEMP/bin"
+        ln -sf "$PWD/node_modules/.bin/postman" "$RUNNER_TEMP/bin/postman"
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"

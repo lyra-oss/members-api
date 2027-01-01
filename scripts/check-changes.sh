@@ -76,7 +76,7 @@ if [[ $quick == false ]]; then
     check "coverage" java java scripts/CheckCoverage.java "$base"
   fi
   if needs java || needs api-artifacts; then
-    check "api artifacts" postman ./scripts/generate-api-artifacts.sh --check
+    check "api artifacts" npm ./scripts/generate-api-artifacts.sh --check
   fi
   if needs mutation; then check "mutation tests" java ./scripts/mutate-changes.sh "$base"; fi
   if needs java || needs k6; then check "k6 types" npm k6_types; fi

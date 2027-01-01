@@ -13,7 +13,7 @@ resource "aws_codebuild_project" "migrations" {
   environment {
     type         = "LINUX_CONTAINER"
     compute_type = "BUILD_GENERAL1_SMALL"
-    image        = "maven:3-eclipse-temurin-25"
+    image        = replace(local.migrations_image, "public.ecr.aws/docker/library/", "")
 
     environment_variable {
       name  = "FLYWAY_URL"
