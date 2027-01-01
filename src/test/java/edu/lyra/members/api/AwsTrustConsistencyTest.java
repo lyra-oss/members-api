@@ -50,8 +50,10 @@ class AwsTrustConsistencyTest extends InfrastructureFixture {
     void aDeploymentNamesTheIdentitiesThatItMayChange() {
         final String role = valueIn(TRUST, "(?s)\\n  Deployment:\\n(.+)\\nOutputs:");
 
-        assertThat(Pattern.compile("(?<!Not)Action: [^\\n]*iam:[^\\n]*\\n\\s+Resource: '\\*'").matcher(role).results())
-                .isEmpty();
+        // " Action: " leaves out "NotAction", which names what a statement does not allow.
+        assertThat(role.split("- Effect: "))
+                .noneMatch(statement -> statement.contains(" Action: ") && statement.contains("iam:")
+                                        && statement.contains("Resource: '*'"));
         assertThat(role).contains(":role/aws-service-role/*'");
     }
 
