@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import static edu.lyra.members.api.config.security.Permission.ADULTS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class AdultQueryService {
 
     private final AdultViewRepository views;

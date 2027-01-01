@@ -12,6 +12,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import jakarta.persistence.Entity;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -113,6 +114,19 @@ class LayerRulesTest {
     static final ArchRule servicesAreTransactional =
             classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("edu.lyra.members.api..application..").should()
                      .beAnnotatedWith(Transactional.class);
+
+    /**
+     * Every service carries {@code @RetryOnConflict}: Aurora DSQL refuses at the commit what conflicts with another
+     * transaction, and a use case then runs again.
+     *
+     * <p>Compliant: {@code @Transactional @RetryOnConflict public class KidCommandService}
+     *
+     * <p>Violation: a {@code @Transactional} service without it
+     */
+    @ArchTest
+    static final ArchRule servicesRunAgainAfterAConflict =
+            classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("edu.lyra.members.api..application..")
+                     .should().beAnnotatedWith(RetryOnConflict.class);
 
     /**
      * A module's top-level package is its public API, the only part other modules may use. It must stand on its own:

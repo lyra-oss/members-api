@@ -3,6 +3,7 @@ package edu.lyra.members.api.kid.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import lombok.AccessLevel;
@@ -20,6 +21,7 @@ import static edu.lyra.members.api.config.security.Permission.KIDS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class KidQueryService {
 
     private final KidViewRepository views;

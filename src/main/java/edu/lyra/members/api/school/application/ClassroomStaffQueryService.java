@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.AdultSummary;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class ClassroomStaffQueryService {
 
     private final ClassroomViewRepository views;

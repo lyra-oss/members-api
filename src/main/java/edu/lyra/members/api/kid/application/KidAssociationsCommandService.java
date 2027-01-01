@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
@@ -24,6 +25,7 @@ import static edu.lyra.members.api.config.security.Permission.PARENTS_UPDATE;
 @Slf4j
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional
+@RetryOnConflict
 public class KidAssociationsCommandService {
 
     private final KidRepository         kidRepository;

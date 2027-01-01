@@ -6,6 +6,7 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.adult.exceptions.AlreadyRegisteredException;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -27,6 +28,7 @@ import static edu.lyra.members.api.config.security.Permission.PARENTS_UPDATE;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Validated
 @Transactional
+@RetryOnConflict
 public class ParentCommandService {
 
     private final AdultRepository adultRepository;

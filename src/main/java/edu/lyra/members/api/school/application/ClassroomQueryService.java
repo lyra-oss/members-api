@@ -3,6 +3,7 @@ package edu.lyra.members.api.school.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.school.domain.Classroom;
 import lombok.AccessLevel;
@@ -21,6 +22,7 @@ import static edu.lyra.members.api.config.security.Permission.SCHOOLS_READ;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Transactional(readOnly = true)
+@RetryOnConflict
 public class ClassroomQueryService {
 
     private final ClassroomViewRepository views;
