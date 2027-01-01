@@ -2,7 +2,6 @@ package edu.lyra.members.api.adult.application;
 
 import java.util.List;
 
-import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.config.jpa.FetchPlanFixture;
 import edu.lyra.members.api.config.jpa.FixedAuditorConfiguration;
 import org.hibernate.stat.Statistics;

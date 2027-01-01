@@ -109,6 +109,7 @@ run "adds_a_replica_as_closed_as_the_database" {
       && aws_db_instance.reader[0].vpc_security_group_ids == toset([aws_security_group.database.id])
       && aws_db_instance.reader[0].parameter_group_name == aws_db_parameter_group.this.name
       && aws_db_instance.reader[0].ca_cert_identifier == "rds-ca-rsa2048-g1"
+      && aws_db_instance.reader[0].backup_retention_period == 7
     )
     error_message = "The replica would hold the same data with less protection, or log what the database does not."
   }
