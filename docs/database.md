@@ -27,16 +27,12 @@ setting that adds it at startup is ignored.
    bring the migrated schema up to the entities, and saves them as `V<time>__<what_it_does>.sql`, where the time is
    when it was written, in UTC (`V20270110120000__add_a_column.sql`).
 3. Read the file. Hibernate adds tables, columns, indexes and constraints, and changes column types; it never drops,
-   renames or copies data, so write those by hand. A new `not null` column needs a default, or a step that fills it
-   first, or the migration fails on a table with rows. Write an index on an existing table as
-   `create index concurrently`, so that nobody waits to write while it is built. Flyway then runs the file outside a
-   transaction: drop the index first (`drop index concurrently if exists`), because a build that failed leaves one
-   that is invalid.
+   renames or copies data, so write those by hand. The tests run PostgreSQL, which accepts what
+   [Aurora DSQL does not](#what-aurora-dsql-takes).
 4. Push. CI tells whether the migrations give the schema of the entities (`MigrationsMatchEntitiesIT`), whether the
-   entities need statements no migration runs (`MigrationDraftIT`), whether every migration works on tables that have
-   rows (`MigrationsKeepDataIT`) and whether a database Hibernate built is adopted (`LegacyDatabasesIT`). The
-   integration tests migrate their database as a release does before they start the application.
-   `scripts/lint-migrations.sh` finds what would stop or break a live version meanwhile
+   entities need statements no migration runs (`MigrationDraftIT`) and whether every migration works on tables that
+   have rows (`MigrationsKeepDataIT`). The integration tests migrate their database as a release does before they start
+   the application. `scripts/lint-migrations.sh` finds what would stop or break a live version meanwhile
    ([Squawk](https://squawkhq.com/), with the rules of `.squawk.toml`): run it before you push.
 5. Release: the migration step runs on the environment's database, and then the application of the same commit is
    deployed. On AWS, Terraform does both, in that order.
@@ -62,16 +58,22 @@ It reads the pull request description, so say there when a field is renamed rath
 - **A migration that reached `main` or a release never changes.** Flyway stores its checksum and refuses a changed one;
   the `java` job of CI (`scripts/check-applied-migrations.sh`) refuses the edit, and the pre-commit hook an edit of one
   on `main`. Write a new migration.
-- **A column with data becomes `NOT NULL` in two migrations.** The first adds the constraint as `NOT VALID`, which takes
-  a moment; the second validates it, which reads every row and lets the application work meanwhile. In one migration the
-  table would stay locked until the end.
+- **A column added to a table stays nullable**, since DSQL cannot set `NOT NULL` later. Where every row needs a
+  value, fill the old rows first. Once no live version inserts without the column, add
+  `add constraint <name> check (<column> is not null) not valid`, and then
+  `alter table ${async} <table> validate constraint <name>`.
 - **There is no undo** (it is a paid Flyway feature). To go back, write a migration that does.
-- **`CREATE INDEX CONCURRENTLY` goes in a migration of its own**, since it cannot run in a transaction. Each other
-  migration runs in one, and is rolled back whole if it fails.
+- **Each statement commits by itself** (`flyway.executeInTransaction`), since DSQL takes one change of the schema in
+  a transaction. A migration that fails keeps what ran before the failure, so write each statement so that it can run
+  again (`if not exists`, `if exists`). On DSQL Flyway also records the failure: run `./mvnw flyway:repair` before
+  you migrate again.
+- **An index is `create index ${async} if not exists`.** The placeholder is empty on PostgreSQL. For DSQL, which
+  builds an index apart, the step passes `-Dflyway.placeholders.async=async` and Flyway waits for the index.
+  `NewMigration.java` writes it this way.
 - **A migration does not depend on one written on another branch having run before or after it.** A migration older
   than one the database already has still runs (`outOfOrder`): a database that got a fix of an older version gets the
   earlier migrations of the next one afterwards, while an empty database gets them all in the order of their versions.
-  The versions are times, so two branches don't take the same one (`MigrationNamesTest`); `V1` to `V3` are older than
+  The versions are times, so two branches don't take the same one (`MigrationNamesTest`); `V1` and `V2` are older than
   that rule.
 - **A release never drops a migration it had.** Flyway no longer reports one that is missing, since a version does not
   know those of the others: `scripts/check-applied-migrations.sh` is what refuses the removal or the rename.
@@ -80,21 +82,34 @@ It reads the pull request description, so say there when a field is renamed rath
   `scripts/release/CheckReleaseMigrations.java` stops the cut of a release branch, a candidate and a final version until
   then. A patch of an older line needs none of the newer ones.
 
+## What Aurora DSQL takes
+
+The application runs on PostgreSQL and on [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/),
+which speaks PostgreSQL's protocol and a part of its SQL. No test runs DSQL, so check a migration against these:
+
+- [`alter table`](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/alter-table-syntax-support.html) adds a
+  column with no constraint and no default, and changes no column type: add a new column and copy.
+- A transaction changes at most 3,000 rows
+  ([quotas](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html)): copy data in parts.
+- A unique constraint on an existing table comes from an index: `create unique index ${async}`, then
+  `add constraint ... unique using index`.
+
+The application meets the other differences like this:
+
+- `DsqlDialect` is Hibernate's dialect for DSQL, on PostgreSQL too: a link locks `for key share`.
+- DSQL refuses at the commit a transaction that lost a conflict, and the use case
+  [runs again](architecture.md#between-modules).
+- DSQL compares text byte by byte, so lists sort names and addresses by a
+  [sort key](architecture.md#layers). The tests' PostgreSQL compares text the same way.
+
 ## The migration step
 
 `./mvnw flyway:migrate` migrates the database that `FLYWAY_URL` (`jdbc:postgresql://<host>:<port>/<database>`),
 `FLYWAY_USER` and `FLYWAY_PASSWORD` name; its settings are in the pom, and the Flyway version is the application's. The
-user must own the tables, since only an owner changes one, and may create roles: `V3` creates `members_api`, the account
+user must own the tables, since only an owner changes one, and may create roles: `V2` creates `members_api`, the account
 of the application, which can `select`, `insert`, `update` and `delete` rows and change no table. It has no password. On
 AWS it logs in with IAM (see [Infrastructure](infrastructure.md#the-application-on-aws)); anywhere else, give it
-one to use it. Several runs at once wait for each other's lock.
-
-A database that Hibernate built before the migrations existed is adopted by the first run: Flyway finds tables and no
-history, takes the schema as version 1, and `V2` names the unique keys and foreign keys as the entities do (Hibernate
-looks unique keys up by name). It finds each one by its columns, so the names the database has don't matter, and it
-stops, changing nothing, where one is missing. A database from before parents and teachers became role flags on `ADULTS`
-(it still has `PARENTS` and `TEACHERS` tables), or where `KIDS` still has a foreign key to `CLASSROOMS`, is not adopted:
-recreate it.
+one to use it. On PostgreSQL several runs at once wait for each other's lock. DSQL has no such lock: run one at a time.
 
 On AWS the database has no address outside its network, so CodeBuild runs the step inside it, and Terraform starts it as
 part of a release (`infra/aws/modules/service/schema.tf`). Before it migrates, the build:

@@ -89,8 +89,10 @@ problem too: `ProblemReportValve` writes it.
 
 The OpenAPI description says exactly what a request can be. One that it does not allow is a 400; one that it allows, but
 that breaks a rule it can't express (a birthdate in the future) or names something that does not exist, is a 422. When
-two requests change the same data at the same time, one of them can get a 409 (`concurrent-modification`), and may simply
-be tried again.
+two requests change the same data at the same time, the database may refuse one of them: Aurora DSQL does so at the
+commit. Its use case then runs again, up to three times (`@RetryOnConflict`, which `LayerRulesTest` asks of every
+service), and only then is the answer a 409 (`concurrent-modification`), which may simply be tried again. A stale
+version is answered so at once. A use case can thus run more than once: it does nothing outside the database.
 
 What keeps the description and the application equal:
 
@@ -100,8 +102,12 @@ What keeps the description and the application equal:
   (`SortFieldRulesTest`).
 
 A list is always in a total order, so no page repeats or skips an element: the one that `sort` asks for, or else the
-usual one of its entity (`ORDER`), and then the id. A service gives it to the page before it asks the repository, whose
-query has no order of its own (`JpaRepositoryRulesTest`).
+usual one of its entity (`ORDER`), and then the id. A service queries its page through it
+(`ORDER.page(pageable, query)`), so the query has no order of its own (`JpaRepositoryRulesTest`).
+
+Aurora DSQL compares text byte by byte, where "Zoe" comes before "ana". A text is therefore sorted by its `SortKey`
+(lower case, without accents, "ñ" after "n"), which the entity writes to a column of its own. A new text that a list
+sorts by needs that column and `withSortKeys` (`SortFieldRulesTest`).
 
 The database is asked in JPQL, the language of JPA, or by the name of a repository's method. `JpqlRulesTest` fails for
 SQL, and for what only Hibernate's own language (HQL) allows, such as a `limit` or a `select` without a `from`. Two
@@ -118,9 +124,9 @@ Modules talk through plain Java interfaces, in the same transaction:
   whether something still depends on it. A module that comes to depend on one of them adds its own guard.
 
 References across modules are ids, with no JPA association or foreign key. What a foreign key would have prevented is
-prevented by locking: creating a link takes a shared lock on the row it points to, and removing that row (or that role)
-takes a write lock before asking its guards, so one waits for the other. `ConcurrencyIT` checks this against
-PostgreSQL.
+prevented by locking: creating a link locks the row it points to `for key share`, and removing that row (or that role)
+locks it `for update` before asking its guards. On PostgreSQL one waits for the other; DSQL refuses the one that lost,
+and it runs again. `ConcurrencyIT` checks this against PostgreSQL.
 
 Splitting a module out means implementing its interfaces with a client, and finding another mechanism than row locks
 for the references that then cross services.
