@@ -124,7 +124,9 @@ pull requests merge like the others:
 | The image that migrates the database    | `infra/aws/modules/platform/compose.yml`       |
 
 Nothing runs the two Compose files: they are where Dependabot can write a digest that `ci.yml` and Terraform read. The
-integration tests run the migrations' image too, from Docker Hub. A new JDK in its tag fails
+migrations' image is named as on Docker Hub, where Dependabot looks for new versions (`public.ecr.aws` refuses it the
+list of the tags), and CodeBuild takes Amazon's copy, which has the same digest. The integration tests run it from
+Docker Hub, so a digest that the copy lacked would fail only in CodeBuild. A new JDK in its tag fails
 `ImagePinsConsistencyTest` until the pom has it.
 
 Nothing updates the version of Maven. Change `distributionUrl` and `distributionSha256Sum` in
