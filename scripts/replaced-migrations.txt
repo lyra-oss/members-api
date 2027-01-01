@@ -1,0 +1,12 @@
+# Migrations that may be changed or deleted, each by its content (git ls-tree) and its name, for
+# check-applied-migrations.sh and check-protected-files.sh. The baseline for Aurora DSQL replaced these on 2027-01-01,
+# with the owner's approval: there was no database that had run them. A file with any other content stays protected.
+7ce6b9a3d87eae1772b3f81162429695815e9898 V1__create_schema.sql
+fc867db1d6be7d1749a688b7e1240d290478913d V20261226175947__require_the_school_of_classrooms_and_staff.sql
+26a90c666188ed8f7c6c3b044eac2877988424d7 V20261226175948__check_the_school_of_classrooms_and_staff.sql
+6578acb83e8c873add57c828e4d2864ef46ee39e V20261226181021__require_the_parent_of_kids.sql
+42b462fe20bb46819931a1549ef8fe4ddd742391 V20261226181022__check_the_parent_of_kids.sql
+628d264e6539f218a2c8eb313ff5c2db5366d91f V20261226214223__remember_the_roles_that_an_admin_removed.sql
+f10780718281dbef4880053405d1f88a5cec9d55 V20261231142208__index_the_lists_of_parents_and_teachers.sql
+2d3715f5f9898d3b0c80548bcd4f5818478c9691 V2__name_the_constraints_of_existing_databases.sql
+904085b9a26f7dae68236fb9be96b203530b677c V3__create_the_role_of_the_application.sql

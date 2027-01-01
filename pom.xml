@@ -35,9 +35,13 @@
         <!-- Migrations of other versions, which the database has and this one does not, are no error (the Flyway
              plugin below). -->
         <flyway.ignoreMigrationPatterns>*:missing,*:future</flyway.ignoreMigrationPatterns>
-        <!-- Flyway keeps others out with a lock of its session, not of a transaction: "create index concurrently" waits
-             for every transaction to end, so it would wait for Flyway's own for ever. -->
-        <flyway.postgresql.transactional.lock>false</flyway.postgresql.transactional.lock>
+        <!-- Aurora DSQL takes one change of the schema in each transaction, so every statement of a migration commits on
+             its own, on PostgreSQL too. -->
+        <flyway.executeInTransaction>false</flyway.executeInTransaction>
+        <!-- DSQL builds an index apart from "create index async", which PostgreSQL doesn't have: a release on DSQL sets
+             this to "async" (-Dflyway.placeholders.async=async), and then waits until the index is built. -->
+        <flyway.placeholders.async></flyway.placeholders.async>
+        <flyway.dsql.awaitAsyncIndexes>true</flyway.dsql.awaitAsyncIndexes>
         <!-- Maven settings -->
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -699,9 +703,6 @@
                     <locations>
                         <location>filesystem:src/main/resources/db/migration</location>
                     </locations>
-                    <!-- A database Hibernate built, with tables but no history, is taken as version 1. -->
-                    <baselineOnMigrate>true</baselineOnMigrate>
-                    <baselineVersion>1</baselineVersion>
                     <validateMigrationNaming>true</validateMigrationNaming>
                     <!-- Several versions can share a database. A fix of an older one brings a migration that is newer
                          than some of the next version's: those still run afterwards. That migrations a version does not

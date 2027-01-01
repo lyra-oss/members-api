@@ -49,7 +49,9 @@ void main(final String[] args)
         System.exit(1);
     }
     final String draft = Files.readString(DRAFT).strip().lines().map(String::stripTrailing)
-                              .collect(java.util.stream.Collectors.joining("\n"));
+                              .collect(java.util.stream.Collectors.joining("\n"))
+                              // Hibernate writes PostgreSQL's, which Aurora DSQL refuses: ${async} is "async" there.
+                              .replaceAll("(?i)\\bcreate (unique )?index\\b", "create $1index \\${async} if not exists");
     if(draft.isEmpty()) {
         System.out.println("The migrations already give the schema of the entities: nothing to write.");
         return;

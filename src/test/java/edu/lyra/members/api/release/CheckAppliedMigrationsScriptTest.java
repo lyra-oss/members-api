@@ -55,6 +55,18 @@ class CheckAppliedMigrationsScriptTest {
         assertThat(this.check("HEAD").status()).isZero();
     }
 
+    @Test
+    void aContentThatIsListedAsReplacedMayChangeOnce() {
+        this.repository.git("tag", "--delete", "v0.1.0");
+        this.repository.write("scripts/replaced-migrations.txt",
+                              this.repository.git("rev-parse", "HEAD:" + FIRST) + " V1__first.sql\n");
+        this.repository.commit(FIRST, "create table baseline();\n");
+        assertThat(this.check("HEAD~1").status()).isZero();
+
+        this.repository.commit(FIRST, "create table changed();\n");
+        assertThat(this.check("HEAD~1").output()).contains(FIRST + " (M)");
+    }
+
     private TinyRepository.Result check(final String base) {
         return this.repository.run(List.of(SCRIPT.toString(), base));
     }
