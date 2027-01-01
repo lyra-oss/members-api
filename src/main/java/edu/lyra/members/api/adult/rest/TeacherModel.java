@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.server.core.Relation;
 
@@ -26,7 +27,7 @@ class TeacherModel
     @Schema(description = "Family name", example = "Fernandez")
     private final String surname;
 
-    @Schema(description = "Email address", example = "lucia.fernandez@example.com")
-    private final String mail;
+    @Schema(description = "Email address, only for a teacher or an admin", example = "lucia.fernandez@example.com")
+    private final @Nullable String mail;
 
 }

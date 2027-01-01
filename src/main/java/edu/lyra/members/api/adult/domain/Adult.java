@@ -50,9 +50,13 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 public class Adult
         extends Auditable {
 
+    /** The usual order of a list of them, which a caller who may not see the e-mail addresses cannot sort by them. */
+    public static final ListOrder ORDER_WITHOUT_MAIL =
+            ListOrder.by("name", "surname").withSortKeys("name", "surname");
+
     /** The usual order of a list of them. */
     public static final ListOrder ORDER =
-            ListOrder.by("name", "surname").alsoSortableBy("mail").withSortKeys("name", "surname", "mail");
+            ORDER_WITHOUT_MAIL.alsoSortableBy("mail").withSortKeys("name", "surname", "mail");
 
     @Setter
     @Id

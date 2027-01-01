@@ -1283,7 +1283,7 @@
           "Teachers"
         ],
         "summary": "List teachers",
-        "description": "Returns a page of teachers.",
+        "description": "Returns a page of teachers. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.",
         "operationId": "teacherFindAll",
         "parameters": [
           {
@@ -2392,7 +2392,7 @@
           "Teachers"
         ],
         "summary": "Get a teacher",
-        "description": "Returns one teacher by id.",
+        "description": "Returns one teacher by id. Only a teacher or an admin gets the e-mail address.",
         "operationId": "teacherGet",
         "parameters": [
           {
@@ -3765,7 +3765,7 @@
           "Teachers"
         ],
         "summary": "List a school's teachers",
-        "description": "Returns a page of the teachers of one school.",
+        "description": "Returns a page of the teachers of one school. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.",
         "operationId": "teacherAssociationsFindBySchool",
         "parameters": [
           {
@@ -4319,7 +4319,7 @@
           "Teachers"
         ],
         "summary": "List a classroom's teachers",
-        "description": "Returns a page of the teachers assigned to one classroom.",
+        "description": "Returns a page of the teachers assigned to one classroom. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.",
         "operationId": "teacherAssociationsFindByClassroom",
         "parameters": [
           {
@@ -5022,7 +5022,7 @@
           },
           "mail": {
             "type": "string",
-            "description": "Email address",
+            "description": "Email address, only for a teacher or an admin",
             "example": "lucia.fernandez@example.com"
           },
           "_links": {
@@ -5641,7 +5641,7 @@
           },
           "mail": {
             "type": "string",
-            "description": "Email address",
+            "description": "Email address, only for a teacher or an admin",
             "example": "lucia.fernandez@example.com"
           },
           "_links": {

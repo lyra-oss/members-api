@@ -38,7 +38,7 @@ abstract class TeacherServiceFixture {
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy = mock(TeacherPolicy.class);
-        this.queries = new TeacherQueryService(this.views, this.scope);
+        this.queries = new TeacherQueryService(this.views, this.scope, new TeacherMailVisibility(this.views));
         this.commands = new TeacherCommandService(this.adultRepository, this.mapper, this.policy);
     }
 

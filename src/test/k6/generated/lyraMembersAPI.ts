@@ -39,7 +39,7 @@ export interface TeacherModel {
   name?: string;
   /** Family name */
   surname?: string;
-  /** Email address */
+  /** Email address, only for a teacher or an admin */
   mail?: string;
   _links?: Links;
 }
@@ -279,7 +279,7 @@ export interface TeacherSummaryModel {
   name?: string;
   /** Family name */
   surname?: string;
-  /** Email address */
+  /** Email address, only for a teacher or an admin */
   mail?: string;
   _links?: Links;
 }
@@ -1114,7 +1114,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of teachers.
+   * Returns a page of teachers. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.
    * @summary List teachers
    */
   teacherFindAll(
@@ -1519,7 +1519,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns one teacher by id.
+   * Returns one teacher by id. Only a teacher or an admin gets the e-mail address.
    * @summary Get a teacher
    */
   teacherGet(
@@ -2146,7 +2146,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of the teachers of one school.
+   * Returns a page of the teachers of one school. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.
    * @summary List a school's teachers
    */
   teacherAssociationsFindBySchool(
@@ -2303,7 +2303,7 @@ export class LyraMembersAPIClient {
   }
 
   /**
-   * Returns a page of the teachers assigned to one classroom.
+   * Returns a page of the teachers assigned to one classroom. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.
    * @summary List a classroom's teachers
    */
   teacherAssociationsFindByClassroom(

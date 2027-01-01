@@ -30,4 +30,4 @@ scripts:
       pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
     language: text/javascript
 examples: ./.resources/Remove a director from the school's staff.resources/examples
-order: 20000
+order: 22000

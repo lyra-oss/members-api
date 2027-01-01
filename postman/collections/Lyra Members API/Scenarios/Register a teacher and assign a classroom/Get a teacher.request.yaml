@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns one teacher by id.
+  Returns one teacher by id. Only a teacher or an admin gets the e-mail address.
 
   **Required scope:** `teachers.read`
 

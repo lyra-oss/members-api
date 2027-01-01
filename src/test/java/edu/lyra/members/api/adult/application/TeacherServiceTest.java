@@ -14,6 +14,7 @@ import org.springframework.security.access.AccessDeniedException;
 import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,6 +46,18 @@ class TeacherServiceTest
         when(this.views.findTeachers(Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aTeacher()))));
         assertEquals("Marta", this.queries.findAll(pageable).getContent().getFirst().name());
+    }
+
+    @Test
+    void aCallerWhoIsNoTeacherReadsNoMail() {
+        final Adult    teacher  = aTeacher();
+        final Pageable pageable = PageRequest.of(0, 20);
+        when(this.views.findTeacherById(teacher.getId())).thenReturn(Optional.of(this.mapper.toView(teacher)));
+        when(this.views.findTeachers(Adult.ORDER_WITHOUT_MAIL.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(teacher))));
+
+        assertNull(this.queries.findById(teacher.getId()).orElseThrow().mail());
+        assertNull(this.queries.findAll(pageable).getContent().getFirst().mail());
     }
 
     @Test

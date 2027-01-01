@@ -36,7 +36,8 @@ class TeacherController {
     private final TeacherAdapter        adapter;
 
     @Operation(summary = "List teachers",
-               description = "Returns a page of teachers.")
+               description = "Returns a page of teachers. Only a teacher or an admin gets their e-mail addresses " +
+                             "and may sort by mail: for anyone else, sort=mail is a 400.")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.read")
     @GetMapping
     PagedModel<TeacherModel> findAll(final Pageable pageable) {
@@ -45,7 +46,7 @@ class TeacherController {
     }
 
     @Operation(summary = "Get a teacher",
-               description = "Returns one teacher by id.")
+               description = "Returns one teacher by id. Only a teacher or an admin gets the e-mail address.")
     @SecurityRequirement(name = "oauth2", scopes = "teachers.read")
     @GetMapping("/{id}")
     ResponseEntity<TeacherModel> get(final @PathVariable UUID id) {

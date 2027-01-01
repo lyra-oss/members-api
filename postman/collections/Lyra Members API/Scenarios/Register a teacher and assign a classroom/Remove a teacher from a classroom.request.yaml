@@ -28,4 +28,4 @@ scripts:
     code: pm.test('Responds 204 No Content', () => pm.response.to.have.status(204));
     language: text/javascript
 examples: ./.resources/Remove a teacher from a classroom.resources/examples
-order: 17000
+order: 19000

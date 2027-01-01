@@ -33,14 +33,18 @@ teacher is the application's own data, read through the caller's id, so no polic
 roles `parent` and `teacher` exist to grant permissions; the sign-up work will keep them in step with the database
 (see the `@planned` scenarios in `src/test/resources/edu/lyra/members/api/adult/sign-up.feature`):
 
-| Role      | Entitlement                                                                                                                                                                                                                                                                                                                                                         |
-|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `admin`   | Full access: anything below, plus creating, changing and deleting schools, appointing directors, administering people and listing parents.                                                                                                                                                                                                                          |
-| `parent`  | Can read and change only their own account and their own kids, and register or delete those kids. Only an admin hands a kid over to another parent.                                                                                                                                                                                                                 |
-| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`). As a classroom's **tutor**, can also update those kids, enroll and remove them, change the classroom and manage its teaching staff. Can read and change only their own teacher account, join a school while they have none, and leave their own. |
+| Role      | Entitlement                                                                                                                                                                                                                                                                                                                                                                    |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `admin`   | Full access: anything below, plus creating, changing and deleting schools, appointing directors, administering people and listing parents.                                                                                                                                                                                                                                     |
+| `parent`  | Can read and change only their own account and their own kids, and register or delete those kids. Only an admin hands a kid over to another parent.                                                                                                                                                                                                                            |
+| `teacher` | Can list the kids of the classrooms they teach or tutor (`GET /schools/{schoolId}/classrooms/{classroomId}/kids`). As a classroom's **tutor**, can also update those kids, enroll and remove them, change the classroom and manage its teaching staff. Can read every teacher, change only their own teacher account, join a school while they have none, and leave their own. |
 
 `GET /kids` lists the caller's own children, so someone who is both a parent and a teacher finds their pupils through
 the classroom, not there. An admin gets every kid.
+
+`teachers.read` shows a teacher's name to whoever holds it, but their **e-mail address** only to an admin and to whoever
+the application has as a teacher, also one who is a parent too. To anybody else, a parent or a consumer, the teacher
+lists and `GET /teachers/{id}` have no `mail`, and `sort=mail` is a `400` (`TeacherMailVisibility`).
 
 A scope alone is not enough to register a kid or to use an account at `/parents` or `/teachers`, not even the caller's
 own: the application must also have the caller as a parent or as a teacher, whatever the token says. A caller who is not
@@ -76,8 +80,8 @@ consumers = {
 A consumer's token names no person (it has no `https://lyra.edu/id` claim), so it is nobody's administrator, parent or
 teacher: policies refuse it, and so does `GET /kids`. It can only be granted what
 [`access-model.yaml`](../infra/auth0/access-model.yaml) lists under `consumers`, which are reads that no policy guards: its
-school, with its classrooms and its teachers, **including the teachers' e-mail addresses**. Terraform refuses any other
-permission, and `ConsumerAccessRulesTest` refuses to list one whose use cases write or ask a policy.
+school, with its classrooms and its teachers, by name and **without their e-mail addresses**. Terraform refuses any
+other permission, and `ConsumerAccessRulesTest` refuses to list one whose use cases write or ask a policy.
 
 **A consumer reads one school, its own.** Terraform writes the school on the application, an Auth0 Action puts it in the
 `https://lyra.edu/school` claim of each token (`actions/credentials-exchange.js`), and the services answer only with that

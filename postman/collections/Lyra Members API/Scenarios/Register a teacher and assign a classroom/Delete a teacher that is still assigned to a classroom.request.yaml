@@ -29,4 +29,4 @@ scripts:
       pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
     language: text/javascript
 examples: ./.resources/Delete a teacher that is still assigned to a classroom.resources/examples
-order: 15000
+order: 17000
