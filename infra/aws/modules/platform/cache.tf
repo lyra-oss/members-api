@@ -1,4 +1,4 @@
-# The Valkey that the live versions cache what they read in (README, "Cache"). It only holds copies of what the database
+# The Valkey that the live versions cache what they read in (docs/cache.md). It only holds copies of what the database
 # has, so it keeps no snapshot, and while it is away the application asks the database.
 resource "aws_elasticache_subnet_group" "this" {
   name       = var.name

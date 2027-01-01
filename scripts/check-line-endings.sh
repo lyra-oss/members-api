@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when Git stores a file with Windows line endings. .gitattributes has Git convert them on commit, but a tool that
-# writes through GitHub's API, as Dependabot does, gets past it (README, "Code formatting").
+# writes through GitHub's API, as Dependabot does, gets past it (docs/contributing.md).
 set -euo pipefail
 
 stored=$(git ls-files --eol)

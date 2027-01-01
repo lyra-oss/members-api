@@ -19,8 +19,8 @@ client) is written once. It sets an environment up and nothing else: no accounts
   in `deployments.tfdeploy.hcl`. The application is the tenant's machine-to-machine one for the Management API, with
   the `read`, `create`, `update` and `delete` scopes of every resource the module manages (including
   `connections_options`, `client_credentials` and `client_grants`; a missing one shows up as a 403, or as a plan that
-  never settles). The consumers' grants are only made once a consumer is listed (README, "Applications that call on
-  their own behalf").
+  never settles). The consumers' grants are only made once a consumer is listed
+  ([Authorization](authorization.md#applications-that-call-on-their-own-behalf)).
 - `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
   up after 12 rounds). Both fail when HCP Terraform refuses a request for half a minute. A Stack hides its sensitive
@@ -179,7 +179,7 @@ container image, the role it runs as, and the routes that send it the requests f
 
 The `environment` root takes what runs in `services`, for each version the release and its commit, such as `{ v0 = {
 release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform
-starts the [migration step](../README.md#the-migration-step) of a version's release inside the network, waits for it,
+starts the [migration step](database.md#the-migration-step) of a version's release inside the network, waits for it,
 and only then changes its function. If a migration fails, the run stops there: the function stays as it was, and the
 next run tries again. A version left out of `services` is removed, its function and its path, but not the data.
 
@@ -219,9 +219,9 @@ so that one takes over if the other or its zone fails. AWS bills each by the hou
 month in Ireland, estimated from third-party price lists
 ([ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/) has the current price). What they write to disk is
 encrypted with a [KMS key of their own](https://aws.amazon.com/kms/pricing/): 1 US dollar a month, up to 3 after two
-yearly rotations. While the cache is away, the functions read the database ([README](../README.md#cache)).
+yearly rotations. While the cache is away, the functions read the database ([Cache](cache.md)).
 
-`database_reader` adds a [read replica](../README.md#read-replica), `false` by default: it is for when the database is
+`database_reader` adds a [read replica](database.md#read-replica), `false` by default: it is for when the database is
 the limit. It is another instance of the database's size, billed as one, and twice with `database_multi_az`. The
 functions then run without the cache, though its nodes stay, and stay billed, until they are removed from the platform.
 
@@ -231,7 +231,7 @@ from inside a network: AWS bills it by the hour, also when nobody uses the API.
 ## The AWS accounts
 
 There is no AWS account yet. Until then the integration tests apply all of this to an emulator (see
-[Testing](../README.md#testing)). When there are accounts, one for the registry and one for each environment, do this
+[Testing](testing.md)). When there are accounts, one for the registry and one for each environment, do this
 once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open

@@ -15,7 +15,7 @@ name: Dependabot fix
 # the Claude GitHub App commit and push the result, so the push re-runs "CI". No model decisions are involved -
 # the agent step is only the way to get a push that triggers workflows.
 #
-# The third job, write-migration, is here for the same reason too: when the schema checks (README, "Database schema")
+# The third job, write-migration, is here for the same reason too: when the schema checks (docs/database.md)
 # fail on such a branch because the entities changed without their migration, Claude writes the migration. It may only
 # add files to src/main/resources/db/migration, a step checks that and re-runs the schema checks, and only then is
 # anything pushed (the push re-runs "CI"). Two attempts per pull request, counted with labels.
@@ -334,7 +334,7 @@ jobs:
           attempts=$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name | select(startswith("claude-migration-attempt-"))] | length')
           if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
             gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" \
-              --body "🤖 The schema checks still fail after $attempts automated attempts to write the migration; leaving it to a person (README, \"Database schema\")."
+              --body "🤖 The schema checks still fail after $attempts automated attempts to write the migration; leaving it to a person (docs/database.md)."
             echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           label="claude-migration-attempt-$((attempts + 1))"
@@ -360,7 +360,7 @@ jobs:
             ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}). The output of the checks is in
             `target/schema-checks.log`.
 
-            Write the migration. Read the section "Database schema" of README.md and of .claude/CLAUDE.md first, then:
+            Write the migration. Read docs/database.md and the section "Database schema" of .claude/CLAUDE.md first, then:
 
             1. See what changed in the entities: `git diff origin/${{ github.event.repository.default_branch }}...HEAD -- src/main/java`,
                and read the pull request description with `gh pr view ${{ steps.pr.outputs.number }}`.
