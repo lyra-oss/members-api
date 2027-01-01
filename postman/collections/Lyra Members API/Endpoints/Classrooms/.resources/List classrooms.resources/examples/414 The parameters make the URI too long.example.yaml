@@ -20,7 +20,7 @@ request:
     - key: sort
       value: ""
       disabled: true
-      description: Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
+      description: Some of id, course, group, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.
 response:
   statusCode: 414
   statusText: The parameters make the URI too long

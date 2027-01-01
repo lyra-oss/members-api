@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Lyra Members API",
-    "description": "Service to manage Lyra users. An application that calls on its own behalf reads one school, its own: any other is not found",
+    "description": "Service to manage Lyra users. An application that calls on its own behalf reads one school, its own: any other is not found. A request takes only the query parameters that it describes, each one once: any other is refused",
     "version": "v0"
   },
   "servers": [
@@ -1313,14 +1313,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|mail)\\b.*\\b\\1\\b)(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -1527,14 +1528,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name)(,(id|name))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name)\\b.*\\b\\1\\b)(id|name)(,(id|name)){0,1}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -1732,14 +1734,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|mail)\\b.*\\b\\1\\b)(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -1947,14 +1950,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, birthdate, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|birthdate)\\b.*\\b\\1\\b)(id|name|surname|birthdate)(,(id|name|surname|birthdate)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -2182,14 +2186,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, course, group, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|course|group)(,(id|course|group))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|course|group)\\b.*\\b\\1\\b)(id|course|group)(,(id|course|group)){0,2}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -3800,14 +3805,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|mail)\\b.*\\b\\1\\b)(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -3935,14 +3941,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, course, group, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, course, group, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|course|group)(,(id|course|group))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|course|group)\\b.*\\b\\1\\b)(id|course|group)(,(id|course|group)){0,2}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -4080,14 +4087,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, birthdate, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|birthdate)\\b.*\\b\\1\\b)(id|name|surname|birthdate)(,(id|name|surname|birthdate)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -4215,14 +4223,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, birthdate, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, birthdate, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|birthdate)\\b.*\\b\\1\\b)(id|name|surname|birthdate)(,(id|name|surname|birthdate)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -4350,14 +4359,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|mail)\\b.*\\b\\1\\b)(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -4552,14 +4562,15 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.",
+            "description": "Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
-              }
+                "pattern": "^(?!.*\\b(id|name|surname|mail)\\b.*\\b\\1\\b)(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
+              },
+              "maxItems": 1
             }
           }
         ],
@@ -4732,6 +4743,27 @@
               "application/hal+json": {
                 "schema": {
                   "$ref": "#/components/schemas/RootModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter of the request is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "problem": {
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "A human-readable explanation of what went wrong",
+                      "timestamp": "2026-01-15T10:30:00Z"
+                    }
+                  }
                 }
               }
             }

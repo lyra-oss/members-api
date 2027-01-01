@@ -27,7 +27,7 @@ queryParams:
   - key: sort
     value: surname,name,desc
     disabled: false
-    description: Some of id, name, surname, mail, and then asc (the default) or desc. Repeat the parameter to give each field its own direction.
+    description: Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.
 auth:
   type: bearer
   credentials:

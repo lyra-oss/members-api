@@ -1,7 +1,8 @@
 locals {
-  # compose.yml pins it. CodeBuild takes an image by its tag or by its digest: here without the tag.
-  migrations_image = replace(
-  yamldecode(file("${path.module}/compose.yml")).services.migrations.image, "/:[^:@/]+@/", "@")
+  # compose.yml pins the official image.
+  pinned_image = yamldecode(file("${path.module}/compose.yml")).services.migrations.image
+  # Amazon's copy of it. CodeBuild takes an image by its tag or by its digest: here without the tag.
+  migrations_image = "public.ecr.aws/docker/library/${replace(local.pinned_image, "/:[^:@/]+@/", "@")}"
 }
 
 # Brings the database to the schema of a release. Each live version starts it before its function changes

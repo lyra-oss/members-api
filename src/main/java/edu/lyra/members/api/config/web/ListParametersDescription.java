@@ -19,8 +19,8 @@ import org.springframework.web.method.HandlerMethod;
 class ListParametersDescription
         implements OperationCustomizer {
 
-    private static final String SORT = "Some of %s, and then asc (the default) or desc. Repeat the parameter to give " +
-                                       "each field its own direction.";
+    private static final String SORT = "Some of %s, each once at most, and then asc (the default) or desc, which " +
+                                       "all of them take. Give the parameter once.";
 
     @Override
     public @NonNull Operation customize(final @NonNull Operation operation, final @NonNull HandlerMethod method) {
@@ -38,7 +38,8 @@ class ListParametersDescription
                     parameter.getSchema().setMaximum(BigDecimal.valueOf(ListParameters.MAX_SIZE));
             case ListParameters.SORT -> {
                 parameter.setDescription(SORT.formatted(String.join(", ", accepted.sortFields())));
-                parameter.getSchema().getItems().setPattern(accepted.sortPattern());
+                parameter.getSchema().setMaxItems(1);
+                parameter.getSchema().getItems().setPattern(accepted.publishedSortPattern());
             }
             default -> {
                 // Any other parameter is the operation's own.

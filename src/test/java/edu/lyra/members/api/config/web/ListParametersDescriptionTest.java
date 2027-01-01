@@ -25,9 +25,10 @@ class ListParametersDescriptionTest {
         this.describe("page");
         assertThat(this.page.getSchema().getMaximum()).isEqualTo(BigDecimal.valueOf(1_073_741));
         assertThat(this.size.getSchema().getMaximum()).isEqualTo(BigDecimal.valueOf(2000));
-        assertThat(this.sort.getDescription()).startsWith("Some of id, name, and then asc (the default) or desc.");
+        assertThat(this.sort.getDescription()).startsWith("Some of id, name, each once at most, and then asc");
         assertThat(this.sort.getSchema().getItems().getPattern())
-                .isEqualTo("^(id|name)(,(id|name))*(,(asc|desc))?$");
+                .isEqualTo("^(?!.*\\b(id|name)\\b.*\\b\\1\\b)(id|name)(,(id|name)){0,1}(,(asc|desc))?$");
+        assertThat(this.sort.getSchema().getMaxItems()).isEqualTo(1);
         assertThat(this.other).isEqualTo(new Parameter().name("schoolId").schema(new StringSchema()));
     }
 

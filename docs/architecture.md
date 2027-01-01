@@ -99,11 +99,17 @@ What keeps the description and the application equal:
 - `ReadableText` and `MailAddress`, on every text of a request record and of its command.
 - `StrictJsonConfiguration`: a value has the type it is declared with, and is never `null` (leave the field out).
 - `ListParameters`: a list is sorted by the fields that its elements show, so a `*Model` names them as the entity does
-  (`SortFieldRulesTest`).
+  (`SortFieldRulesTest`). One `sort` value has no more fields than that: its pattern would overflow the stack on a
+  longer one.
 
 A list is always in a total order, so no page repeats or skips an element: the one that `sort` asks for, or else the
 usual one of its entity (`ORDER`), and then the id. A service queries its page through it
 (`ORDER.page(pageable, query)`), so the query has no order of its own (`JpaRepositoryRulesTest`).
+
+A request takes only the query parameters of its operation, each one once: only a list has any (`page`, `size` and
+`sort`), and `sort` names each field once at most, with one direction for all of them. Anything else is a `400`
+(`QueryParametersInterceptor`, where a new parameter has to be added). The links to the other pages carry that order
+without the id, which only the query adds: with a direction of its own, the id would need a second `sort`.
 
 Aurora DSQL compares text byte by byte, where "Zoe" comes before "ana". A text is therefore sorted by its `SortKey`
 (lower case, without accents, "ñ" after "n"), which the entity writes to a column of its own. A new text that a list

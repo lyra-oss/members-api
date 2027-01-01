@@ -22,7 +22,6 @@ class ListParametersTest {
                                             sort | name,id
                                             sort | name,id,desc
                                             sort | id,asc
-                                            other | anything
                                             """)
     void whatTheDescriptionSaysIsAccepted(final String name, final String value) {
         assertThat(this.accepted.accept(name, value)).isTrue();
@@ -44,9 +43,33 @@ class ListParametersTest {
                                             sort | asc
                                             sort | %
                                             sort | ''
+                                            sort | name,id,name
+                                            sort | name,id,name,desc
+                                            sort | name,name
+                                            sort | id,id,desc
+                                            other | anything
                                             """)
     void anythingElseIsNot(final String name, final String value) {
         assertThat(this.accepted.accept(name, value)).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+                                            name         | true
+                                            name,id,desc | true
+                                            id,asc       | true
+                                            name,name    | false
+                                            id,name,id   | false
+                                            surname      | false
+                                            """)
+    void thePublishedPatternMatchesWhatIsAccepted(final String value, final boolean accept) {
+        assertThat(value.matches(this.accepted.publishedSortPattern())).isEqualTo(accept);
+        assertThat(this.accepted.accept("sort", value)).isEqualTo(accept);
+    }
+
+    @Test
+    void aVeryLongOrderIsRefused() {
+        assertThat(this.accepted.accept("sort", "name" + ",name".repeat(100_000))).isFalse();
     }
 
     @Test
