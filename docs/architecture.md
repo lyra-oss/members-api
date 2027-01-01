@@ -99,7 +99,8 @@ What keeps the description and the application equal:
 - `ReadableText` and `MailAddress`, on every text of a request record and of its command.
 - `StrictJsonConfiguration`: a value has the type it is declared with, and is never `null` (leave the field out).
 - `ListParameters`: a list is sorted by the fields that its elements show, so a `*Model` names them as the entity does
-  (`SortFieldRulesTest`).
+  (`SortFieldRulesTest`). One `sort` value has no more fields than that: its pattern would overflow the stack on a
+  longer one.
 
 A list is always in a total order, so no page repeats or skips an element: the one that `sort` asks for, or else the
 usual one of its entity (`ORDER`), and then the id. A service queries its page through it

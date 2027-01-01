@@ -77,12 +77,14 @@ record ListParameters(List<String> sortFields) {
     }
 
     /**
-     * Describes a value of {@link #SORT}: some fields, and then the direction that all of them take.
+     * Describes a value of {@link #SORT}: some fields, and then the direction that all of them take. It has no more
+     * fields than the list can be sorted by: a longer one overflows the stack of whoever matches it.
      *
      * @return a regular expression that matches the whole value
      */
     String sortPattern() {
-        return "^(%1$s)(,(%1$s))*(,(asc|desc))?$".formatted(String.join("|", this.sortFields));
+        return "^(%1$s)(,(%1$s)){0,%2$d}(,(asc|desc))?$".formatted(String.join("|", this.sortFields),
+                                                                   this.sortFields.size() - 1);
     }
 
 }

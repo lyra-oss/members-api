@@ -1319,7 +1319,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -1533,7 +1533,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name)(,(id|name))*(,(asc|desc))?$"
+                "pattern": "^(id|name)(,(id|name)){0,1}(,(asc|desc))?$"
               }
             }
           }
@@ -1738,7 +1738,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -1953,7 +1953,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -2188,7 +2188,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|course|group)(,(id|course|group))*(,(asc|desc))?$"
+                "pattern": "^(id|course|group)(,(id|course|group)){0,2}(,(asc|desc))?$"
               }
             }
           }
@@ -3806,7 +3806,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -3941,7 +3941,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|course|group)(,(id|course|group))*(,(asc|desc))?$"
+                "pattern": "^(id|course|group)(,(id|course|group)){0,2}(,(asc|desc))?$"
               }
             }
           }
@@ -4086,7 +4086,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -4221,7 +4221,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|birthdate)(,(id|name|surname|birthdate)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -4356,7 +4356,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
               }
             }
           }
@@ -4558,7 +4558,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail))*(,(asc|desc))?$"
+                "pattern": "^(id|name|surname|mail)(,(id|name|surname|mail)){0,3}(,(asc|desc))?$"
               }
             }
           }

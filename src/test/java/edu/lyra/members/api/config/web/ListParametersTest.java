@@ -44,9 +44,16 @@ class ListParametersTest {
                                             sort | asc
                                             sort | %
                                             sort | ''
+                                            sort | name,id,name
+                                            sort | name,id,name,desc
                                             """)
     void anythingElseIsNot(final String name, final String value) {
         assertThat(this.accepted.accept(name, value)).isFalse();
+    }
+
+    @Test
+    void aVeryLongOrderIsRefused() {
+        assertThat(this.accepted.accept("sort", "name" + ",name".repeat(100_000))).isFalse();
     }
 
     @Test
