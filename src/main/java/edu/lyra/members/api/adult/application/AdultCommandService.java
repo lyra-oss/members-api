@@ -6,6 +6,8 @@ import edu.lyra.members.api.adult.Role;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +41,9 @@ public class AdultCommandService {
         AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(adult -> {
+            if(! adult.isParent()) {
+                SecurityEvents.granted(Held.PARENT, id);
+            }
             adult.setParent(true);
             adult.setParentRevoked(false);
             this.adultRepository.save(adult);
@@ -58,6 +63,9 @@ public class AdultCommandService {
         AuthenticatedPrincipal.requirePermission(ADULTS_UPDATE);
         this.policy.authorizeAdministration();
         return this.adultRepository.findById(id).map(adult -> {
+            if(! adult.isTeacher()) {
+                SecurityEvents.granted(Held.TEACHER, id);
+            }
             adult.setTeacher(true);
             adult.setTeacherRevoked(false);
             this.adultRepository.save(adult);
@@ -83,6 +91,7 @@ public class AdultCommandService {
             parent.setParentRevoked(true);
             this.adultRepository.save(parent);
             log.debug("Revoked the parent role from adult {}", id);
+            SecurityEvents.removed(Held.PARENT, id);
             return true;
         }).orElseGet(() -> this.adultRepository.existsById(id));
     }
@@ -104,6 +113,7 @@ public class AdultCommandService {
             teacher.setTeacherRevoked(true);
             this.adultRepository.save(teacher);
             log.debug("Revoked the teacher role from adult {}", id);
+            SecurityEvents.removed(Held.TEACHER, id);
             return true;
         }).orElseGet(() -> this.adultRepository.existsById(id));
     }

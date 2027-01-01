@@ -38,6 +38,9 @@ class SpringSecurityConfiguration {
     private static final String ACTUATOR_HEALTH_ANY = "/actuator/health/**";
     private static final String ACTUATOR_INFO       = "/actuator/info";
 
+    /** A field, and no local of the chain's method: SonarCloud reads only a method without locals as stateless. */
+    private final LoggedRefusals refusals = new LoggedRefusals();
+
     /**
      * Lets every method of HTTP through to Spring MVC, which refuses those that an endpoint does not have (405):
      * Spring Security does not know {@code QUERY} yet, and answered that the request was wrong (400).
@@ -67,7 +70,12 @@ class SpringSecurityConfiguration {
                                    .access(new SecurityRequirementAuthorizationManager(handlerMapping)))
                    .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                    .csrf(AbstractHttpConfigurer::disable)
+                   // Both, for a request with a token that is refused and for one with none.
+                   .exceptionHandling(refused -> refused.authenticationEntryPoint(this.refusals)
+                                                        .accessDeniedHandler(this.refusals))
                    .oauth2ResourceServer(oauth2 -> oauth2
+                           .authenticationEntryPoint(this.refusals)
+                           .accessDeniedHandler(this.refusals)
                            .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
                    .addFilterAfter(new JwtMdcFilter(), BearerTokenAuthenticationFilter.class)
                    .build();

@@ -8,6 +8,8 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Deleted;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
@@ -119,6 +121,7 @@ public class KidCommandService {
         final Kid kid = found.get();
         this.policy.authorizeDelete(kid);
         this.kidRepository.delete(kid);
+        SecurityEvents.deleted(Deleted.KID, id);
         return true;
     }
 

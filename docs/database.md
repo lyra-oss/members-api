@@ -150,3 +150,11 @@ database answers everything. When it is set:
 
 `ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. Aurora
 DSQL, the database on AWS, has no reader address, so nothing sets it there.
+
+## Errors without values
+
+An error of PostgreSQL has a detail with the values that broke a rule, such as `Key (email)=(...) already exists`, or
+the whole row. Hibernate logs what the driver tells it, and those values are personal data. So `application.properties`
+sets the driver's `logServerErrorDetail=false`, which leaves the detail out of every message of every deployment: the
+log keeps the SQL state and the name of the constraint. The [migration step](#the-migration-step) connects by itself,
+and its log still has the details.

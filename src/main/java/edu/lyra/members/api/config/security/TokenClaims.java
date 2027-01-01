@@ -18,12 +18,6 @@ class TokenClaims {
     /** The person's roles. */
     static final String ROLES = "https://lyra.edu/roles";
 
-    /** The person's e-mail address. */
-    static final String EMAIL = "https://lyra.edu/email";
-
-    /** The person's full name. */
-    static final String NAME = "https://lyra.edu/name";
-
     /** The school of an application: the only one whose directory it reads. */
     static final String SCHOOL = "https://lyra.edu/school";
 

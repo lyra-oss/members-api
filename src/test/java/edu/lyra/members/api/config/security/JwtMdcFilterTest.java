@@ -15,93 +15,56 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class JwtMdcFilterTest
         extends JwtMdcFilterFixture {
 
-    @Test
-    void populatesMdcWithAllJwtClaims()
-            throws ServletException, IOException {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .claim(TokenClaims.ID, "user-123")
-                           .claim(TokenClaims.NAME, "John Doe")
-                           .claim(TokenClaims.EMAIL, "john@example.com")
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-        final Map<String, String> capturedMdc = new HashMap<>();
-        final FilterChain         chain       = (_, _) -> capturedMdc.putAll(MDC.getCopyOfContextMap());
-
-        filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
-
-        assertEquals("user-123", capturedMdc.get("user.id"));
-        assertEquals("john@example.com", capturedMdc.get("user.email"));
-        assertEquals("John Doe", capturedMdc.get("user.name"));
+    private static Jwt.Builder token() {
+        return Jwt.withTokenValue("token").header("alg", "RS256");
     }
 
-    @Test
-    void populatesMdcWithTheIdOnlyWhenOptionalClaimsAbsent()
+    private Map<String, String> loggedWith(final Jwt jwt)
             throws ServletException, IOException {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .claim(TokenClaims.ID, "user-123")
-                           .build();
-        //@formatter:on
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-        final Map<String, String> capturedMdc = new HashMap<>();
-        final FilterChain         chain       = (_, _) -> capturedMdc.putAll(MDC.getCopyOfContextMap());
-
-        filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
-
-        assertEquals("user-123", capturedMdc.get("user.id"));
-        assertNull(capturedMdc.get("user.email"));
-        assertNull(capturedMdc.get("user.name"));
+        return this.logged();
     }
 
-    @Test
-    void doesNotSetUserIdWhenTheIdClaimIsAbsent()
+    private Map<String, String> logged()
             throws ServletException, IOException {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .claim(TokenClaims.EMAIL, "john@example.com")
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
-        final Map<String, String> capturedMdc = new HashMap<>();
+        final Map<String, String> captured = new HashMap<>();
         final FilterChain chain = (_, _) -> {
             final var context = MDC.getCopyOfContextMap();
             if(context != null) {
-                capturedMdc.putAll(context);
+                captured.putAll(context);
             }
         };
 
-        filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
-
-        assertNull(capturedMdc.get("user.id"));
-        assertEquals("john@example.com", capturedMdc.get("user.email"));
+        this.filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
+        return captured;
     }
 
     @Test
-    void doesNotPopulateMdcWithoutJwtAuthentication()
+    void theLogsNameThePersonByTheirIdAndNeverByNameOrMail()
             throws ServletException, IOException {
-        final Map<String, String> capturedMdc = new HashMap<>();
-        final FilterChain chain = (_, _) -> {
-            final var context = MDC.getCopyOfContextMap();
-            if(context != null) {
-                capturedMdc.putAll(context);
-            }
-        };
+        final Jwt jwt = token().claim(TokenClaims.ID, "user-123").claim("https://lyra.edu/name", "John Doe")
+                               .claim("https://lyra.edu/email", "john@example.com").build();
 
-        filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
+        assertThat(this.loggedWith(jwt)).containsExactly(Map.entry("user.id", "user-123"));
+    }
 
-        assertNull(capturedMdc.get("user.id"));
-        assertNull(capturedMdc.get("user.email"));
+    @Test
+    void aTokenWithoutTheIdNamesNobody()
+            throws ServletException, IOException {
+        final Jwt jwt = token().claim("https://lyra.edu/email", "john@example.com").build();
+
+        assertThat(this.loggedWith(jwt)).isEmpty();
+    }
+
+    @Test
+    void aRequestWithoutATokenNamesNobody()
+            throws ServletException, IOException {
+        assertThat(this.logged()).isEmpty();
     }
 
 }

@@ -8,8 +8,6 @@ public class TestClaims {
 
     public static final String ID               = TokenClaims.ID;
     public static final String ROLES            = TokenClaims.ROLES;
-    static final String EMAIL            = TokenClaims.EMAIL;
-    static final String NAME             = TokenClaims.NAME;
     public static final String SCHOOL           = TokenClaims.SCHOOL;
     public static final String PERMISSIONS      = TokenClaims.PERMISSIONS;
     public static final String CLIENT_ID        = TokenClaims.CLIENT_ID;

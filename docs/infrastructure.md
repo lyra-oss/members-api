@@ -226,11 +226,16 @@ does not turn them on, since they hold the values of the statements, which here 
 
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
-made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text.
+made it, by ids alone: `user.id` (the person) and `client.id` (the application that the token was issued to).
+Anywhere else the application writes plain text.
 
 That is one of the settings that the application has only on AWS, at the end of
 [`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it
 runs on Lambda, so Terraform has nothing to say about them.
+
+The links in the answers start with `https` because API Gateway says so in `X-Forwarded-Proto`, and name the
+host of the `Host` header, which is the API's own. `X-Forwarded-Host`, which API Gateway passes on as any caller
+sends it, is ignored (`server.tomcat.remoteip.host-header`, empty).
 
 The database is [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html): a
 serverless database that speaks PostgreSQL's protocol and a part of its SQL, with copies of the data in three zones.

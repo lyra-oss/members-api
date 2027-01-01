@@ -8,6 +8,8 @@ import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.adult.exceptions.AlreadyRegisteredException;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,7 @@ public class TeacherCommandService {
         adult.setTeacher(true);
         final Adult saved = this.adultRepository.save(adult);
         log.debug("Created teacher {}", saved.getId());
+        SecurityEvents.granted(Held.TEACHER, saved.getId());
         return this.mapper.toView(saved);
     }
 
@@ -96,6 +99,7 @@ public class TeacherCommandService {
         teacher.setTeacher(false);
         teacher.setTeacherRevoked(AuthenticatedPrincipal.isAdmin());
         this.adultRepository.save(teacher);
+        SecurityEvents.removed(Held.TEACHER, id);
         return true;
     }
 
