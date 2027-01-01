@@ -52,11 +52,6 @@ variable "database" {
   type        = object({ url = string, reader_url = optional(string), user = string, connect_arns = list(string) })
 }
 
-variable "cache" {
-  description = "The platform's output \"cache\"."
-  type        = object({ url = string, name = string, user = string, connect_arns = list(string) })
-}
-
 variable "gateway" {
   description = "The platform's output \"gateway\"."
   type        = object({ id = string, execution_arn = string })
