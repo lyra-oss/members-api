@@ -53,7 +53,13 @@ record Workflow(
         return this.jobs.entrySet().stream()
                         .filter(job -> job.getValue().toString().contains(text))
                         .collect(Collectors.toMap(job -> this.name + ": " + job.getKey(),
-                                                  job -> job.getValue().getOrDefault("environment", "").toString()));
+                                                  job -> environmentOf(job.getValue())));
+    }
+
+    // A job says its name alone, or among the settings of the environment ("deployment: false").
+    private static String environmentOf(final Map<String, Object> job) {
+        final Object environment = job.getOrDefault("environment", "");
+        return String.valueOf(environment instanceof final Map<?, ?> settings ? settings.get("name") : environment);
     }
 
 }

@@ -36,9 +36,12 @@ case "$EVENT:$GITHUB_REF" in
   merge_group:*) mode=queue base=$BEFORE range="$BEFORE..$GITHUB_SHA" ;;
   push:refs/heads/main)
     main_push=true image_ready=$(is_image_ready) base=$(before_or "$GITHUB_SHA~1") range="$base..$GITHUB_SHA" ;;
+  # What GITHUB_TOKEN pushes starts no run, so the workflow that makes a release branch or tag starts a manual one.
   # A new release branch has nothing before it: its commits are main's.
-  push:refs/heads/release/*) release_push=true base=$(before_or "$GITHUB_SHA") ;;
-  push:refs/tags/v*) release_tag=true base="$GITHUB_SHA~1" image=ghcr.io/lyra-oss/members-api ;;
+  push:refs/heads/release/* | workflow_dispatch:refs/heads/release/*)
+    release_push=true base=$(before_or "$GITHUB_SHA") ;;
+  push:refs/tags/v* | workflow_dispatch:refs/tags/v*)
+    release_tag=true base="$GITHUB_SHA~1" image=ghcr.io/lyra-oss/members-api ;;
   push:*)
     range="origin/main...$GITHUB_SHA"
     # The pull request's own run does the work.

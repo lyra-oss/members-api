@@ -12,7 +12,8 @@ name: CI
 # What runs for what (the mode is decided by "changes"):
 #   full   pull request to main or a release branch, manual run: everything the files call for. Push to main: the same,
 #          without the image that the merge queue has tested and the mutation tests
-#          Push to a release branch, or of a release tag (v*): everything, whatever the files
+#          Release branch or release tag (v*), pushed or run by hand: everything, whatever the files. The workflow that
+#          makes one also starts its run (release-cut.yml, push-release-tag)
 #   queue  a pull request in the merge queue, together with what is ahead of it: what "full" checks, but no report to
 #          SonarCloud or code scanning, which follow branches and pull requests. Its commit becomes main, which then
 #          publishes the image that was tested here
@@ -477,14 +478,14 @@ jobs:
 
   candidate:
     name: Release candidate
-    # A push to a release branch whose checks passed. Nothing happens until the release GitHub App exists
+    # A run on a release branch whose checks passed. Nothing happens until the release GitHub App exists
     # (docs/releases.md).
     needs: [ changes, lint, dependency-scan, java, terraform-plan, native ]
     if: >-
       ${{ !cancelled() && needs.changes.outputs.candidate == 'true' && vars.RELEASE_APP_CLIENT_ID != ''
       && !contains(needs.*.result, 'failure') && needs.java.result == 'success' && needs.native.result == 'success' }}
+    permissions: { actions: write, contents: write }
     uses: ./.github/workflows/release-candidate.yml
-    secrets: inherit
 
   result:
     name: >-

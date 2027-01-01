@@ -1,9 +1,9 @@
 /*
- * Opens the pull request that moves a branch to its next version, from the pom.xml as changed in the working tree.
+ * Asks for the pull request that moves a branch to its next version, with the pom.xml as changed in the working tree.
  *
  *     java scripts/release/OpenVersionPullRequest.java <base branch> <version>
  *
- * It needs "gh" with a token of the release app, and GITHUB_REPOSITORY.
+ * It needs "gh" with a token that may write contents and actions, and GITHUB_REPOSITORY.
  */
 import java.nio.file.Path;
 
@@ -19,6 +19,5 @@ void main(final String[] args)
     final String title   = "build: start " + version;
 
     GitHubBranch.withPom(branch, "HEAD", Path.of("pom.xml"), title);
-    GitHub.api(GitHub.repository() + "/pulls", "-f", "title=" + title, "-f", "head=" + branch, "-f", "base=" + base,
-               "-f", "body=Moves `" + base + "` to " + version + ". Opened by the release.");
+    GitHub.askForPullRequest(branch, base, title, "Moves `" + base + "` to " + version + ". Opened by the release.");
 }

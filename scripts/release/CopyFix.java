@@ -5,7 +5,7 @@
  *
  * It leaves out a commit that only moves the version, and a commit that is a copy already. A copy keeps the version and
  * the SCM tag of its target. It fails, naming the targets, if a change does not merge or touches a workflow. It needs a
- * full clone, "gh" with a token of the release app, and GITHUB_REPOSITORY.
+ * full clone, "gh" with a token that may write contents and actions, and GITHUB_REPOSITORY.
  */
 import java.util.ArrayList;
 import java.util.List;
@@ -86,8 +86,9 @@ boolean copy(final List<String> fixes, final String target, final String branch,
             IO.println("- `" + target + "`: **copy by hand**, the change touches a workflow.");
             return false;
         } else {
-            GitHubCopy.open(tip, result, branch, target, title, body);
-            IO.println("- `" + target + "`: opened a pull request from `" + branch + "`.");
+            GitHubCopy.push(tip, result, branch, title + "\n\n" + body);
+            GitHub.askForPullRequest(branch, target, title, body);
+            IO.println("- `" + target + "`: copied to `" + branch + "`. *Open a pull request* opens its pull request.");
         }
         return true;
     } catch(final IllegalStateException e) {

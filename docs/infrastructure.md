@@ -58,9 +58,10 @@ Everything is in one organization and one project of HCP Terraform. GitHub Actio
 A run that Dependabot starts reads the Dependabot secrets and none of Actions, and the tests of its pull requests need
 `TF_API_TOKEN`: add it in both places (Settings, Secrets and variables, *Actions* and *Dependabot*), and renew both.
 
-The organization must have *Stacks* enabled (Settings, General). `TF_DEPLOY_TOKEN` is a secret of the environments
-`infrastructure`, `staging` and `production`, which take `main` alone (`DeployTokenConsistencyTest`). Never add it to
-the repository's secrets. Two tokens can be revoked one by one, and the log of HCP Terraform tells them apart.
+The organization must have *Stacks* enabled (Settings, General). `TF_DEPLOY_TOKEN` is a secret of
+[the environments](#the-environments) `staging` and `production`, which take `main` alone
+(`DeployTokenConsistencyTest`). Never add it to the repository's secrets. Two tokens can be revoked one by one, and the
+log of HCP Terraform tells them apart.
 
 **An accepted risk (2026-12-27).** The free plan has one team, the owners, so both tokens can change everything in the
 organization. The jobs of a pull request use `TF_API_TOKEN`, and they run the new versions of the dependencies. Whoever
@@ -93,9 +94,9 @@ retirement apply with nobody having seen a plan ([below](#the-application-on-aws
 
 ## GitHub settings
 
-[`infra/github`](../infra/github) holds the environments of the releases and the rulesets of the release branches and
-tags. The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express. Its
-merge queue squashes, tests up to three pull requests at a time, merges them one by one and waits an hour for the
+[`infra/github`](../infra/github) holds [the environments](#the-environments) and the rulesets of the release branches
+and tags. The ruleset of `main` stays in GitHub's settings: it has a rule that the Terraform provider can't express.
+Its merge queue squashes, tests up to three pull requests at a time, merges them one by one and waits an hour for the
 checks. It replaces the rule that a branch must be up to date.
 
 CI applies `infra/github` on `main` while the repository variable `MANAGE_GITHUB_SETTINGS` is `true`. To set it up from
@@ -113,8 +114,8 @@ nothing:
    ```
 
 3. Once the retirement app exists, the workspace's Terraform variable `retirement_app_id`.
-4. The first apply, from your computer: CI takes its token from the environment `infrastructure`, which this apply
-   creates, open to `main` alone.
+4. The first apply, from your computer: CI takes its token from the environment `staging`, which this apply creates,
+   open to `main` alone.
 
    ```shell
    terraform login
@@ -123,11 +124,30 @@ nothing:
    terraform -chdir=infra/github apply
    ```
 
-5. The secrets, by hand, in the environments that the apply made: `TF_DEPLOY_TOKEN` in `infrastructure`, `staging` and
-   `production`, and the apps' private keys. Terraform would keep them in its state. Then set `MANAGE_GITHUB_SETTINGS`
-   to `true`.
+5. The secrets, by hand, in the environments that the apply made ([which go where](#the-environments)). Terraform would
+   keep them in its state. Then set `MANAGE_GITHUB_SETTINGS` to `true`.
 
 An environment or ruleset of the same name that already exists must be deleted or imported before the first apply.
+
+### The environments
+
+Two are enough. An environment is a set of rules for the secrets that it holds:
+
+| Environment  | Who may use it            | For                     | Secrets, besides `TF_DEPLOY_TOKEN`                 |
+|--------------|---------------------------|-------------------------|----------------------------------------------------|
+| `staging`    | `main`                    | What needs no approval  | `MERGE_APP_PRIVATE_KEY`, `RELEASE_APP_PRIVATE_KEY` |
+| `production` | `main`, after an approval | What the owner approves | `RETIREMENT_APP_PRIVATE_KEY`                       |
+
+What needs no approval: the deployments to staging, these settings, the image registry, the pull requests of
+[the releases](releases.md), the merges of the dependency updates, and what a retirement changes in AWS once it is
+approved. What the owner approves: the deployments to production and
+[the retirements](releases.md#retiring-a-version). A job that deploys nothing says `deployment: false`: the rules hold
+for it too, but it stays out of the history of the deployments.
+
+Any job of `main` can name either, and it gets only the secrets that it names. So another environment with the same
+rules would protect nothing more, and a test of `infra/github` refuses it. Put a new secret in the one whose rules it
+needs. A release branch can use neither: whoever pushes one chooses what runs on it. Deleting an environment deletes
+its secrets, and GitHub never shows one again.
 
 ## The GitHub Apps
 
@@ -137,7 +157,7 @@ reaches every repository that the app is installed on.
 
 | App        | Repository permissions                                | What it does                                       |
 |------------|-------------------------------------------------------|----------------------------------------------------|
-| Release    | *Contents* and *Pull requests* (read and write)       | [the releases](releases.md)                        |
+| Release    | *Pull requests* (read and write)                      | [the releases](releases.md)                        |
 | Retirement | *Contents* (read and write)                           | [the retirements](releases.md#retiring-a-version)  |
 | Settings   | *Administration* (read and write), *Actions* (read)   | [the GitHub settings](#github-settings)            |
 | Merge      | *Contents*, *Pull requests*, *Workflows* (write)      | [the dependency updates](#the-merge-app)           |
@@ -146,8 +166,8 @@ reaches every repository that the app is installed on.
 
 `dependabot-auto-merge.yml` puts the dependency updates in the merge queue with this app. Its client ID is in the
 repository variable `MERGE_APP_CLIENT_ID`, and its private key in the secret `MERGE_APP_PRIVATE_KEY` of the environment
-`merge-queue`, which takes `main` alone. It bypasses no ruleset. GitHub starts no workflow for what `GITHUB_TOKEN` does,
-so with that token the queue would wait for its checks until it gives up.
+`staging`, which takes `main` alone. It bypasses no ruleset. GitHub starts no workflow for what `GITHUB_TOKEN` does, so
+with that token the queue would wait for its checks until it gives up.
 
 ## The application on AWS
 

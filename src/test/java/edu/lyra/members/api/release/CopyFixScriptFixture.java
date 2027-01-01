@@ -56,8 +56,10 @@ abstract class CopyFixScriptFixture {
         return this.repository.commands().calls();
     }
 
+    // Those that it asks a workflow of main for.
     List<String> pullRequests() {
-        return this.calls().stream().filter(call -> call.startsWith("gh api repos/acme/api/pulls ")).toList();
+        return this.calls().stream().filter(call -> call.startsWith(
+                "gh api repos/acme/api/actions/workflows/open-pull-request.yml/dispatches -f ref=main ")).toList();
     }
 
 }

@@ -26,7 +26,7 @@ jobs:
     # Its environment holds the token of HCP Terraform; the next job's login to AWS cannot have one.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
-    environment: infrastructure
+    environment: { name: staging, deployment: false }
     env:
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
       TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}

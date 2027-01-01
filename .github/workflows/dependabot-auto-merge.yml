@@ -6,7 +6,7 @@ name: Dependabot auto-merge
 # again. A Terraform one is planned there too, and main applies only what was (terraform.yml).
 #
 # A GitHub App of its own does it. An event that GITHUB_TOKEN causes starts no workflow, so the queue would wait for its
-# checks in vain, and that token cannot merge a change of a workflow. The app's key is in the environment "merge-queue",
+# checks in vain, and that token cannot merge a change of a workflow. The app's key is in the environment "staging",
 # which takes "main" alone: "workflow_run" is main's version of this file, with its secrets, also after a run that
 # Dependabot started. Nothing of the pull request is checked out or run here: keep it so.
 on:
@@ -38,7 +38,7 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: merge-queue
+    environment: { name: staging, deployment: false }
     steps:
       - name: Create the merge app's token
         id: token

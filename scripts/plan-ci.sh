@@ -14,8 +14,9 @@
 #                         that need no secret) or skip (push to a branch that has a pull request: that one's run does
 #                         the work)
 #   CI_MAIN_PUSH          true for a push to main
-#   CI_RELEASE_PUSH       true for a push to a release branch: everything runs, whatever it touches
-#   CI_RELEASE_TAG        true for a push of a release tag (v*): everything runs, and the release is published
+#   CI_RELEASE_PUSH       true for a release branch, pushed or run by hand: everything runs, whatever it touches
+#   CI_RELEASE_TAG        true for a release tag (v*), pushed or run by hand: everything runs, and the release is
+#                         published
 #   CI_IMAGE_READY        true for a push to main whose image the merge queue has tested: that image is published
 #   CI_DEPENDENCY_UPDATE  true for Dependabot and security/fix-* branches, which skip the analyses that need secrets
 #                         unless (for SonarCloud) they change code too: making a new version work takes a change that

@@ -28,7 +28,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.RELEASE_APP_CLIENT_ID != ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
-    environment: release
+    permissions: { contents: write }
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -50,17 +50,9 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/released" "$TAG"
           cd "$RUNNER_TEMP/released"
           ./mvnw -B release:update-versions -DdevelopmentVersion="$NEXT"
-      - name: Create the release app's token
-        # After the build, so that no Maven plugin runs while it exists.
-        id: token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
       - name: Create the bugfix branch
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           TICKET: ${{ inputs.ticket }}
           VERSION: ${{ inputs.version }}
           BRANCH: ${{ steps.bugfix.outputs.branch }}

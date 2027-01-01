@@ -17,7 +17,9 @@ What was decided about the release process, and what is still to come. How it wo
   release.
 - **Environments**: staging and production, each with its AWS account, plus one account for the image registry.
   Floci stands in for AWS locally and in CI. Terraform runs in HCP Terraform, with roles and no access keys.
-- **Approval**: the repository owner approves a deployment to production.
+- **GitHub's environments** are staging and production too, and no other: one for each set of rules that a secret needs
+  ([which holds what](infrastructure.md#the-environments)).
+- **Approval**: the repository owner approves a deployment to production, and the retirement of a version.
 - **A fix** reaches `main` and the newer live versions as a pull request, which keeps the version and the SCM tag of its
   target. A bugfix branch gets an SCM tag of its own, which the Maven Release Plugin leaves at the released one.
 - **Retirement** removes everything of a version but its branches, its migrations and the data. The tags are protected

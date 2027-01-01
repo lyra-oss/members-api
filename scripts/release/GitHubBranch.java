@@ -9,7 +9,7 @@ final class GitHubBranch {
     private GitHubBranch() {}
 
     // The commit is made through GitHub's API with no author, so that GitHub signs it: the release branches and main
-    // require signed commits. It needs "gh" with a token of the release app.
+    // require signed commits. It needs "gh" with a token that may write contents.
     static void withPom(
             final String branch,
             final String from,
