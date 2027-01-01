@@ -422,14 +422,18 @@ jobs:
       - name: Save what the missing migration has to do
         # If the migrations don't give the schema of the entities. dependabot-fix.yml has Claude write one from it, and
         # builds nothing itself. The XML reports hold the environment of the job, so they stay here.
+        # A database that did not start says nothing of the migrations.
         id: schema
         if: failure() && steps.verify.outcome == 'failure'
+        env:
+          NO_DATABASE: Container(Launch|Fetch)Exception|valid Docker environment|initialize class [a-z.]*SchemaDatabases
         run: |
           mkdir -p target/schema
           failed=false
           for check in MigrationsMatchEntitiesIT MigrationDraftIT MigrationsKeepDataIT; do
             report=edu.lyra.members.api.schema.$check
-            if grep -qE '<(failure|error)' "target/failsafe-reports/TEST-$report.xml" 2>/dev/null; then failed=true; fi
+            xml=target/failsafe-reports/TEST-$report.xml
+            if grep -qE '<(failure|error)' "$xml" 2>/dev/null && ! grep -qE "$NO_DATABASE" "$xml"; then failed=true; fi
             cp "target/failsafe-reports/$report.txt" target/schema/ 2>/dev/null || true
           done
           if [ -s target/migration-draft.sql ]; then cp target/migration-draft.sql target/schema/; fi

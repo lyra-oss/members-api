@@ -89,7 +89,9 @@ which runs `CI` again:
 | The schema checks ([database](database.md))   | `missing-migration`: their reports and Hibernate's draft | Claude writes the migration                |
 | The check of the API artifacts                | `stale-api-artifacts`: a patch that updates them         | nobody has to decide: the patch is applied |
 
-Claude gets two attempts for each pull request. What it cannot repair, it explains in a comment there.
+Claude gets two attempts for each pull request. What it cannot repair, it explains in a comment there. Another comment
+says when a repair does not fit the branch: `CI` makes the patch of the API artifacts on the merge with `main`, so merge
+`main` into the branch. A migration that only the linter (Squawk) refuses gets no second attempt: correct it by hand.
 
 The workflow runs with the rights of `main` (`workflow_run`) on code that a branch chose. So it runs nothing of the
 branch: what needs a build, `CI` does, with the rights of the branch. It also tests every repair, after the push.

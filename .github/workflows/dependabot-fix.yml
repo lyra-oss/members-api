@@ -408,6 +408,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      failed: ${{ steps.push.outputs.failed }}
     steps:
       - name: Checkout the scripts of main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -442,6 +444,7 @@ jobs:
           # No permission for workflows: GitHub would refuse a commit that changes one.
           permission-contents: write
       - name: Commit the patches that stay within their paths, and push
+        id: push
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           APP: ${{ steps.token.outputs.app-slug }}[bot]
@@ -454,23 +457,32 @@ jobs:
           id=$(gh api "users/$APP" --jq .id)
           git -C branch config user.name "$APP"
           git -C branch config user.email "$id+$APP@users.noreply.github.com"
-          commit() { ./scripts/commit-branch-patch.sh branch "$1" "$PATCHES/$1.patch"; }
+          before=$(git -C branch rev-parse HEAD)
+          failed=""
+          # One that does not apply takes no other with it. CI makes the one of the API artifacts on the merge with
+          # main, so it may not fit a branch that is behind.
+          commit() { ./scripts/commit-branch-patch.sh branch "$1" "$PATCHES/$1.patch" || failed+=" $1"; }
           if [ "$FIX" = true ]; then commit fix; fi
           if [ "$MIGRATION" = true ]; then commit migration; fi
           # The last one: branch-gate knows a regeneration by the message of the tip.
           if [ "$ARTIFACTS" = true ]; then commit artifacts; fi
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          if [ "$(git -C branch rev-parse HEAD)" = "$before" ]; then echo "Nothing to push"; exit 1; fi
           # Without --force: if the branch has moved on meanwhile, GitHub refuses the push.
           # shellcheck disable=SC2016 # git's helper reads the token from the environment, not from a command line.
           git -C branch -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
             push origin "HEAD:refs/heads/$BRANCH"
+          [ -z "$failed" ]
 
   report:
     name: Say what could not be repaired
-    needs: [fix-gate, fix, branch-gate, write-migration]
+    needs: [fix-gate, fix, branch-gate, write-migration, push]
     if: >-
       !cancelled()
+      && (needs.fix-gate.outputs.number || needs.branch-gate.outputs.number)
       && (
-        (needs.fix.result == 'success' && needs.fix.outputs.changed != 'true')
+        needs.push.outputs.failed
+        || (needs.fix.result == 'success' && needs.fix.outputs.changed != 'true')
         || (needs.write-migration.result == 'success' && needs.write-migration.outputs.changed != 'true')
       )
     runs-on: ubuntu-latest
@@ -487,11 +499,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.fix-gate.outputs.number || needs.branch-gate.outputs.number }}
-          WHAT: ${{ needs.fix.result == 'success' && 'fix the build' || 'write the migration for this change' }}
+          FAILED: ${{ needs.push.outputs.failed }}
+          NO_FIX: ${{ needs.fix.result == 'success' && needs.fix.outputs.changed != 'true' }}
+          NO_MIGRATION: >-
+            ${{ needs.write-migration.result == 'success' && needs.write-migration.outputs.changed != 'true' }}
         run: |
           mkdir -p notes # There is none if Claude left no notes.
           {
-            echo "🤖 I could not $WHAT."
+            if [ "$NO_FIX" = true ]; then echo "🤖 I could not fix the build."; fi
+            if [ "$NO_MIGRATION" = true ]; then echo "🤖 I could not write the migration for this change."; fi
+            if [ -n "$FAILED" ]; then
+              echo "🤖 I could not commit this repair:$FAILED. It does not fit the branch or its paths."
+              echo "If the branch is behind main, merge main into it: CI then makes the repair again."
+            fi
             echo "The log is in the workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             # Within the length that GitHub takes.
             find notes -type f -name notes.txt -exec printf '\nNotes:\n\n' \; -exec head -c 5000 {} \;

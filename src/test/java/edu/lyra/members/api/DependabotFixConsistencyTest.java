@@ -93,6 +93,13 @@ class DependabotFixConsistencyTest extends InfrastructureFixture {
     }
 
     @Test
+    void aRepairThatDoesNotFitTheBranchIsReported() {
+        assertThat(JOBS.get("push").get("outputs")).isEqualTo(Map.of("failed", "${{ steps.push.outputs.failed }}"));
+        assertThat(JOBS.get("report").get("needs").toString()).contains("push");
+        assertThat(JOBS.get("report").get("if").toString()).contains("needs.push.outputs.failed");
+    }
+
+    @Test
     void noCheckoutLeavesItsToken() {
         assertThat(JOBS.keySet().stream().flatMap(DependabotFixConsistencyTest::checkouts))
                 .isNotEmpty().allSatisfy(checkout -> assertThat(checkout).containsEntry("persist-credentials", false));

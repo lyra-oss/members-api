@@ -128,6 +128,7 @@ class CommitBranchPatchScriptTest {
         assertThat(result.status()).isEqualTo(1);
         assertThat(result.output()).contains("nothing is committed");
         assertThat(this.repository.git("rev-parse", "HEAD")).isEqualTo(this.tip);
+        assertThat(this.repository.git("diff", "--cached")).as("what the next commit would take").isEmpty();
     }
 
     /** Takes what changed as a patch, as the workflow does, and applies it to the branch as it was. */

@@ -54,6 +54,7 @@ while IFS=$'\t' read -r entry file; do
 done <<< "$entries"
 
 if [[ -n $refused ]]; then
+  git -C "$clone" read-tree HEAD # Nothing of it may reach the next commit.
   printf 'The patch "%s" changes what it may not, so nothing is committed:\n%s' "$kind" "$refused" >&2
   exit 1
 fi
