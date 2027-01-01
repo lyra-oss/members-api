@@ -1,6 +1,6 @@
 # Offline: the provider is mocked, so nothing here needs an account or credentials.
 mock_provider "aws" {
-  source = "../modules/platform/tests/aws"
+  source = "../platform/tests/aws"
 }
 
 variables {
@@ -19,7 +19,7 @@ run "staging_trusts_the_development_tenant" {
   }
 }
 
-run "production_trusts_the_tenant_its_workspace_names" {
+run "production_trusts_the_tenant_its_deployment_names" {
   variables {
     environment = "production"
     issuer      = "https://members.eu.auth0.com/"

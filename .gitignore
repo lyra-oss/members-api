@@ -40,3 +40,5 @@ vulnerability-findings.json
 crash.log
 # Modules are locked by the roots that use them.
 infra/*/modules/*/.terraform.lock.hcl
+# Written by scripts/release/Deploy.java before each upload of the Stack.
+infra/aws/releases.tfdeploy.hcl

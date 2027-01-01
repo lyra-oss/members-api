@@ -7,9 +7,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** What scripts/release/RetireFromAws.java takes out of the environments and out of ECR. */
 class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
 
-    private static final String REPOSITORY = "012345678901.dkr.ecr.eu-west-1.amazonaws.com/api";
-    private static final String OTHER      = COMMIT.replace('0', 'f');
-    private static final String RELEASES   = "0.1.0@" + COMMIT + " 0.1.0-RC1@" + OTHER;
+    private static final String OTHER    = COMMIT.replace('0', 'f');
+    private static final String RELEASES = "0.1.0@" + COMMIT + " 0.1.0-RC1@" + OTHER;
 
     @Test
     void onlyTheLiveVersionsThatRunARetiredReleaseGo() {
@@ -21,8 +20,8 @@ class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
         assertThat(result.output()).contains("- staging loses /v0, which runs 0.1.0-RC1")
                                    .contains("- production loses /v0, which runs 0.1.0-RC1");
         assertThat(this.applied()).containsExactly(
-                "applied members-api-staging staging {" + service("v1", "1.0.0") + "}",
-                "applied members-api-production production {" + service("v1", "1.0.0") + "}");
+                "applied staging {" + service("v1", "1.0.0") + "} removed:v0",
+                "applied production {" + service("v1", "1.0.0") + "} removed:v0");
     }
 
     @Test
@@ -46,7 +45,7 @@ class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
     void onlyTheImagesThatEcrHasAreDeleted() {
         this.ecr("printf 'sha-" + OTHER + "\\tsha-ccc\\n'", "");
 
-        final TinyRepository.Result result = this.retire("images", RELEASES, REPOSITORY);
+        final TinyRepository.Result result = this.retire("images", RELEASES, IMAGES);
 
         assertThat(result.status()).as(result.output()).isZero();
         assertThat(result.output()).contains("- Deleted from ECR: sha-" + OTHER);
@@ -59,7 +58,7 @@ class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
     void aRetirementThatRunsAgainFindsNoImages() {
         this.ecr("echo None", "exit 9");
 
-        assertThat(this.retire("images", RELEASES, REPOSITORY))
+        assertThat(this.retire("images", RELEASES, IMAGES))
                 .returns(0, TinyRepository.Result::status)
                 .satisfies(result -> assertThat(result.output()).contains("none of their images"));
     }
@@ -68,7 +67,7 @@ class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
     void anImageThatEcrKeepsFailsTheRetirement() {
         this.ecr("echo sha-" + COMMIT, "echo 'sha-1 ImageReferencedByManifestList'");
 
-        assertThat(this.retire("images", RELEASES, REPOSITORY))
+        assertThat(this.retire("images", RELEASES, IMAGES))
                 .returns(1, TinyRepository.Result::status)
                 .satisfies(result -> assertThat(result.output()).contains("ImageReferencedByManifestList"));
     }
@@ -78,7 +77,7 @@ class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
         assertThat(this.retire("all", RELEASES, "staging").output()).startsWith("Usage:");
         assertThat(this.repository.script("RetireFromAws", "remove", RELEASES).output()).startsWith("Usage:");
         assertThat(this.retire("remove", "", "staging").output()).contains("is no <version>@<commit>");
-        assertThat(this.retire("images", RELEASES, "file://" + REPOSITORY).output())
+        assertThat(this.retire("images", RELEASES, "file://" + IMAGES).output())
                 .contains("is no repository in ECR");
         assertThat(this.repository.commands().calls()).isEmpty();
     }
@@ -93,7 +92,7 @@ class RetireFromAwsScriptTest extends AwsEnvironmentFixture {
     }
 
     private TinyRepository.Result retire(final String step, final String releases, final String place) {
-        return this.repository.script("RetireFromAws", step, releases, place);
+        return this.withImages("RetireFromAws", step, releases, place);
     }
 
 }

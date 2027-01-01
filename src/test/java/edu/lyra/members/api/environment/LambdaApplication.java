@@ -87,9 +87,10 @@ final class LambdaApplication
             registry.apply();
             final String repository = registry.output("repository_url");
             Floci.push(image, repository, "sha-" + commit);
+            // The root of the emulator, with the providers that the Stack has locked.
             environment.in("environment")
+                       .with(AWS.resolve(".terraform.lock.hcl"))
                        .trusting(floci.databaseCa())
-                       .withEnv("TF_VAR_environment", "staging")
                        .withEnv("TF_VAR_image_repository", repository)
                        // Floci's migration step takes the files from the commit, so the release is only a name.
                        .withEnv("TF_VAR_services",

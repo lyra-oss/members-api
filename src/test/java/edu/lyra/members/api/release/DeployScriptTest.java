@@ -23,15 +23,36 @@ class DeployScriptTest extends AwsEnvironmentFixture {
 
         assertThat(result.status()).as(result.output()).isZero();
         assertThat(result.output()).contains("staging runs 0.1.0-RC1 at https://api.example/v0/");
-        assertThat(this.applied()).containsExactly("applied members-api-staging staging {"
-                                                   + service("v0", "0.1.0-RC1") + "," + service("v1", "1.4.0") + "}");
+        assertThat(this.applied()).containsExactly("applied staging {"
+                                                   + service("v0", "0.1.0-RC1") + ", " + service("v1", "1.4.0")
+                                                   + "} removed:");
     }
 
     @Test
     void theFirstDeploymentOfAnEnvironmentFindsNoOutputs() {
         assertThat(this.deploy("0.1.0", "production", "true").status()).isZero();
         assertThat(this.applied()).containsExactly(
-                "applied members-api-production production {" + service("v0", "0.1.0") + "}");
+                "applied production {" + service("v0", "0.1.0") + "} removed:");
+    }
+
+    @Test
+    void oneUploadSaysWhatTheOtherEnvironmentRunsToo() {
+        this.environmentsRun("{" + service("v1", "1.4.0") + "}");
+
+        assertThat(this.deploy("0.1.0", "staging", "true").status()).isZero();
+
+        assertThat(this.repository.directory().resolve("infra/aws/releases.tfdeploy.hcl")).content()
+                .contains("image_repository = \"" + IMAGES + "\"")
+                .contains("    production = {" + service("v1", "1.4.0") + "}\n");
+    }
+
+    // A second read that said less would allow the deletion of a live version.
+    @Test
+    void whatRunsAndWhatMayBeDeletedComeFromOneRead() {
+        assertThat(this.deploy("0.1.0", "staging", "true").status()).isZero();
+
+        // What runs there, then the endpoint after the change.
+        assertThat(this.repository.commands().calls()).filteredOn("read staging"::equals).hasSize(2);
     }
 
     @ParameterizedTest
@@ -64,6 +85,7 @@ class DeployScriptTest extends AwsEnvironmentFixture {
         assertThat(this.repository.script("Deploy", "0.1.0", "staging", "true").status()).isEqualTo(1);
         assertThat(this.deploy("0.1.0", "staging", "yes").output()).startsWith("Usage:");
         assertThat(this.deploy("0.1.0", "Production", "true").output()).contains("is no environment");
+        assertThat(this.deploy("0.1.0", "qa", "true").output()).contains("has no deployment qa");
         assertThat(this.deploy("0.1.0-RC1", "production", "true").output()).contains("final versions alone");
         assertThat(this.repository.commands().calls()).isEmpty();
     }
@@ -81,12 +103,7 @@ class DeployScriptTest extends AwsEnvironmentFixture {
 
     @Test
     void aChangeThatFailsIsNotReportedAsDone() {
-        this.repository.commands().add("terraform", """
-                case "$*" in
-                    *" output -json") echo '{}' ;;
-                    *" apply -auto-approve") exit 1 ;;
-                esac
-                """);
+        this.stackThatApplies("exit 1");
 
         final TinyRepository.Result result = this.deploy("0.1.0", "staging", "true");
 
@@ -95,7 +112,7 @@ class DeployScriptTest extends AwsEnvironmentFixture {
     }
 
     private TinyRepository.Result deploy(final String version, final String environment, final String onlyNewer) {
-        return this.repository.script("Deploy", version + "@" + COMMIT, environment, onlyNewer);
+        return this.withImages("Deploy", version + "@" + COMMIT, environment, onlyNewer);
     }
 
 }

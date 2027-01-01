@@ -25,10 +25,10 @@ client) is written once. It sets an environment up and nothing else: no accounts
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
   up after 12 rounds). Both fail when HCP Terraform refuses a request for half a minute. A Stack hides its sensitive
   values from HCP's API, so nothing secret is read back from it.
-- The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one. What several
-  files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the connection
-  name) is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`: change them
-  together.
+- Each Stack's Terraform version is in the `.terraform-version` beside it; the workflows install the same one. What
+  several files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the
+  connection name) is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`:
+  change them together.
 
 The development tenant's test accounts and the client the tests log in with are a separate root,
 `infra/auth0/test-users` (module `modules/test-users`), applied after the Stack because it finds the tenant's connection
@@ -151,13 +151,15 @@ so with that token the queue would wait for its checks until it gives up.
 
 ## The application on AWS
 
-[`infra/aws`](../infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
-three modules. No AWS account exists yet, so nothing of it is applied.
+[`infra/aws`](../infra/aws) is everything on AWS: the image registry, a root applied in an HCP Terraform workspace, and
+the environments, a [Stack](https://developer.hashicorp.com/terraform/language/stacks) with one deployment for each. No
+AWS account exists yet, so nothing of it is applied.
 
-| Root          | Workspace                                       | AWS account       | Holds                                          |
-|---------------|-------------------------------------------------|-------------------|------------------------------------------------|
-| `registry`    | `members-api-registry`                          | the registry's    | the images of every release                    |
-| `environment` | `members-api-staging`, `members-api-production` | the environment's | what its live versions share, and each of them |
+| What                          | In HCP Terraform                      | AWS account       | Holds                          |
+|-------------------------------|---------------------------------------|-------------------|--------------------------------|
+| `registry`                    | the workspace `members-api-registry`  | the registry's    | the images of every release    |
+| `infra/aws/*.tfcomponent.hcl` | the Stack `members-api`, a deployment | the environment's | what its live versions share,  |
+|                               | for each environment                  |                   | and each of them               |
 
 [`modules/registry`](../infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs an image
 from a registry of its own Region, the role with which CI pushes to it, and what lets the environments' accounts pull
@@ -177,11 +179,28 @@ image is gone stops working.
 [`modules/service`](../infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the
 container image, the role it runs as, and the routes that send it the requests for `/v0` and under it.
 
-The `environment` root takes what runs in `services`, for each version the release and its commit, such as `{ v0 = {
-release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform
-starts the [migration step](database.md#the-migration-step) of a version's release inside the network, waits for it,
-and only then changes its function. If a migration fails, the run stops there: the function stays as it was, and the
-next run tries again. A version left out of `services` is removed, its function and its path, but not the data.
+[`modules/environment`](../infra/aws/modules/environment) is one environment: both of them. The Stack has it as its one
+component, so staging and production are the same code, and their deployments (`deployments.tfdeploy.hcl`) differ in
+the account and the token issuer alone. It takes what runs in `services`, for each version the release and its commit,
+such as `{ v0 = { release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs
+stops. Terraform starts the [migration step](database.md#the-migration-step) of a version's release inside the network,
+waits for it, and only then changes its function. If a migration fails, the run stops there: the function stays as it
+was, and the next run tries again. A version left out of `services` is removed, its function and its path, but not the
+data.
+
+### How a deployment reaches an environment
+
+An upload of the Stack makes a run for **every** deployment, so it has to say what each of them runs.
+`scripts/release/Deploy.java` reads that from the outputs of each deployment's last run, writes it to
+`releases.tfdeploy.hcl` (git does not keep it), and has `scripts/aws-stack.sh` upload, apply the run of the environment
+that it deploys to, and cancel the others. The script approves its own plan, and refuses one that deletes anything of a
+live version that nobody asked to remove. One change of the Stack runs at a time (`deploy-aws`).
+
+A deployment to production first applies staging from the same commit, with what staging runs, and checks that every
+version there answers. Only then does it ask for production's approval.
+
+The outputs come from the description of a run, whose content HashiCorp does not document, and no run of this Stack
+has reached HCP Terraform yet: the first deployment is also the first proof of `aws-stack.sh`.
 
 There is no password anywhere:
 
@@ -246,45 +265,43 @@ once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
    CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
-   HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens the two
-   make for each run and job (`infra/aws/trust.yml`).
+   HCP Terraform, and `Account` as `registry`, `staging` or `production`. It creates no key: AWS trusts the tokens the
+   two make for each run and job (`infra/aws/trust.yml`).
 
    ```shell
    curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml
    aws cloudformation deploy --stack-name hcp-terraform --template-file trust.yml \
-     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...' Workspace='...'
+     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...' Account='...'
    aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
    ```
 
-2. **Create the two workspaces** in that organization and project: CLI-driven, with remote execution and Terraform
-   1.17.3, and the environment's with the tag `members-api-environment`. Set the working directory of each to its root
-   (`infra/aws/registry`, `infra/aws/environment`): without it, HCP Terraform receives the root alone, not the modules
-   beside it. Each needs these environment variables, with the roles that the last command above printed in its account.
+   The registry's account gets a role for plans, which can only read, and one for applies. An environment's account gets
+   one role for its deployment of the Stack, which reads, and changes only when the token says that the run is an apply.
 
-   | Variable                 | Value                                                                           |
-   |--------------------------|---------------------------------------------------------------------------------|
-   | `TFC_AWS_PROVIDER_AUTH`  | `true`                                                                          |
-   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: what a plan uses                               |
-   | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`: all but identities outside `members-api*`, and no other commands  |
+2. **Create the registry's workspace** in that organization and project: CLI-driven, with remote execution, Terraform
+   1.17.3 and the working directory `infra/aws/registry`, without which HCP Terraform receives the root alone, not the
+   module beside it. It needs these variables, with the roles that the last command above printed:
 
-   And these Terraform variables, but for `services`, which a deployment sets:
+   | Variable                  | Kind        | Value                                                              |
+   |---------------------------|-------------|--------------------------------------------------------------------|
+   | `TFC_AWS_PROVIDER_AUTH`   | environment | `true`                                                             |
+   | `TFC_AWS_PLAN_ROLE_ARN`   | environment | `PlanRole`                                                         |
+   | `TFC_AWS_APPLY_ROLE_ARN`  | environment | `ApplyRole`: all but identities outside `members-api*`             |
+   | `environment_account_ids` | Terraform   | The accounts of the environments, as a list                        |
 
-   | Workspace              | Variable                  | Value                                               |
-   |------------------------|---------------------------|-----------------------------------------------------|
-   | `members-api-registry` | `environment_account_ids` | The accounts of the environments, as a list         |
-   | `members-api-staging`  | `environment`             | `staging`                                           |
-   | `members-api-staging`  | `image_repository`        | The registry's output `repository_url`              |
+3. **Create the Stack** `members-api` in the organization of `TF_CLOUD_DEPLOY_ORGANIZATION`, which needs *Stacks*
+   enabled too, and in the project, without a repository: the workflows upload it.
 
-3. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
+   ```shell
+   terraform stacks create -organization-name='...' -project-name='...' -stack-name=members-api
+   ```
 
-Production is the same once more, later: `trust.yml` in its account and the workspace `members-api-production`, with its
-account added to the registry's `environment_account_ids`. Its workspace takes these Terraform variables:
+4. **Name staging's account** in place of the zeros of `infra/aws/deployments.tfdeploy.hcl`.
+5. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
 
-| Variable                  | Value                                                                                   |
-|---------------------------|-----------------------------------------------------------------------------------------|
-| `environment`             | `production`                                                                            |
-| `image_repository`        | The registry's output `repository_url`                                                  |
-| `issuer`                  | `https://<domain>/` of production's own Auth0 tenant, never the development one         |
-
-Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
-required reviewer on the environment `production`, a deployment to it stops.
+Production is the same once more, later: `trust.yml` with `Account=production`, its account added to the registry's
+`environment_account_ids`, and a block `deployment "production"` in `deployments.tfdeploy.hcl`, like staging's, with
+`environment = "production"`, its account, `local.services.production` and as `issuer` the `https://<domain>/` of
+production's own Auth0 tenant, never the development one. Then set the repository variable `AWS_PRODUCTION` to `true`,
+after [the GitHub settings](#github-settings): without a required reviewer on the environment `production`, a
+deployment to it stops.

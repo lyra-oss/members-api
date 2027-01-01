@@ -41,20 +41,47 @@ jobs:
       version: ${{ inputs.version }}
     secrets: inherit
 
+  # Production takes what staging has taken: this commit's infrastructure goes there first, with what runs there.
+  rehearse:
+    name: Try the infrastructure in staging
+    needs: image
+    if: inputs.environment == 'production'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    environment: staging
+    # One change of the Stack at a time: each starts from what the one before left running.
+    concurrency: &one-change
+      group: deploy-aws
+      cancel-in-progress: false
+      queue: max
+    env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-build
+      - uses: ./.github/actions/setup-terraform
+      - name: Apply staging
+        shell: bash # For its pipefail: a change that fails must fail the step.
+        env:
+          IMAGE_REPOSITORY: ${{ needs.image.outputs.url }}
+        run: java scripts/release/Rehearse.java staging | tee -a "$GITHUB_STEP_SUMMARY"
+
   apply:
     name: Deploy to ${{ inputs.environment }}
-    needs: image
+    needs: [ image, rehearse ]
+    if: >-
+      !cancelled() && needs.image.result == 'success'
+      && (inputs.environment != 'production' || needs.rehearse.result == 'success')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: ${{ inputs.environment }}
     permissions:
       actions: read
       contents: read
-    # One change of an environment at a time: each starts from what the one before left running.
-    concurrency:
-      group: deploy-${{ inputs.environment }}
-      cancel-in-progress: false
-      queue: max
+    concurrency: *one-change
     env:
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
     steps:
@@ -75,5 +102,5 @@ jobs:
           RELEASE: ${{ needs.image.outputs.release }}
           ENVIRONMENT: ${{ inputs.environment }}
           ONLY_NEWER: ${{ inputs.only-newer }}
-          TF_VAR_image_repository: ${{ needs.image.outputs.url }}
+          IMAGE_REPOSITORY: ${{ needs.image.outputs.url }}
         run: java scripts/release/Deploy.java "$RELEASE" "$ENVIRONMENT" "$ONLY_NEWER" | tee -a "$GITHUB_STEP_SUMMARY"
