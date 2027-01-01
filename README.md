@@ -30,8 +30,10 @@ database answers everything. When it is set:
 - A replica lags the database, usually by little and without any limit. A `GET` right after a change may not show it,
   and a permission that was just taken away still reads for that long. A command answers with what it wrote.
 
-`ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. On AWS,
-the variable `database_reader` adds the replica ([docs/infrastructure.md](docs/infrastructure.md)).
+`ReadReplica` and `ReplicaConnectionProvider` do it with a Hibernate connection provider, without Spring JDBC. On AWS
+the database is an Aurora PostgreSQL cluster, and the variable `database_reader` sends the queries to its second
+instance ([docs/infrastructure.md](docs/infrastructure.md)). AWS says such a reader is usually
+[much less than 100 ms behind](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html).
 
 ### OAuth2
 

@@ -17,11 +17,14 @@ mock_resource "aws_apigatewayv2_api" {
   }
 }
 
-mock_resource "aws_db_instance" {
+mock_resource "aws_rds_cluster" {
   defaults = {
-    endpoint           = "members-api.abcdefghijkl.eu-west-1.rds.amazonaws.com:5432"
-    resource_id        = "db-ABCDEFGHIJKL01234"
-    master_user_secret = [{ secret_arn = "arn:aws:secretsmanager:eu-west-1:123456789012:secret:owner" }]
+    endpoint            = "members-api.cluster-abcdefghijkl.eu-west-1.rds.amazonaws.com"
+    reader_endpoint     = "members-api.cluster-ro-abcdefghijkl.eu-west-1.rds.amazonaws.com"
+    port                = 5432
+    arn                 = "arn:aws:rds:eu-west-1:123456789012:cluster:members-api"
+    cluster_resource_id = "cluster-ABCDEFGHIJKL01234"
+    master_user_secret  = [{ secret_arn = "arn:aws:secretsmanager:eu-west-1:123456789012:secret:owner" }]
   }
 }
 

@@ -12,9 +12,9 @@ variables {
   network            = { subnet_ids = ["subnet-1"], security_group_id = "sg-1" }
   gateway            = { id = "api", execution_arn = "arn:aws:execute-api:eu-west-1:123456789012:api" }
   database = {
-    url          = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
-    user         = "members_api"
-    connect_arns = ["arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"]
+    url         = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
+    user        = "members_api"
+    connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:cluster-ABCDEFGHIJKL01234/members_api"
   }
 }
 
@@ -76,7 +76,7 @@ run "lets_the_function_log_in_as_the_application_only" {
       Statement = [{
         Effect   = "Allow"
         Action   = "rds-db:connect"
-        Resource = var.database.connect_arns
+        Resource = var.database.connect_arn
       }]
     })
     error_message = "The function could log in as another user, such as the owner, or to another database."
@@ -123,10 +123,10 @@ run "records_what_runs" {
 run "reads_from_a_replica" {
   variables {
     database = {
-      url          = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
-      reader_url   = "jdbc:postgresql://reader:5432/members?sslmode=verify-full"
-      user         = "members_api"
-      connect_arns = ["arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"]
+      url         = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
+      reader_url  = "jdbc:postgresql://reader:5432/members?sslmode=verify-full"
+      user        = "members_api"
+      connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:cluster-ABCDEFGHIJKL01234/members_api"
     }
   }
 

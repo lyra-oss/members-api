@@ -26,14 +26,20 @@ variable "issuer" {
   }
 }
 
+variable "database_instance_class" {
+  description = "Size of each instance of the database. AWS advises the t classes against production: db.r8g.large."
+  type        = string
+  default     = "db.t4g.medium"
+}
+
 variable "database_multi_az" {
-  description = "Keeps a second copy of the database in another zone, ready to take over. It costs about twice as much."
+  description = "Adds a second instance of the database in another zone, ready to take over. It is billed as one more."
   type        = bool
   default     = false
 }
 
 variable "database_reader" {
-  description = "Adds a read replica for the application's queries. It costs as much as the database."
+  description = "Sends the application's queries to that second instance, which it adds if database_multi_az did not."
   type        = bool
   default     = false
 }
