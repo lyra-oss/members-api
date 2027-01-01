@@ -39,7 +39,7 @@ while IFS= read -r file || [[ -n $file ]]; do
   # What an update of a dependency writes, or what is generated: anything else is code that someone changed.
   case "$file" in
     '' | pom.xml | .mvn/* | src/test/k6/package.json | src/test/k6/package-lock.json | src/test/k6/generated/*) ;;
-    infra/* | .github/* | postman/* | *.md | .grype.yaml | osv-scanner.toml) ;;
+    infra/* | .github/* | postman/* | src/buildpacks/compose.yml | *.md | .grype.yaml | osv-scanner.toml) ;;
     *) adapted=true ;;
   esac
   case "$file" in
@@ -56,7 +56,8 @@ while IFS= read -r file || [[ -n $file ]]; do
   case "$file" in
     '') ;;
     '*') build; infra=true api=true k6deps=true workflows=true ;;
-    src/test/k6/package.json | src/test/k6/package-lock.json) k6deps=true ;;
+    # They pin what writes the Postman files and the k6 client too.
+    src/test/k6/package.json | src/test/k6/package-lock.json) k6deps=true api=true ;;
     src/buildpacks/*) code=true image=true workflows=true ;; # Shell scripts, which "lint" checks.
     src/test/java/*IT.java | src/test/java/*/release/ScratchRepository.java) build ;;
     # It compares the running application with its specification, and catches no mutant.

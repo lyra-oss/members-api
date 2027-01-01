@@ -1,0 +1,7 @@
+# The image that CodeBuild runs the migrations in, pinned by digest. Nothing runs this file with Docker Compose:
+# migrations.tf reads the image from it, and Dependabot, which updates a Compose file but not Terraform, writes it.
+# The JDK of the tag is the pom's (ImagePinsConsistencyTest).
+services:
+  migrations:
+    # Amazon's copy of the official image: Docker Hub limits how often CodeBuild may download one.
+    image: public.ecr.aws/docker/library/maven:3.10.3-eclipse-temurin-25@sha256:76d19431f9ac48f100fc7b0ba10590c643816dfbe302edc8edeca954c4772cbd

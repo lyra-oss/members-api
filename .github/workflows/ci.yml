@@ -78,6 +78,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Decide which jobs the change needs
         id: plan
         env:
@@ -102,6 +103,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Check the workflows and actions
         # actionlint also runs shellcheck over every "run" script.
         run: |
@@ -128,6 +131,7 @@ jobs:
         with:
           # The dependencies are compared with those before the change.
           fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: Look for vulnerabilities that the change brings
         env:
@@ -156,6 +160,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: Read the version to publish
         id: version
@@ -171,14 +176,11 @@ jobs:
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
       - name: Cache npm packages
-        # Covers npx's on-demand download (@grafana/openapi-to-k6) and "npm ci"'s install of
-        # src/test/k6/package.json's type-checking devDependencies - both share the same ~/.npm cache.
+        # What "npm ci" downloads of src/test/k6/package.json: the tools of the API artifacts and of the type check.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.npm
-          key: >-
-            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
-            hashFiles('src/test/k6/package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/test/k6/package-lock.json') }}
       - name: Check the tag is a release
         # Before anything is published, because a tag never moves and a release can't be changed.
         if: needs.changes.outputs.release == 'true'
@@ -224,8 +226,8 @@ jobs:
           BASE: ${{ needs.changes.outputs.base }}
         run: ./scripts/check-api-compatibility.sh "$BASE"
       - name: Type-check the k6 performance scripts
-        # --ignore-scripts: neither devDependency (typescript, @types/k6) needs an install-time lifecycle script to
-        # function, so this removes the arbitrary-code-execution surface a compromised postinstall script would have.
+        # --ignore-scripts: no devDependency needs an install-time lifecycle script to function, so this removes the
+        # arbitrary-code-execution surface a compromised postinstall script would have.
         working-directory: src/test/k6
         run: |
           npm ci --ignore-scripts
@@ -297,6 +299,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       # Without the feature files: none has the tag, and their suite fails if it finds no scenario.
       - name: Run the tests tagged "infra"
@@ -304,7 +308,8 @@ jobs:
 
   api-artifacts:
     name: Check the API artifacts
-    # A change to nothing but the Postman files or their publishing: the collection's own checks, and no other test.
+    # A change to nothing but the Postman files, their publishing or the tools that write them: the collection's own
+    # checks, and no other test.
     needs: changes
     if: needs.changes.outputs.api-artifacts == 'true'
     runs-on: ubuntu-24.04-arm
@@ -312,14 +317,14 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-java-build
       - name: Cache npm packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.npm
-          key: >-
-            ${{ runner.os }}-npm-openapi-to-k6-0.4.1-${{
-            hashFiles('src/test/k6/package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/test/k6/package-lock.json') }}
       - name: Set up the Postman CLI
         uses: ./.github/actions/setup-postman-cli
       - name: Read the Auth0 test credentials
@@ -356,6 +361,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Type-check the k6 performance scripts
         # --ignore-scripts: see the same step in "java".
         working-directory: src/test/k6
@@ -381,24 +388,32 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Start pulling the builder of the image
         # It takes half a minute, in which Java is set up and the code compiled. The build then pulls only what is
-        # missing. This is the builder that Spring Boot's plugin uses unless the pom names one: with another name here
-        # the build is as right, and slower.
-        run: nohup docker pull --quiet paketobuildpacks/ubuntu-resolute-builder:latest > /dev/null 2>&1 &
+        # missing. src/buildpacks/compose.yml pins it by digest. Without one, Spring Boot would take the latest.
+        id: builder
+        run: |
+          builder=$(sed -n 's/^ *image: //p' src/buildpacks/compose.yml)
+          [[ $builder == *@sha256:* ]]
+          echo "image=$builder" >> "$GITHUB_OUTPUT"
+          nohup docker pull --quiet "$builder" > /dev/null 2>&1 &
       - uses: ./.github/actions/setup-java-build
+      # Before the image exists, so that no install touches what is pushed.
+      - name: Set up the Postman CLI
+        # PostmanCollectionIT runs the collection's scenarios against the image verified below.
+        uses: ./.github/actions/setup-postman-cli
       - name: Build the native image
         # Without the tests: "java" runs them.
-        run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests
+        env:
+          BUILDER: ${{ steps.builder.outputs.image }}
+        run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests -Dspring-boot.build-image.builder="$BUILDER"
       - name: Determine the image reference
         id: image
         # "reference" is what the build names the image (pom.xml); "publish" pushes it under its own names.
         run: |
           version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "reference=ghcr.io/lyra-oss/members-api:$version" >> "$GITHUB_OUTPUT"
-      - name: Set up the Postman CLI
-        # PostmanCollectionIT runs the collection's scenarios against the image verified below.
-        uses: ./.github/actions/setup-postman-cli
       - name: Read the Auth0 test credentials
         id: auth0
         uses: ./.github/actions/auth0-test-credentials
@@ -457,7 +472,7 @@ jobs:
           ./scripts/comment-performance.sh ${{ github.event.pull_request.number }}
           "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Look for known vulnerabilities in the image
-        # It fails on a critical one that the distribution has already fixed.
+        # It fails on a high or critical one that the distribution has already fixed.
         run: ./scripts/scan-image.sh ${{ steps.image.outputs.reference }}
       - name: Upload the results to GitHub
         # Of a pull request, to show what it adds: "publish" scans what is published.

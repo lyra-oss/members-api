@@ -36,6 +36,20 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [ "minor", "patch" ]
+  # The images pinned by digest, in the Compose files that only name them: the one CodeBuild runs the migrations in
+  # and the builder of the application's image.
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/infra/aws/modules/platform"
+      - "/src/buildpacks"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 20
+    cooldown:
+      default-days: 7
+    groups:
+      images-minor-and-patch:
+        update-types: [ "minor", "patch" ]
   - package-ecosystem: "terraform"
     directories:
       - "/infra/*/modules/*"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Looks for known vulnerabilities in the system packages of an image with OSV-Scanner (https://osv.dev, which has the
-# distribution's own data), and fails on a critical one (CVSS 9.0 or more) that the distribution has already fixed.
+# distribution's own data), and fails on a high or critical one (CVSS 7.0 or more) that the distribution has already
+# fixed.
 # osv-scanner.toml holds what is accepted, and until when. The results also go to target/osv-image.sarif, for GitHub's
 # code scanning.
 #
@@ -9,7 +10,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 reference=${1:?Usage: $0 <reference>}
-critical=9.0
+limit=7.0
 osv_scanner=$(command -v osv-scanner || ./scripts/install-tool.sh osv-scanner)
 
 # Exit code 1 says that there are vulnerabilities. Whether that is a failure is decided below. The plugin "baseimage"
@@ -36,15 +37,15 @@ scan --verbosity error --format sarif | jq '
   > target/osv-image.sarif
 
 # A later release of the distribution can have a fix that the one of the image does not: that is none.
-fixable=$(jq -r --argjson critical "$critical" '
+fixable=$(jq -r --argjson limit "$limit" '
   .results[]?.packages[] | .package as $package | .vulnerabilities as $all
-  | .groups[] | select((.max_severity | tonumber? // 0) >= $critical) | .ids as $ids
+  | .groups[] | select((.max_severity | tonumber? // 0) >= $limit) | .ids as $ids
   | [$all[] | select(.id | IN($ids[])) | .affected[]?
      | select(.package.name == $package.name and (.package.ecosystem | startswith($package.ecosystem)))
      | .ranges[]?.events[]?.fixed // empty] | unique
   | select(length > 0) | "\($package.name) \($package.version): \($ids[0]), fixed in \(join(", "))"' \
   target/osv-image.json | sort -u)
 if [[ -n $fixable ]]; then
-  printf '::error::The image has critical vulnerabilities that are already fixed:\n%s\n' "$fixable"
+  printf '::error::The image has high or critical vulnerabilities that are already fixed:\n%s\n' "$fixable"
   exit 1
 fi

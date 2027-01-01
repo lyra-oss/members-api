@@ -51,14 +51,18 @@ fi
 
 command -v jq >/dev/null || { echo "jq is needed to extract the specification and the permissions." >&2; exit 1; }
 
+# The tools that write the files, at the versions that src/test/k6/package-lock.json pins and Dependabot updates. They
+# are installed when one is missing or the lock file is newer than what is installed. --ignore-scripts: neither needs
+# its install script.
+tools=src/test/k6/node_modules
+if [[ ! -x $tools/.bin/postman || ! -x $tools/.bin/openapi-to-k6 ||
+      src/test/k6/package-lock.json -nt $tools/.package-lock.json ]]; then
+  command -v npm >/dev/null || { echo "npm is needed to install the Postman CLI and openapi-to-k6." >&2; exit 1; }
+  (cd src/test/k6 && npm ci --ignore-scripts --silent)
+fi
+
 # --- Postman collection -------------------------------------------------------------------------------------------
-postman=postman
-# No version is pinned: the collection has been byte-identical across CLI releases. CI installs the latest through
-# Postman's GitHub Action (.github/actions/setup-postman-cli); locally, any recent release will do.
-"$postman" --version >/dev/null 2>&1 || {
-  echo "The Postman CLI isn't installed. See https://learning.postman.com/docs/postman-cli/postman-cli-installation/" >&2
-  exit 1
-}
+postman=$tools/.bin/postman
 "$postman" collection migrate target/postman/collection.json -o "$workdir/collections/$collection_name" >/dev/null
 "$postman" collection lint "$workdir/collections/$collection_name" >/dev/null
 
@@ -71,7 +75,7 @@ jq . target/openapi.json > "$workdir/$spec_dir/index.json"
 # --- k6 client ----------------------------------------------------------------------------------------------------
 # The output directory must not already exist - openapi-to-k6 silently generates nothing (exit 0) otherwise - so it's
 # a fresh subdirectory of workdir, never workdir itself.
-npx --yes @grafana/openapi-to-k6@0.4.1 target/openapi.json "$workdir/k6" --disable-analytics >/dev/null
+"$tools/.bin/openapi-to-k6" target/openapi.json "$workdir/k6" --disable-analytics >/dev/null
 # @ts-nocheck: the tool's own output doesn't type-check cleanly against @types/k6 under strict mode (its response
 # bodies are typed as the narrow response model, but @types/k6's Response#json() actually returns
 # ArrayBuffer | JSONValue) - not something to hand-patch in generated code we don't own. Everything that actually

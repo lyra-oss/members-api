@@ -67,8 +67,8 @@ class PlanCiScriptTest extends PlanCiFixture {
     }
 
     @Test
-    void k6DependenciesRunTheTypeCheckButItsScriptsRunTheBuild() {
-        assertThat(plan("full", "src/test/k6/package-lock.json")).containsExactly("k6");
+    void k6DependenciesRunTheTypeCheckAndTheArtifactsButItsScriptsRunTheBuild() {
+        assertThat(plan("full", "src/test/k6/package-lock.json")).containsExactlyInAnyOrder("k6", "api-artifacts");
         assertThat(plan("full", "src/test/k6/smoke.ts")).contains("java", "native");
     }
 
