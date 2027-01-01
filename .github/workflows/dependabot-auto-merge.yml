@@ -32,6 +32,7 @@ jobs:
       && (
         startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/')
         || startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')
+        || startsWith(github.event.workflow_run.head_branch, 'dependabot/docker_compose/')
         || startsWith(github.event.workflow_run.head_branch, 'dependabot/github_actions/')
         || startsWith(github.event.workflow_run.head_branch, 'dependabot/terraform/')
         || startsWith(github.event.workflow_run.head_branch, 'security/fix-')

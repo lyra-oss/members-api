@@ -80,6 +80,26 @@ any change of Terraform ([`docs/infrastructure.md`](infrastructure.md#no-apply-w
 `dependabot-fix.yml` repairs a failing Maven update or vulnerability fix, and regenerates stale API artifacts on a
 branch.
 
+## Pins
+
+A tag or a URL can come to hold something else, so these are pinned by their content. Dependabot updates them, and its
+pull requests merge like the others:
+
+| What                                    | Where                                          |
+|-----------------------------------------|------------------------------------------------|
+| Actions                                 | the commit, next to each `uses:`               |
+| The Postman CLI, `openapi-to-k6`        | `src/test/k6/package-lock.json`                |
+| The builder of the image                | `src/buildpacks/compose.yml`                   |
+| The image that migrates the database    | `infra/aws/modules/platform/compose.yml`       |
+
+Nothing runs the two Compose files: they are where Dependabot can write a digest that `ci.yml` and Terraform read. The
+integration tests run the migrations' image too, from Docker Hub. A new JDK in its tag fails
+`ImagePinsConsistencyTest` until the pom has it.
+
+Nothing updates the version of Maven. Change `distributionUrl` and `distributionSha256Sum` in
+`.mvn/wrapper/maven-wrapper.properties` together, with the SHA-256 of a ZIP that matches the `.sha512` that Apache
+publishes: `./mvnw` refuses any other.
+
 ## Before a push
 
 One command runs what CI will run for the files that you changed, committed or not, and ends with a list of the results:
@@ -131,8 +151,11 @@ reason and a date. The results of the scans are in the repository's code scannin
 
 ## Container image
 
-`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. The same image is a
-plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
+`./mvnw spring-boot:build-image -Pnative -DskipTests` builds the deliverable, with no Dockerfile. CI adds
+`-Dspring-boot.build-image.builder` with the [pinned builder](#pins); without it, Spring Boot takes the latest one. The
+run image that the builder names is taken by its tag either way.
+
+The same image is a plain HTTP server on port 8080 and an AWS Lambda function: when Lambda runs it, the
 [AWS Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter) starts next to the application and turns each
 event into an HTTP request. Its `AWS_LWA_*` environment variables configure it.
 

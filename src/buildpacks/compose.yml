@@ -1,0 +1,5 @@
+# The builder of the application's image, pinned by digest. Nothing runs this file with Docker Compose: ci.yml reads the
+# image from it, and Dependabot, which updates a Compose file but not a pom, writes it.
+services:
+  builder:
+    image: paketobuildpacks/ubuntu-resolute-builder:0.1.94@sha256:a1f8857d13bcbd78d3e69398c0f3a74272d545663b7b5e4f1db57b0f6ae678cb

@@ -16,7 +16,8 @@ class DependabotAutomationConsistencyTest
         extends InfrastructureFixture {
 
     // The directory of Dependabot's branches, where it is not the name of the ecosystem.
-    private static final Map<String, String> BRANCHES = Map.of("github-actions", "github_actions",
+    private static final Map<String, String> BRANCHES = Map.of("docker-compose", "docker_compose",
+                                                               "github-actions", "github_actions",
                                                                "npm", "npm_and_yarn");
 
     @Test

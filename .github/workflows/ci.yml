@@ -383,9 +383,13 @@ jobs:
           persist-credentials: false
       - name: Start pulling the builder of the image
         # It takes half a minute, in which Java is set up and the code compiled. The build then pulls only what is
-        # missing. This is the builder that Spring Boot's plugin uses unless the pom names one: with another name here
-        # the build is as right, and slower.
-        run: nohup docker pull --quiet paketobuildpacks/ubuntu-resolute-builder:latest > /dev/null 2>&1 &
+        # missing. src/buildpacks/compose.yml pins it by digest. Without one, Spring Boot would take the latest.
+        id: builder
+        run: |
+          builder=$(sed -n 's/^ *image: //p' src/buildpacks/compose.yml)
+          [[ $builder == *@sha256:* ]]
+          echo "image=$builder" >> "$GITHUB_OUTPUT"
+          nohup docker pull --quiet "$builder" > /dev/null 2>&1 &
       - uses: ./.github/actions/setup-java-build
       # Before the image exists, so that no install touches what is pushed.
       - name: Set up the Postman CLI
@@ -393,7 +397,9 @@ jobs:
         uses: ./.github/actions/setup-postman-cli
       - name: Build the native image
         # Without the tests: "java" runs them.
-        run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests
+        env:
+          BUILDER: ${{ steps.builder.outputs.image }}
+        run: ./mvnw -B spring-boot:build-image -Pnative -DskipTests -Dspring-boot.build-image.builder="$BUILDER"
       - name: Determine the image reference
         id: image
         # "reference" is what the build names the image (pom.xml); "publish" pushes it under its own names.
