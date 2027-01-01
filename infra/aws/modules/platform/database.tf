@@ -12,7 +12,7 @@ resource "aws_cloudformation_stack" "database" {
           KmsEncryptionKey          = aws_kms_key.database.arn
           RecoveryPeriodInDays      = 7 # Restores the data as it was at any moment of the last week.
           Tags                      = [{ Key = "Name", Value = var.name }]
-          # Nobody logs in from outside the network, whatever their IAM permissions say.
+          # Nobody logs in from outside the network, whatever their IAM permissions say, but the account's root user.
           PolicyDocument = jsonencode({
             Version = "2012-10-17"
             Statement = [{

@@ -192,8 +192,10 @@ There is no password anywhere:
   role of the application with `dsql:DbConnectAdmin`.
 
 The database has no address on the internet that it answers. It refuses every login that does not come through its
-address in the network (its resource policy, `aws:SourceVpc`), whatever IAM permissions the caller has. Nor can
-another server take its place to read what the function and the migrations send it: both connect with
+address in the network (its resource policy, `aws:SourceVpc`), whatever IAM permissions the caller has. Only the
+account's root user is exempt:
+[no resource policy limits it](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/resource-based-policies.html).
+Nor can another server take its place to read what the function and the migrations send it: both connect with
 `sslmode=verify-full`, so the certificate of the server must be for the name of the database and come from
 [Amazon's root CA](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/configure-root-certificates.html), whose
 certificate is beside `database-login.tf` and reaches them in `DATABASE_CA_CERTIFICATE`, which the URL names.
@@ -224,6 +226,11 @@ restores its data as it was at any moment of the last 7 days, also for that long
 [AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for 35 days, which stays when
 the cluster is deleted and is billed by what it holds. So what is removed from the database can stay in a copy for
 those 35 days.
+
+A restore makes a new cluster.
+[A point-in-time restore](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/point-in-time-recovery.html) gives
+it the source's resource policy, KMS key and deletion protection. One from an AWS Backup copy gives it AWS's default
+settings instead: before anybody uses it, set the policy again, or it accepts a login from anywhere that IAM allows.
 
 The database's address in the network is a VPC endpoint in two zones, which AWS bills by the hour
 ([PrivateLink prices](https://aws.amazon.com/privatelink/pricing/)).
