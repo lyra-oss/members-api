@@ -87,7 +87,7 @@ without Claude. What Claude cannot repair, it explains in a comment on the pull 
 
 The workflow runs with the rights of `main` (`workflow_run`) on code that a branch chose, so no job has both:
 
-| Jobs                                                            | Run code of the branch | May                                         |
+| Jobs                                                           | Run code of the branch | May                                         |
 |----------------------------------------------------------------|------------------------|---------------------------------------------|
 | `fix-gate`, `branch-gate`, `migration-gate`, `report`          | no, nor check it out   | label and comment on the pull request       |
 | `regenerate-api-artifacts`, `check-schema`, `verify-migration` | yes                    | read, and upload a patch                    |

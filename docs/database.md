@@ -43,8 +43,8 @@ pinned to that file) asks Claude to write the migration: Hibernate's draft from 
 with what Hibernate cannot write. Claude may only add files to `src/main/resources/db/migration`. Another job runs
 `scripts/run-schema-checks.sh` and `scripts/lint-migrations.sh` on the result, and only if both pass is it pushed
 ([how the jobs share the work](ci.md#repairs-of-a-failing-branch)). The push re-runs CI. It makes two attempts
-per pull request (labels `claude-migration-attempt-<n>`), then comments and leaves it to a person. The tests cannot tell whether a drop or a
-rename is what you meant:
+per pull request (labels `claude-migration-attempt-<n>`), then comments and leaves it to a person. The tests cannot
+tell whether a drop or a rename is what you meant:
 **review the generated migration like any other change** (a CODEOWNERS entry for
 `src/main/resources/db/migration/` can require it).
 It reads the pull request description, so say there when a field is renamed rather than replaced. The workflow runs from
