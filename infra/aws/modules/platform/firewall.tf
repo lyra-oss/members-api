@@ -1,4 +1,4 @@
-# Who reaches the database. Both also go out on HTTPS, and nothing reaches either of them.
+# Who reaches the database. Both clients also go out on HTTPS, and nothing reaches either of them.
 locals {
   clients = {
     function   = "The function: reaches the database and, for the token issuer, HTTPS"

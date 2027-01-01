@@ -1,7 +1,12 @@
 package edu.lyra.members.api.config.jpa;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
 import edu.lyra.members.api.exceptions.InvalidListRequestException;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -57,6 +62,40 @@ class ListOrderTest {
         final Pageable unlisted = PageRequest.of(0, 5, Sort.by("name", "parentId"));
         assertThatThrownBy(() -> this.order.of(unlisted))
                 .isInstanceOf(InvalidListRequestException.class).hasMessage("The list cannot be sorted by parentId");
+    }
+
+    @Test
+    void aTextIsQueriedByItsSortKeyAndAnsweredByItsName() {
+        final ListOrder                 text    = ListOrder.by("name", "surname").withSortKeys("name", "surname");
+        final AtomicReference<Pageable> queried = new AtomicReference<>();
+        final Sort                      asked   = Sort.by(Sort.Order.desc("surname"), Sort.Order.asc("name"));
+
+        final Page<String> page = text.page(PageRequest.of(1, 2, asked), ordered -> {
+            queried.set(ordered);
+            return new PageImpl<>(List.of("c", "d"), ordered, 5);
+        });
+
+        assertThat(queried.get())
+                .isEqualTo(text.of(PageRequest.of(1, 2, asked)))
+                .isEqualTo(PageRequest.of(1, 2, Sort.by(Sort.Order.desc("surnameOrder"), Sort.Order.asc("nameOrder"),
+                                                        Sort.Order.desc("surname"), Sort.Order.asc("name"),
+                                                        Sort.Order.asc("id"))));
+        assertThat(page.getSort()).isEqualTo(asked.and(Sort.by("id")));
+        assertThat(page.getContent()).containsExactly("c", "d");
+        assertThat(page.getTotalElements()).isEqualTo(5);
+    }
+
+    @Test
+    void whatIsNotATextIsQueriedAsItIs() {
+        final ListOrder text = ListOrder.by("name").alsoSortableBy("birthdate").withSortKeys("name");
+        final Sort      asked = Sort.by("birthdate", "id", "name");
+
+        final Page<String> page = text.page(PageRequest.of(0, 2, asked), ordered -> {
+            assertThat(ordered.getSort()).isEqualTo(asked);
+            return Page.empty(ordered);
+        });
+
+        assertThat(page).isEmpty();
     }
 
     @Test

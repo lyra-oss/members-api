@@ -25,16 +25,18 @@ class KidAssociationsServicePermissionTest
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
         return Stream.of(
-                useCase("findByParent", s -> s.findByParent(id, Pageable.ofSize(1)), PARENTS_READ, KIDS_READ),
-                useCase("bindParent", s -> s.bindParent(id, id), PARENTS_UPDATE),
-                useCase("enroll", s -> s.enroll(id, id), CLASSROOMS_UPDATE),
-                useCase("unenroll", s -> s.unenroll(id, id), CLASSROOMS_UPDATE),
-                useCase("findByClassroom", s -> s.findByClassroom(id, id, Pageable.ofSize(1)), CLASSROOMS_READ, KIDS_READ));
+                useCase("findByParent", s -> s.associationsQueries.findByParent(id, Pageable.ofSize(1)),
+                        PARENTS_READ, KIDS_READ),
+                useCase("bindParent", s -> s.associationsCommands.bindParent(id, id), PARENTS_UPDATE),
+                useCase("enroll", s -> s.associationsCommands.enroll(id, id), CLASSROOMS_UPDATE),
+                useCase("unenroll", s -> s.associationsCommands.unenroll(id, id), CLASSROOMS_UPDATE),
+                useCase("findByClassroom", s -> s.associationsQueries.findByClassroom(id, id, Pageable.ofSize(1)),
+                        CLASSROOMS_READ, KIDS_READ));
     }
 
     private static Arguments useCase(
             final String method,
-            final Consumer<KidAssociationsService> call,
+            final Consumer<KidServiceFixture> call,
             final Permission... required
     ) {
         return argumentSet(method, call, required);
@@ -42,9 +44,9 @@ class KidAssociationsServicePermissionTest
 
     @ParameterizedTest
     @MethodSource("useCases")
-    void refusesACallerWithoutItsPermissions(final Consumer<KidAssociationsService> call, final Permission[] required) {
-        assertRefusedWithoutAnyOf(() -> call.accept(this.associations), required);
-        verifyNoInteractions(this.kidRepository, this.adultDirectory, this.classroomDirectory);
+    void refusesACallerWithoutItsPermissions(final Consumer<KidServiceFixture> call, final Permission[] required) {
+        assertRefusedWithoutAnyOf(() -> call.accept(this), required);
+        verifyNoInteractions(this.kidRepository, this.views, this.adultDirectory, this.classroomDirectory);
     }
 
 }

@@ -1,5 +1,6 @@
 package edu.lyra.members.api.school.application;
 
+import java.util.Set;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.Role;
@@ -47,7 +48,7 @@ class TeacherRoleGuardTest {
     @Test
     void refusesWhileTheTeacherStillHasAClassroomAndReportsThatFirst() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.existsByTutorIdOrTeacherIds(id)).thenReturn(true);
+        when(this.classroomRepository.findIdsTaughtOrTutoredBy(id)).thenReturn(Set.of(UUID.randomUUID()));
         assertThrows(TeacherAssignedToClassroomException.class, () -> this.guard.verifyRevocable(id));
         verifyNoInteractions(this.staffMemberRepository);
     }

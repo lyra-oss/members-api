@@ -15,7 +15,7 @@ name: Dependabot fix
 # the Claude GitHub App commit and push the result, so the push re-runs "CI". No model decisions are involved -
 # the agent step is only the way to get a push that triggers workflows.
 #
-# The third job, write-migration, is here for the same reason too: when the schema checks (README, "Database schema")
+# The third job, write-migration, is here for the same reason too: when the schema checks (docs/database.md)
 # fail on such a branch because the entities changed without their migration, Claude writes the migration. It may only
 # add files to src/main/resources/db/migration, a step checks that and re-runs the schema checks, and only then is
 # anything pushed (the push re-runs "CI"). Two attempts per pull request, counted with labels.
@@ -37,13 +37,14 @@ env:
 jobs:
   fix:
     name: Fix failing dependency-update PR
+    # By branch: who opened the pull request is not in a workflow_run, and the first step asks for it. Who started the
+    # run would not do either: after a fix, that is Claude's app, and the second attempt is its run's.
     if: >-
       github.event.workflow_run.conclusion == 'failure'
       && github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.head_repository.full_name == github.repository
       && (
-        (github.event.workflow_run.user.login == 'dependabot[bot]'
-          && startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/'))
+        startsWith(github.event.workflow_run.head_branch, 'dependabot/maven/')
         || startsWith(github.event.workflow_run.head_branch, 'security/fix-')
       )
     runs-on: ubuntu-24.04-arm
@@ -152,7 +153,8 @@ jobs:
           anthropic_organization_id: 9702ec59-c444-4593-a058-97823b2be1af
           anthropic_service_account_id: svac_01VwRXroUBeeYNzyERs3rDLt
           anthropic_workspace_id: wrkspc_01N8SzX3ZgGsrFeF9iruScSH
-          allowed_bots: 'dependabot[bot]'
+          # Dependabot starts the first attempt's run, and Claude's own push the second's.
+          allowed_bots: 'dependabot[bot],claude[bot]'
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(./mvnw:*),Bash(gh run view:*),Bash(gh run list:*),Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
@@ -269,7 +271,7 @@ jobs:
 
   write-migration:
     name: Write the migration the entities need
-    # The schema checks (MigrationsMatchEntitiesIT, MigrationDraftIT, MigrationsKeepDataIT, LegacyDatabasesIT) run in
+    # The schema checks (MigrationsMatchEntitiesIT, MigrationDraftIT, MigrationsKeepDataIT) run in
     # "native" with every other integration test. This job runs them again, on any other same-repository branch whose
     # build failed, and only when one of them fails does it ask Claude to write the migration. Claude may only add
     # files to src/main/resources/db/migration (checked below), and nothing is pushed unless the four checks then pass.
@@ -332,7 +334,7 @@ jobs:
           attempts=$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name | select(startswith("claude-migration-attempt-"))] | length')
           if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
             gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" \
-              --body "🤖 The schema checks still fail after $attempts automated attempts to write the migration; leaving it to a person (README, \"Database schema\")."
+              --body "🤖 The schema checks still fail after $attempts automated attempts to write the migration; leaving it to a person (docs/database.md)."
             echo "proceed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           label="claude-migration-attempt-$((attempts + 1))"
@@ -358,7 +360,7 @@ jobs:
             ${{ steps.pr.outputs.attempt }} of ${{ env.MAX_ATTEMPTS }}). The output of the checks is in
             `target/schema-checks.log`.
 
-            Write the migration. Read the section "Database schema" of README.md and of .claude/CLAUDE.md first, then:
+            Write the migration. Read docs/database.md and the section "Database schema" of .claude/CLAUDE.md first, then:
 
             1. See what changed in the entities: `git diff origin/${{ github.event.repository.default_branch }}...HEAD -- src/main/java`,
                and read the pull request description with `gh pr view ${{ steps.pr.outputs.number }}`.

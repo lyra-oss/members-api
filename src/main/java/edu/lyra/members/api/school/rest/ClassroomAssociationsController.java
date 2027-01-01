@@ -3,8 +3,8 @@ package edu.lyra.members.api.school.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.school.application.ClassroomService;
-import edu.lyra.members.api.school.application.ClassroomStaffService;
+import edu.lyra.members.api.school.application.ClassroomQueryService;
+import edu.lyra.members.api.school.application.ClassroomStaffCommandService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -24,9 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class ClassroomAssociationsController {
 
-    private final ClassroomService      service;
-    private final ClassroomStaffService staff;
-    private final ClassroomAdapter      adapter;
+    private final ClassroomQueryService        service;
+    private final ClassroomStaffCommandService staff;
+    private final ClassroomAdapter             adapter;
 
     @Operation(summary = "List a school's classrooms",
                description = "Returns a page of the classrooms of one school.")

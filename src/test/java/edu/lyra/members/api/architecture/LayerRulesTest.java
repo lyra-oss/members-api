@@ -12,6 +12,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import jakarta.persistence.Entity;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,9 +33,9 @@ class LayerRulesTest {
      * The three layers depend in one direction only: "..rest" on "..application", and "..application" on "..domain".
      * The web layer never reaches persistence on its own, and nothing depends on the web layer.
      *
-     * <p>Compliant: {@code KidController} calls {@code KidService}, which calls {@code KidRepository}
+     * <p>Compliant: {@code KidController} calls {@code KidQueryService}, which calls {@code KidRepository}
      *
-     * <p>Violation: {@code KidController} reads a {@code Kid}, or {@code KidService} returns a {@code KidModel}
+     * <p>Violation: {@code KidController} reads a {@code Kid}, or {@code KidQueryService} returns a {@code KidModel}
      */
     @ArchTest
     static final ArchRule layersDependDownwardsOnly =
@@ -52,7 +53,7 @@ class LayerRulesTest {
      * The service layer knows no protocol: no web, HTTP, HATEOAS, servlet or OpenAPI type. This is what lets another
      * protocol, such as gRPC, be added as one more adapter over the same services.
      *
-     * <p>Compliant: {@code SchoolService.findAll(Pageable)} returns {@code Page<SchoolView>}
+     * <p>Compliant: {@code SchoolQueryService.findAll(Pageable)} returns {@code Page<SchoolView>}
      *
      * <p>Violation: a service returns {@code ResponseEntity} or builds a HATEOAS link
      */
@@ -67,7 +68,7 @@ class LayerRulesTest {
      * The service layer reports its own failures, never the persistence ones: a database error's message describes
      * the schema, so the web layer replaces it with a generic one, and a rule's explanation would be lost with it.
      *
-     * <p>Compliant: {@code ParentService.register} throws {@code AlreadyRegisteredException}
+     * <p>Compliant: {@code ParentCommandService.register} throws {@code AlreadyRegisteredException}
      *
      * <p>Violation: a service throws {@code DuplicateKeyException}
      */
@@ -105,7 +106,7 @@ class LayerRulesTest {
      * Every service is {@code @Transactional}: a use case is one unit of work, and the views it returns are built while
      * it is still open, so no caller depends on a persistence context outliving the service.
      *
-     * <p>Compliant: {@code @Transactional(readOnly = true) public class SchoolService}
+     * <p>Compliant: {@code @Transactional(readOnly = true) public class SchoolQueryService}
      *
      * <p>Violation: a service without {@code @Transactional}
      */
@@ -113,6 +114,19 @@ class LayerRulesTest {
     static final ArchRule servicesAreTransactional =
             classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("edu.lyra.members.api..application..").should()
                      .beAnnotatedWith(Transactional.class);
+
+    /**
+     * Every service carries {@code @RetryOnConflict}: Aurora DSQL refuses at the commit what conflicts with another
+     * transaction, and a use case then runs again.
+     *
+     * <p>Compliant: {@code @Transactional @RetryOnConflict public class KidCommandService}
+     *
+     * <p>Violation: a {@code @Transactional} service without it
+     */
+    @ArchTest
+    static final ArchRule servicesRunAgainAfterAConflict =
+            classes().that().haveSimpleNameEndingWith("Service").and().resideInAPackage("edu.lyra.members.api..application..")
+                     .should().beAnnotatedWith(RetryOnConflict.class);
 
     /**
      * A module's top-level package is its public API, the only part other modules may use. It must stand on its own:

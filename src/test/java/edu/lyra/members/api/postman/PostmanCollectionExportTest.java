@@ -7,10 +7,10 @@ import java.nio.file.Path;
 import java.util.List;
 
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -40,15 +40,15 @@ class PostmanCollectionExportTest {
     @Autowired
     private MockMvc mvc;
 
-    @Autowired
-    private ApiBasePath apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
 
     @Test
     void exportsThePostmanCollection()
             throws Exception {
-        final String contextPath = this.apiBasePath.contextPath();
         //@formatter:off
-        final String openApi = this.mvc.perform(get(contextPath + "/v3/api-docs").contextPath(contextPath).with(jwt()))
+        final String openApi = this.mvc.perform(get(this.contextPath + "/v3/api-docs")
+                                                        .contextPath(this.contextPath).with(jwt()))
                                        .andExpect(status().isOk())
                                        .andReturn().getResponse().getContentAsString();
         //@formatter:on

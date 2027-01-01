@@ -48,8 +48,8 @@ class LoggingRulesTest {
                                                   method.isAnnotatedWith(DeleteMapping.class));
 
     private static final DescribedPredicate<JavaClass> IS_A_SERVICE_OR_POLICY =
-            DescribedPredicate.describe("has a simple name ending with Service or Policy",
-                                        javaClass -> javaClass.getSimpleName().endsWith("Service") ||
+            DescribedPredicate.describe("is a command service or a policy",
+                                        javaClass -> javaClass.getSimpleName().endsWith("CommandService") ||
                                                      javaClass.getSimpleName().endsWith("Policy"));
 
     /**
@@ -106,8 +106,9 @@ class LoggingRulesTest {
     //@formatter:on
 
     /**
-     * Every {@code *Service} and {@code *Policy} class must have an SLF4J logger and log at least one line somewhere in
-     * the class, so every use case and every authorization decision is traceable whatever protocol reached it.
+     * Every {@code *CommandService} and {@code *Policy} class must have an SLF4J logger and log at least one line
+     * somewhere in the class, so every change and every authorization decision is traceable whatever protocol reached
+     * it. A query service changes and decides nothing by itself: its policy logs what it decides.
      *
      * <p>Compliant:
      * <pre>{@code

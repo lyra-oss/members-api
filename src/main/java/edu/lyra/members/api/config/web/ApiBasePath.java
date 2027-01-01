@@ -16,4 +16,4 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("server.servlet")
-public record ApiBasePath(@NotBlank String contextPath) {}
+record ApiBasePath(@NotBlank String contextPath) {}

@@ -20,7 +20,7 @@ class AdultRoleGrantServiceTest
     void grantParentRoleReturnsFalseWhenAdultMissing() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findById(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.grantParentRole(id));
+        assertFalse(this.commands.grantParentRole(id));
         verify(this.adultRepository, never()).save(any());
     }
 
@@ -30,7 +30,7 @@ class AdultRoleGrantServiceTest
         adult.setTeacher(true);
         adult.setParentRevoked(true);
         when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
-        assertTrue(this.service.grantParentRole(adult.getId()));
+        assertTrue(this.commands.grantParentRole(adult.getId()));
         assertTrue(adult.isParent());
         assertFalse(adult.isParentRevoked());
         assertTrue(adult.isTeacher());
@@ -41,7 +41,7 @@ class AdultRoleGrantServiceTest
     void grantTeacherRoleReturnsFalseWhenAdultMissing() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findById(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.grantTeacherRole(id));
+        assertFalse(this.commands.grantTeacherRole(id));
         verify(this.adultRepository, never()).save(any());
     }
 
@@ -51,7 +51,7 @@ class AdultRoleGrantServiceTest
         adult.setParent(true);
         adult.setTeacherRevoked(true);
         when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
-        assertTrue(this.service.grantTeacherRole(adult.getId()));
+        assertTrue(this.commands.grantTeacherRole(adult.getId()));
         assertTrue(adult.isTeacher());
         assertFalse(adult.isTeacherRevoked());
         assertTrue(adult.isParent());

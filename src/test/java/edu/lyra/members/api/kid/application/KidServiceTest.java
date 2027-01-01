@@ -36,16 +36,16 @@ class KidServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheKidDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findById(id));
+        when(this.views.findById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
     void findByIdReturnsTheViewWhenTheKidExists() {
         final UUID id  = UUID.randomUUID();
         final Kid  kid = aKid();
-        when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        assertEquals("Alicia", this.service.findById(id).orElseThrow().name());
+        when(this.views.findById(id)).thenReturn(Optional.of(this.mapper.toView(kid)));
+        assertEquals("Alicia", this.queries.findById(id).orElseThrow().name());
     }
 
     @Test
@@ -54,7 +54,7 @@ class KidServiceTest
         authenticateAs(subject);
         when(this.kidRepository.save(any(Kid.class))).thenAnswer(inv -> inv.getArgument(0));
         final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        final KidView          view    = this.service.create(command);
+        final KidView          view    = this.commands.create(command);
         assertEquals("Alicia", view.name());
         final ArgumentCaptor<Kid> saved = ArgumentCaptor.forClass(Kid.class);
         verify(this.kidRepository).save(saved.capture());
@@ -66,7 +66,7 @@ class KidServiceTest
     void createRefusesAKidWhoIsNotBornYet() {
         final LocalDate        tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1);
         final CreateKidCommand command  = new CreateKidCommand("Alicia", "Cristóbal", tomorrow);
-        assertThrows(BirthdateNotInThePastException.class, () -> this.service.create(command));
+        assertThrows(BirthdateNotInThePastException.class, () -> this.commands.create(command));
         verifyNoInteractions(this.kidRepository);
     }
 
@@ -77,7 +77,7 @@ class KidServiceTest
         doThrow(new AccessDeniedException("Authenticated user cannot register this kid")).when(this.policy)
                 .authorizeCreate(subject);
         final CreateKidCommand command = new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 12, 12));
-        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.create(command));
         verify(this.kidRepository, never()).save(any());
     }
 
@@ -85,8 +85,9 @@ class KidServiceTest
     void findAllReturnsEveryKidToAnAdmin() {
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateAs(UUID.randomUUID(), "admin");
-        when(this.kidRepository.findAll(Kid.ORDER.of(pageable))).thenReturn(new PageImpl<>(List.of(aKid())));
-        assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
+        final PageImpl<KidView> page = new PageImpl<>(List.of(this.mapper.toView(aKid())));
+        when(this.views.findAll(Kid.ORDER.of(pageable))).thenReturn(page);
+        assertEquals("Alicia", this.queries.findAll(pageable).getContent().getFirst().name());
     }
 
     @Test
@@ -94,33 +95,33 @@ class KidServiceTest
         final UUID     parentId = UUID.randomUUID();
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateAs(parentId, "parent", "teacher");
-        when(this.kidRepository.findByParentId(parentId, Kid.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aKid())));
-        assertEquals("Alicia", this.service.findAll(pageable).getContent().getFirst().name());
-        verify(this.kidRepository, never()).findAll(any(Pageable.class));
+        when(this.views.findByParentId(parentId, Kid.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aKid()))));
+        assertEquals("Alicia", this.queries.findAll(pageable).getContent().getFirst().name());
+        verify(this.views, never()).findAll(any(Pageable.class));
     }
 
     @Test
     void findAllRefusesAnUnauthenticatedCaller() {
         final Pageable pageable = PageRequest.of(0, 20);
         SecurityContextHolder.clearContext();
-        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
-        verifyNoInteractions(this.kidRepository);
+        assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
+        verifyNoInteractions(this.views);
     }
 
     @Test
     void findAllRefusesACallerWhoIsNoPerson() {
         final Pageable pageable = PageRequest.of(0, 20);
         authenticateWithoutAPerson(Permission.KIDS_READ);
-        assertThrows(AccessDeniedException.class, () -> this.service.findAll(pageable));
-        verifyNoInteractions(this.kidRepository);
+        assertThrows(AccessDeniedException.class, () -> this.queries.findAll(pageable));
+        verifyNoInteractions(this.views);
     }
 
     @Test
     void deleteReturnsFalseWhenTheKidDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.kidRepository.findById(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.delete(id));
+        assertFalse(this.commands.delete(id));
     }
 
     @Test
@@ -128,7 +129,7 @@ class KidServiceTest
         final UUID id  = UUID.randomUUID();
         final Kid  kid = aKid();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
-        assertTrue(this.service.delete(id));
+        assertTrue(this.commands.delete(id));
         verify(this.policy).authorizeDelete(kid);
         verify(this.kidRepository).delete(kid);
     }
@@ -139,7 +140,7 @@ class KidServiceTest
         final Kid  kid = aKid();
         when(this.kidRepository.findById(id)).thenReturn(Optional.of(kid));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(kid);
-        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.delete(id));
         verify(this.kidRepository, never()).delete(any());
     }
 

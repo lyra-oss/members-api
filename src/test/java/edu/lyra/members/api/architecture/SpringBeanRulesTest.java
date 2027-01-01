@@ -27,8 +27,8 @@ class SpringBeanRulesTest {
      * @Configuration
      * class AdultSliceConfiguration {
      *     @Bean
-     *     AdultService adultService(final AdultRepository repository) {
-     *         return new AdultService(repository);
+     *     AdultQueryService adultQueryService(final AdultRepository repository) {
+     *         return new AdultQueryService(repository);
      *     }
      * }
      * }</pre>
@@ -36,7 +36,7 @@ class SpringBeanRulesTest {
      * <p>Violation:
      * <pre>{@code
      * @Service
-     * class AdultService { ... } // component-scanned outside 'config'
+     * class AdultQueryService { ... } // component-scanned outside 'config'
      * }</pre>
      */
     @ArchTest
@@ -67,9 +67,9 @@ class SpringBeanRulesTest {
      * {@code @Bean} methods must not be public, for the same reason: they exist for Spring's container to call, not for
      * direct external invocation.
      *
-     * <p>Compliant: {@code @Bean AdultService adultService() { ... }}
+     * <p>Compliant: {@code @Bean AdultQueryService adultQueryService() { ... }}
      *
-     * <p>Violation: {@code @Bean public AdultService adultService() { ... }}
+     * <p>Violation: {@code @Bean public AdultQueryService adultQueryService() { ... }}
      */
     @ArchTest
     static final ArchRule beanMethodsAreNotPublic =
@@ -81,15 +81,15 @@ class SpringBeanRulesTest {
      *
      * <p>Compliant:
      * <pre>{@code
-     * class AdultService {
+     * class AdultQueryService {
      *     private final AdultRepository repository;
-     *     AdultService(final AdultRepository repository) { this.repository = repository; }
+     *     AdultQueryService(final AdultRepository repository) { this.repository = repository; }
      * }
      * }</pre>
      *
      * <p>Violation:
      * <pre>{@code
-     * class AdultService {
+     * class AdultQueryService {
      *     @Autowired
      *     private AdultRepository repository;
      * }

@@ -13,6 +13,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,6 +32,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Getter
 @ToString
 @NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder
 @Entity
 @EntityListeners(AuditingEntityListener.class)
 @Table(name = "STAFF_MEMBERS", indexes = @Index(name = "IDX_STAFF_MEMBERS_SCHOOL_ID", columnList = "SCHOOL_ID"))
@@ -45,11 +49,5 @@ public class StaffMember
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "SCHOOL_ID", nullable = false, foreignKey = @ForeignKey(name = "FK_STAFF_MEMBERS_SCHOOL"))
     private School school;
-
-    @Builder
-    private StaffMember(final UUID id, final School school) {
-        this.id     = id;
-        this.school = school;
-    }
 
 }

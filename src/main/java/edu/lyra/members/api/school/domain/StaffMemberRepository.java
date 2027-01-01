@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 public interface StaffMemberRepository
         extends CrudRepository<StaffMember, UUID> {
 
+    @Override
+    boolean existsById(final UUID id);
+
     /**
      * Finds the ids of the teachers working at the given school.
      *

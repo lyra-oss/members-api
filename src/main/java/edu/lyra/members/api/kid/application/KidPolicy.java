@@ -38,10 +38,10 @@ class KidPolicy {
         }
     }
 
-    void authorizeRead(final Kid kid) {
-        log.debug("Authorizing the reading of kid {}", kid.getId());
-        final UUID    classroomId = kid.getClassroomId();
-        final boolean mayRead     = AuthenticatedPrincipal.isAdmin() || this.roles.isOwnKid(kid) ||
+    void authorizeRead(final KidView kid) {
+        log.debug("Authorizing the reading of kid {}", kid.id());
+        final UUID    classroomId = kid.classroomId();
+        final boolean mayRead     = AuthenticatedPrincipal.isAdmin() || this.roles.isOwnKid(kid.parentId()) ||
                                     classroomId != null && this.roles.worksWith(classroomId);
         if(! mayRead) {
             throw new AccessDeniedException("Authenticated user cannot read this kid");
@@ -62,7 +62,7 @@ class KidPolicy {
         }
         final Optional<UUID> destination = change(command.classroom(), kid.getClassroomId());
         destination.ifPresent(classroomId -> this.associations.authorizeEnrolment(kid, classroomId));
-        final boolean mayEdit = this.roles.isOwnKid(kid) || this.roles.isTutorOf(kid.getClassroomId());
+        final boolean mayEdit = this.roles.isOwnKid(kid.getParentId()) || this.roles.isTutorOf(kid.getClassroomId());
         if((command.editsDetails() || destination.isEmpty()) && ! mayEdit) {
             throw new AccessDeniedException("Authenticated user cannot update this kid");
         }
@@ -75,7 +75,7 @@ class KidPolicy {
 
     void authorizeDelete(final Kid kid) {
         log.debug("Authorizing deletion of kid {}", kid.getId());
-        if(! (AuthenticatedPrincipal.isAdmin() || this.roles.isOwnKid(kid))) {
+        if(! (AuthenticatedPrincipal.isAdmin() || this.roles.isOwnKid(kid.getParentId()))) {
             throw new AccessDeniedException("Authenticated user cannot delete this kid");
         }
     }

@@ -4,7 +4,8 @@ import java.net.URI;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.kid.application.KidService;
+import edu.lyra.members.api.kid.application.KidCommandService;
+import edu.lyra.members.api.kid.application.KidQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -30,8 +31,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/kids")
 class KidController {
 
-    private final KidService service;
-    private final KidAdapter adapter;
+    private final KidQueryService   queries;
+    private final KidCommandService commands;
+    private final KidAdapter        adapter;
 
     @Operation(summary = "List kids",
                description = "Returns a page of the caller's own children, or of every kid for an admin.")
@@ -39,7 +41,7 @@ class KidController {
     @GetMapping
     PagedModel<KidModel> findAll(final Pageable pageable) {
         log.debug("Listing the caller's kids, page {}", pageable);
-        return this.adapter.toPagedModel(this.service.findAll(pageable));
+        return this.adapter.toPagedModel(this.queries.findAll(pageable));
     }
 
     @Operation(summary = "Get a kid",
@@ -49,7 +51,7 @@ class KidController {
     @GetMapping("/{id}")
     ResponseEntity<KidModel> get(final @PathVariable UUID id) {
         log.debug("Fetching kid {}", id);
-        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
+        return ResponseEntities.okOrNotFound(this.queries.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Register a kid",
@@ -61,7 +63,7 @@ class KidController {
     @PostMapping
     ResponseEntity<KidModel> create(final @Valid @RequestBody KidRequest request) {
         log.debug("Registering a kid");
-        final KidModel model    = this.adapter.toModel(this.service.create(this.adapter.toCommand(request)));
+        final KidModel model    = this.adapter.toModel(this.commands.create(this.adapter.toCommand(request)));
         final URI      location = model.getRequiredLink(IanaLinkRelations.SELF).toUri();
         return ResponseEntity.created(location).body(model);
     }
@@ -77,7 +79,7 @@ class KidController {
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody KidPatchRequest request) {
         log.debug("Updating kid {}", id);
-        final boolean updated = this.service.update(id, this.adapter.toCommand(request)).isPresent();
+        final boolean updated = this.commands.update(id, this.adapter.toCommand(request)).isPresent();
         return ResponseEntities.noContentOrNotFound(updated);
     }
 
@@ -87,7 +89,7 @@ class KidController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting kid {}", id);
-        return ResponseEntities.noContentOrNotFound(this.service.delete(id));
+        return ResponseEntities.noContentOrNotFound(this.commands.delete(id));
     }
 
 }

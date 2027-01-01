@@ -27,6 +27,8 @@ abstract class KidServiceFixture {
     @Mock
     KidRepository      kidRepository;
     @Mock
+    KidViewRepository  views;
+    @Mock
     AdultDirectory     adultDirectory;
     @Mock
     ClassroomDirectory classroomDirectory;
@@ -35,19 +37,24 @@ abstract class KidServiceFixture {
 
     KidAssociationsPolicy associationsPolicy;
 
-    KidService service;
+    KidQueryService   queries;
+    KidCommandService commands;
 
-    KidAssociationsService associations;
+    KidAssociationsQueryService   associationsQueries;
+    KidAssociationsCommandService associationsCommands;
 
     @BeforeEach
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy = mock(KidPolicy.class);
         this.associationsPolicy = mock(KidAssociationsPolicy.class);
-        this.service = new KidService(this.kidRepository, this.adultDirectory, this.classroomDirectory, this.mapper,
-                                      this.policy);
-        this.associations = new KidAssociationsService(this.kidRepository, this.adultDirectory,
-                                                       this.classroomDirectory, this.mapper, this.associationsPolicy);
+        this.queries = new KidQueryService(this.views, this.policy);
+        this.commands = new KidCommandService(this.kidRepository, this.adultDirectory, this.classroomDirectory,
+                                              this.mapper, this.policy);
+        this.associationsQueries = new KidAssociationsQueryService(this.views, this.adultDirectory,
+                                                                   this.classroomDirectory, this.associationsPolicy);
+        this.associationsCommands = new KidAssociationsCommandService(this.kidRepository, this.adultDirectory,
+                                                                      this.classroomDirectory, this.associationsPolicy);
     }
 
     @AfterEach

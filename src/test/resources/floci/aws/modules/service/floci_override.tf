@@ -2,6 +2,8 @@
 # (application.properties). Floci does not, so here Terraform does. AWS refuses a function that sets this itself.
 resource "aws_lambda_function" "api" {
   environment {
-    variables = merge(local.lambda_environment, var.environment, { AWS_LAMBDA_INITIALIZATION_TYPE = "on-demand" })
+    variables = merge(local.lambda_environment, var.environment, {
+      AWS_LAMBDA_INITIALIZATION_TYPE = "on-demand"
+    })
   }
 }

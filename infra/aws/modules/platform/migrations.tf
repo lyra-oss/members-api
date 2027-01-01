@@ -5,6 +5,8 @@ resource "aws_codebuild_project" "migrations" {
   description   = "Migrates the database"
   service_role  = aws_iam_role.migrations.arn
   build_timeout = 30
+  # Aurora DSQL takes no lock that makes Flyway wait: a second build is refused while one runs.
+  concurrent_build_limit = 1
 
   artifacts {
     type = "NO_ARTIFACTS"
@@ -21,17 +23,16 @@ resource "aws_codebuild_project" "migrations" {
       value = local.database_url
     }
 
-    # The owner of the tables. CodeBuild reads the login when a build starts, and hides it in the log.
+    # The owner of the tables. The driver signs the login with the build's role, so there is no password.
     environment_variable {
       name  = "FLYWAY_USER"
-      type  = "SECRETS_MANAGER"
-      value = "${local.owner_secret_arn}:username"
+      value = "admin"
     }
 
+    # The URL names it.
     environment_variable {
-      name  = "FLYWAY_PASSWORD"
-      type  = "SECRETS_MANAGER"
-      value = "${local.owner_secret_arn}:password"
+      name  = local.database_ca_variable
+      value = local.database_ca
     }
   }
 

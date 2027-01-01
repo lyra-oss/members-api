@@ -2,9 +2,9 @@ package edu.lyra.members.api.cucumber;
 
 import java.util.UUID;
 
-import edu.lyra.members.api.config.security.TokenClaims;
-import edu.lyra.members.api.config.web.ApiBasePath;
+import edu.lyra.members.api.config.security.TestClaims;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -26,8 +26,8 @@ public abstract class AbstractResourceFeatures {
     @Autowired
     protected ScenarioContext scenarioContext;
 
-    @Autowired
-    protected ApiBasePath apiBasePath;
+    @Value("${server.servlet.context-path}")
+    protected String contextPath;
 
     protected void performWithBody(final MockHttpServletRequestBuilder request, final Object body)
             throws Exception {
@@ -37,7 +37,7 @@ public abstract class AbstractResourceFeatures {
     protected void perform(final MockHttpServletRequestBuilder request)
             throws Exception {
         this.scenarioContext.setResultActions(this.mvc.perform(
-                request.with(this.scenarioContext.getJwtProcessor()).contextPath(this.apiBasePath.contextPath())));
+                request.with(this.scenarioContext.getJwtProcessor()).contextPath(this.contextPath)));
     }
 
     protected UUID idOf(final String key) {
@@ -46,7 +46,7 @@ public abstract class AbstractResourceFeatures {
     }
 
     protected static RequestPostProcessor adminJwt(final String scope) {
-        return jwt().jwt(builder -> builder.claim(TokenClaims.ID, UUID.randomUUID().toString()))
+        return jwt().jwt(builder -> builder.claim(TestClaims.ID, UUID.randomUUID().toString()))
                     .authorities(new SimpleGrantedAuthority("SCOPE_" + scope),
                                  new SimpleGrantedAuthority("ROLE_admin"));
     }
@@ -56,7 +56,7 @@ public abstract class AbstractResourceFeatures {
      */
     protected void performAsAdmin(final MockHttpServletRequestBuilder request, final String scope)
             throws Exception {
-        this.mvc.perform(request.with(adminJwt(scope)).contextPath(this.apiBasePath.contextPath()))
+        this.mvc.perform(request.with(adminJwt(scope)).contextPath(this.contextPath))
                 .andExpect(status().isNoContent());
     }
 

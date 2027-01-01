@@ -7,7 +7,7 @@ import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.adult.RoleRevocationGuard;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
 import edu.lyra.members.api.kid.application.CreateKidCommand;
-import edu.lyra.members.api.kid.application.KidService;
+import edu.lyra.members.api.kid.application.KidCommandService;
 import edu.lyra.members.api.kid.exceptions.ParentHasKidsException;
 import edu.lyra.members.api.school.ClassroomDirectory;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +34,7 @@ class KidModuleTest {
     private ClassroomDirectory classroomDirectory;
 
     @Autowired
-    private KidService          kidService;
+    private KidCommandService kidService;
     @Autowired
     private RoleRevocationGuard parentRoleGuard;
 

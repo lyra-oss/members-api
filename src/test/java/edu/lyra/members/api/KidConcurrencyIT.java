@@ -29,8 +29,8 @@ class KidConcurrencyIT
             throws Exception {
         final UUID             parent = this.anAdultWhoIs(true, false);
         final CreateKidCommand kid    = new CreateKidCommand("Alicia", "Ibáñez", LocalDate.of(2019, 12, 12));
-        this.assertWaitsAndThenFails(() -> this.kidService.create(kid), parent, "parent",
-                                     () -> this.adultService.revokeParentRole(parent), ParentHasKidsException.class);
+        this.assertWaitsAndThenFails(() -> this.kidCommands.create(kid), parent, "parent",
+                                     () -> this.adultCommands.revokeParentRole(parent), ParentHasKidsException.class);
     }
 
     @Test
@@ -39,11 +39,11 @@ class KidConcurrencyIT
         final UUID parent = this.anAdultWhoIs(true, false);
         authenticateAs(parent, "parent");
         final UUID kid =
-                this.kidService.create(new CreateKidCommand("Bruno", "Ibáñez", LocalDate.of(2018, 5, 20))).id();
+                this.kidCommands.create(new CreateKidCommand("Bruno", "Ibáñez", LocalDate.of(2018, 5, 20))).id();
         authenticateAs(ADMIN, "admin");
         final UUID classroom = this.aClassroomAt(this.aSchool());
-        this.assertWaitsAndThenFails(() -> this.kidAssociationsService.enroll(classroom, kid), ADMIN, "admin",
-                                     () -> this.classroomService.delete(classroom), ClassroomHasKidsException.class);
+        this.assertWaitsAndThenFails(() -> this.kidAssociationsCommands.enroll(classroom, kid), ADMIN, "admin",
+                                     () -> this.classroomCommands.delete(classroom), ClassroomHasKidsException.class);
     }
 
 }

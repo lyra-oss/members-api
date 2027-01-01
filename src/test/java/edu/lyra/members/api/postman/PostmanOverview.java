@@ -3,6 +3,7 @@ package edu.lyra.members.api.postman;
 import java.util.ArrayList;
 import java.util.List;
 
+import lombok.experimental.UtilityClass;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -10,10 +11,8 @@ import tools.jackson.databind.JsonNode;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-final class PostmanOverview {
-
-    private PostmanOverview() {
-    }
+@UtilityClass
+class PostmanOverview {
 
     static String of(final JsonNode spec) {
         final JsonNode scopes = spec.path("components").path("securitySchemes").path("oauth2").path("flows")

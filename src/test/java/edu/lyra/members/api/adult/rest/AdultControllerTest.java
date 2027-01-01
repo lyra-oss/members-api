@@ -3,7 +3,8 @@ package edu.lyra.members.api.adult.rest;
 import java.util.Optional;
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.application.AdultService;
+import edu.lyra.members.api.adult.application.AdultCommandService;
+import edu.lyra.members.api.adult.application.AdultQueryService;
 import edu.lyra.members.api.adult.application.AdultView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,10 @@ import static org.mockito.Mockito.when;
 class AdultControllerTest {
 
     @Mock
-    private AdultService service;
+    private AdultQueryService queries;
+
+    @Mock
+    private AdultCommandService commands;
 
     @Mock
     private AdultAdapter adapter;
@@ -31,7 +35,7 @@ class AdultControllerTest {
 
     @BeforeEach
     void setUp() {
-        this.controller = new AdultController(this.service, this.adapter);
+        this.controller = new AdultController(this.queries, this.commands, this.adapter);
     }
 
     @Test
@@ -39,7 +43,7 @@ class AdultControllerTest {
         final Pageable                pageable = Pageable.unpaged();
         final Page<AdultView>        page     = Page.empty();
         final PagedModel<AdultModel> expected = PagedModel.empty();
-        when(this.service.findAll(pageable)).thenReturn(page);
+        when(this.queries.findAll(pageable)).thenReturn(page);
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
         assertEquals(expected, this.controller.findAll(pageable));
     }
@@ -48,7 +52,7 @@ class AdultControllerTest {
     void getReturnsTheModelWhenFound() {
         final AdultView  view  = new AdultView(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
         final AdultModel model = new AdultModel(UUID.randomUUID(), "Marta", "Ibáñez", "marta.ibanez@example.com");
-        when(this.service.findById(view.id())).thenReturn(Optional.of(view));
+        when(this.queries.findById(view.id())).thenReturn(Optional.of(view));
         when(this.adapter.toModel(view)).thenReturn(model);
         assertEquals(model, this.controller.get(view.id()).getBody());
     }
@@ -56,14 +60,14 @@ class AdultControllerTest {
     @Test
     void getReturnsNotFoundWhenMissing() {
         final UUID id = UUID.randomUUID();
-        when(this.service.findById(id)).thenReturn(Optional.empty());
+        when(this.queries.findById(id)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.get(id).getStatusCode());
     }
 
     @Test
     void grantParentRoleReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
-        when(this.service.grantParentRole(id)).thenReturn(true, false);
+        when(this.commands.grantParentRole(id)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.grantParentRole(id).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.grantParentRole(id).getStatusCode());
     }
@@ -71,7 +75,7 @@ class AdultControllerTest {
     @Test
     void grantTeacherRoleReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
-        when(this.service.grantTeacherRole(id)).thenReturn(true, false);
+        when(this.commands.grantTeacherRole(id)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.grantTeacherRole(id).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.grantTeacherRole(id).getStatusCode());
     }
@@ -79,7 +83,7 @@ class AdultControllerTest {
     @Test
     void revokeParentRoleReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
-        when(this.service.revokeParentRole(id)).thenReturn(true, false);
+        when(this.commands.revokeParentRole(id)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.revokeParentRole(id).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.revokeParentRole(id).getStatusCode());
     }
@@ -87,7 +91,7 @@ class AdultControllerTest {
     @Test
     void revokeTeacherRoleReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
-        when(this.service.revokeTeacherRole(id)).thenReturn(true, false);
+        when(this.commands.revokeTeacherRole(id)).thenReturn(true, false);
         assertEquals(HttpStatus.NO_CONTENT, this.controller.revokeTeacherRole(id).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, this.controller.revokeTeacherRole(id).getStatusCode());
     }

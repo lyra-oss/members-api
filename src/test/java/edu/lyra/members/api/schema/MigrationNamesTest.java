@@ -20,14 +20,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MigrationNamesTest {
 
     /** Written before that rule. A migration that reached main keeps its name. */
-    private static final List<String> NUMBERED = List.of("1", "2", "3");
+    private static final List<String> NUMBERED = List.of("1", "2");
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuuMMddHHmmss")
                                                                    .withResolverStyle(ResolverStyle.STRICT);
 
     @Test
     void theNumberedOnesAreStillThere() {
-        assertThat(MigrationFiles.names()).extracting(MigrationFiles::version).startsWith("1", "2", "3");
+        assertThat(MigrationFiles.names()).extracting(MigrationFiles::version).startsWith("1", "2");
     }
 
     @Test

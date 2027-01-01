@@ -12,9 +12,14 @@ variables {
   network            = { subnet_ids = ["subnet-1"], security_group_id = "sg-1" }
   gateway            = { id = "api", execution_arn = "arn:aws:execute-api:eu-west-1:123456789012:api" }
   database = {
-    url         = "jdbc:postgresql://database:5432/members?sslmode=verify-full"
-    user        = "members_api"
-    connect_arn = "arn:aws:rds-db:eu-west-1:123456789012:dbuser:db-ABCDEFGHIJKL01234/members_api"
+    url     = "jdbc:aws-dsql:postgresql://cluster.dsql-abcd.eu-west-1.on.aws:5432/postgres?sslmode=verify-full"
+    user    = "members_api"
+    driver  = "software.amazon.dsql.jdbc.DSQLConnector"
+    dialect = "software.amazon.dsql.hibernate.dialect.AuroraDSQLDialect"
+    arn     = "arn:aws:dsql:eu-west-1:123456789012:cluster/abcdefghijklmnopqrstuvwxyz"
+    environment = {
+      DATABASE_CA_CERTIFICATE = "certificate"
+    }
   }
 }
 
@@ -27,6 +32,9 @@ run "keeps_what_lambda_needs_next_to_what_the_deployment_sets" {
     condition = nonsensitive(aws_lambda_function.api.environment[0].variables) == tomap({
       SPRING_DATASOURCE_URL                                = var.database.url
       SPRING_DATASOURCE_USERNAME                           = "members_api"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME                  = var.database.driver
+      SPRING_JPA_DATABASE_PLATFORM                         = var.database.dialect
+      DATABASE_CA_CERTIFICATE                              = "certificate"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = "https://issuer.example/"
       AWS_LWA_ENABLE_COMPRESSION                           = "true"
     })
@@ -71,11 +79,14 @@ run "gives_each_version_its_own_function_and_path" {
 
 run "lets_the_function_log_in_as_the_application_only" {
   assert {
-    condition = jsondecode(aws_iam_role_policy.database.policy).Statement == [{
-      Effect   = "Allow"
-      Action   = "rds-db:connect"
-      Resource = var.database.connect_arn
-    }]
+    condition = aws_iam_role_policy.database.policy == jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect   = "Allow"
+        Action   = "dsql:DbConnect"
+        Resource = var.database.arn
+      }]
+    })
     error_message = "The function could log in as another user, such as the owner, or to another database."
   }
 }

@@ -5,13 +5,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import edu.lyra.members.api.environment.Sql;
+import lombok.experimental.UtilityClass;
 
 /**
  * Puts one row in every table of a database, built from its catalog: a value of the column's type, and for a foreign
  * key the referenced row's value. A migration that works on an empty table but not on one with rows then fails here.
  */
-final class RowSeeder {
+@UtilityClass
+class RowSeeder {
 
     private static final String COLUMNS = """
             select table_name, column_name, data_type from information_schema.columns
@@ -27,31 +29,27 @@ final class RowSeeder {
               join pg_attribute ra on ra.attrelid = k.confrelid and ra.attnum = k.confkey[1]
              where k.contype = 'f' and k.connamespace = 'public'::regnamespace""";
 
-    private RowSeeder() {
-    }
-
     /**
      * @return the tables it filled
      */
     static List<String> seed(final String url) {
-        final JdbcTemplate                jdbc   = SchemaDatabases.jdbc(url);
+        final Sql                         database = SchemaDatabases.sql(url);
         final Map<String, List<String[]>> tables = new LinkedHashMap<>();
         final Map<String, String>         values = new LinkedHashMap<>();
-        jdbc.query(COLUMNS, column -> {
-            tables.computeIfAbsent(column.getString(1), table -> new ArrayList<>())
-                  .add(new String[] {column.getString(2), valueOf(column.getString(3), column.getString(1))});
-        });
-        jdbc.query(REFERENCES, reference -> {
-            values.put(reference.getString(1) + "." + reference.getString(2),
-                       "(select %s from %s limit 1)".formatted(quote(reference.getString(4)),
-                                                               quote(reference.getString(3))));
-        });
+        for(final List<String> column : database.rows(COLUMNS)) {
+            tables.computeIfAbsent(column.getFirst(), table -> new ArrayList<>())
+                  .add(new String[] {column.get(1), valueOf(column.get(2), column.getFirst())});
+        }
+        for(final List<String> reference : database.rows(REFERENCES)) {
+            values.put(reference.getFirst() + "." + reference.get(1),
+                       "(select %s from %s limit 1)".formatted(quote(reference.get(3)), quote(reference.get(2))));
+        }
         final List<String> done = new ArrayList<>();
         while(done.size() < tables.size()) {
             final int before = done.size();
             tables.forEach((table, columns) -> {
                 if(! done.contains(table) && referencesDone(table, values, done)) {
-                    jdbc.execute(insert(table, columns, values));
+                    database.execute(insert(table, columns, values));
                     done.add(table);
                 }
             });

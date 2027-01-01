@@ -25,16 +25,16 @@ class KidServicePermissionTest
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
         return Stream.of(
-                useCase("findById", s -> s.findById(id), KIDS_READ),
-                useCase("findAll", s -> s.findAll(Pageable.ofSize(1)), KIDS_READ),
-                useCase("create", s -> s.create(new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 1, 1))), KIDS_CREATE),
-                useCase("update", s -> s.update(id, new UpdateKidCommand("Alicia", null, null, null, null)), KIDS_UPDATE),
-                useCase("delete", s -> s.delete(id), KIDS_DELETE));
+                useCase("findById", s -> s.queries.findById(id), KIDS_READ),
+                useCase("findAll", s -> s.queries.findAll(Pageable.ofSize(1)), KIDS_READ),
+                useCase("create", s -> s.commands.create(new CreateKidCommand("Alicia", "Cristóbal", LocalDate.of(2019, 1, 1))), KIDS_CREATE),
+                useCase("update", s -> s.commands.update(id, new UpdateKidCommand("Alicia", null, null, null, null)), KIDS_UPDATE),
+                useCase("delete", s -> s.commands.delete(id), KIDS_DELETE));
     }
 
     private static Arguments useCase(
             final String method,
-            final Consumer<KidService> call,
+            final Consumer<KidServiceFixture> call,
             final Permission... required
     ) {
         return argumentSet(method, call, required);
@@ -42,9 +42,9 @@ class KidServicePermissionTest
 
     @ParameterizedTest
     @MethodSource("useCases")
-    void refusesACallerWithoutItsPermissions(final Consumer<KidService> call, final Permission[] required) {
-        assertRefusedWithoutAnyOf(() -> call.accept(this.service), required);
-        verifyNoInteractions(this.kidRepository);
+    void refusesACallerWithoutItsPermissions(final Consumer<KidServiceFixture> call, final Permission[] required) {
+        assertRefusedWithoutAnyOf(() -> call.accept(this), required);
+        verifyNoInteractions(this.kidRepository, this.views);
     }
 
 }

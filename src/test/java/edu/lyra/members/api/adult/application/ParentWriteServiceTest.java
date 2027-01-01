@@ -32,7 +32,7 @@ class ParentWriteServiceTest
         when(this.adultRepository.findById(subject)).thenReturn(Optional.of(existingAdult));
         when(this.adultRepository.save(any(Adult.class))).thenAnswer(inv -> inv.getArgument(0));
         final RegisterAdultCommand command = new RegisterAdultCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
-        final AdultView view = this.service.register(command);
+        final AdultView view = this.commands.register(command);
         assertEquals("Already", view.name());
         assertEquals("Registered", view.surname());
     }
@@ -44,7 +44,7 @@ class ParentWriteServiceTest
         when(this.adultRepository.findById(subject)).thenReturn(Optional.empty());
         when(this.adultRepository.save(any(Adult.class))).thenAnswer(inv -> inv.getArgument(0));
         final RegisterAdultCommand command = new RegisterAdultCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
-        final AdultView view = this.service.register(command);
+        final AdultView view = this.commands.register(command);
         assertEquals("Esteban", view.name());
         final ArgumentCaptor<Adult> saved = ArgumentCaptor.forClass(Adult.class);
         verify(this.adultRepository).save(saved.capture());
@@ -59,7 +59,7 @@ class ParentWriteServiceTest
         when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
         when(this.adultRepository.save(parent)).thenReturn(parent);
         final AdultView view =
-                this.service.update(id, new UpdateAdultCommand(null, "New surname", null)).orElseThrow();
+                this.commands.update(id, new UpdateAdultCommand(null, "New surname", null)).orElseThrow();
         verify(this.policy).authorizeUpdate(parent);
         assertEquals("New surname", view.surname());
     }
@@ -71,7 +71,7 @@ class ParentWriteServiceTest
         when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.of(parent));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(parent);
         final UpdateAdultCommand command = new UpdateAdultCommand(null, "New surname", null);
-        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.update(id, command));
         verify(this.adultRepository, never()).save(any());
     }
 
@@ -81,7 +81,7 @@ class ParentWriteServiceTest
         authenticateAs(parent.getId());
         when(this.adultRepository.findById(parent.getId())).thenReturn(Optional.of(parent));
         final RegisterAdultCommand command = new RegisterAdultCommand("Esteban", "Cristóbal", "esteban.cristobal@example.com");
-        assertThrows(AlreadyRegisteredException.class, () -> this.service.register(command));
+        assertThrows(AlreadyRegisteredException.class, () -> this.commands.register(command));
         verify(this.adultRepository, never()).save(any());
     }
 
@@ -93,7 +93,7 @@ class ParentWriteServiceTest
         when(this.adultRepository.findById(adult.getId())).thenReturn(Optional.of(adult));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeRegistration(adult);
         final RegisterAdultCommand command = new RegisterAdultCommand("Someone", "Else", "someone@example.com");
-        assertThrows(AccessDeniedException.class, () -> this.service.register(command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.register(command));
         assertFalse(adult.isParent());
         verify(this.adultRepository, never()).save(any());
     }
@@ -102,7 +102,7 @@ class ParentWriteServiceTest
     void updateReturnsEmptyWhenTheParentDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.adultRepository.findByIdAndParentTrue(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.update(id, new UpdateAdultCommand(null, "New surname", null)));
+        assertEquals(Optional.empty(), this.commands.update(id, new UpdateAdultCommand(null, "New surname", null)));
     }
 
 }

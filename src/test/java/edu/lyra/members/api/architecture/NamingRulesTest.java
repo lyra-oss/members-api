@@ -218,9 +218,9 @@ class NamingRulesTest {
     /**
      * Every class named {@code *Service} holds use cases, so it must live in an "..application" package.
      *
-     * <p>Compliant: {@code kid.application.KidService}
+     * <p>Compliant: {@code kid.application.KidQueryService}
      *
-     * <p>Violation: {@code kid.rest.KidService}
+     * <p>Violation: {@code kid.rest.KidQueryService}
      */
     @ArchTest
     static final ArchRule servicesLiveInApplicationPackages =

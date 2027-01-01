@@ -2,12 +2,15 @@ package edu.lyra.members.api.schema;
 
 import java.util.List;
 
+import lombok.experimental.UtilityClass;
+
 /**
  * What a database holds that a migration or Hibernate shapes: every column, constraint, index and sequence of the
  * public schema, one per line and sorted, so that the order in which columns were added does not count. Flyway's own
  * history table is not part of the model.
  */
-final class SchemaDescription {
+@UtilityClass
+class SchemaDescription {
 
     private static final String QUERY = """
             select 'column ' || table_name || '.' || column_name || ' ' || data_type
@@ -31,11 +34,8 @@ final class SchemaDescription {
             order by 1
             """;
 
-    private SchemaDescription() {
-    }
-
     static List<String> of(final String url) {
-        return SchemaDatabases.jdbc(url).queryForList(QUERY, String.class);
+        return SchemaDatabases.sql(url).column(QUERY);
     }
 
     static String differences(final List<String> expected, final List<String> actual) {

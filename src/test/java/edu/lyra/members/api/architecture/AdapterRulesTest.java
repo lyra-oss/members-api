@@ -75,7 +75,7 @@ class AdapterRulesTest {
      *
      * <p>Compliant: {@code SchoolAdapter} depends on {@code SchoolRestMapper} and {@code SchoolView}
      *
-     * <p>Violation: {@code SchoolAdapter} depends on {@code SchoolService}
+     * <p>Violation: {@code SchoolAdapter} depends on {@code SchoolQueryService}
      */
     @ArchTest
     static final ArchRule adaptersOnlyTranslate =

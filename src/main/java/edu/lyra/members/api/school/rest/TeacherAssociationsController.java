@@ -3,8 +3,8 @@ package edu.lyra.members.api.school.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.school.application.ClassroomStaffService;
-import edu.lyra.members.api.school.application.SchoolStaffService;
+import edu.lyra.members.api.school.application.ClassroomStaffQueryService;
+import edu.lyra.members.api.school.application.SchoolStaffQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
@@ -21,9 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class TeacherAssociationsController {
 
-    private final SchoolStaffService    schoolStaff;
-    private final ClassroomStaffService classroomStaff;
-    private final TeacherSummaryAdapter adapter;
+    private final SchoolStaffQueryService    schoolStaff;
+    private final ClassroomStaffQueryService classroomStaff;
+    private final TeacherSummaryAdapter      adapter;
 
     @Operation(summary = "List a school's teachers",
                description = "Returns a page of the teachers of one school.")

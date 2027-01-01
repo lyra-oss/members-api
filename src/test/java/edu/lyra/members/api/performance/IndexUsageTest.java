@@ -3,6 +3,8 @@ package edu.lyra.members.api.performance;
 import java.util.Map;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
+import edu.lyra.members.api.schema.SchemaDatabases;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,10 +18,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.DockerClientFactory;
-
-import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.config.web.ApiBasePath;
-import edu.lyra.members.api.schema.SchemaDatabases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,7 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class IndexUsageTest {
 
     @Autowired private MockMvc            mvc;
-    @Autowired private ApiBasePath        apiBasePath;
+    @Value("${server.servlet.context-path}")
+    private String contextPath;
     @Autowired private StatementCountSeed seed;
     @Autowired private SentStatements     sent;
 
@@ -59,13 +58,13 @@ class IndexUsageTest {
                                final long statements, final String body)
             throws Exception {
         final Map<String, UUID> ids  = this.seed.store();
-        final var               call = ApiRequests.of(this.apiBasePath.contextPath(), role, method, path, body, ids);
+        final var               call = ApiRequests.of(this.contextPath, role, method, path, body, ids);
         this.sent.clear();
 
         this.mvc.perform(call).andExpect(status().is(answer));
 
         assertThat(this.sent.all().isEmpty()).isEqualTo(statements == 0);
-        final QueryPlans plans = new QueryPlans(SchemaDatabases.jdbc(this.url + "?preferQueryMode=simple"));
+        final QueryPlans plans = new QueryPlans(SchemaDatabases.sql(this.url + "?preferQueryMode=simple"));
         assertThat(this.sent.all().stream().filter(sql -> ! plans.readsThatNeedAnIndex(sql).isEmpty()).toList())
                 .as("Statements that read everything").isEmpty();
     }

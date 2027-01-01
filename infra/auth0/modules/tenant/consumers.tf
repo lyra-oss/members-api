@@ -9,6 +9,11 @@ resource "auth0_client" "consumer" {
   grant_types     = ["client_credentials"]
   oidc_conformant = true
 
+  # The one school it reads: the Action puts it in its tokens (action.tf).
+  client_metadata = {
+    school = each.value.school
+  }
+
   jwt_configuration {
     alg = "RS256"
   }

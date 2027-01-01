@@ -19,6 +19,9 @@ import edu.lyra.members.api.config.jpa.ListOrder;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.School;
+import jakarta.persistence.Entity;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.util.function.ThrowingSupplier;
 
@@ -58,12 +61,49 @@ class SortFieldRulesTest {
                          }
                      });
 
+    // A group is one capital letter (ClassroomRequest), which its bytes order as people do.
+    private static final Set<String> ONE_CAPITAL = Set.of("Classroom.group");
+
+    /**
+     * Aurora DSQL compares text byte by byte, so a list sorts a text by its {@code SortKey}.
+     *
+     * <p>Violation: {@code Kid.ORDER} is sortable by a new {@code nickname} that is not in {@code withSortKeys}
+     */
+    @ArchTest
+    static final ArchRule textsAreSortedByTheirKeys =
+            classes().that().areAnnotatedWith(Entity.class).and(DescribedPredicate.describe(
+                             "have a list", type -> type.tryGetField("ORDER").isPresent()))
+                     .should(new ArchCondition<>("sort each text by its key") {
+                         @Override
+                         public void check(final JavaClass type, final ConditionEvents events) {
+                             final Class<?> entity = type.reflect();
+                             sortableIn(entity).stream()
+                                     .filter(field -> isText(entity, field))
+                                     .filter(field -> ! ONE_CAPITAL.contains(type.getSimpleName() + "." + field))
+                                     .forEach(field -> events.add(new SimpleConditionEvent(
+                                             type, queriedBy(entity, field).equals(field + "Order"),
+                                             "%s sorts %s by its bytes".formatted(type.getSimpleName(), field))));
+                         }
+                     });
+
+    private static boolean isText(final Class<?> entity, final String field) {
+        return ThrowingSupplier.of(() -> entity.getDeclaredField(field)).get().getType() == String.class;
+    }
+
+    private static String queriedBy(final Class<?> entity, final String field) {
+        return orderOf(entity).of(PageRequest.of(0, 1, Sort.by(field))).getSort().iterator().next().getProperty();
+    }
+
     private static Set<String> namesOf(final JavaClass model) {
         return model.getFields().stream().map(JavaField::getName).collect(Collectors.toSet());
     }
 
     private static Set<String> sortableIn(final Class<?> entity) {
-        return ThrowingSupplier.of(() -> (ListOrder) entity.getField("ORDER").get(null)).get().sortableFields();
+        return orderOf(entity).sortableFields();
+    }
+
+    private static ListOrder orderOf(final Class<?> entity) {
+        return ThrowingSupplier.of(() -> (ListOrder) entity.getField("ORDER").get(null)).get();
     }
 
 }

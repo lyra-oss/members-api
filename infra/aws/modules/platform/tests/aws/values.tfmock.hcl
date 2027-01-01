@@ -17,11 +17,13 @@ mock_resource "aws_apigatewayv2_api" {
   }
 }
 
-mock_resource "aws_db_instance" {
+mock_resource "aws_cloudformation_stack" {
   defaults = {
-    endpoint           = "members-api.abcdefghijkl.eu-west-1.rds.amazonaws.com:5432"
-    resource_id        = "db-ABCDEFGHIJKL01234"
-    master_user_secret = [{ secret_arn = "arn:aws:secretsmanager:eu-west-1:123456789012:secret:owner" }]
+    outputs = {
+      Arn      = "arn:aws:dsql:eu-west-1:123456789012:cluster/abcdefghijklmnopqrstuvwxyz"
+      Endpoint = "abcdefghijklmnopqrstuvwxyz.dsql.eu-west-1.on.aws"
+      Service  = "com.amazonaws.eu-west-1.dsql-abcd"
+    }
   }
 }
 
@@ -40,5 +42,11 @@ mock_data "aws_region" {
 mock_data "aws_caller_identity" {
   defaults = {
     account_id = "123456789012"
+  }
+}
+
+mock_resource "aws_kms_key" {
+  defaults = {
+    arn = "arn:aws:kms:eu-west-1:123456789012:key/00000000-0000-0000-0000-000000000000"
   }
 }

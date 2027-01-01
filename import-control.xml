@@ -8,7 +8,7 @@
         <!ELEMENT subpackage (allow|disallow|subpackage)*>
         <!ATTLIST subpackage name CDATA #REQUIRED strategyOnMismatch CDATA #IMPLIED regex CDATA #IMPLIED>
         <!ELEMENT allow EMPTY>
-        <!ATTLIST allow pkg CDATA #REQUIRED regex CDATA #IMPLIED>
+        <!ATTLIST allow pkg CDATA #IMPLIED class CDATA #IMPLIED regex CDATA #IMPLIED>
         <!ELEMENT disallow EMPTY>
         <!ATTLIST disallow pkg CDATA #REQUIRED regex CDATA #IMPLIED>
         ]>
@@ -18,6 +18,17 @@
     the same rules; this gate fails at validate time, before any test runs.
 -->
 <import-control pkg="edu.lyra.members.api" strategyOnMismatch="allowed">
+    <!-- The database is asked through JPA, in JPQL: see JpqlRulesTest. -->
+    <disallow pkg="java.sql"/>
+    <disallow pkg="javax.sql"/>
+    <disallow pkg="org.springframework.jdbc"/>
+    <subpackage name="config">
+        <subpackage name="jpa">
+            <!-- What Hibernate's ConnectionProvider answers with: it chooses a connection, and asks nothing on it. -->
+            <allow class="java.sql.Connection"/>
+            <allow class="java.sql.SQLException"/>
+        </subpackage>
+    </subpackage>
     <subpackage name="[a-z]+" regex="true">
         <subpackage name="domain">
             <disallow pkg="edu\.lyra\.members\.api\.[a-z]+\.(application|rest)" regex="true"/>

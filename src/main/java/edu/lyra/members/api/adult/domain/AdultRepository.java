@@ -1,16 +1,12 @@
 package edu.lyra.members.api.adult.domain;
 
-import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
-import org.springframework.data.repository.ListPagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @Transactional
 public interface AdultRepository
-        extends CrudRepository<Adult, UUID>, ListPagingAndSortingRepository<Adult, UUID> {
+        extends CrudRepository<Adult, UUID> {
+
+    @Override
+    boolean existsById(final UUID id);
 
     /**
      * Finds the adult with the given id, if they hold the parent role.
@@ -51,34 +50,6 @@ public interface AdultRepository
      * @return {@code true} if that adult exists and is a parent
      */
     boolean existsByIdAndParentTrue(final UUID id);
-
-    /**
-     * Finds a page of the adults holding the parent role.
-     *
-     * @param pageable the requested page, in the order of {@link Adult#ORDER}
-     *
-     * @return the matching page of parents
-     */
-    Page<Adult> findByParentTrue(final Pageable pageable);
-
-    /**
-     * Finds a page of the adults holding the teacher role.
-     *
-     * @param pageable the requested page, in the order of {@link Adult#ORDER}
-     *
-     * @return the matching page of teachers
-     */
-    Page<Adult> findByTeacherTrue(final Pageable pageable);
-
-    /**
-     * Finds a page of the teachers among the given adults.
-     *
-     * @param ids      the ids of the adults to look among
-     * @param pageable the requested page, in the order of {@link Adult#ORDER}
-     *
-     * @return the matching page of teachers
-     */
-    Page<Adult> findByTeacherTrueAndIdIn(final Collection<UUID> ids, final Pageable pageable);
 
     /**
      * Finds a parent and keeps the row from losing that role while the caller links something to it.

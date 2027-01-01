@@ -1,5 +1,6 @@
 package edu.lyra.members.api;
 
+import java.util.List;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -44,6 +45,15 @@ class CheckChangesCoverageTest {
         // It reads SonarCloud's analysis of a pull request, which only CI makes.
         scripts.remove(SONAR_ISSUES);
         assertThat(scripts).isNotEmpty().allSatisfy(script -> assertThat(CHECKS).contains(script));
+    }
+
+    // In the job that plans the run, which no change skips: any change can bring a file with other line endings.
+    @Test
+    void theLineEndingsAreCheckedForEveryChange() {
+        final String changes = Workflow.named("ci.yml").jobs().get("changes").toString();
+        assertThat(List.of(changes, CHECKS))
+                .hasSize(2)
+                .allSatisfy(runner -> assertThat(runner).contains("scripts/check-line-endings.sh"));
     }
 
     private static Set<String> all(final Pattern pattern, final String text) {

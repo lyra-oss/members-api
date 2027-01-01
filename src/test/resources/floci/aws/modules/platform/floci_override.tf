@@ -1,13 +1,19 @@
-# Floci hands a build the name of a secret where CodeBuild hands it the value (SECRETS_MANAGER), so here Terraform reads
-# the login of the database's owner. Only for an emulator: on AWS this would write the password down in the state.
-# An override replaces all blocks of a kind, so the rest of "environment" is repeated from migrations.tf.
+# Floci knows the address that a login comes from, and not its VPC: here every address that is not private is refused.
+# And its certificate does not cover the database's name inside the network, so here the database has its public one,
+# which leads to the emulator from there too.
+locals {
+  database_outsiders = { NotIpAddress = { "aws:SourceIp" = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"] } }
+  database_host      = aws_cloudformation_stack.database.outputs["Endpoint"]
+}
+
+# The image of migrations.tf from Docker Hub, as the emulator and its databases: outside AWS, ECR Public limits what an
+# address downloads, and GitHub's runners share theirs. An override replaces all blocks of a kind, so the rest of
+# "environment" is repeated from migrations.tf.
 resource "aws_codebuild_project" "migrations" {
   environment {
     type         = "LINUX_CONTAINER"
     compute_type = "BUILD_GENERAL1_SMALL"
-    # The image of migrations.tf from Docker Hub, as the emulator and its database: outside AWS, ECR Public limits what
-    # an address downloads, and GitHub's runners share theirs.
-    image = "maven:3-eclipse-temurin-25"
+    image        = "maven:3-eclipse-temurin-25"
 
     environment_variable {
       name  = "FLYWAY_URL"
@@ -16,12 +22,12 @@ resource "aws_codebuild_project" "migrations" {
 
     environment_variable {
       name  = "FLYWAY_USER"
-      value = local.owner.username
+      value = "admin"
     }
 
     environment_variable {
-      name  = "FLYWAY_PASSWORD"
-      value = local.owner.password
+      name  = local.database_ca_variable
+      value = local.database_ca
     }
   }
 }

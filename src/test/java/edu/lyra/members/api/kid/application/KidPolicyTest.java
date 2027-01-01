@@ -4,12 +4,11 @@ import java.util.UUID;
 
 import edu.lyra.members.api.kid.domain.Kid;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 import org.springframework.security.access.AccessDeniedException;
 
 import static edu.lyra.members.api.config.security.TestAuthentication.authenticateAs;
-
 import static java.util.UUID.randomUUID;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
@@ -66,24 +65,28 @@ class KidPolicyTest
         final Kid  kid       = aKid(parentId, taught);
         when(this.classroomDirectory.isTaughtOrTutoredBy(taught, teacherId)).thenReturn(true);
         authenticateAs(parentId, "parent");
-        assertDoesNotThrow(() -> this.policy.authorizeRead(kid));
+        assertDoesNotThrow(() -> this.policy.authorizeRead(view(kid)));
         authenticateAs(teacherId, "teacher");
-        assertDoesNotThrow(() -> this.policy.authorizeRead(kid));
-        assertDoesNotThrow(() -> this.policy.authorizeRead(aKid(parentId, this.aClassroomDirectedBy(teacherId))));
+        assertDoesNotThrow(() -> this.policy.authorizeRead(view(kid)));
+        assertDoesNotThrow(() -> this.policy.authorizeRead(view(aKid(parentId, this.aClassroomDirectedBy(teacherId)))));
         authenticateAs(randomUUID(), "admin");
-        assertDoesNotThrow(() -> this.policy.authorizeRead(kid));
+        assertDoesNotThrow(() -> this.policy.authorizeRead(view(kid)));
     }
 
     @Test
     void aKidIsNotReadByAnyoneElse() {
-        final Kid enrolled   = aKid(randomUUID(), randomUUID());
-        final Kid unenrolled = aKid(randomUUID(), null);
+        final KidView enrolled   = view(aKid(randomUUID(), randomUUID()));
+        final KidView unenrolled = view(aKid(randomUUID(), null));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
         authenticateAs(randomUUID(), "parent");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
         authenticateAs(randomUUID(), "teacher");
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(enrolled));
         assertThrows(AccessDeniedException.class, () -> this.policy.authorizeRead(unenrolled));
+    }
+
+    private static KidView view(final Kid kid) {
+        return Mappers.getMapper(KidMapper.class).toView(kid);
     }
 
 }

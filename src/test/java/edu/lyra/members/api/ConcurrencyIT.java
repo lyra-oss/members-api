@@ -26,8 +26,8 @@ class ConcurrencyIT
             throws Exception {
         final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
-        this.assertWaitsAndThenFails(() -> this.schoolStaffService.assignTeacher(school, teacher), ADMIN, "admin",
-                                     () -> this.adultService.revokeTeacherRole(teacher),
+        this.assertWaitsAndThenFails(() -> this.schoolStaffCommands.assignTeacher(school, teacher), ADMIN, "admin",
+                                     () -> this.adultCommands.revokeTeacherRole(teacher),
                                      TeacherAssignedToSchoolException.class);
     }
 
@@ -36,10 +36,10 @@ class ConcurrencyIT
             throws Exception {
         final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
-        this.schoolStaffService.assignTeacher(school, teacher);
+        this.schoolStaffCommands.assignTeacher(school, teacher);
         final UUID classroom = this.aClassroomAt(school);
-        this.assertWaitsAndThenFails(() -> this.classroomStaffService.addTeacher(classroom, teacher), ADMIN, "admin",
-                                     () -> this.schoolStaffService.unassignTeacher(school, teacher),
+        this.assertWaitsAndThenFails(() -> this.classroomStaffCommands.addTeacher(classroom, teacher), ADMIN, "admin",
+                                     () -> this.schoolStaffCommands.unassignTeacher(school, teacher),
                                      TeacherAssignedToClassroomException.class);
     }
 
@@ -48,9 +48,9 @@ class ConcurrencyIT
             throws Exception {
         final UUID teacher = this.anAdultWhoIs(false, true);
         final UUID school  = this.aSchool();
-        this.schoolStaffService.assignTeacher(school, teacher);
-        this.assertWaitsAndThenFails(() -> this.schoolStaffService.appointDirector(school, teacher), ADMIN, "admin",
-                                     () -> this.schoolStaffService.unassignTeacher(school, teacher),
+        this.schoolStaffCommands.assignTeacher(school, teacher);
+        this.assertWaitsAndThenFails(() -> this.schoolStaffCommands.appointDirector(school, teacher), ADMIN, "admin",
+                                     () -> this.schoolStaffCommands.unassignTeacher(school, teacher),
                                      TeacherIsDirectorException.class);
     }
 

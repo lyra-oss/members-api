@@ -19,16 +19,16 @@ client) is written once. It sets an environment up and nothing else: no accounts
   in `deployments.tfdeploy.hcl`. The application is the tenant's machine-to-machine one for the Management API, with
   the `read`, `create`, `update` and `delete` scopes of every resource the module manages (including
   `connections_options`, `client_credentials` and `client_grants`; a missing one shows up as a 403, or as a plan that
-  never settles). The consumers' grants are only made once a consumer is listed (README, "Applications that call on
-  their own behalf").
+  never settles). The consumers' grants are only made once a consumer is listed
+  ([Authorization](authorization.md#applications-that-call-on-their-own-behalf)).
 - `./scripts/auth0-stack.sh plan` uploads the Stack speculatively and prints what it would change;
   `./scripts/auth0-stack.sh apply` uploads it, approves the rounds Stacks needs and waits for it to converge (it gives
   up after 12 rounds). Both fail when HCP Terraform refuses a request for half a minute. A Stack hides its sensitive
   values from HCP's API, so nothing secret is read back from it.
-- The Stack's Terraform version is in `infra/auth0/.terraform-version`; the workflows install the same one. What several
-  files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the connection
-  name) is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`: change them
-  together.
+- Each Stack's Terraform version is in the `.terraform-version` beside it; the workflows install the same one. What
+  several files pin or repeat (that version, the providers' constraints, the API audience, the tenant domain, the
+  connection name) is held together by `TerraformPinsConsistencyTest` and `AuthorizationServerConsistencyTest`:
+  change them together.
 
 The development tenant's test accounts and the client the tests log in with are a separate root,
 `infra/auth0/test-users` (module `modules/test-users`), applied after the Stack because it finds the tenant's connection
@@ -55,6 +55,9 @@ Everything is in one organization and one project of HCP Terraform. GitHub Actio
 | `TF_API_TOKEN`                 | Secret, also for Dependabot        | A team token, for the Auth0 development tenant |
 | `TF_DEPLOY_TOKEN`              | Secret of environments, never else | Another one, for what only `main` changes      |
 
+A run that Dependabot starts reads the Dependabot secrets and none of Actions, and the tests of its pull requests need
+`TF_API_TOKEN`: add it in both places (Settings, Secrets and variables, *Actions* and *Dependabot*), and renew both.
+
 The organization must have *Stacks* enabled (Settings, General). `TF_DEPLOY_TOKEN` is a secret of
 [the environments](#the-environments) `staging` and `production`, which take `main` alone
 (`DeployTokenConsistencyTest`). Never add it to the repository's secrets. Two tokens can be revoked one by one, and the
@@ -67,9 +70,27 @@ AWS without its approval. Decide again before production exists, or a tenant wit
 to close it:
 
 - A second organization, which is free, for the GitHub settings and AWS, with a project of the same name. Its name goes
-  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`; the code stays as it is.
+  in `TF_CLOUD_DEPLOY_ORGANIZATION` and a token of its own in `TF_DEPLOY_TOKEN`. The plan of a pull request then needs
+  another way to plan `infra/github`, as `TF_API_TOKEN` no longer reaches it.
 - The plan *Essentials*, which is paid, with a team for `TF_API_TOKEN` that reaches nothing but the development tenant.
   That takes a project of its own, and a change of the workflows.
+
+## No apply without a plan
+
+The plan is the approval. A change of Terraform is planned in its pull request, and again in the merge queue, on the
+commit that becomes `main`: a plan that fails stops the merge. On `main`, each job that applies first asks GitHub
+whether that plan succeeded on its commit (`scripts/require-terraform-plan.sh`), and applies nothing otherwise. A commit
+that did not come through the queue has no plan: take the change through a pull request, or run `terraform apply` by
+hand, which shows its plan and asks. What `main` applies is a new plan of the same commit, so it can differ from the one
+of the queue if the tenant or the settings changed in between.
+
+A pull request whose plan changes a resource gets a comment that lists them (`scripts/comment-terraform-plan.sh`), so
+that whoever reads it knows that it reaches the infrastructure. It is replaced at each push, and deleted once a plan
+changes nothing. Their values are in the run that it links to.
+
+This covers the Auth0 Stack, the test users and `infra/github`. **It does not cover AWS yet**: a deployment and a
+retirement apply with nobody having seen a plan ([below](#the-application-on-aws)). Decide how before `AWS_DEPLOY` is
+`true`.
 
 ## GitHub settings
 
@@ -150,13 +171,15 @@ with that token the queue would wait for its checks until it gives up.
 
 ## The application on AWS
 
-[`infra/aws`](../infra/aws) is everything on AWS: two roots, each applied in an HCP Terraform workspace of its own, over
-three modules. No AWS account exists yet, so nothing of it is applied.
+[`infra/aws`](../infra/aws) is everything on AWS: the image registry, a root applied in an HCP Terraform workspace, and
+the environments, a [Stack](https://developer.hashicorp.com/terraform/language/stacks) with one deployment for each. No
+AWS account exists yet, so nothing of it is applied.
 
-| Root          | Workspace                                       | AWS account       | Holds                                          |
-|---------------|-------------------------------------------------|-------------------|------------------------------------------------|
-| `registry`    | `members-api-registry`                          | the registry's    | the images of every release                    |
-| `environment` | `members-api-staging`, `members-api-production` | the environment's | what its live versions share, and each of them |
+| What                          | In HCP Terraform                      | AWS account       | Holds                          |
+|-------------------------------|---------------------------------------|-------------------|--------------------------------|
+| `registry`                    | the workspace `members-api-registry`  | the registry's    | the images of every release    |
+| `infra/aws/*.tfcomponent.hcl` | the Stack `members-api`, a deployment | the environment's | what its live versions share,  |
+|                               | for each environment                  |                   | and each of them               |
 
 [`modules/registry`](../infra/aws/modules/registry) is the ECR repository of the images, since Lambda only runs an image
 from a registry of its own Region, the role with which CI pushes to it, and what lets the environments' accounts pull
@@ -167,39 +190,58 @@ image is gone stops working.
 
 | File                                  | What it creates                                                                   |
 |---------------------------------------|-----------------------------------------------------------------------------------|
-| `database.tf`                         | a PostgreSQL database in RDS, encrypted, with a week of backups                   |
+| `database*.tf`                        | an Aurora DSQL cluster, its address in the network, its own KMS key and its URL   |
+| `backup.tf`                           | a daily copy of the database in AWS Backup, kept for five weeks                   |
 | `gateway.tf`                          | an API Gateway HTTP API, to which each version adds its path                      |
 | `migrations.tf`, `migrations-role.tf` | a CodeBuild project that migrates the database, and the role it runs as           |
-| `network.tf`, `firewall.tf`           | the network around them: only the functions and the migrations reach the database |
+| `network.tf`, `firewall.tf`           | the network around them: who reaches the database                                 |
 
 [`modules/service`](../infra/aws/modules/service) is one live version, such as `v0`: a Lambda function made from the
 container image, the role it runs as, and the routes that send it the requests for `/v0` and under it.
 
-The `environment` root takes what runs in `services`, for each version the release and its commit, such as `{ v0 = {
-release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs stops. Terraform
-starts the [migration step](../README.md#the-migration-step) of a version's release inside the network, waits for it,
-and only then changes its function. If a migration fails, the run stops there: the function stays as it was, and the
-next run tries again. A version left out of `services` is removed, its function and its path, but not the data.
+[`modules/environment`](../infra/aws/modules/environment) is one environment: both of them. The Stack has it as its one
+component, so staging and production are the same code, and their deployments (`deployments.tfdeploy.hcl`) differ in
+the account and the token issuer alone. It takes what runs in `services`, for each version the release and its commit,
+such as `{ v0 = { release = "0.1.0", commit = "<full hash>" } }`. It has no default: a run that does not say what runs
+stops. Terraform starts the [migration step](database.md#the-migration-step) of a version's release inside the network,
+waits for it, and only then changes its function. If a migration fails, the run stops there: the function stays as it
+was, and the next run tries again. A version left out of `services` is removed, its function and its path, but not the
+data.
 
-Nobody handles a password:
+### How a deployment reaches an environment
 
-- **The application** logs in to the database as `members_api` with IAM. The function's role signs a token that RDS
-  takes as the password for 15 minutes (`IamDatabaseLogin`). It does so when it runs on AWS (`AWS_REGION` is set) and
-  `SPRING_DATASOURCE_PASSWORD` is not.
-- **The migrations** log in as the owner of the tables. RDS makes up that password, keeps it in Secrets Manager and
-  changes it every week. CodeBuild reads it when a build starts; the application's role cannot.
+An upload of the Stack makes a run for **every** deployment, so it has to say what each of them runs.
+`scripts/release/Deploy.java` reads that from the outputs of each deployment's last run, writes it to
+`releases.tfdeploy.hcl` (git does not keep it), and has `scripts/aws-stack.sh` upload, apply the run of the environment
+that it deploys to, and cancel the others. The script approves its own plan, and refuses one that deletes anything of a
+live version that nobody asked to remove. One change of the Stack runs at a time (`deploy-aws`).
 
-Nor can another server take the place of the database to read what they send it. Both connect with
-`sslmode=verify-full`: the certificate of the server must be for the name of the database and come from its CA. AWS has
-[one CA for each Region](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html); its certificate
-is beside `database.tf`, which puts it in the URL. To use another CA, change that file and `ca_cert_identifier`.
+A deployment to production first applies staging from the same commit, with what staging runs, and checks that every
+version there answers. Only then does it ask for production's approval.
 
-The database writes to CloudWatch too (`/aws/rds/instance/members-api/postgresql`), with the settings in
-`database.tf`: each statement that takes more than half a second, with its time, which is how a missing index or a table
-that has grown shows with real data. The statement has placeholders where its values were, and an error says what failed
-without the value (`DatabaseLogPrivacyTest` proves both against PostgreSQL). So a `DETAIL`, which would say which key
-was taken or which queries were in a deadlock, is not there either. An error whose message itself quotes what it could
-not read still does.
+The outputs come from the description of a run, whose content HashiCorp does not document, and no run of this Stack
+has reached HCP Terraform yet: the first deployment is also the first proof of `aws-stack.sh`.
+
+There is no password anywhere:
+
+- **The application** logs in to the database as `members_api`. AWS's JDBC driver signs each login with the function's
+  role, which may only `dsql:DbConnect`: as a database user that the role was given, and the migration step gives it
+  that one.
+- **The migrations** log in as `admin`, the owner of the tables, signed with the role of the CodeBuild project, the one
+  role of the application with `dsql:DbConnectAdmin`.
+
+The database has no address on the internet that it answers. It refuses every login that does not come through its
+address in the network (its resource policy, `aws:SourceVpc`), whatever IAM permissions the caller has. Only the
+account's root user is exempt:
+[no resource policy limits it](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/resource-based-policies.html).
+Nor can another server take its place to read what the function and the migrations send it: both connect with
+`sslmode=verify-full`, so the certificate of the server must be for the name of the database and come from
+[Amazon's root CA](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/configure-root-certificates.html), whose
+certificate is beside `database-login.tf` and reaches them in `DATABASE_CA_CERTIFICATE`, which the URL names.
+
+The database writes no log of statements. Aurora DSQL can
+[deliver audit records](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/audit-logging-iam.html); this setup
+does not turn them on, since they hold the values of the statements, which here are personal data.
 
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
@@ -209,57 +251,77 @@ That is one of the settings that the application has only on AWS, at the end of
 [`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it
 runs on Lambda, so Terraform has nothing to say about them.
 
+The database is [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html): a
+serverless database that speaks PostgreSQL's protocol and a part of its SQL, with copies of the data in three zones.
+There is no instance to size or to stop: AWS bills what the statements use and what is stored
+([current prices](https://aws.amazon.com/rds/aurora/dsql/pricing/)). The application's code does not know that it is
+there: Terraform gives the function the URL, the driver and the Hibernate dialect (`modules/platform/outputs.tf`).
+Terraform creates the cluster through CloudFormation (`database.tf`), since its AWS providers cannot turn on
+point-in-time recovery yet.
+
+The database has a KMS key of its own, which rotates every 90 days. AWS bills it
+[by the month](https://aws.amazon.com/kms/pricing/), and for more after each of its first two rotations. The cluster
+restores its data as it was at any moment of the last 7 days, also for that long after it is deleted. Besides that,
+[AWS Backup](https://aws.amazon.com/backup/pricing/) takes a copy each day and keeps it for 35 days, which stays when
+the cluster is deleted and is billed by what it holds. So what is removed from the database can stay in a copy for
+those 35 days.
+
+A restore makes a new cluster.
+[A point-in-time restore](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/point-in-time-recovery.html) gives
+it the source's resource policy, KMS key and deletion protection. One from an AWS Backup copy gives it AWS's default
+settings instead: before anybody uses it, set the policy again, or it accepts a login from anywhere that IAM allows.
+
+The database's address in the network is a VPC endpoint in two zones, which AWS bills by the hour
+([PrivateLink prices](https://aws.amazon.com/privatelink/pricing/)).
+
 A function reads the token issuer's keys from the internet, and the migrations their source, which takes a NAT gateway
 from inside a network: AWS bills it by the hour, also when nobody uses the API.
 
 ## The AWS accounts
 
 There is no AWS account yet. Until then the integration tests apply all of this to an emulator (see
-[Testing](../README.md#testing)). When there are accounts, one for the registry and one for each environment, do this
+[Testing](testing.md)). When there are accounts, one for the registry and one for each environment, do this
 once:
 
 1. **Let HCP Terraform and GitHub into each account.** Nothing can log in before that, so a person has to do it. Open
    CloudShell in the AWS console of the account, as an administrator, and run this with the organization and project of
-   HCP Terraform, and the account's workspace from the table above. It creates no key: AWS trusts the tokens the two
-   make for each run and job (`infra/aws/trust.yml`).
+   HCP Terraform, and `Account` as `registry`, `staging` or `production`. It creates no key: AWS trusts the tokens the
+   two make for each run and job (`infra/aws/trust.yml`).
 
    ```shell
    curl -fsSLO https://raw.githubusercontent.com/lyra-oss/members-api/main/infra/aws/trust.yml
    aws cloudformation deploy --stack-name hcp-terraform --template-file trust.yml \
-     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...' Workspace='...'
+     --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Organization='...' Project='...' Account='...'
    aws cloudformation describe-stacks --stack-name hcp-terraform --query 'Stacks[0].Outputs' --output table
    ```
 
-2. **Create the two workspaces** in that organization and project: CLI-driven, with remote execution and Terraform
-   1.17.3, and the environment's with the tag `members-api-environment`. Set the working directory of each to its root
-   (`infra/aws/registry`, `infra/aws/environment`): without it, HCP Terraform receives the root alone, not the modules
-   beside it. Each needs these environment variables, with the roles that the last command above printed in its account.
+   The registry's account gets a role for plans, which can only read, and one for applies. An environment's account gets
+   one role for its deployment of the Stack, which reads, and changes only when the token says that the run is an apply.
 
-   | Variable                 | Value                                                                           |
-   |--------------------------|---------------------------------------------------------------------------------|
-   | `TFC_AWS_PROVIDER_AUTH`  | `true`                                                                          |
-   | `TFC_AWS_PLAN_ROLE_ARN`  | `PlanRole`, which can only read: what a plan uses                               |
-   | `TFC_AWS_APPLY_ROLE_ARN` | `ApplyRole`: all but identities outside `members-api*`, and no other commands  |
+2. **Create the registry's workspace** in that organization and project: CLI-driven, with remote execution, Terraform
+   1.17.3 and the working directory `infra/aws/registry`, without which HCP Terraform receives the root alone, not the
+   module beside it. It needs these variables, with the roles that the last command above printed:
 
-   And these Terraform variables, but for `services`, which a deployment sets:
+   | Variable                  | Kind        | Value                                                              |
+   |---------------------------|-------------|--------------------------------------------------------------------|
+   | `TFC_AWS_PROVIDER_AUTH`   | environment | `true`                                                             |
+   | `TFC_AWS_PLAN_ROLE_ARN`   | environment | `PlanRole`                                                         |
+   | `TFC_AWS_APPLY_ROLE_ARN`  | environment | `ApplyRole`: all but identities outside `members-api*`             |
+   | `environment_account_ids` | Terraform   | The accounts of the environments, as a list                        |
 
-   | Workspace              | Variable                  | Value                                               |
-   |------------------------|---------------------------|-----------------------------------------------------|
-   | `members-api-registry` | `environment_account_ids` | The accounts of the environments, as a list         |
-   | `members-api-staging`  | `environment`             | `staging`                                           |
-   | `members-api-staging`  | `image_repository`        | The registry's output `repository_url`              |
+3. **Create the Stack** `members-api` in the organization of `TF_CLOUD_DEPLOY_ORGANIZATION`, which needs *Stacks*
+   enabled too, and in the project, without a repository: the workflows upload it.
 
-3. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
+   ```shell
+   terraform stacks create -organization-name='...' -project-name='...' -stack-name=members-api
+   ```
 
-Production is the same once more, later: `trust.yml` in its account and the workspace `members-api-production`, with its
-account added to the registry's `environment_account_ids`. Its workspace takes these Terraform variables:
+4. **Name staging's account** in place of the zeros of `infra/aws/deployments.tfdeploy.hcl`.
+5. **Turn deployment on**: set the repository variable `AWS_DEPLOY` to `true`.
 
-| Variable            | Value                                                                                    |
-|---------------------|------------------------------------------------------------------------------------------|
-| `environment`       | `production`                                                                             |
-| `image_repository`  | The registry's output `repository_url`                                                   |
-| `issuer`            | `https://<domain>/` of production's own Auth0 tenant, never the development one          |
-| `database_multi_az` | Optional, `false` by default: `true` keeps a standby database in another zone, for money |
-
-Then set the repository variable `AWS_PRODUCTION` to `true`, after [the GitHub settings](#github-settings): without a
-required reviewer on the environment `production`, a deployment to it stops.
+Production is the same once more, later: `trust.yml` with `Account=production`, its account added to the registry's
+`environment_account_ids`, and a block `deployment "production"` in `deployments.tfdeploy.hcl`, like staging's, with
+`environment = "production"`, its account, `local.services.production` and as `issuer` the `https://<domain>/` of
+production's own Auth0 tenant, never the development one. Then set the repository variable `AWS_PRODUCTION` to `true`,
+after [the GitHub settings](#github-settings): without a required reviewer on the environment `production`, a
+deployment to it stops.

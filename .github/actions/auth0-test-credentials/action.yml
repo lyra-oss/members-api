@@ -33,6 +33,11 @@ runs:
         TF_CLOUD_PROJECT: ${{ inputs.project }}
         TF_TOKEN_app_terraform_io: ${{ inputs.token }}
       run: |
+        if [ -z "$TF_TOKEN_app_terraform_io" ]; then
+          echo "::error::The HCP Terraform token is empty. A run that Dependabot starts reads the Dependabot secrets," \
+            "not those of Actions: TF_API_TOKEN must be in both (docs/infrastructure.md)."
+          exit 1
+        fi
         terraform -chdir=infra/auth0/test-users init
         client_id=$(terraform -chdir=infra/auth0/test-users output -raw test_client_id)
         passwords=$(terraform -chdir=infra/auth0/test-users output -json test_user_passwords)

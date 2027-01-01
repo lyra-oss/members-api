@@ -28,7 +28,7 @@ class ClassroomCreationServiceTest
         final UUID unknownSchool = UUID.randomUUID();
         when(this.schoolRepository.findById(unknownSchool)).thenReturn(Optional.empty());
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", unknownSchool, null);
-        assertThrows(UnresolvableReferenceException.class, () -> this.service.create(command));
+        assertThrows(UnresolvableReferenceException.class, () -> this.commands.create(command));
     }
 
     @Test
@@ -38,7 +38,7 @@ class ClassroomCreationServiceTest
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.adultDirectory.lockIfTeacher(unknownTutor)).thenReturn(false);
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", school.getId(), unknownTutor);
-        assertThrows(UnresolvableReferenceException.class, () -> this.service.create(command));
+        assertThrows(UnresolvableReferenceException.class, () -> this.commands.create(command));
     }
 
     @Test
@@ -48,7 +48,7 @@ class ClassroomCreationServiceTest
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeCreate(school);
         final CreateClassroomCommand command =
                 new CreateClassroomCommand(3, "A", school.getId(), UUID.randomUUID());
-        assertThrows(AccessDeniedException.class, () -> this.service.create(command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.create(command));
         verifyNoInteractions(this.adultDirectory);
         verify(this.classroomRepository, never()).save(any());
     }
@@ -58,7 +58,7 @@ class ClassroomCreationServiceTest
         final School school = aSchool();
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
-        final ClassroomView view = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), null));
+        final ClassroomView view = this.commands.create(new CreateClassroomCommand(3, "A", school.getId(), null));
         assertEquals(3, view.course());
         assertEquals("A", view.group());
     }
@@ -69,7 +69,7 @@ class ClassroomCreationServiceTest
         final UUID   tutor  = aTeacherAt(aSchool());
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         final CreateClassroomCommand command = new CreateClassroomCommand(3, "A", school.getId(), tutor);
-        assertThrows(SchoolMismatchException.class, () -> this.service.create(command));
+        assertThrows(SchoolMismatchException.class, () -> this.commands.create(command));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -79,7 +79,7 @@ class ClassroomCreationServiceTest
         final UUID   tutor  = aTeacherAt(school);
         when(this.schoolRepository.findById(school.getId())).thenReturn(Optional.of(school));
         when(this.classroomRepository.save(any(Classroom.class))).thenAnswer(inv -> inv.getArgument(0));
-        final ClassroomView view = this.service.create(new CreateClassroomCommand(3, "A", school.getId(), tutor));
+        final ClassroomView view = this.commands.create(new CreateClassroomCommand(3, "A", school.getId(), tutor));
         assertEquals(3, view.course());
         assertEquals(tutor, view.tutorId());
         final ArgumentCaptor<Classroom> saved = ArgumentCaptor.forClass(Classroom.class);

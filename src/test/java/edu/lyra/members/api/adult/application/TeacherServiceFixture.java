@@ -2,6 +2,7 @@ package edu.lyra.members.api.adult.application;
 
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.TeacherScope;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -22,16 +23,23 @@ abstract class TeacherServiceFixture {
 
     @Mock
     AdultRepository adultRepository;
+    @Mock
+    AdultViewRepository views;
+
+    @Mock
+    TeacherScope scope;
 
     TeacherPolicy policy;
 
-    TeacherService service;
+    TeacherQueryService   queries;
+    TeacherCommandService commands;
 
     @BeforeEach
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy = mock(TeacherPolicy.class);
-        this.service = new TeacherService(this.adultRepository, this.mapper, this.policy);
+        this.queries = new TeacherQueryService(this.views, this.scope);
+        this.commands = new TeacherCommandService(this.adultRepository, this.mapper, this.policy);
     }
 
     @AfterEach

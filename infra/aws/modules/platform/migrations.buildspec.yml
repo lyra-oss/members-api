@@ -7,6 +7,8 @@ phases:
     commands:
       - |
         set -euo pipefail
+        # It goes into SQL. The emulator of the tests runs this script with "sh", which has no "[[".
+        bash -c '[[ $1 =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9_+=,.@-]+$ ]]' check "$FUNCTION_ROLE_ARN"
         ${indent(8, trimspace(fetch))}
         # Stops if the database has a migration that neither a release, candidates included, nor main has: somebody
         # migrated it with other files.
@@ -27,6 +29,15 @@ phases:
         done
         # Where two of them differ, what this release has counts.
         cp src/main/resources/db/migration/* /tmp/history/src/main/resources/db/migration/
-        (cd /tmp/history && ./mvnw -B -ntp -Dmaven.build.cache.enabled=false flyway:validate \
-          '-Dflyway.ignoreMigrationPatterns=*:pending')
-        ./mvnw -B -ntp -Dmaven.build.cache.enabled=false flyway:migrate
+        flyway() {
+          ./mvnw -B -ntp -Dmaven.build.cache.enabled=false -Dflyway.placeholders.async=async "$@"
+        }
+        (cd /tmp/history && flyway flyway:validate '-Dflyway.ignoreMigrationPatterns=*:pending')
+        # After the migrations, whether there were any: gives the application's database user to the function's role.
+        mkdir /tmp/grant
+        echo "AWS IAM GRANT members_api TO '$FUNCTION_ROLE_ARN';" > /tmp/grant/afterMigrate.sql
+        # Aurora DSQL records a migration that fails, and Flyway then refuses to run again until "repair" removes the
+        # record. Only where every file is, so that it takes no migration of another release for a missing one.
+        flyway flyway:migrate \
+          -Dflyway.locations=filesystem:src/main/resources/db/migration,filesystem:/tmp/grant ||
+          { (cd /tmp/history && flyway flyway:repair); exit 1; }

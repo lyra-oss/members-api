@@ -58,6 +58,7 @@ unit_tests() { maven test jacoco:report; }
 k6_types() { (cd src/test/k6 && npm ci --ignore-scripts && npm run typecheck); }
 
 check "formatting" java maven -q validate editorconfig:check
+check "line endings" git ./scripts/check-line-endings.sh
 if needs lint; then
   check "workflows" curl workflows
   check "shell scripts" shellcheck shell_scripts

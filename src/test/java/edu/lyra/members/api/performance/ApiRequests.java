@@ -4,23 +4,21 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import edu.lyra.members.api.config.security.TestClaims;
+import lombok.experimental.UtilityClass;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import edu.lyra.members.api.config.security.TokenClaims;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /** The requests of {@code statement-budgets.csv}: a role, a method, a path and a body with the seeded records' ids. */
-final class ApiRequests {
+@UtilityClass
+class ApiRequests {
 
     static final String BUDGETS = "/performance/statement-budgets.csv";
-
-    private ApiRequests() {
-    }
 
     static MockHttpServletRequestBuilder of(final String contextPath, final String role, final String method,
                                             final String path, final String body, final Map<String, UUID> ids) {
@@ -42,7 +40,7 @@ final class ApiRequests {
         final UUID person = "parent".equals(role) || "teacher".equals(role) ? ids.get(role) : UUID.randomUUID();
         final Stream<String> scopes = Stream.of("schools", "classrooms", "kids", "adults", "parents", "teachers")
                 .flatMap(of -> Stream.of("read", "create", "update", "delete").map(to -> "SCOPE_" + of + '.' + to));
-        return jwt().jwt(builder -> builder.claim(TokenClaims.ID, person.toString()))
+        return jwt().jwt(builder -> builder.claim(TestClaims.ID, person.toString()))
                     .authorities(Stream.concat(scopes, "admin".equals(role) ? Stream.of("ROLE_admin") : Stream.empty())
                                        .map(SimpleGrantedAuthority::new).toArray(SimpleGrantedAuthority[]::new));
     }

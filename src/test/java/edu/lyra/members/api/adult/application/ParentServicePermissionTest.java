@@ -25,16 +25,19 @@ class ParentServicePermissionTest
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
         return Stream.of(
-                useCase("findById", s -> s.findById(id), PARENTS_READ),
-                useCase("findAll", s -> s.findAll(Pageable.ofSize(1)), PARENTS_READ, ADULTS_READ),
-                useCase("register", s -> s.register(new RegisterAdultCommand("Marta", "Ibáñez", "marta@example.com")), PARENTS_CREATE),
-                useCase("update", s -> s.update(id, new UpdateAdultCommand("Marta", null, null)), PARENTS_UPDATE),
-                useCase("delete", s -> s.delete(id), PARENTS_DELETE));
+                useCase("findById", s -> s.queries.findById(id), PARENTS_READ),
+                useCase("findAll", s -> s.queries.findAll(Pageable.ofSize(1)), PARENTS_READ, ADULTS_READ),
+                useCase("register",
+                        s -> s.commands.register(new RegisterAdultCommand("Marta", "Ibáñez", "marta@example.com")),
+                        PARENTS_CREATE),
+                useCase("update", s -> s.commands.update(id, new UpdateAdultCommand("Marta", null, null)),
+                        PARENTS_UPDATE),
+                useCase("delete", s -> s.commands.delete(id), PARENTS_DELETE));
     }
 
     private static Arguments useCase(
             final String method,
-            final Consumer<ParentService> call,
+            final Consumer<ParentServiceFixture> call,
             final Permission... required
     ) {
         return argumentSet(method, call, required);
@@ -42,9 +45,9 @@ class ParentServicePermissionTest
 
     @ParameterizedTest
     @MethodSource("useCases")
-    void refusesACallerWithoutItsPermissions(final Consumer<ParentService> call, final Permission[] required) {
-        assertRefusedWithoutAnyOf(() -> call.accept(this.service), required);
-        verifyNoInteractions(this.adultRepository);
+    void refusesACallerWithoutItsPermissions(final Consumer<ParentServiceFixture> call, final Permission[] required) {
+        assertRefusedWithoutAnyOf(() -> call.accept(this), required);
+        verifyNoInteractions(this.adultRepository, this.views);
     }
 
 }

@@ -1,17 +1,14 @@
 package edu.lyra.members.api.config.jpa;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import edu.lyra.members.api.adult.domain.Adult;
-import edu.lyra.members.api.school.domain.Classroom;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,36 +46,11 @@ class PaginationTeachersTest
     }
 
     @Test
-    void aClassroomsTeachingStaffIsPagedByName() {
-        final Set<UUID> staff = Set.copyOf(this.classroomStaffIds);
-        assertPaging("a classroom's teaching staff", this.classroomStaffIds,
-                     page -> this.adultRepository.findByTeacherTrueAndIdIn(staff, inOrder(Adult.ORDER, page)),
-                     Adult::getId);
-    }
-
-    @Test
-    void aSchoolsTeachersArePagedByName() {
-        final Set<UUID> staff = this.staffMemberRepository.findTeacherIdsBySchoolId(this.schoolId);
-        assertPaging("a school's teachers", this.schoolTeacherIds,
-                     page -> this.adultRepository.findByTeacherTrueAndIdIn(staff, inOrder(Adult.ORDER, page)),
-                     Adult::getId);
-    }
-
-    @Test
-    void allTeachersArePagedByName() {
-        assertPaging("teachers", this.schoolTeacherIds,
-                     page -> this.adultRepository.findByTeacherTrue(inOrder(Adult.ORDER, page)), Adult::getId);
-    }
-
-    @Test
-    void aSchoolsClassroomsArePagedAtAConstantCost() {
-        final List<UUID> classrooms =
-                this.classroomRepository.findBySchoolId(this.schoolId, Classroom.ORDER.of(PageRequest.of(0, 10)))
-                                        .map(Classroom::getId).getContent();
-        this.entityManager.clear();
-        assertPaging("a school's classrooms", classrooms,
-                     page -> this.classroomRepository.findBySchoolId(this.schoolId, inOrder(Classroom.ORDER, page)),
-                     Classroom::getId);
+    void aTeacherHasTheClassroomsTheyTutorAndTheOnesTheyTeach() {
+        final Set<UUID> theirs = Set.of(this.classroomId);
+        assertEquals(theirs, this.classroomRepository.findIdsTaughtOrTutoredBy(this.tutorId));
+        assertEquals(theirs, this.classroomRepository.findIdsTaughtOrTutoredBy(this.staffTeacherId));
+        assertEquals(Set.of(), this.classroomRepository.findIdsTaughtOrTutoredBy(this.parentId));
     }
 
 }

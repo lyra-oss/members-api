@@ -28,31 +28,31 @@ class ClassroomServiceTest
     @Test
     void findByIdReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.findById(id));
+        when(this.views.findViewById(id)).thenReturn(Optional.empty());
+        assertEquals(Optional.empty(), this.queries.findById(id));
     }
 
     @Test
     void findByIdReturnsTheViewWhenTheClassroomExists() {
         final UUID      id        = UUID.randomUUID();
         final Classroom classroom = aClassroom(aSchool());
-        when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
-        assertEquals(3, this.service.findById(id).orElseThrow().course());
+        when(this.views.findViewById(id)).thenReturn(Optional.of(this.mapper.toView(classroom)));
+        assertEquals(3, this.queries.findById(id).orElseThrow().course());
     }
 
     @Test
     void findAllReturnsAPageOfViews() {
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.classroomRepository.findAll(Classroom.ORDER.of(pageable))).thenReturn(
-                new PageImpl<>(List.of(aClassroom(aSchool()))));
-        assertEquals("A", this.service.findAll(pageable).getContent().getFirst().group());
+        when(this.views.findViewsBy(Classroom.ORDER.of(pageable))).thenReturn(
+                new PageImpl<>(List.of(this.mapper.toView(aClassroom(aSchool())))));
+        assertEquals("A", this.queries.findAll(pageable).getContent().getFirst().group());
     }
 
     @Test
     void updateReturnsEmptyWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.classroomRepository.findById(id)).thenReturn(Optional.empty());
-        assertEquals(Optional.empty(), this.service.update(id, new UpdateClassroomCommand(4, "B")));
+        assertEquals(Optional.empty(), this.commands.update(id, new UpdateClassroomCommand(4, "B")));
     }
 
     @Test
@@ -61,7 +61,7 @@ class ClassroomServiceTest
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
         when(this.classroomRepository.save(classroom)).thenReturn(classroom);
-        final ClassroomView view = this.service.update(id, new UpdateClassroomCommand(4, "B")).orElseThrow();
+        final ClassroomView view = this.commands.update(id, new UpdateClassroomCommand(4, "B")).orElseThrow();
         verify(this.policy).authorizeUpdate(classroom);
         assertEquals(4, view.course());
         assertEquals("B", view.group());
@@ -74,7 +74,7 @@ class ClassroomServiceTest
         when(this.classroomRepository.findById(id)).thenReturn(Optional.of(classroom));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeUpdate(classroom);
         final UpdateClassroomCommand command = new UpdateClassroomCommand(4, "B");
-        assertThrows(AccessDeniedException.class, () -> this.service.update(id, command));
+        assertThrows(AccessDeniedException.class, () -> this.commands.update(id, command));
         verify(this.classroomRepository, never()).save(any());
     }
 
@@ -82,7 +82,7 @@ class ClassroomServiceTest
     void deleteReturnsFalseWhenTheClassroomDoesNotExist() {
         final UUID id = UUID.randomUUID();
         when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.empty());
-        assertFalse(this.service.delete(id));
+        assertFalse(this.commands.delete(id));
     }
 
     @Test
@@ -90,7 +90,7 @@ class ClassroomServiceTest
         final UUID      id        = UUID.randomUUID();
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.of(classroom));
-        assertTrue(this.service.delete(id));
+        assertTrue(this.commands.delete(id));
         verify(this.policy).authorizeDelete(classroom);
         verify(this.classroomRepository).delete(classroom);
     }
@@ -101,15 +101,15 @@ class ClassroomServiceTest
         final Classroom classroom = aClassroom(aSchool());
         when(this.classroomRepository.findForUpdate(id)).thenReturn(Optional.of(classroom));
         doThrow(new AccessDeniedException("nope")).when(this.policy).authorizeDelete(classroom);
-        assertThrows(AccessDeniedException.class, () -> this.service.delete(id));
+        assertThrows(AccessDeniedException.class, () -> this.commands.delete(id));
         verify(this.classroomRepository, never()).delete(any());
     }
 
     @Test
     void findBySchoolReturnsEmptyWhenTheSchoolDoesNotExist() {
         final UUID schoolId = UUID.randomUUID();
-        when(this.schoolRepository.existsById(schoolId)).thenReturn(false);
-        assertEquals(Optional.empty(), this.service.findBySchool(schoolId, PageRequest.of(0, 20)));
+        when(this.schools.existsById(schoolId)).thenReturn(false);
+        assertEquals(Optional.empty(), this.queries.findBySchool(schoolId, PageRequest.of(0, 20)));
     }
 
     @Test
@@ -117,10 +117,10 @@ class ClassroomServiceTest
         final School   school   = aSchool();
         final UUID     schoolId = school.getId();
         final Pageable pageable = PageRequest.of(0, 20);
-        when(this.schoolRepository.existsById(schoolId)).thenReturn(true);
-        when(this.classroomRepository.findBySchoolId(schoolId, Classroom.ORDER.of(pageable)))
-                .thenReturn(new PageImpl<>(List.of(aClassroom(school))));
-        assertEquals(3, this.service.findBySchool(schoolId, pageable).orElseThrow().getContent().getFirst().course());
+        when(this.schools.existsById(schoolId)).thenReturn(true);
+        when(this.views.findViewsBySchoolId(schoolId, Classroom.ORDER.of(pageable)))
+                .thenReturn(new PageImpl<>(List.of(this.mapper.toView(aClassroom(school)))));
+        assertEquals(3, this.queries.findBySchool(schoolId, pageable).orElseThrow().getContent().getFirst().course());
     }
 
 }

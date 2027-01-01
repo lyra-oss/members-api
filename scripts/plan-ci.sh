@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Decides which CI jobs a change needs. It reads the paths the change touches (one per line, on standard input; a line
 # with just "*" means "unknown, assume everything") and prints one "job=true|false" line per job, ready for
-# $GITHUB_OUTPUT. This is the only place that lists which files can affect which job (see README, "Continuous
-# integration"), and PlanCiScriptTest holds it to what the jobs read.
+# $GITHUB_OUTPUT. This is the only place that lists which files can affect which job (see
+# docs/ci.md), and PlanCiScriptTest holds it to what the jobs read.
 #
 # A file that is not listed below is application code: it starts the whole pipeline, so a path nobody thought of never
 # skips work. Building and verifying the image takes twice as long as the rest, so what neither the image nor the
@@ -45,7 +45,8 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
   case "$file" in
     infra/*.tf | infra/*.js | .github/workflows/*.yml) sources=true ;;
-    scripts/auth0-stack.sh | scripts/scan-infrastructure.sh) sources=true ;;
+    scripts/auth0-stack.sh | scripts/hcp-stack.sh | scripts/aws-stack.sh | \
+      scripts/scan-infrastructure.sh) sources=true ;;
     *) ;;
   esac
   # What the scan of the dependencies reads: nothing else can bring a vulnerability.
@@ -66,7 +67,7 @@ while IFS= read -r file || [[ -n $file ]]; do
       src/test/java/*/api/config/web/* | src/test/java/*/api/release/*) code=true logic=true ;;
     .claude/hooks/*.sh) workflows=true ;; # "lint" checks them.
     # Nothing the build, the tests or the application read.
-    *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json | .github/dependabot.yml) ;;
+    *.md | LICENSE | .claude/* | .agents/* | .codegraph/* | .mcp.json | skills-lock.json) ;;
     postman/* | .postman/*) api=true ;;
     infra/aws/*/tests/*) infra=true code=true ;;
     infra/aws/*) infra=true code=true image=true ;; # The integration tests deploy the image with it.
@@ -74,11 +75,13 @@ while IFS= read -r file || [[ -n $file ]]; do
     infra/* | .terraformignore) infra=true ;;
     osv-scanner.toml) image=true ;; # What the scan of the image accepts.
     .grype.yaml) ;; # Only the scan of the dependencies reads it.
-    scripts/auth0-stack.sh | scripts/scan-infrastructure.sh | .github/workflows/terraform.yml | \
-      .github/workflows/github-settings.yml) infra=true workflows=true ;;
+    scripts/auth0-stack.sh | scripts/hcp-stack.sh | scripts/aws-stack.sh | scripts/scan-infrastructure.sh | \
+      .github/workflows/terraform.yml | .github/workflows/github-settings.yml) infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) build; infra=true workflows=true ;;
     .github/workflows/ci.yml | .github/workflows/publish.yml) build; workflows=true ;;
     .github/actionlint.yaml) workflows=true ;;
+    # A test holds its ecosystems to the workflow that merges their updates.
+    .github/dependabot.yml) workflows=true ;;
     # Not part of the pipeline itself: actionlint and the tests that read them (in the "infra" group) are their checks.
     .github/workflows/*) workflows=true ;;
     # What "native" runs (PlanCiImageTest).

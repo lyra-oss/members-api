@@ -10,17 +10,18 @@ import java.util.stream.Stream;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 
+import lombok.experimental.UtilityClass;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The scripts of {@code scripts/release}, compiled once for all the tests: {@code java scripts/release/Name.java}
  * compiles one every time, which takes ten times as long as running it.
  */
-final class Scripts {
+@UtilityClass
+class Scripts {
 
     private static final Path CLASSES = compile();
-
-    private Scripts() {}
 
     static List<String> command(final String name, final String... arguments) {
         final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();

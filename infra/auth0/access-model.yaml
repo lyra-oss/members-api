@@ -33,6 +33,6 @@ roles:
       teachers.create, teachers.delete, teachers.read, teachers.update,
     ]
 # What an application may be granted to call the API on its own behalf (the module's consumers variable). It is nobody's
-# administrator, parent or teacher, so it gets only what no policy asks about: reading the directory of schools.
+# administrator, parent or teacher, so it gets only what no policy asks about: reading the directory of its own school.
 consumers:
   permissions: [classrooms.read, schools.read, teachers.read]

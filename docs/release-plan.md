@@ -26,7 +26,7 @@ What was decided about the release process, and what is still to come. How it wo
   from deletion, so a GitHub App of its own may bypass that ruleset, and no other bot bypasses any. Only the workflow
   gets the app's key, from an environment that waits for the owner's approval.
 - **Migrations come from a release only.** The migration step verifies them before it runs them
-  ([how](../README.md#the-migration-step)). That does not stop a person who has the database owner's password.
+  ([how](database.md#the-migration-step)). That does not stop a person who has the database owner's password.
 
 ## Still to come
 

@@ -23,7 +23,7 @@ public class ClassroomTeachersFeatures
             throws Exception {
         final String teacherId = this.idOf("teacher:" + teacherName).toString();
         final String path      = this.classroomLocation() + "/teachers/" + teacherId;
-        return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.apiBasePath.contextPath()));
+        return this.mvc.perform(put(path).with(jwtProcessor).contextPath(this.contextPath));
     }
 
     private ResultActions performAddTeacher(final String teacherName)

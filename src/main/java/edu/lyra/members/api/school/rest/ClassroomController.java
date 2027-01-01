@@ -4,7 +4,8 @@ import java.net.URI;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.school.application.ClassroomService;
+import edu.lyra.members.api.school.application.ClassroomCommandService;
+import edu.lyra.members.api.school.application.ClassroomQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -30,8 +31,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/classrooms")
 class ClassroomController {
 
-    private final ClassroomService service;
-    private final ClassroomAdapter adapter;
+    private final ClassroomQueryService   queries;
+    private final ClassroomCommandService commands;
+    private final ClassroomAdapter        adapter;
 
     @Operation(summary = "List classrooms",
                description = "Returns a page of classrooms.")
@@ -39,7 +41,7 @@ class ClassroomController {
     @GetMapping
     PagedModel<ClassroomModel> findAll(final Pageable pageable) {
         log.debug("Listing classrooms, page {}", pageable);
-        return this.adapter.toPagedModel(this.service.findAll(pageable));
+        return this.adapter.toPagedModel(this.queries.findAll(pageable));
     }
 
     @Operation(summary = "Get a classroom",
@@ -48,7 +50,7 @@ class ClassroomController {
     @GetMapping("/{id}")
     ResponseEntity<ClassroomModel> get(final @PathVariable UUID id) {
         log.debug("Fetching classroom {}", id);
-        return ResponseEntities.okOrNotFound(this.service.findById(id).map(this.adapter::toModel));
+        return ResponseEntities.okOrNotFound(this.queries.findById(id).map(this.adapter::toModel));
     }
 
     @Operation(summary = "Create a classroom",
@@ -62,7 +64,7 @@ class ClassroomController {
     @PostMapping
     ResponseEntity<ClassroomModel> create(final @Valid @RequestBody ClassroomRequest request) {
         log.debug("Creating a classroom");
-        final ClassroomModel model    = this.adapter.toModel(this.service.create(this.adapter.toCommand(request)));
+        final ClassroomModel model    = this.adapter.toModel(this.commands.create(this.adapter.toCommand(request)));
         final URI            location = model.getRequiredLink(IanaLinkRelations.SELF).toUri();
         return ResponseEntity.created(location).body(model);
     }
@@ -75,7 +77,7 @@ class ClassroomController {
     @PatchMapping("/{id}")
     ResponseEntity<Void> update(final @PathVariable UUID id, final @Valid @RequestBody ClassroomPatchRequest request) {
         log.debug("Updating classroom {}", id);
-        final boolean updated = this.service.update(id, this.adapter.toCommand(request)).isPresent();
+        final boolean updated = this.commands.update(id, this.adapter.toCommand(request)).isPresent();
         return ResponseEntities.noContentOrNotFound(updated);
     }
 
@@ -87,7 +89,7 @@ class ClassroomController {
     @DeleteMapping("/{id}")
     ResponseEntity<Void> delete(final @PathVariable UUID id) {
         log.debug("Deleting classroom {}", id);
-        return ResponseEntities.noContentOrNotFound(this.service.delete(id));
+        return ResponseEntities.noContentOrNotFound(this.commands.delete(id));
     }
 
 }

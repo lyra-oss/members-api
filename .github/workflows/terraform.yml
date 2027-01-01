@@ -1,7 +1,8 @@
 name: Terraform
 
 # Called by ci.yml when a change touches infra/ or what only Terraform reads (scripts/plan-ci.sh): checks on every run,
-# a speculative plan on a pull request, and the apply on main. Also runnable by hand (workflow_dispatch).
+# a speculative plan on a pull request and in the merge queue, and on main the apply, only of a commit whose plan
+# succeeded (scripts/require-terraform-plan.sh). Also runnable by hand (workflow_dispatch).
 on:
   workflow_call:
   workflow_dispatch:
@@ -10,11 +11,12 @@ permissions:
   contents: read
 
 env:
-  # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS.
+  # The Terraform roots: the Auth0 Stack, the test users of the development tenant, and the application on AWS: its
+  # image registry and the Stack of its environments.
   STACK: infra/auth0
   TEST_USERS: infra/auth0/test-users
   AWS_REGISTRY: infra/aws/registry
-  AWS_ENVIRONMENT: infra/aws/environment
+  AWS_STACK: infra/aws
   GITHUB_SETTINGS: infra/github
 
 jobs:
@@ -33,21 +35,23 @@ jobs:
       - name: Format the Stack
         run: |
           terraform -chdir="$STACK" stacks fmt
+          terraform -chdir="$AWS_STACK" stacks fmt
           git diff --exit-code -- infra
-      - name: Validate the Stack
+      # It does not read the deployments: only an upload to HCP Terraform does.
+      - name: Validate the Stacks
         run: |
-          terraform -chdir="$STACK" stacks init
-          terraform -chdir="$STACK" stacks validate
+          for root in "$STACK" "$AWS_STACK"; do
+            terraform -chdir="$root" stacks init
+            terraform -chdir="$root" stacks validate
+          done
       - name: Validate the test users root
         run: |
           terraform -chdir="$TEST_USERS" init -backend=false
           terraform -chdir="$TEST_USERS" validate
-      - name: Validate the AWS roots
+      - name: Validate the registry root
         run: |
-          for root in "$AWS_REGISTRY" "$AWS_ENVIRONMENT"; do
-            terraform -chdir="$root" init -backend=false
-            terraform -chdir="$root" validate
-          done
+          terraform -chdir="$AWS_REGISTRY" init -backend=false
+          terraform -chdir="$AWS_REGISTRY" validate
       - name: Validate the GitHub settings root
         # The provider asks for the app's three values even to validate, which signs in nowhere.
         env:
@@ -59,7 +63,7 @@ jobs:
           terraform -chdir="$GITHUB_SETTINGS" validate
       - name: Test the modules
         run: |
-          for module in infra/*/modules/* infra/aws/environment; do
+          for module in infra/*/modules/*; do
             echo "== $module"
             # Without a backend: a root names its workspace in HCP Terraform, and this job has no token.
             terraform -chdir="$module" init -backend=false
@@ -81,18 +85,20 @@ jobs:
           sarif_file: target/checkov/results_sarif.sarif
           category: checkov
 
-  # A speculative upload to HCP Terraform: it plans the Auth0 Stack and the test users, and changes nothing. Skipped
-  # until the TF_CLOUD_* repository variables exist, and for forks, which have no TF_API_TOKEN, and for Dependabot,
-  # which has it only so that the tests can read outputs.
+  # A speculative upload to HCP Terraform: it plans what main would apply, and changes nothing. The merge queue plans
+  # the commit that becomes main, and main applies no other. Skipped until the TF_CLOUD_* repository variables exist,
+  # and on a pull request of a fork, which has no TF_API_TOKEN: the queue plans that one.
   plan:
     name: Plan
     needs: check
     if: >-
-      github.event_name == 'pull_request' && vars.TF_CLOUD_ORGANIZATION != ''
-      && github.actor != 'dependabot[bot]'
-      && github.event.pull_request.head.repo.full_name == github.repository
+      contains(fromJSON('["pull_request", "merge_group"]'), github.event_name) && vars.TF_CLOUD_ORGANIZATION != ''
+      && (github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
     env: &cloud
       TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
       TF_CLOUD_PROJECT: ${{ vars.TF_CLOUD_PROJECT }}
@@ -101,6 +107,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/setup-terraform
       - name: Plan
+        id: plan
+        env:
+          # The settings are in the organization of what only main changes. The token of a pull request reaches it
+          # too, an accepted risk (docs/infrastructure.md).
+          DEPLOY_ORGANIZATION: ${{ vars.TF_CLOUD_DEPLOY_ORGANIZATION }}
+          MANAGE_GITHUB_SETTINGS: ${{ vars.MANAGE_GITHUB_SETTINGS }}
         run: |
           set -o pipefail
           summarize() {
@@ -112,6 +124,25 @@ jobs:
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" plan -no-color | tee test-users-plan.txt
           summarize 'The test users' test-users-plan.txt
+          if [[ $MANAGE_GITHUB_SETTINGS == true ]]; then
+            export TF_CLOUD_ORGANIZATION="$DEPLOY_ORGANIZATION"
+            terraform -chdir="$GITHUB_SETTINGS" init
+            terraform -chdir="$GITHUB_SETTINGS" plan -no-color | tee github-plan.txt
+            summarize 'The GitHub settings' github-plan.txt
+          fi
+      - name: Comment what Terraform would change
+        # Only of a plan that ran whole: a part of one says nothing sure.
+        if: github.event_name == 'pull_request'
+        # As the other comments of CI: a token of Dependabot that may not comment must not stop its update.
+        continue-on-error: ${{ github.actor == 'dependabot[bot]' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          ./scripts/comment-terraform-plan.sh "$PULL_REQUEST" "$RUN_URL" "$COMMIT"
+          'The Auth0 Stack:stack-plan.txt' 'The test users:test-users-plan.txt' 'The GitHub settings:github-plan.txt'
 
   apply:
     name: Apply
@@ -123,9 +154,16 @@ jobs:
     concurrency:
       group: terraform-auth0
       cancel-in-progress: false
+    permissions:
+      contents: read
+      checks: read
     env: *cloud
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Require a plan that succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/require-terraform-plan.sh
       - uses: ./.github/actions/setup-terraform
       - name: Apply the Stack
         run: ./scripts/auth0-stack.sh apply
@@ -135,13 +173,15 @@ jobs:
           terraform -chdir="$TEST_USERS" init
           terraform -chdir="$TEST_USERS" apply -auto-approve
 
-  # In a workflow of its own: it holds the token that is for main alone. A pull request gets no plan
-  # of these settings, as the token would reach whatever its branch runs.
+  # In a workflow of its own: it holds the token that is for main alone. "plan" plans these settings with the other.
   settings:
     name: Apply the GitHub settings
     needs: check
     # Only once its workspace and GitHub App exist (docs/infrastructure.md).
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.MANAGE_GITHUB_SETTINGS == 'true'
+    permissions:
+      contents: read
+      checks: read
     uses: ./.github/workflows/github-settings.yml
     secrets: inherit

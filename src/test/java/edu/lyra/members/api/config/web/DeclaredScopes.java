@@ -5,11 +5,11 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.security.OAuthScope;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import lombok.experimental.UtilityClass;
 
 /** The scopes that the OpenAPI security scheme declares, for tests outside this package. */
-public final class DeclaredScopes {
-
-    private DeclaredScopes() {}
+@UtilityClass
+public class DeclaredScopes {
 
     public static List<String> names() {
         return Arrays.stream(OpenApiSecurityConfiguration.class.getAnnotation(SecurityScheme.class).flows().password()

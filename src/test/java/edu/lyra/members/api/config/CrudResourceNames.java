@@ -3,14 +3,14 @@ package edu.lyra.members.api.config;
 import java.util.List;
 import java.util.stream.Stream;
 
-public final class CrudResourceNames {
+import lombok.experimental.UtilityClass;
 
-    public static final List<String> ALL = List.of("parents", "kids", "schools", "teachers", "classrooms");
+@UtilityClass
+class CrudResourceNames {
 
-    private CrudResourceNames() {
-    }
+    static final List<String> ALL = List.of("parents", "kids", "schools", "teachers", "classrooms");
 
-    public static Stream<String> stream() {
+    static Stream<String> stream() {
         return ALL.stream();
     }
 

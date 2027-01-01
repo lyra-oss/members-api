@@ -3,14 +3,13 @@ package edu.lyra.members.api.environment;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
+import lombok.experimental.UtilityClass;
 import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.containers.GenericContainer;
 
 /** Runs commands in a container, and does not go on after one that failed. */
-final class ContainerCommands {
-
-    private ContainerCommands() {
-    }
+@UtilityClass
+class ContainerCommands {
 
     /**
      * @return what the command wrote to its standard output

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import io.swagger.v3.oas.models.tags.Tag;
+import lombok.experimental.UtilityClass;
 import org.springframework.web.method.HandlerMethod;
 
 /**
@@ -14,12 +15,10 @@ import org.springframework.web.method.HandlerMethod;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-final class OpenApiTags {
+@UtilityClass
+class OpenApiTags {
 
     private static final Map<String, Tag> TAGS = tags();
-
-    private OpenApiTags() {
-    }
 
     static List<Tag> all() {
         return TAGS.values().stream().toList();

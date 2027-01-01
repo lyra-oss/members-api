@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import edu.lyra.members.api.config.jpa.Auditable;
 import edu.lyra.members.api.config.jpa.ListOrder;
+import edu.lyra.members.api.config.jpa.SortKey;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -12,6 +13,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
@@ -42,7 +45,8 @@ public class Kid
         extends Auditable {
 
     /** The usual order of a list of them. */
-    public static final ListOrder ORDER = ListOrder.by("name", "surname").alsoSortableBy("birthdate");
+    public static final ListOrder ORDER =
+            ListOrder.by("name", "surname").alsoSortableBy("birthdate").withSortKeys("name", "surname");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -53,9 +57,19 @@ public class Kid
     @Column(name = "NAME", length = 100, nullable = false)
     private String name;
 
+    /** {@link #name} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
+    @Column(name = "NAME_ORDER", length = 200, nullable = false)
+    private @Nullable String nameOrder;
+
     @Setter
     @Column(name = "SURNAME", length = 100, nullable = false)
     private String surname;
+
+    /** {@link #surname} as lists sort it ({@link SortKey}). */
+    @ToString.Exclude
+    @Column(name = "SURNAME_ORDER", length = 200, nullable = false)
+    private @Nullable String surnameOrder;
 
     @Setter
     @Column(name = "BIRTHDATE", nullable = false)
@@ -68,5 +82,12 @@ public class Kid
     @Setter
     @Column(name = "CLASSROOM_ID")
     private @Nullable UUID classroomId;
+
+    @PrePersist
+    @PreUpdate
+    void keyTheNames() {
+        this.nameOrder = SortKey.of(this.name);
+        this.surnameOrder = SortKey.of(this.surname);
+    }
 
 }

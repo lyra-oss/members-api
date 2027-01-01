@@ -75,7 +75,7 @@ release. It:
 1. applies the registry, verifies with `gh attestation verify` that `publish.yml` published the image from the release's
    tag and commit, and copies it to ECR under `sha-<commit>`;
 2. applies the environment with what runs, and this release in place of its major version's. The database is migrated
-   first ([the migration step](../README.md#the-migration-step));
+   first ([the migration step](database.md#the-migration-step));
 3. checks that the health endpoint answers, and that the entry point is found.
 
 One run changes an environment at a time, and the others wait for it. A run that a release starts only moves forward:

@@ -22,6 +22,9 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestEnvironmentConfiguration {
 
+    /** Aurora DSQL compares text byte by byte, so the PostgreSQL that stands for it does too. */
+    public static final String LIKE_DSQL = "--locale=C --encoding=UTF8";
+
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
@@ -29,7 +32,8 @@ public class TestEnvironmentConfiguration {
         return new PostgreSQLContainer(DockerImageName.parse("postgres:18.1"))
                 .withDatabaseName("members")
                 .withUsername("members")
-                .withPassword("members");
+                .withPassword("members")
+                .withEnv("POSTGRES_INITDB_ARGS", LIKE_DSQL);
         //@formatter:on
     }
 

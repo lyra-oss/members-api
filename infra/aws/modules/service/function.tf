@@ -2,13 +2,15 @@ locals {
   name = "${var.name}-${var.major}"
 
   # What only the deployment knows. What running on Lambda asks of the application is in its application.properties.
-  lambda_environment = {
-    # Without a password the application logs in with IAM (IamDatabaseLogin), which needs TLS.
-    SPRING_DATASOURCE_URL      = var.database.url
-    SPRING_DATASOURCE_USERNAME = var.database.user
+  lambda_environment = merge(var.database.environment, {
+    # There is no password: the driver signs each login with the function's role.
+    SPRING_DATASOURCE_URL               = var.database.url
+    SPRING_DATASOURCE_USERNAME          = var.database.user
+    SPRING_DATASOURCE_DRIVER_CLASS_NAME = var.database.driver
+    SPRING_JPA_DATABASE_PLATFORM        = var.database.dialect
     # The HTTP API compresses nothing by itself: the Lambda Web Adapter does, for a caller that accepts it.
     AWS_LWA_ENABLE_COMPRESSION = "true"
-  }
+  })
 }
 
 resource "aws_cloudwatch_log_group" "api" {

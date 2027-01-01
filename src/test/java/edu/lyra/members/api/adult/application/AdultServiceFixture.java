@@ -22,16 +22,20 @@ abstract class AdultServiceFixture {
     @Mock
     AdultRepository adultRepository;
     @Mock
+    AdultViewRepository views;
+    @Mock
     RoleRevocation  roleRevocation;
     @Mock
     AdultPolicy     policy;
 
-    AdultService service;
+    AdultQueryService   queries;
+    AdultCommandService commands;
 
     @BeforeEach
     void setUp() {
         authenticateAs(UUID.randomUUID());
-        this.service = new AdultService(this.adultRepository, this.mapper, this.roleRevocation, this.policy);
+        this.queries = new AdultQueryService(this.views, this.policy);
+        this.commands = new AdultCommandService(this.adultRepository, this.roleRevocation, this.policy);
     }
 
     static Adult anAdult(final UUID id) {

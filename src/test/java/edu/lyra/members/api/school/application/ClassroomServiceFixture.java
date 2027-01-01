@@ -36,11 +36,17 @@ abstract class ClassroomServiceFixture {
     AdultDirectory        adultDirectory;
     @Mock
     StaffMemberRepository staffMemberRepository;
+    @Mock
+    ClassroomViewRepository views;
+    @Mock
+    SchoolViewRepository  schools;
 
     ClassroomPolicy policy;
 
-    ClassroomService      service;
-    ClassroomStaffService staff;
+    ClassroomQueryService        queries;
+    ClassroomCommandService      commands;
+    ClassroomStaffQueryService   staffQueries;
+    ClassroomStaffCommandService staffCommands;
 
     @BeforeEach
     void setUp() {
@@ -48,10 +54,13 @@ abstract class ClassroomServiceFixture {
         this.policy = mock(ClassroomPolicy.class);
         final SchoolStaffCheck staffCheck = new SchoolStaffCheck(this.staffMemberRepository);
         //@formatter:off
-        this.service = new ClassroomService(this.classroomRepository, this.schoolRepository, this.adultDirectory,
-                                            staffCheck, this.mapper, this.policy);
+        this.queries = new ClassroomQueryService(this.views, this.schools);
+        this.commands = new ClassroomCommandService(this.classroomRepository, this.schoolRepository,
+                                                    this.adultDirectory, staffCheck, this.mapper, this.policy);
         //@formatter:on
-        this.staff = new ClassroomStaffService(this.classroomRepository, this.adultDirectory, staffCheck, this.policy);
+        this.staffQueries = new ClassroomStaffQueryService(this.views, this.adultDirectory);
+        this.staffCommands = new ClassroomStaffCommandService(this.classroomRepository, this.adultDirectory, staffCheck,
+                                                              this.policy);
     }
 
     UUID aTeacherAt(final School school) {

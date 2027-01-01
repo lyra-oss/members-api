@@ -1,6 +1,5 @@
 package edu.lyra.members.api.adult.application;
 
-import edu.lyra.members.api.adult.AdultSummary;
 import edu.lyra.members.api.adult.domain.Adult;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Builder;
@@ -20,8 +19,6 @@ interface AdultMapper {
     Adult toEntity(RegisterAdultCommand command);
 
     AdultView toView(Adult adult);
-
-    AdultSummary toSummary(Adult adult);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "parent", ignore = true)

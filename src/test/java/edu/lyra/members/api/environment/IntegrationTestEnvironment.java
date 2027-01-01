@@ -3,6 +3,7 @@ package edu.lyra.members.api.environment;
 import java.nio.file.Path;
 import java.util.Map;
 
+import lombok.experimental.UtilityClass;
 import org.testcontainers.containers.Network;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -27,7 +28,8 @@ import org.testcontainers.utility.DockerImageName;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-public final class IntegrationTestEnvironment {
+@UtilityClass
+public class IntegrationTestEnvironment {
 
     static final String POSTGRES_IMAGE = "postgres:18.1";
 
@@ -39,9 +41,6 @@ public final class IntegrationTestEnvironment {
 
     public static final Network             NETWORK     = Network.newNetwork();
     public static final DeployedApplication APPLICATION = startApplication();
-
-    private IntegrationTestEnvironment() {
-    }
 
     private static DeployedApplication startApplication() {
         final String image = System.getProperty("it.image", JVM);
@@ -74,7 +73,8 @@ public final class IntegrationTestEnvironment {
                 .withUsername(POSTGRES_USERNAME)
                 .withPassword(POSTGRES_PASSWORD)
                 .withNetwork(NETWORK)
-                .withNetworkAliases(POSTGRES_ALIAS);
+                .withNetworkAliases(POSTGRES_ALIAS)
+                .withEnv("POSTGRES_INITDB_ARGS", TestEnvironmentConfiguration.LIKE_DSQL);
         //@formatter:on
         container.start();
         // The release's step, before the application is deployed: the application only checks the schema.
@@ -83,15 +83,7 @@ public final class IntegrationTestEnvironment {
 
     /** What Terraform tells the application on AWS, and nothing else tells it here. */
     private static Map<String, String> configuration() {
-        //@formatter:off
-        return Map.of(
-                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", Auth0Tenant.ISSUER,
-                // Pins the dialect and skips Hibernate's own eager JDBC-metadata connection at boot: this
-                // deliverable only ever talks to PostgreSQL, so there is nothing for that connection to
-                // auto-detect, and skipping it removes a startup-ordering dependency on PostgreSQL's readiness.
-                "SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT", "org.hibernate.dialect.PostgreSQLDialect",
-                "SPRING_JPA_PROPERTIES_HIBERNATE_BOOT_ALLOW_JDBC_METADATA_ACCESS", "false");
-        //@formatter:on
+        return Map.of("SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", Auth0Tenant.ISSUER);
     }
 
 }

@@ -1,6 +1,7 @@
 name: GitHub settings
 
-# Called by terraform.yml on main: applies the environments and rulesets of infra/github.
+# Called by terraform.yml on main: applies the environments and rulesets of infra/github, of a commit whose plan
+# succeeded.
 on:
   workflow_call:
 
@@ -13,6 +14,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     environment: { name: staging, deployment: false }
+    permissions:
+      contents: read
+      checks: read
     concurrency:
       group: terraform-github
       cancel-in-progress: false
@@ -22,6 +26,10 @@ jobs:
       TF_TOKEN_app_terraform_io: ${{ secrets.TF_DEPLOY_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Require a plan that succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/require-terraform-plan.sh
       - uses: ./.github/actions/setup-terraform
       - name: Apply the GitHub settings
         run: |

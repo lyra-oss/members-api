@@ -1,7 +1,7 @@
 # Whom the AWS account trusts. Terraform cannot create this, because it needs it to log in, so it is deployed once, by
 # hand, with AWS CloudFormation (docs/infrastructure.md). No key is made: HCP Terraform shows AWS a token that says
-# which workspace and phase a run is for, GitHub one that says which repository and branch a job is for, and each gets a
-# login that soon ends.
+# which workspace and phase, or which deployment of the Stack and operation, a run is for, GitHub one that says which
+# repository and branch a job is for, and each gets a login that soon ends.
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Lets HCP Terraform manage members-api in this account, and GitHub push its images
 
@@ -11,12 +11,20 @@ Parameters:
     Description: The HCP Terraform organization
   Project:
     Type: String
-    Description: The HCP Terraform project of the workspace
-  # No default: each account trusts the one workspace that manages it.
-  Workspace:
+    Description: The HCP Terraform project of the workspace and of the Stack
+  Stack:
     Type: String
-    AllowedValues: [ members-api-registry, members-api-staging, members-api-production ]
-    Description: members-api-registry (infra/aws/registry) or an environment's (infra/aws/environment)
+    Default: members-api
+    Description: The HCP Terraform Stack of the environments (infra/aws)
+  # No default: each account trusts the one thing that manages it.
+  Account:
+    Type: String
+    AllowedValues: [ registry, staging, production ]
+    Description: registry for the registry's workspace (infra/aws/registry), or the Stack's deployment
+
+Conditions:
+  IsRegistry: !Equals [ !Ref Account, registry ]
+  IsEnvironment: !Not [ !Equals [ !Ref Account, registry ] ]
 
 Resources:
   HcpTerraform:
@@ -35,6 +43,7 @@ Resources:
   # A plan changes nothing, so its login can only look.
   Plan:
     Type: AWS::IAM::Role
+    Condition: IsRegistry
     Properties:
       RoleName: hcp-terraform-plan
       ManagedPolicyArns: [ 'arn:aws:iam::aws:policy/ReadOnlyAccess' ]
@@ -48,12 +57,13 @@ Resources:
               StringEquals:
                 app.terraform.io:aud: aws.workload.identity
                 app.terraform.io:sub:
-                  !Sub 'organization:${Organization}:project:${Project}:workspace:${Workspace}:run_phase:plan'
+                  !Sub 'organization:${Organization}:project:${Project}:workspace:members-api-registry:run_phase:plan'
 
   # Everything but the account's identities, of which it manages those of the application. It can give those any
   # permission, so treat it as an administrator, and give the application an account of its own.
   Apply:
     Type: AWS::IAM::Role
+    Condition: IsRegistry
     Properties:
       RoleName: hcp-terraform-apply
       ManagedPolicyArns: [ 'arn:aws:iam::aws:policy/PowerUserAccess' ]
@@ -85,12 +95,62 @@ Resources:
               StringEquals:
                 app.terraform.io:aud: aws.workload.identity
                 app.terraform.io:sub:
-                  !Sub 'organization:${Organization}:project:${Project}:workspace:${Workspace}:run_phase:apply'
+                  !Sub 'organization:${Organization}:project:${Project}:workspace:members-api-registry:run_phase:apply'
+
+  # A Stack cannot name one role for its plans and another for its applies, so a deployment has one, which can only look
+  # unless the token says that the operation is an apply. It then has the limits of the role above.
+  Deployment:
+    Type: AWS::IAM::Role
+    Condition: IsEnvironment
+    Properties:
+      RoleName: hcp-terraform
+      ManagedPolicyArns: [ 'arn:aws:iam::aws:policy/ReadOnlyAccess' ]
+      Policies:
+        # What PowerUserAccess adds to looking, and the identities of the application.
+        - PolicyName: changes-of-an-apply
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                NotAction: [ 'iam:*', 'organizations:*', 'account:*' ]
+                Resource: '*'
+                Condition: { StringLike: { 'app.terraform.io:sub': '*:operation:apply' } }
+              - Effect: Allow
+                Action: [ 'iam:CreateServiceLinkedRole', 'iam:DeleteServiceLinkedRole' ]
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-service-role/*'
+                Condition: { StringLike: { 'app.terraform.io:sub': '*:operation:apply' } }
+              - Effect: Allow
+                Action: iam:*
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/members-api*'
+                Condition: { StringLike: { 'app.terraform.io:sub': '*:operation:apply' } }
+        - PolicyName: no-other-commands-for-a-build
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Deny
+                Action: codebuild:StartBuild
+                Resource: '*'
+                Condition:
+                  'Null': { 'codebuild:source.buildspec': 'false' }
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal: { Federated: !Ref HcpTerraform }
+            Condition:
+              StringEquals:
+                app.terraform.io:aud: aws.workload.identity
+              StringLike:
+                app.terraform.io:sub: !Sub >-
+                  organization:${Organization}:project:${Project}:stack:${Stack}:deployment:${Account}:operation:*
 
 Outputs:
   PlanRole:
+    Condition: IsRegistry
     Description: Value of TFC_AWS_PLAN_ROLE_ARN
     Value: !GetAtt Plan.Arn
   ApplyRole:
+    Condition: IsRegistry
     Description: Value of TFC_AWS_APPLY_ROLE_ARN
     Value: !GetAtt Apply.Arn

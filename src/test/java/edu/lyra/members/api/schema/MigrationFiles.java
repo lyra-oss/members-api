@@ -9,14 +9,13 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
+import lombok.experimental.UtilityClass;
 
 /**
  * The names of the migrations, in the order an empty database gets them.
  */
-final class MigrationFiles {
-
-    private MigrationFiles() {
-    }
+@UtilityClass
+class MigrationFiles {
 
     static List<String> names() {
         try(Stream<Path> files = Files.list(Path.of(DatabaseMigrator.LOCATION.replace("filesystem:", "")))) {

@@ -87,6 +87,44 @@ public class AuthenticatedPrincipal {
         }
     }
 
+    /**
+     * Whether the caller is an application that calls on its own behalf: its token names no person.
+     *
+     * @return {@code true} if no person's id is in the token
+     */
+    public boolean isApplication() {
+        return AuthenticatedPrincipal.currentId().isEmpty();
+    }
+
+    /**
+     * The only school whose directory an application reads.
+     *
+     * @return the school its token names; empty if it names none, or what is no {@link UUID}
+     */
+    public Optional<UUID> schoolOfApplication() {
+        try {
+            return AuthenticatedPrincipal.currentToken()
+                                         .map(token -> token.getClaimAsString(TokenClaims.SCHOOL))
+                                         .map(UUID::fromString);
+        } catch(final IllegalArgumentException _) {
+            return empty();
+        }
+    }
+
+    /**
+     * Whether the caller may read what belongs to a school. A person reads the directory of every school, as far as
+     * their permissions and the policies let them. An application reads its own school's alone, and nothing if its
+     * token names none.
+     *
+     * @param schoolId the school that what is read belongs to
+     *
+     * @return {@code true} for a person, and for an application of that school
+     */
+    public boolean mayRead(final UUID schoolId) {
+        return ! AuthenticatedPrincipal.isApplication() ||
+               AuthenticatedPrincipal.schoolOfApplication().map(schoolId::equals).orElse(false);
+    }
+
     static Optional<String> currentSubject() {
         return AuthenticatedPrincipal.currentToken().map(token -> token.getClaimAsString(TokenClaims.ID));
     }

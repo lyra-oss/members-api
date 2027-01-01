@@ -3,8 +3,8 @@ package edu.lyra.members.api.school.rest;
 import java.util.UUID;
 
 import edu.lyra.members.api.config.web.ResponseEntities;
-import edu.lyra.members.api.school.application.SchoolService;
-import edu.lyra.members.api.school.application.SchoolStaffService;
+import edu.lyra.members.api.school.application.SchoolQueryService;
+import edu.lyra.members.api.school.application.SchoolStaffCommandService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,9 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class SchoolAssociationsController {
 
-    private final SchoolService      service;
-    private final SchoolStaffService staff;
-    private final SchoolAdapter      adapter;
+    private final SchoolQueryService        service;
+    private final SchoolStaffCommandService staff;
+    private final SchoolAdapter             adapter;
 
     @Operation(summary = "Get a teacher's school",
                description = "Returns the school the teacher belongs to.")

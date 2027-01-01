@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Properties;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -20,15 +22,17 @@ import static edu.lyra.members.api.ApiRoot.MAJOR;
 
 /**
  * The application under test, run as it is on AWS, in an emulator ({@link Floci}): a Lambda function behind an API
- * Gateway HTTP API, with its database in RDS and a network around both. The Terraform roots that create them there
- * create them here, under {@code infra/aws}, with the permissions they have there and in the order of a first release:
- * the registry, the image in it, and then the environment, which migrates the database before it creates the function.
+ * Gateway HTTP API, with its database in Aurora DSQL and a network around both. The Terraform roots that create them
+ * there create them here, under {@code infra/aws}, with the permissions they have there and in the order of a first
+ * release: the registry, the image in it, and then the environment, which migrates the database before it creates the
+ * function.
  *
  * <p>Two properties say how many milliseconds the network adds to an answer, as a number or a range to choose from each
  * time ({@link Latency}): {@code it.latency.database}, on the way from the database to the function, and
  * {@code it.latency.client}, from API Gateway to who made the request.
  */
-public final class LambdaApplication
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+final class LambdaApplication
         implements DeployedApplication {
 
     private static final Path     AWS          = Path.of("infra", "aws");
@@ -43,14 +47,10 @@ public final class LambdaApplication
     private static final Latency DATABASE_LATENCY = Latency.parse(System.getProperty("it.latency.database", "0-1"));
     private static final Latency CLIENT_LATENCY   = Latency.parse(System.getProperty("it.latency.client", "0"));
 
+    private final Floci            floci;
     private final SlowedConnection connection;
     // Floci tells the APIs it serves apart by the host name of the request, as API Gateway does.
     private final String           host;
-
-    private LambdaApplication(final SlowedConnection connection, final String host) {
-        this.connection = connection;
-        this.host       = host;
-    }
 
     /**
      * Starts the emulator and releases the application to it.
@@ -60,14 +60,15 @@ public final class LambdaApplication
      *
      * @return the application, once it answers
      */
-    public static LambdaApplication deploy(final Network network, final String image) {
+    static LambdaApplication deploy(final Network network, final String image) {
         final Floci floci = Floci.startedOn(network);
         final Release release = release(floci, image, commit());
         // Before the first request, which has the function connect to the database.
         final SlowedConnection toDatabase = floci.toDatabase(release.databaseHost(), DATABASE_LATENCY);
         final SlowedConnection toApi      = floci.toApis(CLIENT_LATENCY);
         Startables.deepStart(toDatabase, toApi).join();
-        final LambdaApplication application = new LambdaApplication(toApi, URI.create(release.endpoint()).getHost());
+        final String            apiHost     = URI.create(release.endpoint()).getHost();
+        final LambdaApplication application = new LambdaApplication(floci, toApi, apiHost);
         application.checkItAnswers();
         toDatabase.checkItIsUsed();
         floci.checkTheFunctionLogsAsOnAws();
@@ -86,9 +87,10 @@ public final class LambdaApplication
             registry.apply();
             final String repository = registry.output("repository_url");
             Floci.push(image, repository, "sha-" + commit);
+            // The root of the emulator, with the providers that the Stack has locked.
             environment.in("environment")
+                       .with(AWS.resolve(".terraform.lock.hcl"))
                        .trusting(floci.databaseCa())
-                       .withEnv("TF_VAR_environment", "staging")
                        .withEnv("TF_VAR_image_repository", repository)
                        // Floci's migration step takes the files from the commit, so the release is only a name.
                        .withEnv("TF_VAR_services",
@@ -128,6 +130,11 @@ public final class LambdaApplication
     @Override
     public String baseUrl() {
         return "http://%s:%d%s".formatted(this.host, this.connection.mappedPort(), API_PATH);
+    }
+
+    @Override
+    public String logs() {
+        return this.floci.getLogs();
     }
 
     private record Release(String endpoint, String databaseHost) {

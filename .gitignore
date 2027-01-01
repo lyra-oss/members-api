@@ -14,7 +14,12 @@ pom.xml.releaseBackup
 *.ipr
 
 ### GraalVM ###
-src/main/resources/META-INF/native*
+# What the tracing agent writes there is never committed; the one file written by hand is.
+src/main/resources/META-INF/native*/**
+!src/main/resources/META-INF/native-image/
+!src/main/resources/META-INF/native-image/edu.lyra/
+!src/main/resources/META-INF/native-image/edu.lyra/valkey-client/
+!src/main/resources/META-INF/native-image/edu.lyra/valkey-client/native-image.properties
 
 ### Node (src/test/k6 type-checking only - see package.json) ###
 src/test/k6/node_modules/
@@ -35,3 +40,5 @@ vulnerability-findings.json
 crash.log
 # Modules are locked by the roots that use them.
 infra/*/modules/*/.terraform.lock.hcl
+# Written by scripts/release/Deploy.java before each upload of the Stack.
+infra/aws/releases.tfdeploy.hcl

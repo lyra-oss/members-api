@@ -9,18 +9,18 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import edu.lyra.members.api.adult.application.AdultService;
+import edu.lyra.members.api.adult.application.AdultCommandService;
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.security.TestJwtDecoderConfiguration;
-import edu.lyra.members.api.kid.application.KidAssociationsService;
-import edu.lyra.members.api.kid.application.KidService;
-import edu.lyra.members.api.school.application.ClassroomService;
-import edu.lyra.members.api.school.application.ClassroomStaffService;
+import edu.lyra.members.api.kid.application.KidAssociationsCommandService;
+import edu.lyra.members.api.kid.application.KidCommandService;
+import edu.lyra.members.api.school.application.ClassroomCommandService;
+import edu.lyra.members.api.school.application.ClassroomStaffCommandService;
 import edu.lyra.members.api.school.application.CreateClassroomCommand;
 import edu.lyra.members.api.school.application.SchoolCommand;
-import edu.lyra.members.api.school.application.SchoolService;
-import edu.lyra.members.api.school.application.SchoolStaffService;
+import edu.lyra.members.api.school.application.SchoolCommandService;
+import edu.lyra.members.api.school.application.SchoolStaffCommandService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,22 +57,22 @@ abstract class AbstractConcurrencyIT {
     @Autowired
     AdultRepository adultRepository;
     @Autowired
-    AdultService    adultService;
+    AdultCommandService adultCommands;
 
     @Autowired
-    SchoolService      schoolService;
+    SchoolCommandService schoolCommands;
     @Autowired
-    SchoolStaffService schoolStaffService;
+    SchoolStaffCommandService schoolStaffCommands;
 
     @Autowired
-    ClassroomService      classroomService;
+    ClassroomCommandService classroomCommands;
     @Autowired
-    ClassroomStaffService classroomStaffService;
+    ClassroomStaffCommandService classroomStaffCommands;
 
     @Autowired
-    KidService             kidService;
+    KidCommandService kidCommands;
     @Autowired
-    KidAssociationsService kidAssociationsService;
+    KidAssociationsCommandService kidAssociationsCommands;
 
     @Autowired
     PlatformTransactionManager transactionManager;
@@ -98,7 +98,7 @@ abstract class AbstractConcurrencyIT {
     }
 
     UUID aSchool() {
-        return this.schoolService.create(new SchoolCommand("Gloria Fuertes")).id();
+        return this.schoolCommands.create(new SchoolCommand("Gloria Fuertes")).id();
     }
 
     /**
@@ -151,7 +151,7 @@ abstract class AbstractConcurrencyIT {
     }
 
     UUID aClassroomAt(final UUID school) {
-        return this.classroomService.create(new CreateClassroomCommand(1, "A", school, null)).id();
+        return this.classroomCommands.create(new CreateClassroomCommand(1, "A", school, null)).id();
     }
 
 }

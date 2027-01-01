@@ -3,7 +3,6 @@ package edu.lyra.members.api.school.application;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.AdultDirectory;
-import edu.lyra.members.api.school.domain.ClassroomRepository;
 import edu.lyra.members.api.school.domain.School;
 import edu.lyra.members.api.school.domain.SchoolRepository;
 import edu.lyra.members.api.school.domain.StaffMemberRepository;
@@ -29,23 +28,26 @@ abstract class SchoolServiceFixture {
     @Mock
     StaffMemberRepository staffMemberRepository;
     @Mock
-    ClassroomRepository   classroomRepository;
-    @Mock
     AdultDirectory        adultDirectory;
+    @Mock
+    SchoolViewRepository  views;
 
     SchoolPolicy policy;
 
-    SchoolService      service;
-    SchoolStaffService staff;
+    SchoolQueryService        queries;
+    SchoolCommandService      commands;
+    SchoolStaffQueryService   staffQueries;
+    SchoolStaffCommandService staffCommands;
 
     @BeforeEach
     void setUp() {
         authenticateAs(UUID.randomUUID());
         this.policy  = mock(SchoolPolicy.class);
-        this.service = new SchoolService(this.repository, this.staffMemberRepository, this.classroomRepository,
-                                         this.mapper, this.policy);
-        this.staff   = new SchoolStaffService(this.repository, this.staffMemberRepository, this.adultDirectory,
-                                              this.policy);
+        this.queries = new SchoolQueryService(this.views);
+        this.commands = new SchoolCommandService(this.repository, this.mapper, this.policy);
+        this.staffQueries = new SchoolStaffQueryService(this.views, this.adultDirectory);
+        this.staffCommands = new SchoolStaffCommandService(this.repository, this.staffMemberRepository,
+                                                           this.adultDirectory, this.policy);
     }
 
     static School aSchool(final String name) {

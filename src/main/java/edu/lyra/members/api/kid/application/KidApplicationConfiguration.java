@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // The native image keeps no field for validation to read unless asked to: a command would pass unchecked.
-@RegisterReflectionForBinding({ CreateKidCommand.class, UpdateKidCommand.class })
+@RegisterReflectionForBinding({ CreateKidCommand.class, UpdateKidCommand.class, KidView.class })
 @Configuration
 class KidApplicationConfiguration {
 
@@ -42,25 +42,39 @@ class KidApplicationConfiguration {
     }
 
     @Bean
-    KidService kidService(
+    KidQueryService kidQueryService(final KidViewRepository views, final KidPolicy policy) {
+        return new KidQueryService(views, policy);
+    }
+
+    @Bean
+    KidCommandService kidCommandService(
             final KidRepository kidRepository,
             final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
             final KidMapper mapper,
             final KidPolicy policy
     ) {
-        return new KidService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+        return new KidCommandService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
     }
 
     @Bean
-    KidAssociationsService kidAssociationsService(
+    KidAssociationsQueryService kidAssociationsQueryService(
+            final KidViewRepository views,
+            final AdultDirectory adultDirectory,
+            final ClassroomDirectory classroomDirectory,
+            final KidAssociationsPolicy policy
+    ) {
+        return new KidAssociationsQueryService(views, adultDirectory, classroomDirectory, policy);
+    }
+
+    @Bean
+    KidAssociationsCommandService kidAssociationsCommandService(
             final KidRepository kidRepository,
             final AdultDirectory adultDirectory,
             final ClassroomDirectory classroomDirectory,
-            final KidMapper mapper,
             final KidAssociationsPolicy policy
     ) {
-        return new KidAssociationsService(kidRepository, adultDirectory, classroomDirectory, mapper, policy);
+        return new KidAssociationsCommandService(kidRepository, adultDirectory, classroomDirectory, policy);
     }
 
 }

@@ -24,10 +24,12 @@ output "database" {
   value = {
     url  = local.database_url
     user = local.database_user
-    connect_arn = join(":", [
-      "arn:aws:rds-db", data.aws_region.current.region, data.aws_caller_identity.current.account_id, "dbuser",
-      "${aws_db_instance.this.resource_id}/${local.database_user}"
-    ])
+    # The driver of that URL, and which SQL Hibernate writes for the database. The application's code knows neither.
+    driver  = "software.amazon.dsql.jdbc.DSQLConnector"
+    dialect = "software.amazon.dsql.hibernate.dialect.AuroraDSQLDialect"
+    arn     = local.database_arn
+    # What the URL reads the server's CA from.
+    environment = tomap({ (local.database_ca_variable) = local.database_ca })
   }
 }
 
@@ -37,6 +39,7 @@ output "migrations_project" {
 
   # What a build needs to reach the source, the secret and the database.
   depends_on = [
+    aws_vpc_endpoint.database,
     aws_iam_role_policy.migrations,
     aws_route_table_association.private,
     aws_route_table_association.public,

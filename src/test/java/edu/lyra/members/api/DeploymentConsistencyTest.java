@@ -44,7 +44,8 @@ class DeploymentConsistencyTest extends InfrastructureFixture {
         assertThat(read(".github/workflows/retire.yml")).contains("'" + String.join(" ", environments) + "'");
         assertThat(read(".github/workflows/retire-aws.yml"))
                 .contains("[\"" + String.join("\",\"", environments) + "\"]")
-                .contains("group: 'deploy-${{ matrix.environment }}'");
+                .contains("concurrency: { group: deploy-aws,");
+        assertThat(read(DEPLOY)).contains("group: deploy-aws\n");
     }
 
 }

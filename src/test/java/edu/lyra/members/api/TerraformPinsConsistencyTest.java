@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -20,11 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** The versions that Terraform files and workflows each pin on their own, and so must be changed together. */
 class TerraformPinsConsistencyTest extends InfrastructureFixture {
 
-    @Test
-    void theWorkflowsInstallTheTerraformVersionTheStackAsksFor() {
+    @ParameterizedTest
+    @ValueSource(strings = {"infra/auth0", "infra/aws"})
+    void theWorkflowsInstallTheTerraformVersionThatTheStackAsksFor(final String stack) {
         final String installed = valueIn(".github/actions/setup-terraform/action.yml",
                                          "terraform_version:\\s*'([^']+)'");
-        assertThat(installed).isEqualTo(read("infra/auth0/.terraform-version").strip());
+        assertThat(installed).isEqualTo(read(stack + "/.terraform-version").strip());
     }
 
     @ParameterizedTest

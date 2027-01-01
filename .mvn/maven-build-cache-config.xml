@@ -22,6 +22,16 @@
                         <goal>repackage</goal>
                     </goals>
                 </goalsList>
+                <!-- They change or check a database, which the cache knows nothing about: restored from it, they would
+                     report success and have done nothing. -->
+                <goalsList artifactId="flyway-maven-plugin">
+                    <goals>
+                        <goal>migrate</goal>
+                        <goal>validate</goal>
+                        <goal>info</goal>
+                        <goal>repair</goal>
+                    </goals>
+                </goalsList>
             </goalsLists>
         </runAlways>
     </executionControl>

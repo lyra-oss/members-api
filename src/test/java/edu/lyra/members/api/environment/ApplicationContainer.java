@@ -25,7 +25,7 @@ import static edu.lyra.members.api.ApiRoot.API_PATH;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-public final class ApplicationContainer
+final class ApplicationContainer
         extends GenericContainer<ApplicationContainer>
         implements DeployedApplication {
 
@@ -48,7 +48,7 @@ public final class ApplicationContainer
      *
      * @return the container, not yet configured with the rest of the environment or started
      */
-    public static ApplicationContainer jvmJar(final Path jarFile) {
+    static ApplicationContainer jvmJar(final Path jarFile) {
         //@formatter:off
         return new ApplicationContainer(DockerImageName.parse("eclipse-temurin:25-jre-noble"), List.of("java", "-jar", "/app.jar"))
                 .withCopyFileToContainer(MountableFile.forHostPath(jarFile), "/app.jar");
@@ -62,7 +62,7 @@ public final class ApplicationContainer
      *
      * @return the container, not yet configured with the rest of the environment or started
      */
-    public static ApplicationContainer preBuiltImage(final String imageReference) {
+    static ApplicationContainer preBuiltImage(final String imageReference) {
         // No command: the image's own ENTRYPOINT (the buildpacks launcher) runs the application.
         return new ApplicationContainer(DockerImageName.parse(imageReference), List.of());
     }
@@ -76,7 +76,7 @@ public final class ApplicationContainer
      *
      * @return this container
      */
-    public ApplicationContainer withEnvironment(final Network network, final Map<String, String> environment) {
+    ApplicationContainer withEnvironment(final Network network, final Map<String, String> environment) {
         //@formatter:off
         final ApplicationContainer container = this.withNetwork(network)
                    .withNetworkAliases(ALIAS)
@@ -91,6 +91,11 @@ public final class ApplicationContainer
                 ? container
                 : container.withCommand(this.commandPrefix.toArray(String[]::new));
         //@formatter:on
+    }
+
+    @Override
+    public String logs() {
+        return this.getLogs();
     }
 
     @Override
