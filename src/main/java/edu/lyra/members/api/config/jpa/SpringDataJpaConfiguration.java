@@ -13,7 +13,8 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableJpaRepositories(basePackageClasses = MembersApiApplication.class)
 @EnableTransactionManagement
 @ImportRuntimeHints(HibernateRuntimeHints.class)
-// Only the URL of a database on AWS names it (infra/aws/modules/platform/database.tf): the native image can't see that.
-@RegisterReflection(classes = SingleCertValidatingFactory.class,
+// Only the URL of a database on AWS names the first one (infra/aws/modules/platform/database.tf), and only
+// application.properties the second: the native image can't see either.
+@RegisterReflection(classes = { SingleCertValidatingFactory.class, DsqlDialectResolver.class },
                     memberCategories = MemberCategory.INVOKE_PUBLIC_CONSTRUCTORS)
 class SpringDataJpaConfiguration {}

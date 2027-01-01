@@ -61,6 +61,8 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <awssdk.version>2.61.7</awssdk.version>
+        <aurora-dsql-hibernate-dialect.version>2.2.0</aurora-dsql-hibernate-dialect.version>
+        <flyway-database-dsql.version>10.26.5</flyway-database-dsql.version>
         <springdoc-openapi.version>3.3.1</springdoc-openapi.version>
         <testcontainers-k6.version>2.0.5</testcontainers-k6.version>
         <k6.image>grafana/k6:2.3.0</k6.image>
@@ -175,6 +177,17 @@
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <!-- Aurora DSQL, which PostgreSQL stands for locally and in tests. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-dsql</artifactId>
+            <version>${flyway-database-dsql.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.dsql</groupId>
+            <artifactId>aurora-dsql-hibernate-dialect</artifactId>
+            <version>${aurora-dsql-hibernate-dialect.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

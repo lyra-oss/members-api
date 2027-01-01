@@ -82,15 +82,7 @@ public class IntegrationTestEnvironment {
 
     /** What Terraform tells the application on AWS, and nothing else tells it here. */
     private static Map<String, String> configuration() {
-        //@formatter:off
-        return Map.of(
-                "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", Auth0Tenant.ISSUER,
-                // Pins the dialect and skips Hibernate's own eager JDBC-metadata connection at boot: this
-                // deliverable only ever talks to PostgreSQL, so there is nothing for that connection to
-                // auto-detect, and skipping it removes a startup-ordering dependency on PostgreSQL's readiness.
-                "SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT", "org.hibernate.dialect.PostgreSQLDialect",
-                "SPRING_JPA_PROPERTIES_HIBERNATE_BOOT_ALLOW_JDBC_METADATA_ACCESS", "false");
-        //@formatter:on
+        return Map.of("SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI", Auth0Tenant.ISSUER);
     }
 
 }

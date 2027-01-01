@@ -9,6 +9,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import edu.lyra.members.api.MembersApiApplication;
+import edu.lyra.members.api.config.jpa.DsqlDialectResolver;
 import edu.lyra.members.api.config.web.ApiExamples;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
@@ -30,7 +31,7 @@ class VisibilityRulesTest {
     static final ArchRule publicClassesAreUsedByAnotherPackage =
             classes().that().arePublic().and().areTopLevelClasses()
                      .and(not(
-                             belongToAnyOf(MembersApiApplication.class, ApiExamples.class)))
+                             belongToAnyOf(MembersApiApplication.class, ApiExamples.class, DsqlDialectResolver.class)))
                      .should(beUsedByAnotherPackage());
 
     static ArchCondition<JavaClass> beUsedByAnotherPackage() {
