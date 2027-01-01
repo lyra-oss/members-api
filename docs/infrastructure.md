@@ -225,7 +225,8 @@ does not turn them on, since they hold the values of the statements, which here 
 
 A function writes its log to CloudWatch (`/aws/lambda/members-api-v0`, kept for 30 days), one line of JSON per entry in
 the [Elastic Common Schema](https://www.elastic.co/guide/en/ecs/current/index.html). An entry about a request says who
-made it: `user.id`, `user.email` and `user.name`. Anywhere else the application writes plain text.
+made it, by ids alone: `user.id` (the person) and `client.id` (the application that the token was issued to).
+Anywhere else the application writes plain text.
 
 That is one of the settings that the application has only on AWS, at the end of
 [`application.properties`](../src/main/resources/application.properties). The application finds out by itself that it

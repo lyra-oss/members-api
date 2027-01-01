@@ -89,5 +89,5 @@ After the apply, give the consumer its client ID (the `consumer_client_ids` outp
 dashboard under *Applications*. It asks `https://<tenant>/oauth/token` for the audience
 `https://api.lyra.edu/members`, and keeps the token until it expires.
 
-The application records who called: the logs carry `client.id` beside the `user.*` fields, and a row that a consumer
+The application records who called: the logs carry `client.id` beside `user.id`, and a row that a consumer
 created or changed would name it as `client:<client ID>`.
