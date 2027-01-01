@@ -63,8 +63,8 @@ If the change is on purpose, say so in one of its commits, as Conventional Commi
 
 ## Generated API artifacts
 
-The collection, the specification and the k6 client below are **generated** from the application's own OpenAPI
-description (springdoc, exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never defined twice.
+The collection and the specification are **generated** from the application's own OpenAPI description (springdoc,
+exported by `OpenApiExportTest` to `target/openapi.json`), so the API is never defined twice.
 Never edit them by hand (edits made in the Postman app are overwritten): document the API with the OpenAPI annotations,
 cover it in `src/test/resources/postman/scenarios.yaml`, and regenerate after any API change. The script also writes
 the major version into the base URL of the hand-written Postman environment, so a new major version needs no edit:
@@ -75,11 +75,8 @@ change the version of the pom in a pull request, and CI regenerates the rest.
 ./scripts/generate-api-artifacts.sh --check   # verify without writing
 ```
 
-The script installs the Postman CLI and `openapi-to-k6` at the versions of `src/test/k6/package-lock.json`, which
-Dependabot updates. The `overrides` of its `package.json` force releases with security fixes on what
-`openapi-to-k6` depends on. `orval` has none: `openapi-to-k6` 0.4.1 writes no client with `orval` 8, so
-the advisories of `orval` 7 stay open until a release of `openapi-to-k6` works with it. Remove an override
-once its parent asks for a fixed version itself.
+The script installs the Postman CLI at the version of `src/test/k6/package-lock.json`, which Dependabot updates. The
+[performance scripts](testing.md#performance-testing) are written by hand: change them with the API.
 
 CI runs the check, and on a same-repository branch where it fails, `dependabot-fix.yml` pushes what CI regenerated
 ([repairs](ci.md#repairs-of-a-failing-branch)). It leaves Dependabot's branches alone: if a new version of a tool changes

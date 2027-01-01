@@ -215,7 +215,7 @@ jobs:
         uses: ./.github/actions/setup-postman-cli
       - name: Check the generated API artifacts are up to date
         id: api-artifacts
-        # The Postman collection and specification and the k6 client, generated from the OpenAPI description.
+        # The Postman collection and specification and the permissions, generated from the OpenAPI description.
         run: ./scripts/generate-api-artifacts.sh --check
       - name: Save them for the repair of the branch
         if: failure() && steps.api-artifacts.outcome == 'failure'

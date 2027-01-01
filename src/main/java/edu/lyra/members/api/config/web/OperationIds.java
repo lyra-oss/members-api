@@ -11,8 +11,7 @@ import org.springframework.web.method.HandlerMethod;
  * them; it disambiguates by appending {@code _1}, {@code _2}, etc. in whatever order it happens to visit the
  * controllers, which is not guaranteed to stay stable as controllers are added or reordered. Prefixing with the
  * declaring controller's name (e.g. {@code schoolFindAll}, {@code kidGet}) makes every operationId unique and
- * stable by construction instead - both the committed Postman collection and the generated k6 client name their
- * requests/methods after it.
+ * stable by construction instead - the committed Postman collection names its requests after it.
  *
  * @author Esteban Cristóbal Rodríguez
  */

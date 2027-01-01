@@ -8,9 +8,8 @@
 // logging in on every iteration. K6PerformanceSupport - the way these scripts are meant to be run - sets both; a bare
 // "k6 run" without them fails fast with a clear message instead of quietly hitting the wrong place.
 import { check } from "k6";
-import type { Params, Response } from "k6/http";
-
-import { LyraMembersAPIClient } from "./generated/lyraMembersAPI.ts";
+import http from "k6/http";
+import type { Params } from "k6/http";
 
 function requireEnv(name: string): string {
   const value = __ENV[name];
@@ -24,13 +23,12 @@ function requireEnv(name: string): string {
   return value;
 }
 
-const BASE_URL = requireEnv("PERF_BASE_URL");
+const BASE_URL = requireEnv("PERF_BASE_URL").replace(/\/$/, "");
 const TOKEN = requireEnv("PERF_TOKEN");
 
-const client = new LyraMembersAPIClient({ baseUrl: BASE_URL });
-
-function expect200(name: string, response: Response): void {
-  check(response, { [`${name}: 200`]: (r) => r.status === 200 });
+// PerformanceScriptsConsistencyTest reads these calls: the path is a literal, the second argument of get().
+function get(name: string, path: string, params: Params): void {
+  check(http.get(`${BASE_URL}${path}`, params), { [`${name}: 200`]: (r) => r.status === 200 });
 }
 
 /**
@@ -40,10 +38,10 @@ function expect200(name: string, response: Response): void {
 export function readScenario(): void {
   const auth: Params = { headers: { Authorization: `Bearer ${TOKEN}` } };
 
-  expect200("root", client.rootIndex(auth).response);
-  expect200("schools", client.schoolFindAll({}, auth).response);
-  expect200("parents", client.parentFindAll({}, auth).response);
-  expect200("kids", client.kidFindAll({}, auth).response);
-  expect200("teachers", client.teacherFindAll({}, auth).response);
-  expect200("classrooms", client.classroomFindAll({}, auth).response);
+  get("root", "/", auth);
+  get("schools", "/schools", auth);
+  get("parents", "/parents", auth);
+  get("kids", "/kids", auth);
+  get("teachers", "/teachers", auth);
+  get("classrooms", "/classrooms", auth);
 }
