@@ -6,6 +6,7 @@ import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,9 +42,10 @@ class MigrationErrorsIT {
                 insert into people values (%s, 'a');
                 %s;
                 """.formatted(MAIL, statement));
-        final String url = SchemaDatabases.create("migration_error_" + database);
+        final String url    = SchemaDatabases.create("migration_error_" + database);
+        final Flyway flyway = SchemaDatabases.release(url).locations("filesystem:" + migrations).load();
 
-        assertThatThrownBy(() -> SchemaDatabases.release(url).locations("filesystem:" + migrations).load().migrate())
+        assertThatThrownBy(flyway::migrate)
                 .isInstanceOf(FlywayException.class)
                 .hasMessageContainingAll(state, broken, "V1__fail.sql", "Line       : 3")
                 .satisfies(failure -> assertThat(printed(failure)).doesNotContain("ana.gil@example.com"));
