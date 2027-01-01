@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import lombok.experimental.UtilityClass;
 import okhttp3.FormBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -19,7 +20,8 @@ import tools.jackson.databind.ObjectMapper;
  * it is and what it is called are public and fixed here; the test client's id and the test users' passwords, both
  * outputs of the tenant's Terraform Stack, come from the environment.
  */
-public final class Auth0Tenant {
+@UtilityClass
+public class Auth0Tenant {
 
     public static final String ISSUER    = "https://dev-ukjpr4q6tsnlrp5h.us.auth0.com/";
     public static final String TOKEN_URL = ISSUER + "oauth/token";
@@ -30,8 +32,6 @@ public final class Auth0Tenant {
 
     // Auth0 limits how often a person may log in, so each one does it once per token, not once per call.
     private static final Map<String, Token> TOKENS = new ConcurrentHashMap<>();
-
-    private Auth0Tenant() {}
 
     private record Token(String value, Instant expiresAt) {
 

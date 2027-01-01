@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Properties;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -28,7 +30,8 @@ import static edu.lyra.members.api.ApiRoot.MAJOR;
  * time ({@link Latency}): {@code it.latency.database}, on the way from the database to the function, and
  * {@code it.latency.client}, from API Gateway to who made the request.
  */
-public final class LambdaApplication
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+final class LambdaApplication
         implements DeployedApplication {
 
     private static final Path     AWS          = Path.of("infra", "aws");
@@ -43,17 +46,10 @@ public final class LambdaApplication
     private static final Latency DATABASE_LATENCY = Latency.parse(System.getProperty("it.latency.database", "0-1"));
     private static final Latency CLIENT_LATENCY   = Latency.parse(System.getProperty("it.latency.client", "0"));
 
+    private final Floci            floci;
     private final SlowedConnection connection;
     // Floci tells the APIs it serves apart by the host name of the request, as API Gateway does.
     private final String           host;
-
-    private final Floci            floci;
-
-    private LambdaApplication(final Floci floci, final SlowedConnection connection, final String host) {
-        this.floci      = floci;
-        this.connection = connection;
-        this.host       = host;
-    }
 
     /**
      * Starts the emulator and releases the application to it.
@@ -63,7 +59,7 @@ public final class LambdaApplication
      *
      * @return the application, once it answers
      */
-    public static LambdaApplication deploy(final Network network, final String image) {
+    static LambdaApplication deploy(final Network network, final String image) {
         final Floci floci = Floci.startedOn(network);
         final Release release = release(floci, image, commit());
         // Before the first request, which has the function connect to the database.

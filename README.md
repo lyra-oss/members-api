@@ -340,7 +340,8 @@ each:
 `CqrsRulesTest`, `CqrsReadModelRulesTest` and `CqrsWebRulesTest` enforce it: a query that writes or locks, a command
 that reads the read model, and a `GET` that runs a command each fail the build.
 
-A class is public only if another package uses it (`VisibilityRulesTest`).
+A class is public only if another package uses it (`VisibilityRulesTest`, and `TestVisibilityRulesTest` for the
+tests).
 
 A resource's use cases are also split by what they change: `Classroom*Service` manages classrooms and
 `ClassroomStaff*Service` their teachers and tutor, `School*Service` and `SchoolStaff*Service` do the same for schools,

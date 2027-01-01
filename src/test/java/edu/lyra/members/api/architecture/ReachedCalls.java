@@ -10,13 +10,12 @@ import java.util.stream.Stream;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
+import lombok.experimental.UtilityClass;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /** What a piece of code ends up calling, whichever class of the application makes the call for it. */
-final class ReachedCalls {
-
-    private ReachedCalls() {
-    }
+@UtilityClass
+class ReachedCalls {
 
     /**
      * Every call and method reference made from the given code, directly or through the application's own classes and

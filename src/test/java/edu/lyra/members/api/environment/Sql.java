@@ -43,7 +43,7 @@ public record Sql(Connections connections) {
     }
 
     /** One statement with parameters. */
-    public int update(final String sql, final Object... parameters) {
+    int update(final String sql, final Object... parameters) {
         return this.with(connection -> {
             try(var statement = connection.prepareStatement(sql)) {
                 for(int i = 0; i < parameters.length; i++) {

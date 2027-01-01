@@ -8,9 +8,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import lombok.RequiredArgsConstructor;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The requests of one caller to the application under test. */
+@RequiredArgsConstructor
 final class ApiSession {
 
     // A request that hangs fails the test instead of the whole run.
@@ -19,11 +22,6 @@ final class ApiSession {
     private final HttpClient http = HttpClient.newHttpClient();
     private final String     baseUrl;
     private final String     token;
-
-    ApiSession(final String baseUrl, final String token) {
-        this.baseUrl = baseUrl;
-        this.token   = token;
-    }
 
     /** Creates something, and returns its id. */
     String create(final String path, final String body) {

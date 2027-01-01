@@ -29,7 +29,7 @@ import org.testcontainers.Testcontainers;
  * An authorization server of a test's own, for one that needs no login: it serves the metadata and the key the
  * application asks an issuer for, to containers, and signs the tokens of whoever the test says.
  */
-public final class TokenIssuer
+final class TokenIssuer
         implements AutoCloseable {
 
     private final HttpServer server;
@@ -42,7 +42,7 @@ public final class TokenIssuer
         this.url    = "http://host.testcontainers.internal:" + server.getAddress().getPort() + '/';
     }
 
-    public static TokenIssuer start() {
+    static TokenIssuer start() {
         try {
             final TokenIssuer issuer = new TokenIssuer(HttpServer.create(new InetSocketAddress(0), 0),
                                                        new RSAKeyGenerator(2048).keyID("test").generate());
@@ -56,12 +56,12 @@ public final class TokenIssuer
         }
     }
 
-    public String url() {
+    String url() {
         return this.url;
     }
 
     /** A token of {@code person}, with every permission: what a request may do is then up to the person's roles. */
-    public String tokenOf(final UUID person, final String... roles) {
+    String tokenOf(final UUID person, final String... roles) {
         final var claims = new JWTClaimsSet.Builder()
                 .issuer(this.url).subject("test|" + person).audience("https://api.lyra.edu/members")
                 .expirationTime(Date.from(Instant.now().plusSeconds(3600)))

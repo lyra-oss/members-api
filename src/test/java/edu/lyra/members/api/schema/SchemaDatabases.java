@@ -5,6 +5,7 @@ import java.util.stream.Stream;
 
 import edu.lyra.members.api.environment.DatabaseMigrator;
 import edu.lyra.members.api.environment.Sql;
+import lombok.experimental.UtilityClass;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -13,15 +14,13 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * One PostgreSQL server, with a database for each schema the migration tests compare.
  */
-public final class SchemaDatabases {
+@UtilityClass
+public class SchemaDatabases {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:18.1"));
 
     static {
         POSTGRES.start();
-    }
-
-    private SchemaDatabases() {
     }
 
     static String create(final String name) {

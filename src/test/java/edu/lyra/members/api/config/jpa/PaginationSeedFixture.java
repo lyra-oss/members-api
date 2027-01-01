@@ -48,7 +48,7 @@ import static java.util.Comparator.comparing;
 @DataJpaTest(properties = { "spring.jpa.properties.hibernate.generate_statistics=true" })
 @Import(FixedAuditorConfiguration.class)
 @Tag("spring")
-public abstract class PaginationSeedFixture {
+abstract class PaginationSeedFixture {
 
     protected static final int PAGE_SIZE = 2;
 

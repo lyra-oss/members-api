@@ -3,6 +3,7 @@ package edu.lyra.members.api.environment;
 import java.nio.file.Path;
 import java.util.Map;
 
+import lombok.experimental.UtilityClass;
 import org.testcontainers.containers.Network;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -27,7 +28,8 @@ import org.testcontainers.utility.DockerImageName;
  *
  * @author Esteban Cristóbal Rodríguez
  */
-public final class IntegrationTestEnvironment {
+@UtilityClass
+public class IntegrationTestEnvironment {
 
     static final String POSTGRES_IMAGE = "postgres:18.1";
 
@@ -39,9 +41,6 @@ public final class IntegrationTestEnvironment {
 
     public static final Network             NETWORK     = Network.newNetwork();
     public static final DeployedApplication APPLICATION = startApplication();
-
-    private IntegrationTestEnvironment() {
-    }
 
     private static DeployedApplication startApplication() {
         final String image = System.getProperty("it.image", JVM);
