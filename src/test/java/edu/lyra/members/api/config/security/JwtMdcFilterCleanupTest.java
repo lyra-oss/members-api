@@ -21,14 +21,7 @@ class JwtMdcFilterCleanupTest
     @Test
     void clearsMdcAfterRequest()
             throws ServletException, IOException {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .claim(TokenClaims.ID, "user-123")
-                           .claim(TokenClaims.CLIENT_ID, "reports")
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
+        authenticateAPersonThroughAClient();
 
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (_, _) -> {});
 
@@ -38,14 +31,7 @@ class JwtMdcFilterCleanupTest
 
     @Test
     void clearsMdcEvenWhenFilterChainThrows() {
-        //@formatter:off
-        final Jwt jwt = Jwt.withTokenValue("token")
-                           .header("alg", "RS256")
-                           .claim(TokenClaims.ID, "user-123")
-                           .claim(TokenClaims.CLIENT_ID, "reports")
-                           .build();
-        //@formatter:on
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
+        authenticateAPersonThroughAClient();
 
         assertThrows(ServletException.class,
                      () -> filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (_, _) -> {
@@ -54,6 +40,17 @@ class JwtMdcFilterCleanupTest
 
         assertNull(MDC.get("user.id"));
         assertNull(MDC.get("client.id"));
+    }
+
+    private static void authenticateAPersonThroughAClient() {
+        //@formatter:off
+        final Jwt jwt = Jwt.withTokenValue("token")
+                           .header("alg", "RS256")
+                           .claim(TokenClaims.ID, "user-123")
+                           .claim(TokenClaims.CLIENT_ID, "reports")
+                           .build();
+        //@formatter:on
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
     }
 
 }

@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static edu.lyra.members.api.config.web.ResponseAssertions.assertFoundAndNotFound;
+import static edu.lyra.members.api.config.web.ResponseAssertions.assertNoContentThenNotFound;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,8 +44,8 @@ class SchoolAssociationsControllerTest {
         when(this.service.findByTeacher(id)).thenReturn(Optional.of(view));
         when(this.service.findByTeacher(missing)).thenReturn(Optional.empty());
         when(this.adapter.toModel(view)).thenReturn(model);
-        assertEquals(model, this.controller.findByTeacher(id).getBody());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.findByTeacher(missing).getStatusCode());
+        assertFoundAndNotFound(model, this.controller.findByTeacher(id),
+                               this.controller.findByTeacher(missing));
     }
 
     @Test
@@ -57,8 +57,8 @@ class SchoolAssociationsControllerTest {
         when(this.service.findByClassroom(id)).thenReturn(Optional.of(view));
         when(this.service.findByClassroom(missing)).thenReturn(Optional.empty());
         when(this.adapter.toModel(view)).thenReturn(model);
-        assertEquals(model, this.controller.findByClassroom(id).getBody());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.findByClassroom(missing).getStatusCode());
+        assertFoundAndNotFound(model, this.controller.findByClassroom(id),
+                               this.controller.findByClassroom(missing));
     }
 
     @Test
@@ -66,8 +66,7 @@ class SchoolAssociationsControllerTest {
         final UUID id        = UUID.randomUUID();
         final UUID teacherId = UUID.randomUUID();
         when(this.staff.assignTeacher(id, teacherId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.assignTeacher(id, teacherId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.assignTeacher(id, teacherId).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.assignTeacher(id, teacherId));
     }
 
     @Test
@@ -75,8 +74,7 @@ class SchoolAssociationsControllerTest {
         final UUID id        = UUID.randomUUID();
         final UUID teacherId = UUID.randomUUID();
         when(this.staff.unassignTeacher(id, teacherId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.unassignTeacher(id, teacherId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.unassignTeacher(id, teacherId).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.unassignTeacher(id, teacherId));
     }
 
     @Test
@@ -84,16 +82,14 @@ class SchoolAssociationsControllerTest {
         final UUID id        = UUID.randomUUID();
         final UUID teacherId = UUID.randomUUID();
         when(this.staff.appointDirector(id, teacherId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.appointDirector(id, teacherId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.appointDirector(id, teacherId).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.appointDirector(id, teacherId));
     }
 
     @Test
     void removeDirectorReturnsNoContentWhenDoneAndNotFoundOtherwise() {
         final UUID id = UUID.randomUUID();
         when(this.staff.removeDirector(id)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.removeDirector(id).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.removeDirector(id).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.removeDirector(id));
     }
 
 }

@@ -8,11 +8,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
-import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -24,15 +22,10 @@ import edu.lyra.members.api.AccessModel;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.junit.jupiter.api.Tag;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
-import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static edu.lyra.members.api.architecture.Mappings.IS_HTTP_MAPPED;
 
 // Holds the endpoints to infra/auth0/access-model.yaml: tagged for the Terraform-only run (see InfrastructureFixture).
 @Tag("infra")
@@ -40,12 +33,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 class SecurityRulesTest {
 
     private static final Set<String> ADMIN_ONLY = AccessModel.load().adminOnly();
-
-    private static final DescribedPredicate<CanBeAnnotated> IS_HTTP_MAPPED =
-            annotatedWith(GetMapping.class).or(annotatedWith(PostMapping.class)).or(annotatedWith(PutMapping.class))
-                                           .or(annotatedWith(PatchMapping.class))
-                                           .or(annotatedWith(DeleteMapping.class));
-            //@formatter:on
 
     /**
      * Every use case that changes something decides who may run it: it asks a {@code *Policy}, or it binds the change

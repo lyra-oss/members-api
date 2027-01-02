@@ -24,6 +24,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
+import static edu.lyra.members.api.config.jpa.SeededAdults.aParent;
 import static java.util.Comparator.comparing;
 
 /**
@@ -175,11 +176,6 @@ abstract class PaginationSeedFixture {
         this.entityManager.persist(teacher);
         this.entityManager.persist(StaffMember.builder().id(teacher.getId()).school(school).build());
         return teacher;
-    }
-
-    protected static Adult aParent(final String slug) {
-        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
-                     .build();
     }
 
 }

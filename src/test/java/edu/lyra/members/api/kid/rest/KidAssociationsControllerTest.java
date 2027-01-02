@@ -14,9 +14,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.PagedModel;
-import org.springframework.http.HttpStatus;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static edu.lyra.members.api.config.web.ResponseAssertions.assertFoundAndNotFound;
+import static edu.lyra.members.api.config.web.ResponseAssertions.assertNoContentThenNotFound;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,8 +48,8 @@ class KidAssociationsControllerTest {
         when(this.queries.findByParent(id, pageable)).thenReturn(Optional.of(page));
         when(this.queries.findByParent(missing, pageable)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
-        assertEquals(expected, this.controller.findByParent(id, pageable).getBody());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.findByParent(missing, pageable).getStatusCode());
+        assertFoundAndNotFound(expected, this.controller.findByParent(id, pageable),
+                               this.controller.findByParent(missing, pageable));
     }
 
     @Test
@@ -57,8 +57,7 @@ class KidAssociationsControllerTest {
         final UUID id    = UUID.randomUUID();
         final UUID kidId = UUID.randomUUID();
         when(this.commands.bindParent(id, kidId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.bindParent(id, kidId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.bindParent(id, kidId).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.bindParent(id, kidId));
     }
 
     @Test
@@ -66,8 +65,7 @@ class KidAssociationsControllerTest {
         final UUID id    = UUID.randomUUID();
         final UUID kidId = UUID.randomUUID();
         when(this.commands.enroll(id, kidId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.enroll(id, kidId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.enroll(id, kidId).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.enroll(id, kidId));
     }
 
     @Test
@@ -75,8 +73,7 @@ class KidAssociationsControllerTest {
         final UUID id    = UUID.randomUUID();
         final UUID kidId = UUID.randomUUID();
         when(this.commands.unenroll(id, kidId)).thenReturn(true, false);
-        assertEquals(HttpStatus.NO_CONTENT, this.controller.unenroll(id, kidId).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.unenroll(id, kidId).getStatusCode());
+        assertNoContentThenNotFound(() -> this.controller.unenroll(id, kidId));
     }
 
     @Test
@@ -89,9 +86,8 @@ class KidAssociationsControllerTest {
         when(this.queries.findByClassroom(schoolId, classroomId, pageable))
                 .thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
-        assertEquals(expected, this.controller.findByClassroom(schoolId, classroomId, pageable).getBody());
-        assertEquals(HttpStatus.NOT_FOUND,
-                     this.controller.findByClassroom(schoolId, classroomId, pageable).getStatusCode());
+        assertFoundAndNotFound(expected, this.controller.findByClassroom(schoolId, classroomId, pageable),
+                               this.controller.findByClassroom(schoolId, classroomId, pageable));
     }
 
 }

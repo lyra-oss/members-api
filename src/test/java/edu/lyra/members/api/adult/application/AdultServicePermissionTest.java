@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import edu.lyra.members.api.config.security.Permission;
+import edu.lyra.members.api.config.security.UseCases;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -13,7 +14,6 @@ import org.springframework.data.domain.Pageable;
 import static edu.lyra.members.api.config.security.Permission.ADULTS_READ;
 import static edu.lyra.members.api.config.security.Permission.ADULTS_UPDATE;
 import static edu.lyra.members.api.config.security.PermissionRefusals.assertRefusedWithoutAnyOf;
-import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 class AdultServicePermissionTest
@@ -21,21 +21,14 @@ class AdultServicePermissionTest
 
     static Stream<Arguments> useCases() {
         final UUID id = UUID.randomUUID();
+        final UseCases<AdultServiceFixture> calls = new UseCases<>();
         return Stream.of(
-                useCase("findById", s -> s.queries.findById(id), ADULTS_READ),
-                useCase("findAll", s -> s.queries.findAll(Pageable.ofSize(1)), ADULTS_READ),
-                useCase("grantParentRole", s -> s.commands.grantParentRole(id), ADULTS_UPDATE),
-                useCase("grantTeacherRole", s -> s.commands.grantTeacherRole(id), ADULTS_UPDATE),
-                useCase("revokeParentRole", s -> s.commands.revokeParentRole(id), ADULTS_UPDATE),
-                useCase("revokeTeacherRole", s -> s.commands.revokeTeacherRole(id), ADULTS_UPDATE));
-    }
-
-    private static Arguments useCase(
-            final String method,
-            final Consumer<AdultServiceFixture> call,
-            final Permission... required
-    ) {
-        return argumentSet(method, call, required);
+                calls.useCase("findById", s -> s.queries.findById(id), ADULTS_READ),
+                calls.useCase("findAll", s -> s.queries.findAll(Pageable.ofSize(1)), ADULTS_READ),
+                calls.useCase("grantParentRole", s -> s.commands.grantParentRole(id), ADULTS_UPDATE),
+                calls.useCase("grantTeacherRole", s -> s.commands.grantTeacherRole(id), ADULTS_UPDATE),
+                calls.useCase("revokeParentRole", s -> s.commands.revokeParentRole(id), ADULTS_UPDATE),
+                calls.useCase("revokeTeacherRole", s -> s.commands.revokeTeacherRole(id), ADULTS_UPDATE));
     }
 
     @ParameterizedTest

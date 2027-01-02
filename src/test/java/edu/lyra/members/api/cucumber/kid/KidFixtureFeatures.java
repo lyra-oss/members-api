@@ -1,13 +1,11 @@
 package edu.lyra.members.api.cucumber.kid;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
-import edu.lyra.members.api.config.InstancioSupport;
 import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import edu.lyra.members.api.kid.domain.Kid;
@@ -16,11 +14,10 @@ import edu.lyra.members.api.school.domain.Classroom;
 import edu.lyra.members.api.school.domain.ClassroomRepository;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
-import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static edu.lyra.members.api.ApiRoot.API_PATH;
-import static org.instancio.Select.field;
+import static edu.lyra.members.api.cucumber.Kids.newKid;
 
 public class KidFixtureFeatures
         extends AbstractResourceFeatures {
@@ -43,17 +40,7 @@ public class KidFixtureFeatures
     }
 
     private void aKidExists(final String name, final String surname, final String birthdate, final String parentName) {
-        //@formatter:off
-        final Kid kid = InstancioSupport.ignoringAuditableFields(
-                        Instancio.of(Kid.class)
-                                 .ignore(field(Kid.class, "id"))
-                                 .ignore(field(Kid.class, "classroomId")))
-                .set(field(Kid.class, "name"), name)
-                .set(field(Kid.class, "surname"), surname)
-                .set(field(Kid.class, "birthdate"), LocalDate.parse(birthdate))
-                .set(field(Kid.class, "parentId"), this.parent(parentName).getId())
-                .create();
-        //@formatter:on
+        final Kid kid = newKid(name, surname, birthdate, this.parent(parentName).getId());
         final Kid saved = TestSecurityContext.runAuthenticated(() -> this.kidRepository.save(kid));
         this.scenarioContext.putLocation("kid:" + name + " " + surname, API_PATH + "/kids/" + saved.getId());
     }

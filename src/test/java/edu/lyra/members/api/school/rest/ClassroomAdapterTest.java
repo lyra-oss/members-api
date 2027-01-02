@@ -1,43 +1,33 @@
 package edu.lyra.members.api.school.rest;
 
-import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.web.RestAdapterFixture;
 import edu.lyra.members.api.school.application.ClassroomView;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.web.PagedResourcesAssembler;
+import org.springframework.data.domain.Page;
 import org.springframework.hateoas.PagedModel;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import static edu.lyra.members.api.config.web.LinkAssertions.assertRelationsAreDocumented;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-class ClassroomAdapterTest {
-
-    @SuppressWarnings("unchecked")
-    private final PagedResourcesAssembler<ClassroomView> pagedAssembler = mock(PagedResourcesAssembler.class);
+class ClassroomAdapterTest
+        extends RestAdapterFixture<ClassroomView, ClassroomModel> {
 
     private final ClassroomAdapter adapter =
             new ClassroomAdapter(Mappers.getMapper(ClassroomRestMapper.class), this.pagedAssembler);
 
-    @BeforeEach
-    void setUp() {
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+    @Override
+    protected ClassroomAdapter adapter() {
+        return this.adapter;
     }
 
-    @AfterEach
-    void tearDown() {
-        RequestContextHolder.resetRequestAttributes();
+    @Override
+    protected PagedModel<ClassroomModel> toPagedModel(final Page<ClassroomView> page) {
+        return this.adapter.toPagedModel(page);
     }
 
     @Test
@@ -46,14 +36,6 @@ class ClassroomAdapterTest {
         final ClassroomModel model = this.adapter.toModel(new ClassroomView(id, 3, "A", null));
         assertEquals("A", model.getGroup());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/classrooms/" + id));
-    }
-
-    @Test
-    void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<ClassroomView>    page     = new PageImpl<>(List.of());
-        final PagedModel<ClassroomModel> expected = PagedModel.empty();
-        when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
-        assertEquals(expected, this.adapter.toPagedModel(page));
     }
 
     @Test

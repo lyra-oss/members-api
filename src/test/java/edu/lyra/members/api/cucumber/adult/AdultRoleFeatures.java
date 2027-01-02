@@ -1,6 +1,5 @@
 package edu.lyra.members.api.cucumber.adult;
 
-import java.time.LocalDate;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.AdultRepository;
@@ -20,6 +19,7 @@ import org.instancio.Instancio;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static edu.lyra.members.api.ApiRoot.API_PATH;
+import static edu.lyra.members.api.cucumber.Kids.newKid;
 import static org.instancio.Select.field;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -113,17 +113,7 @@ public class AdultRoleFeatures
             final String birthdate
     ) {
         final UUID parentId = this.idOf("adult:" + name + " " + surname);
-        //@formatter:off
-        final Kid kid = InstancioSupport.ignoringAuditableFields(
-                        Instancio.of(Kid.class)
-                                 .ignore(field(Kid.class, "id"))
-                                 .ignore(field(Kid.class, "classroomId")))
-                .set(field(Kid.class, "name"), kidName)
-                .set(field(Kid.class, "surname"), kidSurname)
-                .set(field(Kid.class, "birthdate"), LocalDate.parse(birthdate))
-                .set(field(Kid.class, "parentId"), parentId)
-                .create();
-        //@formatter:on
+        final Kid kid = newKid(kidName, kidSurname, birthdate, parentId);
         TestSecurityContext.runAuthenticated(() -> this.kidRepository.save(kid));
     }
 

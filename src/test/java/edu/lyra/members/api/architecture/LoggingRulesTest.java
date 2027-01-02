@@ -13,12 +13,6 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -39,13 +33,7 @@ class LoggingRulesTest {
                                                      javaClass.isAnnotatedWith(Controller.class));
 
     private static final DescribedPredicate<JavaMethod> IS_MAPPED_METHOD =
-            DescribedPredicate.describe("is a request-mapped method",
-                                        method -> method.isAnnotatedWith(RequestMapping.class) ||
-                                                  method.isAnnotatedWith(GetMapping.class) ||
-                                                  method.isAnnotatedWith(PostMapping.class) ||
-                                                  method.isAnnotatedWith(PutMapping.class) ||
-                                                  method.isAnnotatedWith(PatchMapping.class) ||
-                                                  method.isAnnotatedWith(DeleteMapping.class));
+            Mappings.requestMapped("is a request-mapped method");
 
     private static final DescribedPredicate<JavaClass> IS_A_SERVICE_OR_POLICY =
             DescribedPredicate.describe("is a command service or a policy",

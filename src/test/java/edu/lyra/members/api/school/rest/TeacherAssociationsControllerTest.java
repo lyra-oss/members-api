@@ -14,9 +14,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.PagedModel;
-import org.springframework.http.HttpStatus;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static edu.lyra.members.api.config.web.ResponseAssertions.assertFoundAndNotFound;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,8 +44,8 @@ class TeacherAssociationsControllerTest {
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
         when(this.schoolService.findTeachers(id, pageable)).thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
-        assertEquals(expected, this.controller.findBySchool(id, pageable).getBody());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.findBySchool(id, pageable).getStatusCode());
+        assertFoundAndNotFound(expected, this.controller.findBySchool(id, pageable),
+                               this.controller.findBySchool(id, pageable));
     }
 
     @Test
@@ -57,8 +56,8 @@ class TeacherAssociationsControllerTest {
         final PagedModel<TeacherSummaryModel> expected = PagedModel.empty();
         when(this.classroomService.findTeachers(id, pageable)).thenReturn(Optional.of(page)).thenReturn(Optional.empty());
         when(this.adapter.toPagedModel(page)).thenReturn(expected);
-        assertEquals(expected, this.controller.findByClassroom(id, pageable).getBody());
-        assertEquals(HttpStatus.NOT_FOUND, this.controller.findByClassroom(id, pageable).getStatusCode());
+        assertFoundAndNotFound(expected, this.controller.findByClassroom(id, pageable),
+                               this.controller.findByClassroom(id, pageable));
     }
 
 }
