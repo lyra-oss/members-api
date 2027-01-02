@@ -35,6 +35,12 @@ CI applies the same rule to pull request titles, since `main` only allows squash
 If a file that needs formatting also has unstaged changes, the commit is rejected rather than mixing them in. Skip the
 hook with `SKIP_FORMAT=1 git commit` or `git commit --no-verify`.
 
+## Claude Code cloud sessions
+
+The `SessionStart` hook in `.claude/settings.json` runs `.claude/hooks/session-start.sh` when a session starts or
+resumes. In a cloud session (`CLAUDE_CODE_REMOTE=true`) it starts Docker, which the contract test and the scan of
+`infra/` need, and sets `origin/HEAD`, which `/security-review` compares with. Elsewhere it does nothing.
+
 ## Protected files
 
 Before formatting, it rejects hand edits to files that a tool owns:
