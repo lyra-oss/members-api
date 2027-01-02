@@ -6,24 +6,20 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
-import edu.lyra.members.api.cucumber.AbstractResourceFeatures;
+import edu.lyra.members.api.cucumber.AbstractLookupFeatures;
 import edu.lyra.members.api.cucumber.TestSecurityContext;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
 import static edu.lyra.members.api.ApiRoot.API_PATH;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ParentLookupFeatures
-        extends AbstractResourceFeatures {
+        extends AbstractLookupFeatures {
 
     @Autowired
     private AdultRepository adultRepository;
@@ -53,10 +49,7 @@ public class ParentLookupFeatures
     @When("I request the list of parents with page size {int} and page number {int}")
     public void requestParentListPaged(final int size, final int page)
             throws Exception {
-        //@formatter:off
-        this.perform(get(API_PATH + "/parents").queryParam("size", String.valueOf(size))
-                                       .queryParam("page", String.valueOf(page)));
-        //@formatter:on
+        this.requestPage("parents", size, page);
     }
 
     @When("I request parent {string} {string}")
@@ -74,51 +67,16 @@ public class ParentLookupFeatures
     @Then("the list of parents contains exactly the following parents:")
     public void listOfParentsContainsExactly(final DataTable table)
             throws Exception {
-        //@formatter:off
-        final List<Map<String, String>> rows = table.asMaps(String.class, String.class);
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                                                                     .andExpect(status().isOk())
-                                                                     .andReturn().getResponse();
-        final JsonNode parents = OBJECT_MAPPER.readTree(response.getContentAsString())
-                                              .path("_embedded")
-                                              .path("parents");
-        //@formatter:on
-        assertEquals(rows.size(), parents.size(),
-                     "Expected parent list to contain exactly %d parents".formatted(rows.size()));
-        for(final Map<String, String> row : rows) {
-            final String name     = row.get("name");
-            final String surname  = row.get("surname");
-            final String location = this.scenarioContext.getLocation("parent:" + name + " " + surname);
-            boolean      found    = false;
-            for(final JsonNode parent : parents) {
-                final String selfLink = parent.path("_links").path("self").path("href").asString();
-                if(selfLink.endsWith(location)) {
-                    found = true;
-                    assertEquals(name, parent.path("name").asString());
-                    assertEquals(surname, parent.path("surname").asString());
-                    assertEquals(row.get("mail"), parent.path("mail").asString());
-                    break;
-                }
-            }
-            assertTrue(found, "Expected parent list to include %s %s".formatted(name, surname));
-        }
+        this.assertListsExactly(this.body().path("_embedded").path("parents"), "parent",
+                                table.asMaps(String.class, String.class),
+                                row -> "parent:" + row.get("name") + " " + row.get("surname"),
+                                "name", "surname", "mail");
     }
 
     @Then("I receive the details of parent {string} {string}")
     public void receiveParentDetails(final String name, final String surname)
             throws Exception {
-        //@formatter:off
-        final MockHttpServletResponse response = this.scenarioContext.getResultActions()
-                                                                     .andExpect(status().isOk())
-                                                                     .andReturn().getResponse();
-        final String selfLink = OBJECT_MAPPER.readTree(response.getContentAsString())
-                                             .path("_links")
-                                             .path("self")
-                                             .path("href")
-                                             .asString();
-        //@formatter:on
-        final String location = this.scenarioContext.getLocation("parent:" + name + " " + surname);
-        assertTrue(selfLink.endsWith(location), "Expected parent link %s to match %s".formatted(selfLink, location));
+        this.assertReceived("parent:" + name + " " + surname);
     }
 
 }
