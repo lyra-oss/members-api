@@ -35,13 +35,6 @@
       "source": "github/awesome-copilot",
       "sourceType": "github"
     },
-    "terraform-policy": {
-      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
-      "computedHash": "c243fc3645563f45a12b707cd6dc9ab08b477ae0a739a77f0e53b7379668507d",
-      "skillPath": "plugins/terraform/skills/terraform-policy/SKILL.md",
-      "source": "hashicorp/agent-skills",
-      "sourceType": "github"
-    },
     "terraform-stacks": {
       "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
       "computedHash": "380b33f57c2beaa7d8710619ed688e1c0f14cbc5da7fc98bf19d4d2d252476d1",
