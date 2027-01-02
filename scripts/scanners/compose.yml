@@ -1,5 +1,5 @@
-# The scanners that scripts/scan-secrets.sh and scripts/scan-workflows.sh run: images pinned by digest, in a file where
-# Dependabot finds their new versions. A laptop and CI run the same ones, which can read the repository and no more.
+# The scanners, in images pinned by digest, in a file where Dependabot finds their new versions. gitleaks and zizmor
+# read the repository and no more: a laptop and CI run the same ones (scripts/scan-secrets.sh, scan-workflows.sh).
 services:
   gitleaks:
     image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
@@ -13,3 +13,20 @@ services:
     working_dir: /repo
     volumes:
       - ../..:/repo:ro
+
+  # CI alone runs it (scorecard.yml). It reads the repository through GitHub's API, with the token that it is given.
+  scorecard:
+    image: ghcr.io/ossf/scorecard-action:v2.6.0@sha256:7f092e5a4a363af001cca6cdb04f111e212173ba602336104394e7febc2c6e48
+    environment:
+      # What the runner gives an action, and the inputs that the action.yaml of ossf/scorecard-action declares.
+      - GITHUB_EVENT_NAME
+      - GITHUB_EVENT_PATH=/event.json
+      - GITHUB_REF
+      - GITHUB_REPOSITORY
+      - INPUT_PUBLISH_RESULTS=false
+      - INPUT_REPO_TOKEN
+      - INPUT_RESULTS_FILE=/results/results.sarif
+      - INPUT_RESULTS_FORMAT=sarif
+    volumes:
+      - ${GITHUB_EVENT_PATH:-/dev/null}:/event.json:ro
+      - ${RUNNER_TEMP:-/tmp}/scorecard:/results
