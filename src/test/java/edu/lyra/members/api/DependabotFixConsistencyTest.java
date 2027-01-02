@@ -119,7 +119,7 @@ class DependabotFixConsistencyTest extends InfrastructureFixture {
 
     private static boolean runsCode(final Map<String, Object> step) {
         return RUNS_CODE.matcher(step.getOrDefault("run", "").toString()).find()
-               || step.getOrDefault("uses", "").toString().startsWith("./");
+               || step.getOrDefault("uses", "").toString().startsWith("$/");
     }
 
     private static Stream<Map<String, Object>> checkouts(final String job) {

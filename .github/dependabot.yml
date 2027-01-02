@@ -36,11 +36,12 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [ "minor", "patch" ]
-  # The images pinned by digest, in the Compose files that only name them: the one CodeBuild runs the migrations in
-  # and the builder of the application's image.
+  # The images pinned by digest, in Compose files: the one CodeBuild runs the migrations in, the builder of the
+  # application's image, and the scanners of secrets and workflows.
   - package-ecosystem: "docker-compose"
     directories:
       - "/infra/aws/modules/platform"
+      - "/scripts/scanners"
       - "/src/buildpacks"
     schedule:
       interval: "weekly"

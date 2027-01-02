@@ -35,7 +35,8 @@ class CheckChangesScriptTest {
         Stream.of("mvnw", "scripts/check-applied-migrations.sh", "scripts/lint-migrations.sh",
                   "scripts/check-api-compatibility.sh", "scripts/generate-api-artifacts.sh",
                   "scripts/mutate-changes.sh", "scripts/scan-infrastructure.sh", "scripts/scan-dependencies.sh",
-                  "scripts/check-line-endings.sh")
+                  "scripts/check-line-endings.sh", "scripts/lint-workflows.sh", "scripts/scan-secrets.sh",
+                  "scripts/scan-workflows.sh")
               .forEach(file -> this.executable(file, "#!/bin/sh\n"));
         Stream.of("java", "curl", "actionlint", "shellcheck", "terraform", "jq", "postman", "npm", "docker")
               .forEach(command -> this.repository.commands().add(command, ""));
@@ -50,17 +51,17 @@ class CheckChangesScriptTest {
     }
 
     @Test
-    void aTextNeedsTheFormattingAndTheLineEndingsAlone() {
+    void aTextNeedsTheChecksOfEveryChangeAlone() {
         this.repository.commit("README.md", "Text\n");
-        assertThat(checksOf(this.check(0))).containsExactly("formatting ok", "line endings ok");
+        assertThat(checksOf(this.check(0))).containsExactly("formatting ok", "line endings ok", "secrets ok");
     }
 
     @Test
     void aClassThatIsNotCommittedNeedsTheTestsOfTheCode() {
         this.repository.write(CODE, "class Kid {}\n");
         assertThat(checksOf(this.check(0))).containsExactly(
-                "formatting ok", "line endings ok", "applied migrations ok", "migrations ok", "clients of the api ok",
-                "unit tests ok",
+                "formatting ok", "line endings ok", "secrets ok", "applied migrations ok", "migrations ok",
+                "clients of the api ok", "unit tests ok",
                 "coverage ok", "api artifacts ok", "mutation tests ok", "k6 types ok");
     }
 
@@ -68,7 +69,8 @@ class CheckChangesScriptTest {
     void theQuickOnesLeaveOutWhatTakesMinutes() {
         this.repository.write(CODE, "class Kid {}\n");
         assertThat(checksOf(this.check(0, "--quick", "main"))).containsExactly(
-                "formatting ok", "line endings ok", "applied migrations ok", "migrations ok", "clients of the api ok");
+                "formatting ok", "line endings ok", "secrets ok", "applied migrations ok", "migrations ok",
+                "clients of the api ok");
     }
 
     @Test
@@ -79,7 +81,8 @@ class CheckChangesScriptTest {
         this.repository.commit(".grype.yaml", "\n");
         this.repository.commit(".github/actionlint.yaml", "\n");
         assertThat(checksOf(this.check(0))).containsExactly(
-                "formatting ok", "line endings ok", "workflows ok", "shell scripts ok", "terraform format ok",
+                "formatting ok", "line endings ok", "secrets ok", "workflows ok", "shell scripts ok",
+                "workflow security ok", "terraform format ok",
                 "api artifacts ok",
                 "k6 types ok", "infrastructure tests ok", "insecure settings ok", "dependencies ok");
     }

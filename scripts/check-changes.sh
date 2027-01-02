@@ -4,8 +4,8 @@
 #
 #   scripts/check-changes.sh [base]          every check that can run on this machine: seconds for a text, some
 #                                            5 minutes for a change of the code      (default: origin/main)
-#   scripts/check-changes.sh --quick [base]  only those that take seconds: the formatting, the workflows and scripts,
-#                                            the migrations, the clients of the API
+#   scripts/check-changes.sh --quick [base]  only those that take seconds: the formatting, secrets, the workflows and
+#                                            scripts, the migrations, the clients of the API
 #
 # A check that fails does not stop the others. The end is a list of them, and the output of each is in target/checks.
 # One whose tool is missing is "NOT RUN", which is no failure here, but is not a success either. Only CI can run the
@@ -52,16 +52,18 @@ check() {
 }
 
 maven() { ./mvnw -B -Dmaven.build.cache.enabled=false "$@"; }
-workflows() { "$(command -v actionlint || ./scripts/install-tool.sh actionlint)"; }
+workflows() { ./scripts/lint-workflows.sh "$(command -v actionlint || true)"; }
 shell_scripts() { shellcheck --severity=warning scripts/*.sh .githooks/* .claude/hooks/*.sh src/buildpacks/*/bin/*; }
 unit_tests() { maven test jacoco:report; }
 k6_types() { (cd src/test/k6 && npm ci --ignore-scripts && npm run typecheck); }
 
 check "formatting" java maven -q validate editorconfig:check
 check "line endings" git ./scripts/check-line-endings.sh
+check "secrets" docker ./scripts/scan-secrets.sh
 if needs lint; then
   check "workflows" curl workflows
   check "shell scripts" shellcheck shell_scripts
+  check "workflow security" docker ./scripts/scan-workflows.sh
 fi
 if needs terraform; then check "terraform format" terraform terraform fmt -check -recursive infra; fi
 if needs java; then

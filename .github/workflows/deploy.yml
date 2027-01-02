@@ -36,10 +36,11 @@ jobs:
       contents: read
       id-token: write
       packages: read
-    uses: ./.github/workflows/deploy-image.yml
+    uses: $/.github/workflows/deploy-image.yml
     with:
       version: ${{ inputs.version }}
-    secrets: inherit
+    secrets:
+      TF_DEPLOY_TOKEN: ${{ secrets.TF_DEPLOY_TOKEN }}
 
   # Production takes what staging has taken: this commit's infrastructure goes there first, with what runs there.
   rehearse:
@@ -61,8 +62,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-terraform
       - name: Apply staging
         shell: bash # For its pipefail: a change that fails must fail the step.
         env:
@@ -90,12 +91,12 @@ jobs:
         with:
           persist-credentials: false
       # GitHub makes an environment that does not exist, with no approval.
-      - uses: ./.github/actions/require-reviewers
+      - uses: $/.github/actions/require-reviewers
         if: inputs.environment == 'production'
         with:
           environment: production
-      - uses: ./.github/actions/setup-java-build
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-terraform
       - name: Deploy
         shell: bash # For its pipefail: a deployment that fails must fail the step.
         env:

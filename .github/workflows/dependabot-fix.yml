@@ -22,7 +22,8 @@ name: Repair a failing branch
 # Claude signs in through workload identity federation, with no static API key. The federation rule is pinned to this
 # file's path on main: to rename it, change the rule too.
 on:
-  workflow_run:
+  # It runs main's version of this file, and no code of the branch. Accepted by the owner on 2027-01-02.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ['CI']
     types: [completed]
 

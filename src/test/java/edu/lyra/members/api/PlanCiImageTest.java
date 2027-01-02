@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlanCiImageTest extends PlanCiFixture {
 
     private static final Pattern OWN = Pattern.compile(
-            "\\./(scripts/[\\w./-]+|\\.github/(?:actions|workflows)/[\\w.-]+)");
+            "[.$]/(scripts/[\\w./-]+|\\.github/(?:actions|workflows)/[\\w.-]+)");
 
     @Test
     void aScriptOfTheReleaseAndItsTestRunTheJavaBuildAlone() {

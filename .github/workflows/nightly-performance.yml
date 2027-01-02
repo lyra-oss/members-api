@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Log in to the Container registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
@@ -40,7 +40,7 @@ jobs:
           echo "reference=$reference" >> "$GITHUB_OUTPUT"
       - name: Read the Auth0 test credentials
         id: auth0
-        uses: ./.github/actions/auth0-test-credentials
+        uses: $/.github/actions/auth0-test-credentials
         with:
           organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
           project: ${{ vars.TF_CLOUD_PROJECT }}
@@ -49,8 +49,9 @@ jobs:
         env: # The integration tests log in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
           AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
+          REFERENCE: ${{ steps.image.outputs.reference }}
         run: >
-          ./mvnw -B -Dit.image=${{ steps.image.outputs.reference }} -Dit.test=NightlyPerformanceIT
+          ./mvnw -B "-Dit.image=$REFERENCE" -Dit.test=NightlyPerformanceIT
           -Dperf.nightly=true '-Dtest=!*' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true verify
       - name: Publish k6 results
         if: always()
