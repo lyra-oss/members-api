@@ -53,10 +53,17 @@ public class SchoolStaffCommandService {
         }
         final Optional<StaffMember> current = this.staffMemberRepository.findForUpdate(teacherId);
         this.policy.authorizeStaffAssignment(school.get(), teacherId, current.orElse(null));
+        final UUID left = current.map(member -> member.getSchool().getId()).orElse(null);
         final StaffMember staffMember = current.orElseGet(() -> StaffMember.builder().id(teacherId).build());
         staffMember.setSchool(school.get());
         this.staffMemberRepository.save(staffMember);
         log.debug("Assigned teacher {} to school {}", teacherId, schoolId);
+        if(! schoolId.equals(left)) {
+            if(left != null) {
+                SecurityEvents.removed(Held.SCHOOL_TEACHER, teacherId, left);
+            }
+            SecurityEvents.granted(Held.SCHOOL_TEACHER, teacherId, schoolId);
+        }
         return true;
     }
 
@@ -77,6 +84,7 @@ public class SchoolStaffCommandService {
         }
         this.policy.authorizeStaffRemoval(found.get());
         this.staffMemberRepository.delete(found.get());
+        SecurityEvents.removed(Held.SCHOOL_TEACHER, teacherId, schoolId);
         log.debug("Removed teacher {} from school {}", teacherId, schoolId);
         return true;
     }

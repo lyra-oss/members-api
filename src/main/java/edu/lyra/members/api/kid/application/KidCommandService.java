@@ -10,6 +10,7 @@ import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import edu.lyra.members.api.config.security.SecurityEvents;
 import edu.lyra.members.api.config.security.SecurityEvents.Deleted;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import edu.lyra.members.api.exceptions.UnresolvableReferenceException;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
@@ -60,6 +61,7 @@ public class KidCommandService {
         kid.setParentId(subject);
         final Kid saved = this.kidRepository.save(kid);
         log.debug("Created kid {} under parent {}", saved.getId(), subject);
+        SecurityEvents.granted(Held.PARENT, subject, saved.getId());
         return this.mapper.toView(saved);
     }
 
@@ -94,6 +96,7 @@ public class KidCommandService {
             if(! this.adultDirectory.lockIfParent(parentId)) {
                 throw new UnresolvableReferenceException("No parent found with id " + parentId);
             }
+            SecurityEvents.passed(Held.PARENT, kid.getParentId(), parentId, kid.getId());
             kid.setParentId(parentId);
         }
         final UUID classroomId = command.classroom();
@@ -121,6 +124,7 @@ public class KidCommandService {
         final Kid kid = found.get();
         this.policy.authorizeDelete(kid);
         this.kidRepository.delete(kid);
+        SecurityEvents.removed(Held.PARENT, kid.getParentId(), id);
         SecurityEvents.deleted(Deleted.KID, id);
         return true;
     }

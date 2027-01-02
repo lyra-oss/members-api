@@ -6,6 +6,8 @@ import java.util.UUID;
 import edu.lyra.members.api.adult.AdultDirectory;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
+import edu.lyra.members.api.config.security.SecurityEvents;
+import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import edu.lyra.members.api.kid.domain.Kid;
 import edu.lyra.members.api.kid.domain.KidRepository;
 import edu.lyra.members.api.school.ClassroomDirectory;
@@ -48,6 +50,7 @@ public class KidAssociationsCommandService {
             return false;
         }
         this.policy.authorizeBinding(kid.get(), parentId);
+        SecurityEvents.passed(Held.PARENT, kid.get().getParentId(), parentId, kidId);
         kid.get().setParentId(parentId);
         this.kidRepository.save(kid.get());
         log.debug("Bound kid {} to parent {}", kidId, parentId);

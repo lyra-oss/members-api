@@ -122,6 +122,7 @@ pull requests merge like the others:
 | The Postman CLI                         | `src/test/k6/package-lock.json`                |
 | The builder of the image                | `src/buildpacks/compose.yml`                   |
 | The image that migrates the database    | `infra/aws/modules/platform/compose.yml`       |
+| Maven and its wrapper                   | `.mvn/wrapper/maven-wrapper.properties`        |
 
 Nothing runs the two Compose files: they are where Dependabot can write a digest that `ci.yml` and Terraform read. The
 migrations' image is named as on Docker Hub, where Dependabot looks for new versions (`public.ecr.aws` refuses it the
@@ -129,9 +130,9 @@ list of the tags), and CodeBuild takes Amazon's copy, which has the same digest.
 Docker Hub, so a digest that the copy lacked would fail only in CodeBuild. A new JDK in its tag fails
 `ImagePinsConsistencyTest` until the pom has it.
 
-Nothing updates the version of Maven. Change `distributionUrl` and `distributionSha256Sum` in
-`.mvn/wrapper/maven-wrapper.properties` together, with the SHA-256 of a ZIP that matches the `.sha512` that Apache
-publishes: `./mvnw` refuses any other.
+Dependabot updates the version of Maven with its SHA-256, which it computes from the ZIP that it downloads. To change
+them by hand, change `distributionUrl` and `distributionSha256Sum` together, with the SHA-256 of a ZIP that matches
+the `.sha512` that Apache publishes: `./mvnw` refuses any other.
 
 ## Before a push
 

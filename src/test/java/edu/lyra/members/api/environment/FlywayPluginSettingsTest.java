@@ -33,6 +33,8 @@ class FlywayPluginSettingsTest {
                    "DSQL refuses a migration that changes the schema twice in one transaction.");
         assertTrue(pom.contains("<flyway.placeholders.async></flyway.placeholders.async>"),
                    "PostgreSQL, where the release migrates by default, has no \"create index async\".");
+        assertTrue(plugin.contains("<logServerErrorDetail>false</logServerErrorDetail>"),
+                   "A migration that fails would log the values that broke a rule, which are personal data.");
     }
 
 }
