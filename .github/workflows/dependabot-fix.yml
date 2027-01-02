@@ -7,7 +7,7 @@ name: Repair a failing branch
 #                     Claude adapts the code. Once it passes, dependabot-auto-merge.yml queues it.
 #   write-migration   any other branch whose entities changed without their migration (docs/database.md): Claude writes
 #                     it from the reports of the schema checks.
-#   API artifacts     any other branch whose Postman files or k6 client no longer match the code: "CI" has generated
+#   API artifacts     any other branch whose Postman files or permissions no longer match the code: "CI" has generated
 #                     them again, and "push" commits them. It takes no decision, so it needs no Claude.
 #
 # "workflow_run" runs main's version of this file, with main's rights, on code that a branch chose. So nothing of the

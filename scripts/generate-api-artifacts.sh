@@ -4,7 +4,6 @@
 #
 #   * postman/collections/Lyra Members API   the Postman collection, in Postman's folder (v3) format
 #   * postman/specs/Lyra Members API         the OpenAPI description itself, for Postman's Spec Hub
-#   * src/test/k6/generated/lyraMembersAPI.ts  the typed client the k6 performance scripts import
 #   * security/permissions.json              the permissions and their descriptions, which Terraform grants to roles
 #   * postman/environments/local.environment.yaml  hand-written, but for the major version in its base URL
 #
@@ -28,7 +27,6 @@ cd "$(dirname "$0")/.."
 collection_name="Lyra Members API"
 collection_dir="postman/collections/$collection_name"
 spec_dir="postman/specs/$collection_name"
-k6_client=src/test/k6/generated/lyraMembersAPI.ts
 permissions=security/permissions.json
 environment=postman/environments/local.environment.yaml
 
@@ -51,13 +49,11 @@ fi
 
 command -v jq >/dev/null || { echo "jq is needed to extract the specification and the permissions." >&2; exit 1; }
 
-# The tools that write the files, at the versions that src/test/k6/package-lock.json pins and Dependabot updates. They
-# are installed when one is missing or the lock file is newer than what is installed. --ignore-scripts: neither needs
-# its install script.
+# The Postman CLI, at the version that src/test/k6/package-lock.json pins and Dependabot updates. It is installed when
+# it is missing or the lock file is newer than what is installed. --ignore-scripts: it needs no install script.
 tools=src/test/k6/node_modules
-if [[ ! -x $tools/.bin/postman || ! -x $tools/.bin/openapi-to-k6 ||
-      src/test/k6/package-lock.json -nt $tools/.package-lock.json ]]; then
-  command -v npm >/dev/null || { echo "npm is needed to install the Postman CLI and openapi-to-k6." >&2; exit 1; }
+if [[ ! -x $tools/.bin/postman || src/test/k6/package-lock.json -nt $tools/.package-lock.json ]]; then
+  command -v npm >/dev/null || { echo "npm is needed to install the Postman CLI." >&2; exit 1; }
   (cd src/test/k6 && npm ci --ignore-scripts --silent)
 fi
 
@@ -72,16 +68,6 @@ jq . target/openapi.json > "$workdir/$spec_dir/index.json"
 # Only the syntax: the governance rules need a login and an Enterprise plan.
 "$postman" spec lint "$workdir/$spec_dir/index.json" --issueType syntax --report-events=false >/dev/null
 
-# --- k6 client ----------------------------------------------------------------------------------------------------
-# The output directory must not already exist - openapi-to-k6 silently generates nothing (exit 0) otherwise - so it's
-# a fresh subdirectory of workdir, never workdir itself.
-"$tools/.bin/openapi-to-k6" target/openapi.json "$workdir/k6" --disable-analytics >/dev/null
-# @ts-nocheck: the tool's own output doesn't type-check cleanly against @types/k6 under strict mode (its response
-# bodies are typed as the narrow response model, but @types/k6's Response#json() actually returns
-# ArrayBuffer | JSONValue) - not something to hand-patch in generated code we don't own. Everything that actually
-# imports and calls this client (src/test/k6/support.ts) is still fully type-checked as normal.
-{ echo "// @ts-nocheck"; cat "$workdir/k6/lyraMembersAPI.ts"; } > "$workdir/k6-client.ts"
-
 # --- Permissions --------------------------------------------------------------------------------------------------
 # The permissions are the scopes of the OpenAPI description, so the code is the only place that names them.
 jq -S '.components.securitySchemes.oauth2.flows.password.scopes' target/openapi.json > "$workdir/permissions.json"
@@ -94,28 +80,26 @@ sed "s|^\( *value: http://localhost:8080/\)v[0-9]*\$|\1$version|" "$environment"
 # --- Formatting ---------------------------------------------------------------------------------------------------
 # The same .editorconfig rules the pre-commit hook applies, so formatting a commit can never make these files stale.
 cp pom.xml .editorconfig "$workdir/"
-./mvnw -B -q -f "$workdir/pom.xml" editorconfig:format -Deditorconfig.includes='collections/**,k6-client.ts'
+./mvnw -B -q -f "$workdir/pom.xml" editorconfig:format -Deditorconfig.includes='collections/**'
 
 if [[ $check == true ]]; then
   stale=false
   diff -ru "$collection_dir" "$workdir/collections/$collection_name" || stale=true
   diff -ru "$spec_dir" "$workdir/$spec_dir" || stale=true
-  diff -u "$k6_client" "$workdir/k6-client.ts" || stale=true
   diff -u "$permissions" "$workdir/permissions.json" || stale=true
   diff -u "$environment" "$workdir/environment.yaml" || stale=true
   if [[ $stale == true ]]; then
-    echo "The committed Postman files, k6 client and/or permissions don't match the application's current API." >&2
+    echo "The committed Postman files and/or permissions don't match the application's current API." >&2
     echo "Run scripts/generate-api-artifacts.sh and commit the result." >&2
     exit 1
   fi
-  echo "The Postman collection and specification, the k6 client and the permissions are up to date."
+  echo "The Postman collection and specification and the permissions are up to date."
 else
   rm -rf "$collection_dir" "$spec_dir"
   mkdir -p "$(dirname "$collection_dir")" "$(dirname "$spec_dir")"
   cp -R "$workdir/collections/$collection_name" "$collection_dir"
   cp -R "$workdir/$spec_dir" "$spec_dir"
-  mv "$workdir/k6-client.ts" "$k6_client"
   mv "$workdir/permissions.json" "$permissions"
   cp "$workdir/environment.yaml" "$environment"
-  echo "Wrote $collection_dir, $spec_dir, $k6_client, $permissions and $environment"
+  echo "Wrote $collection_dir, $spec_dir, $permissions and $environment"
 fi

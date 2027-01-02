@@ -1,7 +1,7 @@
 name: Set up the Postman CLI
 description: >-
-  Installs the Postman CLI at the version that src/test/k6/package-lock.json pins, which Dependabot updates, and
-  openapi-to-k6 beside it, for generate-api-artifacts.sh. "postman" stays on the PATH for the rest of the job.
+  Installs the Postman CLI at the version that src/test/k6/package-lock.json pins, which Dependabot updates.
+  "postman" stays on the PATH for the rest of the job.
 
 runs:
   using: composite

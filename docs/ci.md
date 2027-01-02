@@ -121,7 +121,7 @@ pull requests merge like the others:
 |-----------------------------------------|------------------------------------------------|
 | The images of gitleaks and zizmor       | `scripts/scanners/compose.yml`                 |
 | Actions                                 | the commit, next to each `uses:`               |
-| The Postman CLI, `openapi-to-k6`        | `src/test/k6/package-lock.json`                |
+| The Postman CLI                         | `src/test/k6/package-lock.json`                |
 | The builder of the image                | `src/buildpacks/compose.yml`                   |
 | The image that migrates the database    | `infra/aws/modules/platform/compose.yml`       |
 

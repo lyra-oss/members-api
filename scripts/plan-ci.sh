@@ -38,7 +38,7 @@ while IFS= read -r file || [[ -n $file ]]; do
   [[ -n $file ]] && seen=$((seen + 1))
   # What an update of a dependency writes, or what is generated: anything else is code that someone changed.
   case "$file" in
-    '' | pom.xml | .mvn/* | src/test/k6/package.json | src/test/k6/package-lock.json | src/test/k6/generated/*) ;;
+    '' | pom.xml | .mvn/* | src/test/k6/package.json | src/test/k6/package-lock.json) ;;
     infra/* | .github/* | postman/* | *.md | .grype.yaml | osv-scanner.toml) ;;
     src/buildpacks/compose.yml | scripts/scanners/compose.yml) ;;
     *) adapted=true ;;
@@ -57,7 +57,7 @@ while IFS= read -r file || [[ -n $file ]]; do
   case "$file" in
     '') ;;
     '*') build; infra=true api=true k6deps=true workflows=true ;;
-    # They pin what writes the Postman files and the k6 client too.
+    # They pin what writes the Postman files too.
     src/test/k6/package.json | src/test/k6/package-lock.json) k6deps=true api=true ;;
     src/buildpacks/*) code=true image=true workflows=true ;; # Shell scripts, which "lint" checks.
     src/test/java/*IT.java | src/test/java/*/release/ScratchRepository.java) build ;;

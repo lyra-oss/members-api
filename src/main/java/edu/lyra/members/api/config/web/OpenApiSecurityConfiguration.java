@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * The OpenAPI description springdoc serves at {@code /v3/api-docs}, generated from the controllers and their Bean
- * Validation-annotated request records - the single source of truth the committed Postman collection and the generated
- * k6 client are both generated from, so the API is never defined twice.
+ * Validation-annotated request records - the single source of truth the committed Postman collection is generated from,
+ * so the API is never defined twice.
  *
  * <p>The {@code oauth2} {@link SecurityScheme} declared here is what every controller method's
  * {@code @SecurityRequirement(name = "oauth2", ...)} refers to by name; springdoc resolves the two together when

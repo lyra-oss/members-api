@@ -11,7 +11,7 @@ AWS Lambda function.
 |----------------------|-------------------------------------------------------------------------------|
 | JDK 25               | Everything (CI uses GraalVM). Maven comes with the wrapper, `./mvnw`          |
 | Docker               | Running locally, contract and integration tests, the native image, the scans  |
-| Node.js 22.13+, npm  | Generating the API artifacts, type-checking the k6 scripts                    |
+| Node.js and npm      | Generating the API artifacts, type-checking the k6 scripts                    |
 | `jq`                 | Generating the API artifacts, checking API compatibility                      |
 | Postman CLI          | The collection's integration test and the mock                                |
 | Terraform            | Reading the test users' credentials, working on `infra/`                      |
@@ -71,7 +71,7 @@ The [Postman collection](docs/api.md#exploring-with-postman) does this for you. 
 | `./mvnw flyway:migrate`                                      | Migrates a database                                    |
 | `java scripts/NewMigration.java "<what it does>"`            | Writes the draft of a migration                        |
 | `./scripts/run-schema-checks.sh`                             | Checks the migrations against the entities             |
-| `./scripts/generate-api-artifacts.sh`                        | Regenerates the Postman files, k6 client, permissions  |
+| `./scripts/generate-api-artifacts.sh`                        | Regenerates the Postman files and the permissions      |
 | `./scripts/check-changes.sh [--quick]`                       | Runs what CI will run for your changes                 |
 | `./scripts/mutate-changes.sh`                                | Mutation tests of the changed classes                  |
 
