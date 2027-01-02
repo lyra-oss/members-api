@@ -5,7 +5,7 @@ name: OpenSSF Scorecard
 # sign in. It blocks no merge. It rates the default branch alone, so it does not run for a pull request.
 on:
   push:
-    branches: [ 'main', 'ci/secret-and-workflow-scans' ]
+    branches: [ 'main' ]
   # What it rates can change with no commit: a setting of the repository, or an advisory.
   schedule:
     - cron: '37 14 * * 3'
@@ -36,11 +36,7 @@ jobs:
       - name: Run Scorecard
         env:
           INPUT_REPO_TOKEN: ${{ github.token }}
-        run: GITHUB_REF=refs/heads/main docker compose -f scripts/scanners/compose.yml run --rm -T scorecard
-      - name: TEMPORARY - show the results
-        run: |
-          ls -l "$RUNNER_TEMP/scorecard"
-          jq -r '.runs[] | .tool.driver.name, (.results | length)' "$RUNNER_TEMP/scorecard/results.sarif"
+        run: docker compose -f scripts/scanners/compose.yml run --rm -T scorecard
       - name: Upload the results to GitHub
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
