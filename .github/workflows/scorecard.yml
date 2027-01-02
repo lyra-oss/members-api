@@ -42,7 +42,6 @@ jobs:
           ls -l "$RUNNER_TEMP/scorecard"
           jq -r '.runs[] | .tool.driver.name, (.results | length)' "$RUNNER_TEMP/scorecard/results.sarif"
       - name: Upload the results to GitHub
-        if: github.ref == 'refs/heads/main'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
           sarif_file: ${{ runner.temp }}/scorecard/results.sarif
