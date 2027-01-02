@@ -12,6 +12,10 @@
         ],
         "ask": [
             "Bash(SKIP_PROTECTED_FILES_CHECK=1 *)"
+        ],
+        "deny": [
+            "Edit(/postman/collections/**)",
+            "Edit(/postman/specs/**)"
         ]
     },
     "hooks": {
