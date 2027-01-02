@@ -6,7 +6,6 @@ import java.util.UUID;
 import edu.lyra.members.api.kid.domain.Kid;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -28,11 +27,7 @@ class KidMapperTest {
 
     @Test
     void toViewMapsIdNameSurnameAndBirthdate() {
-        final Kid kid = new Kid();
-        kid.setName("Alicia");
-        kid.setSurname("Cristóbal");
-        kid.setBirthdate(LocalDate.of(2019, 12, 12));
-        ReflectionTestUtils.setField(kid, "id", UUID.randomUUID());
+        final Kid  kid         = KidServiceFixture.aKid();
         final UUID parentId    = UUID.randomUUID();
         final UUID classroomId = UUID.randomUUID();
         kid.setParentId(parentId);

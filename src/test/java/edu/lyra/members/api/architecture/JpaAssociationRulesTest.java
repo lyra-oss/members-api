@@ -1,5 +1,9 @@
 package edu.lyra.members.api.architecture;
 
+import java.lang.annotation.Annotation;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -23,7 +27,6 @@ class JpaAssociationRulesTest {
 
     private static final String EAGER_ASSOCIATION_MESSAGE =
             "%s association '%s' is fetched EAGERly; declare fetch = FetchType.LAZY explicitly";
-            //@formatter:on
 
     /**
      * Every singular association ({@code @ManyToOne}, {@code @OneToOne}) must declare {@code fetch = FetchType.LAZY}.
@@ -49,30 +52,9 @@ class JpaAssociationRulesTest {
     static final ArchRule jpaAssociationsAreLazy =
             //@formatter:off
             classes().that().areAnnotatedWith(Entity.class)
-                     .should(new ArchCondition<>("declare every @ManyToOne/@OneToOne as FetchType.LAZY") {
-
-                         @Override
-                         public void check(final JavaClass javaClass, final ConditionEvents events) {
-                             javaClass.getAllFields().forEach(field -> {
-                                 if(field.isAnnotatedWith(ManyToOne.class) &&
-                                    field.getAnnotationOfType(ManyToOne.class).fetch() != FetchType.LAZY) {
-                                     events.add(violation(javaClass, field));
-                                 }
-                                 if(field.isAnnotatedWith(OneToOne.class) &&
-                                    field.getAnnotationOfType(OneToOne.class).fetch() != FetchType.LAZY) {
-                                     events.add(violation(javaClass, field));
-                                 }
-                             });
-                         }
-
-                         private static SimpleConditionEvent violation(
-                                 final JavaClass javaClass,
-                                 final JavaField field
-                         ) {
-                             return new SimpleConditionEvent(javaClass, false, EAGER_ASSOCIATION_MESSAGE.formatted(
-                                     javaClass.getFullName(), field.getName()));
-                         }
-                     });
+                     .should(fetchOnlyWhenAsked("declare every @ManyToOne/@OneToOne as FetchType.LAZY",
+                                                field -> eager(field, ManyToOne.class, ManyToOne::fetch) ||
+                                                         eager(field, OneToOne.class, OneToOne::fetch)));
     //@formatter:on
 
     /**
@@ -91,29 +73,28 @@ class JpaAssociationRulesTest {
     static final ArchRule jpaCollectionsAreNotEager =
             //@formatter:off
             classes().that().areAnnotatedWith(Entity.class)
-                     .should(new ArchCondition<>("never fetch a @OneToMany/@ManyToMany eagerly") {
+                     .should(fetchOnlyWhenAsked("never fetch a @OneToMany/@ManyToMany eagerly",
+                                                field -> eager(field, OneToMany.class, OneToMany::fetch) ||
+                                                         eager(field, ManyToMany.class, ManyToMany::fetch)));
+    //@formatter:on
 
-                         @Override
-                         public void check(final JavaClass javaClass, final ConditionEvents events) {
-                             javaClass.getAllFields().forEach(field -> {
-                                 if(field.isAnnotatedWith(OneToMany.class) &&
-                                    field.getAnnotationOfType(OneToMany.class).fetch() != FetchType.LAZY) {
-                                     events.add(violation(javaClass, field));
-                                 }
-                                 if(field.isAnnotatedWith(ManyToMany.class) &&
-                                    field.getAnnotationOfType(ManyToMany.class).fetch() != FetchType.LAZY) {
-                                     events.add(violation(javaClass, field));
-                                 }
-                             });
-                         }
+    private static <A extends Annotation> boolean eager(final JavaField field, final Class<A> association,
+                                                        final Function<A, FetchType> fetch) {
+        return field.isAnnotatedWith(association) &&
+               fetch.apply(field.getAnnotationOfType(association)) != FetchType.LAZY;
+    }
 
-                         private static SimpleConditionEvent violation(
-                                 final JavaClass javaClass,
-                                 final JavaField field
-                         ) {
-                             return new SimpleConditionEvent(javaClass, false, EAGER_ASSOCIATION_MESSAGE.formatted(
-                                     javaClass.getFullName(), field.getName()));
-                         }
-                     });
+    private static ArchCondition<JavaClass> fetchOnlyWhenAsked(final String description,
+                                                               final Predicate<JavaField> eager) {
+        return new ArchCondition<>(description) {
+
+            @Override
+            public void check(final JavaClass javaClass, final ConditionEvents events) {
+                javaClass.getAllFields().stream().filter(eager).forEach(field -> events.add(
+                        new SimpleConditionEvent(javaClass, false, EAGER_ASSOCIATION_MESSAGE.formatted(
+                                javaClass.getFullName(), field.getName()))));
+            }
+        };
+    }
 
 }

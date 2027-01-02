@@ -9,7 +9,6 @@ import java.util.stream.Collectors;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaMethod;
-import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -27,8 +26,8 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 
-import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static edu.lyra.members.api.architecture.Mappings.IS_HTTP_MAPPED;
 
 @AnalyzeClasses(packages = "edu.lyra.members.api", importOptions = ImportOption.DoNotIncludeTests.class)
 class EndpointScopeRulesTest {
@@ -37,11 +36,6 @@ class EndpointScopeRulesTest {
             Map.of(GetMapping.class, Set.of("read"), PostMapping.class, Set.of("create"),
                    PutMapping.class, Set.of("create", "update"), PatchMapping.class, Set.of("update"),
                    DeleteMapping.class, Set.of("update", "delete"));
-
-    private static final DescribedPredicate<CanBeAnnotated> IS_HTTP_MAPPED =
-            annotatedWith(GetMapping.class).or(annotatedWith(PostMapping.class)).or(annotatedWith(PutMapping.class))
-                                           .or(annotatedWith(PatchMapping.class))
-                                           .or(annotatedWith(DeleteMapping.class));
 
     /**
      * Every HTTP-mapped method in a "..rest" package must carry {@code @SecurityRequirement}, so a new endpoint can

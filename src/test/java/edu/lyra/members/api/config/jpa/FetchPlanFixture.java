@@ -21,6 +21,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import static edu.lyra.members.api.config.jpa.SeededAdults.aParent;
+import static edu.lyra.members.api.config.jpa.SeededAdults.aTeacher;
+
 /**
  * Pins the number of SQL statements the paged read paths issue.
  *
@@ -96,16 +99,6 @@ public abstract class FetchPlanFixture {
 
         this.entityManager.flush();
         this.entityManager.clear();
-    }
-
-    protected static Adult aTeacher(final String slug) {
-        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").teacher(true)
-                     .build();
-    }
-
-    protected static Adult aParent(final String slug) {
-        return Adult.builder().id(UUID.randomUUID()).name(slug).surname(slug).mail(slug + "@example.com").parent(true)
-                     .build();
     }
 
     protected static Kid aKid(final String name, final int offset, final Adult parent, final Classroom classroom) {
