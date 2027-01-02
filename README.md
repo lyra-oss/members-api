@@ -168,5 +168,5 @@ Don't edit generated files by hand: the pre-commit hook [rejects it](docs/contri
 
 ## Help and license
 
-Report a problem in [GitHub issues](https://github.com/lyra-oss/members-api/issues). Licensed under the
-[GNU AGPL v3](LICENSE).
+Report a problem in [GitHub issues](https://github.com/lyra-oss/members-api/issues), and a vulnerability privately, as
+[SECURITY.md](SECURITY.md) says. Licensed under the [GNU AGPL v3](LICENSE).
