@@ -12,16 +12,21 @@
         ],
         "ask": [
             "Bash(SKIP_PROTECTED_FILES_CHECK=1 *)"
+        ],
+        "deny": [
+            "Edit(/postman/collections/**)",
+            "Edit(/postman/specs/**)"
         ]
     },
     "hooks": {
-        "PreToolUse": [
+        "SessionStart": [
             {
-                "matcher": "Edit|Write|NotebookEdit",
+                "matcher": "startup|resume",
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-generated.py"
+                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh",
+                        "timeout": 60
                     }
                 ]
             }

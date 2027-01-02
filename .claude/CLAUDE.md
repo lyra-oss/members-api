@@ -76,8 +76,8 @@ A Spring Modulith modular monolith: `adult`, `school` and `kid`, each with `rest
 - Use `./mvnw`, never `mvn`. Add `-Dmaven.build.cache.enabled=false` when running selected tests.
 - **`./scripts/check-changes.sh` runs what CI will run for the changed files**, committed or not (some 5 minutes for a
   change of the code). `--quick` runs only what takes seconds: use it while you work. Read the whole list at its end: a
-  check marked `NOT RUN` proved nothing. In a cloud session, start Docker first
-  (`nohup dockerd > /tmp/dockerd.log 2>&1 &`), or the contract test and the scan of `infra/` don't run.
+  check marked `NOT RUN` proved nothing. Without Docker, the contract test and the scan of `infra/` don't run: in a
+  cloud session, a `SessionStart` hook starts it (`.claude/hooks/session-start.sh`; its log is `/tmp/dockerd.log`).
 - The integration tests (`./mvnw verify`) need Docker and Auth0's secrets.
 - CI requires 90% line and branch coverage, both overall and on new code, and that no mutant survives.
   `./scripts/mutate-changes.sh` runs the mutation tests of the changed classes alone. CI runs all of them, since a
@@ -145,7 +145,8 @@ as it exists.
   and personal data, much of it of children, out of logs, errors and URLs. Give a role, a job or a token the least it
   needs. Pin an action, an image or a tool by its commit or digest.
 - Before a pull request that changes who may do what, what comes in from outside, a secret, a workflow or `infra/`, run
-  `/security-review` and correct what it finds. In a cloud session it needs `git remote set-head origin main` first.
+  `/security-review` and correct what it finds. It needs `origin/HEAD`, which the `SessionStart` hook sets in a cloud
+  session.
 - Use the `aws-and-security` skill to choose, compare or price what runs on AWS, for facts about AWS and about security
   (standards, attacks, tools), which change faster than what you remember, and to change the identity provider or its
   tokens.

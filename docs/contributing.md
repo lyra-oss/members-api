@@ -35,6 +35,12 @@ CI applies the same rule to pull request titles, since `main` only allows squash
 If a file that needs formatting also has unstaged changes, the commit is rejected rather than mixing them in. Skip the
 hook with `SKIP_FORMAT=1 git commit` or `git commit --no-verify`.
 
+## Claude Code cloud sessions
+
+The `SessionStart` hook in `.claude/settings.json` runs `.claude/hooks/session-start.sh` when a session starts or
+resumes. In a cloud session (`CLAUDE_CODE_REMOTE=true`) it starts Docker, which the contract test and the scan of
+`infra/` need, and sets `origin/HEAD`, which `/security-review` compares with. Elsewhere it does nothing.
+
 ## Protected files
 
 Before formatting, it rejects hand edits to files that a tool owns:
@@ -47,6 +53,10 @@ Before formatting, it rejects hand edits to files that a tool owns:
 | `src/test/k6/package-lock.json`                      | `src/test/k6/package.json` changes too                      |
 | `infra/**/.terraform.lock.hcl`                       | a `.tf` or `.tfcomponent.hcl` file under `infra/` changes too |
 | `src/main/resources/db/migration/` (files on `origin/main`) | never: a change is a new migration                    |
+
+`.claude/settings.json` also denies Claude Code's edits of `postman/collections/` and `postman/specs/`. Its
+[permission rules](https://code.claude.com/docs/en/permissions) cover its file tools and the shell redirects and file
+commands that it recognizes, not a program that writes a file itself: the pre-commit hook and CI catch that.
 
 The lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
