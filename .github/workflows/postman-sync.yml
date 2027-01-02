@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install the Postman CLI
-        uses: ./.github/actions/setup-postman-cli
+        uses: $/.github/actions/setup-postman-cli
       - name: Generate the mock
         # Not committed, because CodeQL reports the code the CLI writes. The push matches it by name with
         # the one already in the workspace.

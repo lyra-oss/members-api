@@ -1,0 +1,15 @@
+# The scanners that scripts/scan-secrets.sh and scripts/scan-workflows.sh run: images pinned by digest, in a file where
+# Dependabot finds their new versions. A laptop and CI run the same ones, which can read the repository and no more.
+services:
+  gitleaks:
+    image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    network_mode: none
+    volumes:
+      - ../..:/repo:ro
+
+  zizmor:
+    image: ghcr.io/zizmorcore/zizmor:1.34.0@sha256:7f345fd799c6c70a228d2e32e36cd5cf679fd622bc4431bc9cd8a8c02cda27c3
+    network_mode: ${ZIZMOR_NETWORK:-none}
+    working_dir: /repo
+    volumes:
+      - ../..:/repo:ro

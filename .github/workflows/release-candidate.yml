@@ -4,6 +4,9 @@ name: Tag a release candidate
 # the candidate.
 on:
   workflow_call:
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -24,7 +27,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Work out the candidate
         # None for a commit that the branch has moved past (the newer one's run makes it), that has one already, or
         # whose version is released.
@@ -37,7 +40,7 @@ jobs:
           java scripts/release/Release.java candidate >> "$GITHUB_OUTPUT"
       - name: Tag the candidate
         if: steps.versions.outputs.version != ''
-        uses: ./.github/actions/push-release-tag
+        uses: $/.github/actions/push-release-tag
         with:
           version: ${{ steps.versions.outputs.version }}
           development: ${{ steps.versions.outputs.development }}

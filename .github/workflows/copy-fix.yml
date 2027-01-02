@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Create the release app's token
         # The app has no permission to change workflows: the script leaves such a change to be copied by hand.
         id: token

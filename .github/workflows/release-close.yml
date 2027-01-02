@@ -26,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Read the versions
         id: versions
         run: java scripts/release/Release.java final >> "$GITHUB_OUTPUT"
@@ -34,7 +34,7 @@ jobs:
         # Again: an earlier line may have released a fix since the last candidate, and a tag never moves.
         run: java scripts/release/CheckReleaseMigrations.java
       - name: Tag the final version
-        uses: ./.github/actions/push-release-tag
+        uses: $/.github/actions/push-release-tag
         with:
           version: ${{ steps.versions.outputs.version }}
           development: ${{ steps.versions.outputs.development }}

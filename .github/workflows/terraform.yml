@@ -5,6 +5,11 @@ name: Terraform
 # succeeded (scripts/require-terraform-plan.sh). Also runnable by hand (workflow_dispatch).
 on:
   workflow_call:
+    secrets:
+      TF_API_TOKEN:
+        required: false
+      TF_DEPLOY_TOKEN:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -31,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-terraform
       - name: Format
         run: terraform fmt -check -diff -recursive infra
       - name: Format the Stack
@@ -109,7 +114,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-terraform
       - name: Plan
         id: plan
         env:
@@ -170,7 +175,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/require-terraform-plan.sh
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-terraform
       - name: Apply the Stack
         run: ./scripts/auth0-stack.sh apply
       # After the Stack: the test users look up its connection and roles.
@@ -189,5 +194,6 @@ jobs:
     permissions:
       contents: read
       checks: read
-    uses: ./.github/workflows/github-settings.yml
-    secrets: inherit
+    uses: $/.github/workflows/github-settings.yml
+    secrets:
+      TF_DEPLOY_TOKEN: ${{ secrets.TF_DEPLOY_TOKEN }}

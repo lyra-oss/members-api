@@ -25,7 +25,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/setup-terraform
+    - uses: $/.github/actions/setup-terraform
     - id: read
       shell: bash
       env:

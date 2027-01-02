@@ -4,6 +4,9 @@ name: GitHub settings
 # succeeded.
 on:
   workflow_call:
+    secrets:
+      TF_DEPLOY_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -32,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/require-terraform-plan.sh
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-terraform
       - name: Apply the GitHub settings
         run: |
           terraform -chdir=infra/github init

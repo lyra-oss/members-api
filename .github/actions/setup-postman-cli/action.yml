@@ -10,11 +10,9 @@ runs:
       shell: bash
       # Postman's GitHub Action is not used: it references a third-party action by tag, which the repository's
       # "pin every action to a SHA" policy rejects. The runner image already ships Node and npm.
-      # --ignore-scripts: no install script runs (the CLI comes as a package of the platform). Only "postman" goes on
-      # the PATH, not every command of every package.
+      # --ignore-scripts: no install script runs (the CLI comes as a package of the platform). Only "postman" is
+      # linked into a directory of the PATH, not every command of every package, and the PATH is not changed.
       working-directory: src/test/k6
       run: |
         npm ci --ignore-scripts
-        mkdir -p "$RUNNER_TEMP/bin"
-        ln -sf "$PWD/node_modules/.bin/postman" "$RUNNER_TEMP/bin/postman"
-        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        sudo ln -sf "$PWD/node_modules/.bin/postman" /usr/local/bin/postman

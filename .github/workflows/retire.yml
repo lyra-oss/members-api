@@ -42,7 +42,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: List what goes
         id: releases
         shell: bash # For its pipefail: a refusal must fail the step.
@@ -50,7 +50,7 @@ jobs:
           java scripts/release/Retire.java plan "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
           releases=$(java scripts/release/Retire.java releases "$VERSION")
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup-terraform
+      - uses: $/.github/actions/setup-terraform
         if: vars.AWS_DEPLOY == 'true'
       - name: List what AWS loses
         if: vars.AWS_DEPLOY == 'true'
@@ -79,11 +79,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # GitHub makes an environment that does not exist, with no approval: without this, nothing would stop the run.
-      - uses: ./.github/actions/require-reviewers
+      - uses: $/.github/actions/require-reviewers
         with:
           environment: retirement
-      - uses: ./.github/actions/setup-java-build
-      - uses: ./.github/actions/retire-from-github
+      - uses: $/.github/actions/setup-java-build
+      - uses: $/.github/actions/retire-from-github
         with:
           version: ${{ inputs.version }}
           client-id: ${{ vars.RETIREMENT_APP_CLIENT_ID }}
@@ -93,9 +93,10 @@ jobs:
     # After the approval, in jobs of their own: one that waits for an approval may hold up every deployment behind it.
     name: Remove from AWS
     needs: [ plan, remove ]
-    if: vars.AWS_DEPLOY == 'true'
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY == 'true'
     permissions: { contents: read, id-token: write }
-    uses: ./.github/workflows/retire-aws.yml
+    uses: $/.github/workflows/retire-aws.yml
     with:
       releases: ${{ needs.plan.outputs.releases }}
-    secrets: inherit
+    secrets:
+      TF_DEPLOY_TOKEN: ${{ secrets.TF_DEPLOY_TOKEN }}

@@ -11,7 +11,8 @@ git diff --name-only origin/main...HEAD | CI_MODE=full scripts/plan-ci.sh
 
 | Job               | Runs for                                       | What it does                                                                                                                |
 |-------------------|------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck) and shellcheck                                                                                 |
+| `changes`         | every change                                   | plans the run, checks the line endings and [looks for secrets](#scans-for-secrets-and-workflows)                            |
+| `lint`            | workflows, actions, scripts, hooks, buildpacks | actionlint (with shellcheck), shellcheck and [zizmor](#scans-for-secrets-and-workflows)                                     |
 | `dependency-scan` | `pom.xml`                                      | Grype on the libraries that the application ships                                                                           |
 | `java`            | code, scripts, actions, `infra/`, workflows    | format, build, unit tests, contract, coverage, migrations, API artifacts, k6 types, mutation tests, SonarCloud              |
 | `native`          | what the image or the tests against it read    | builds the native image, then every integration test and the k6 smoke test against it, as a Lambda function in Floci        |
@@ -118,13 +119,15 @@ pull requests merge like the others:
 
 | What                                    | Where                                          |
 |-----------------------------------------|------------------------------------------------|
+| The images of gitleaks and zizmor       | `scripts/scanners/compose.yml`                 |
 | Actions                                 | the commit, next to each `uses:`               |
 | The Postman CLI                         | `src/test/k6/package-lock.json`                |
 | The builder of the image                | `src/buildpacks/compose.yml`                   |
 | The image that migrates the database    | `infra/aws/modules/platform/compose.yml`       |
 | Maven and its wrapper                   | `.mvn/wrapper/maven-wrapper.properties`        |
 
-Nothing runs the two Compose files: they are where Dependabot can write a digest that `ci.yml` and Terraform read. The
+The scans run theirs with Compose. Nothing runs the other two Compose files: they are where Dependabot can write a
+digest that `ci.yml` and Terraform read. The
 migrations' image is named as on Docker Hub, where Dependabot looks for new versions (`public.ecr.aws` refuses it the
 list of the tags), and CodeBuild takes Amazon's copy, which has the same digest. The integration tests run it from
 Docker Hub, so a digest that the copy lacked would fail only in CodeBuild. A new JDK in its tag fails
@@ -154,6 +157,8 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 |---------------------------------------------------|------------------------------------------------------------------------------------|
 | Coverage (JaCoCo)                                 | less than 90 % of the lines or branches is covered, overall or in new code         |
 | Mutation tests (PIT)                              | a mutant survives                                                                  |
+| Secrets (gitleaks)                                | a commit or a file holds what looks like a secret                                  |
+| Workflows (actionlint, zizmor)                    | there is a mistake or a security flaw                                              |
 | Null safety (NullAway, in the compiler)           | something that can be null (`@Nullable`) is used as if it could not                |
 | Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
 | The image (OSV-Scanner)                           | it has a fixed vulnerability of CVSS 7.0 or more (high or critical)                |
@@ -182,6 +187,39 @@ reason and a date. The results of the scans are in the repository's code scannin
 ./scripts/scan-image.sh <reference>     # needs Docker
 ./scripts/scan-infrastructure.sh        # needs Docker
 ```
+
+## Scans for secrets and workflows
+
+Both tools run in containers, so they need Docker:
+
+```shell
+./scripts/scan-secrets.sh      # every commit that leads to HEAD, and the files as they are now
+./scripts/scan-workflows.sh    # the workflows, the actions and dependabot.yml
+```
+
+[gitleaks](https://github.com/gitleaks/gitleaks) adds to GitHub's secret scanning and push protection, which stay on:
+they know the tokens of the providers that they list, and gitleaks also finds what only looks like a secret, such as
+a password or a connection string. A secret that reached a commit of this repository is public: revoke it, whatever
+else you do.
+
+[zizmor](https://docs.zizmor.sh) looks for what actionlint does not: injections, credentials that stay behind and
+rights that a job does not need. In CI it also asks GitHub about the actions; on your machine it sends nothing.
+
+What a tool flags and is accepted says why, next to the exception, and needs the owner's approval: a
+[`.gitleaks.toml`](../.gitleaks.toml) entry, or a `# zizmor: ignore[rule]` comment in a workflow.
+
+Two rules of the workflows follow from zizmor:
+
+- An action or a workflow of this repository is named `$/.github/...`, which takes it from the commit of the workflow
+  and not from what a step checked out. actionlint does not read that yet, so
+  [`scripts/lint-workflows.sh`](../scripts/lint-workflows.sh) gives it a copy with `./`.
+- A called workflow declares the secrets that it takes, and its caller passes each one by name, never
+  `secrets: inherit`. A secret of an environment is named too, or it arrives empty, although the caller has no value
+  for it.
+
+[OpenSSF Scorecard](https://github.com/ossf/scorecard) rates the repository as a whole, in
+[`scorecard.yml`](../.github/workflows/scorecard.yml): on each push to `main` and once a week. Its results are code
+scanning alerts. It blocks nothing, and nothing runs it before a push.
 
 ## Container image
 

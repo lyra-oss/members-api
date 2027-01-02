@@ -93,6 +93,9 @@ jobs:
       - name: Check the line endings
         # Here, because this job runs for every change.
         run: ./scripts/check-line-endings.sh
+      - name: Look for secrets
+        # Here too: any file can hold one.
+        run: ./scripts/scan-secrets.sh
 
   lint:
     name: Lint the workflows and scripts
@@ -107,12 +110,15 @@ jobs:
           persist-credentials: false
       - name: Check the workflows and actions
         # actionlint also runs shellcheck over every "run" script.
-        run: |
-          actionlint=$(./scripts/install-tool.sh actionlint)
-          "$actionlint" -color
+        run: ./scripts/lint-workflows.sh
       - name: Check the shell scripts
         # Warnings and errors only: the style notes (SC2015 on "a && b || continue", for one) differ between versions.
         run: shellcheck --severity=warning scripts/*.sh .githooks/* .claude/hooks/*.sh src/buildpacks/*/bin/*
+      - name: Look for security flaws in the workflows and actions
+        env:
+          # For the audits that ask GitHub about the actions: it reads, and nothing else.
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/scan-workflows.sh
 
   dependency-scan:
     name: Scan the dependencies
@@ -132,7 +138,7 @@ jobs:
           # The dependencies are compared with those before the change.
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Look for vulnerabilities that the change brings
         env:
           BASE: ${{ needs.changes.outputs.base }}
@@ -161,26 +167,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Read the version to publish
         id: version
         if: needs.changes.outputs.publish == 'true'
         run: |
           version=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Cache SonarCloud packages
-        if: needs.changes.outputs.sonar == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.sonar/cache
-          key: ${{ runner.os }}-sonar
-          restore-keys: ${{ runner.os }}-sonar
-      - name: Cache npm packages
-        # What "npm ci" downloads of src/test/k6/package.json: the tools of the API artifacts and of the type check.
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('src/test/k6/package-lock.json') }}
       - name: Check the tag is a release
         # Before anything is published, because a tag never moves and a release can't be changed.
         if: needs.changes.outputs.release == 'true'
@@ -212,14 +205,14 @@ jobs:
           BASE: ${{ needs.changes.outputs.base }}
         run: java scripts/CheckCoverage.java "$BASE"
       - name: Set up the Postman CLI
-        uses: ./.github/actions/setup-postman-cli
+        uses: $/.github/actions/setup-postman-cli
       - name: Check the generated API artifacts are up to date
         id: api-artifacts
         # The Postman collection and specification and the permissions, generated from the OpenAPI description.
         run: ./scripts/generate-api-artifacts.sh --check
       - name: Save them for the repair of the branch
         if: failure() && steps.api-artifacts.outcome == 'failure'
-        uses: ./.github/actions/save-stale-api-artifacts
+        uses: $/.github/actions/save-stale-api-artifacts
       - name: Check that the API's clients keep working
         # The specification is the application's: the step before proved it.
         env:
@@ -245,13 +238,15 @@ jobs:
           needs.changes.outputs.sonar == 'true' && (github.event_name != 'pull_request' || github.base_ref == 'main')
         run: >
           ./mvnw -B sonar:sonar
-          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          "-Dsonar.organization=$SONAR_ORGANIZATION"
           -Dsonar.projectKey=lyra-oss_members-api
-          -Dsonar.host.url=${{ vars.SONAR_HOST_URL }}
+          "-Dsonar.host.url=$SONAR_HOST_URL"
           -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
       - name: Check that SonarCloud has no open issue
         # Also when the quality gate failed, to list what to correct.
         if: >-
@@ -272,8 +267,11 @@ jobs:
       checks: read
       pull-requests: write
       security-events: write
-    uses: ./.github/workflows/terraform.yml
-    secrets: inherit
+    uses: $/.github/workflows/terraform.yml
+    secrets:
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Of the environment of the job that applies the GitHub settings, and empty here: it is named to reach that job.
+      TF_DEPLOY_TOKEN: ${{ secrets.TF_DEPLOY_TOKEN }}
 
   terraform-plan:
     name: Terraform
@@ -285,8 +283,9 @@ jobs:
       checks: read
       pull-requests: write
       security-events: write
-    uses: ./.github/workflows/terraform.yml
-    secrets: inherit
+    uses: $/.github/workflows/terraform.yml
+    secrets:
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
 
   infra-tests:
     name: Test the infrastructure files and workflows
@@ -301,7 +300,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       # Without the feature files: none has the tag, and their suite fails if it finds no scenario.
       - name: Run the tests tagged "infra"
         run: ./mvnw -B test -Dgroups=infra '-Dtest=!RunCucumberTests' -Dmaven.build.cache.enabled=false
@@ -319,17 +318,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
-      - name: Cache npm packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('src/test/k6/package-lock.json') }}
+      - uses: $/.github/actions/setup-java-build
       - name: Set up the Postman CLI
-        uses: ./.github/actions/setup-postman-cli
+        uses: $/.github/actions/setup-postman-cli
       - name: Read the Auth0 test credentials
         id: auth0
-        uses: ./.github/actions/auth0-test-credentials
+        uses: $/.github/actions/auth0-test-credentials
         with:
           organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
           project: ${{ vars.TF_CLOUD_PROJECT }}
@@ -349,7 +343,7 @@ jobs:
         run: ./scripts/generate-api-artifacts.sh --check
       - name: Save them for the repair of the branch
         if: failure() && steps.api-artifacts.outcome == 'failure'
-        uses: ./.github/actions/save-stale-api-artifacts
+        uses: $/.github/actions/save-stale-api-artifacts
 
   k6:
     name: Type-check the k6 scripts
@@ -398,11 +392,11 @@ jobs:
           [[ $builder == *@sha256:* ]]
           echo "image=$builder" >> "$GITHUB_OUTPUT"
           nohup docker pull --quiet "$builder" > /dev/null 2>&1 &
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       # Before the image exists, so that no install touches what is pushed.
       - name: Set up the Postman CLI
         # PostmanCollectionIT runs the collection's scenarios against the image verified below.
-        uses: ./.github/actions/setup-postman-cli
+        uses: $/.github/actions/setup-postman-cli
       - name: Build the native image
         # Without the tests: "java" runs them.
         env:
@@ -416,7 +410,7 @@ jobs:
           echo "reference=ghcr.io/lyra-oss/members-api:$version" >> "$GITHUB_OUTPUT"
       - name: Read the Auth0 test credentials
         id: auth0
-        uses: ./.github/actions/auth0-test-credentials
+        uses: $/.github/actions/auth0-test-credentials
         with:
           organization: ${{ vars.TF_CLOUD_ORGANIZATION }}
           project: ${{ vars.TF_CLOUD_PROJECT }}
@@ -431,8 +425,9 @@ jobs:
         env: # The integration tests log in to the Auth0 dev tenant.
           AUTH0_TEST_CLIENT_ID: ${{ steps.auth0.outputs.client-id }}
           AUTH0_TEST_USER_PASSWORDS: ${{ steps.auth0.outputs.passwords }}
+          REFERENCE: ${{ steps.image.outputs.reference }}
         run: >
-          ./mvnw -B clean verify -Dit.image=${{ steps.image.outputs.reference }} -Dit.platform=lambda
+          ./mvnw -B clean verify "-Dit.image=$REFERENCE" -Dit.platform=lambda
           '-Dtest=!*' -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true -Dmaven.build.cache.enabled=false
       - name: Save what the missing migration has to do
         # If the migrations don't give the schema of the entities. dependabot-fix.yml has Claude write one from it, and
@@ -473,7 +468,9 @@ jobs:
           "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Look for known vulnerabilities in the image
         # It fails on a high or critical one that the distribution has already fixed.
-        run: ./scripts/scan-image.sh ${{ steps.image.outputs.reference }}
+        env:
+          REFERENCE: ${{ steps.image.outputs.reference }}
+        run: ./scripts/scan-image.sh "$REFERENCE"
       - name: Upload the results to GitHub
         # Of a pull request, to show what it adds: "publish" scans what is published.
         if: always() && github.event_name == 'pull_request' && hashFiles('target/osv-image.sarif') != ''
@@ -519,7 +516,7 @@ jobs:
       id-token: write
       packages: write
       security-events: write
-    uses: ./.github/workflows/publish.yml
+    uses: $/.github/workflows/publish.yml
     with:
       image: ${{ needs.changes.outputs.image }}
       version: ${{ needs.java.outputs.version }}
@@ -533,8 +530,9 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.changes.outputs.candidate == 'true' && vars.RELEASE_APP_CLIENT_ID != ''
       && !contains(needs.*.result, 'failure') && needs.java.result == 'success' && needs.native.result == 'success' }}
-    uses: ./.github/workflows/release-candidate.yml
-    secrets: inherit
+    uses: $/.github/workflows/release-candidate.yml
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   result:
     name: >-

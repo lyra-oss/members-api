@@ -1,0 +1,44 @@
+name: OpenSSF Scorecard
+
+# Rates how the repository and its pipeline guard the supply chain (https://github.com/ossf/scorecard). The results are
+# in the code scanning alerts of the repository, and nowhere else: they are not published to OpenSSF, so no job can
+# sign in. It blocks no merge. It rates the default branch alone, so it does not run for a pull request.
+on:
+  push:
+    branches: [ 'main' ]
+  # What it rates can change with no commit: a setting of the repository, or an advisory.
+  schedule:
+    - cron: '37 14 * * 3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scorecard
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    name: Rate the repository
+    # Its action has an image for x86-64 alone.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: false
+      - name: Upload the results to GitHub
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: results.sarif
+          category: scorecard

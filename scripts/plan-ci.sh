@@ -39,13 +39,14 @@ while IFS= read -r file || [[ -n $file ]]; do
   # What an update of a dependency writes, or what is generated: anything else is code that someone changed.
   case "$file" in
     '' | pom.xml | .mvn/* | src/test/k6/package.json | src/test/k6/package-lock.json) ;;
-    infra/* | .github/* | postman/* | src/buildpacks/compose.yml | *.md | .grype.yaml | osv-scanner.toml) ;;
+    infra/* | .github/* | postman/* | *.md | .grype.yaml | osv-scanner.toml) ;;
+    src/buildpacks/compose.yml | scripts/scanners/compose.yml) ;;
     *) adapted=true ;;
   esac
   case "$file" in
     infra/*.tf | infra/*.js | .github/workflows/*.yml) sources=true ;;
     scripts/auth0-stack.sh | scripts/hcp-stack.sh | scripts/aws-stack.sh | \
-      scripts/scan-infrastructure.sh) sources=true ;;
+      scripts/scan-infrastructure.sh | scripts/scanners/compose.yml) sources=true ;;
     *) ;;
   esac
   # What the scan of the dependencies reads: nothing else can bring a vulnerability.
@@ -75,11 +76,12 @@ while IFS= read -r file || [[ -n $file ]]; do
     infra/* | .terraformignore) infra=true ;;
     osv-scanner.toml) image=true ;; # What the scan of the image accepts.
     .grype.yaml) ;; # Only the scan of the dependencies reads it.
+    .gitleaks.toml) ;; # Only the scan for secrets reads it, which runs for every change.
     scripts/auth0-stack.sh | scripts/hcp-stack.sh | scripts/aws-stack.sh | scripts/scan-infrastructure.sh | \
       .github/workflows/terraform.yml | .github/workflows/github-settings.yml) infra=true workflows=true ;;
     security/* | .github/actions/setup-terraform/*) build; infra=true workflows=true ;;
     .github/workflows/ci.yml | .github/workflows/publish.yml) build; workflows=true ;;
-    .github/actionlint.yaml) workflows=true ;;
+    .github/actionlint.yaml | scripts/scanners/compose.yml) workflows=true ;;
     # A test holds its ecosystems to the workflow that merges their updates.
     .github/dependabot.yml) workflows=true ;;
     # Not part of the pipeline itself: actionlint and the tests that read them (in the "infra" group) are their checks.

@@ -21,6 +21,12 @@ class CheckChangesCoverageTest {
 
     private static final String SONAR_ISSUES = "scripts/check-sonar-issues.sh";
 
+    /**
+     * No check of its own here: one reads SonarCloud's analysis of a pull request, which only CI makes; the other
+     * plans the run, which this script does with plan-ci.sh.
+     */
+    private static final Set<String> NOT_CHECKS = Set.of(SONAR_ISSUES, "scripts/plan-run.sh");
+
     private static final Pattern PLANNED = Pattern.compile("(?m)^echo \"([\\w-]+)=");
     private static final Pattern SCRIPT  = Pattern.compile("scripts/\\w[\\w-]*\\.(?:sh|java)");
 
@@ -39,11 +45,13 @@ class CheckChangesCoverageTest {
         final Workflow ci = Workflow.named("ci.yml");
         final Set<String> scripts = all(SCRIPT, ci.jobs().get("java").toString());
         scripts.addAll(all(SCRIPT, ci.jobs().get("dependency-scan").toString()));
+        scripts.addAll(all(SCRIPT, ci.jobs().get("lint").toString()));
+        scripts.addAll(all(SCRIPT, ci.jobs().get("changes").toString()));
         scripts.addAll(all(SCRIPT, Workflow.named("terraform.yml").jobs().get("check").toString()));
         assertThat(scripts).contains("scripts/lint-migrations.sh", "scripts/CheckCoverage.java",
-                                     "scripts/scan-infrastructure.sh", SONAR_ISSUES);
-        // It reads SonarCloud's analysis of a pull request, which only CI makes.
-        scripts.remove(SONAR_ISSUES);
+                                     "scripts/scan-infrastructure.sh", "scripts/lint-workflows.sh",
+                                     "scripts/scan-secrets.sh", "scripts/scan-workflows.sh", SONAR_ISSUES);
+        scripts.removeAll(NOT_CHECKS);
         assertThat(scripts).isNotEmpty().allSatisfy(script -> assertThat(CHECKS).contains(script));
     }
 

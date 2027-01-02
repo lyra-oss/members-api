@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.yaml.snakeyaml.Yaml;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,6 +28,14 @@ class DependabotAutomationConsistencyTest
 
         assertThat(ecosystems()).isNotEmpty().allSatisfy(ecosystem -> assertThat(autoMerge).contains(
                 "head_branch, 'dependabot/%s/')".formatted(BRANCHES.getOrDefault(ecosystem, ecosystem))));
+    }
+
+    // The comment with which zizmor accepts "workflow_run" covers the whole "on" block: it would accept a
+    // "pull_request_target" there too.
+    @ParameterizedTest
+    @ValueSource(strings = { "dependabot-auto-merge.yml", "dependabot-fix.yml" })
+    void aWorkflowThatMayUseADangerousTriggerStartsAfterCiAlone(final String workflow) {
+        assertThat(Workflow.named(workflow).triggers()).containsOnlyKeys("workflow_run");
     }
 
     // It says who started it in "actor" and "triggering_actor". A condition on "user" is never true.

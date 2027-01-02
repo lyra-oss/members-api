@@ -1,0 +1,17 @@
+# What gitleaks flags and is no secret. Each entry is an exception: it needs a reason and the owner's approval.
+[extend]
+useDefault = true
+
+# The client ID of the application that Terraform signs in to Auth0 with. It is an identifier: the secret that goes with
+# it stays in HCP Terraform. Approved by the owner on 2027-01-01.
+[[allowlists]]
+description = "Auth0 client ID, which is no secret"
+condition = "AND"
+paths = ['''^infra/auth0/deployments\.tfdeploy\.hcl$''']
+regexes = ['''^L0GdkxTFKysEdqabh8BtMWoHdJxnbT61$''']
+
+# A vendored skill's Compose file holds Azure's public development key, which every emulator of Azure Storage takes.
+# This project does not use Azure, and the file is the skill's. Approved by the owner on 2027-01-02.
+[[allowlists]]
+description = "Vendored example with Azure's public development key"
+paths = ['''^\.agents/skills/floci/assets/compose/azure\.yml$''']

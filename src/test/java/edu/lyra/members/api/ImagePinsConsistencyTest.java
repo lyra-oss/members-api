@@ -11,12 +11,22 @@ class ImagePinsConsistencyTest extends InfrastructureFixture {
 
     private static final String MIGRATIONS = "infra/aws/modules/platform/compose.yml";
     private static final String BUILDER    = "src/buildpacks/compose.yml";
+    private static final String SCANNERS   = "scripts/scanners/compose.yml";
 
     @ParameterizedTest
-    @ValueSource(strings = {MIGRATIONS, BUILDER})
+    @ValueSource(strings = {MIGRATIONS, BUILDER, SCANNERS})
     void everyImageIsPinnedByATagAndADigest(final String compose) {
         assertThat(read(compose).lines().filter(line -> line.strip().startsWith("image:")))
                 .isNotEmpty().allMatch(line -> line.matches(" +image: [^:@ ]+:[\\w.-]+@sha256:[0-9a-f]{64}"));
+    }
+
+    // A file that it is not told of stays at its version for ever.
+    @ParameterizedTest
+    @ValueSource(strings = {MIGRATIONS, BUILDER, SCANNERS})
+    void dependabotUpdatesEveryImage(final String compose) {
+        final String directory = "/" + compose.substring(0, compose.lastIndexOf('/'));
+
+        assertThat(read(".github/dependabot.yml")).contains("- \"%s\"".formatted(directory));
     }
 
     // Dependabot would propose the image of a newer JDK as any other update.

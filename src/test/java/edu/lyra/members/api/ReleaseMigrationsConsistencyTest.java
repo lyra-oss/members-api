@@ -15,7 +15,7 @@ class ReleaseMigrationsConsistencyTest
     @ParameterizedTest
     @CsvSource({
             "release-cut.yml,   - name: Create the release branch",
-            "release-close.yml, uses: ./.github/actions/push-release-tag",
+            "release-close.yml, uses: $/.github/actions/push-release-tag",
     })
     void theCheckComesBeforeWhatMakesTheRelease(final String workflow, final String makes) {
         final String text = read(".github/workflows/" + workflow);

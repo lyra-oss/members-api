@@ -35,6 +35,20 @@ class PlanCiScriptTest extends PlanCiFixture {
         assertThat(plan("full", ".github/dependabot.yml")).containsExactlyInAnyOrder("lint", "infra-tests");
     }
 
+    /** The scan for secrets is a step of the job that plans the run, which every change has. */
+    @Test
+    void whatTheScanForSecretsAcceptsRunsNothingElse() {
+        assertThat(plan("full", ".gitleaks.toml")).isEmpty();
+    }
+
+    @Test
+    void theImagesOfTheScannersAreCheckedWithTheWorkflows() {
+        assertThat(plan("queue", "scripts/scanners/compose.yml")).containsExactlyInAnyOrder("lint", "infra-tests");
+        // SonarCloud analyses the scripts, and its analysis is a step of "java".
+        assertThat(plan("full", "scripts/scanners/compose.yml"))
+                .containsExactlyInAnyOrder("lint", "java", "analysis", "sonar");
+    }
+
     @Test
     void terraformFilesRunTheTerraformJobAndTheTestsThatReadThem() {
         assertThat(plan("full", "infra/auth0/access-model.yaml", ".terraformignore"))

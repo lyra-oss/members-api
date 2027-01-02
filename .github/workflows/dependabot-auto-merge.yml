@@ -10,7 +10,8 @@ name: Dependabot auto-merge
 # which takes "main" alone: "workflow_run" is main's version of this file, with its secrets, also after a run that
 # Dependabot started. Nothing of the pull request is checked out or run here: keep it so.
 on:
-  workflow_run:
+  # It runs main's version of this file, and no code of the branch. Accepted by the owner on 2027-01-02.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ['CI']
     types: [completed]
 

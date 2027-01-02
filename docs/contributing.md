@@ -26,7 +26,8 @@ A pre-commit hook formats the files being committed. Enable the repository's hoo
 git config core.hooksPath .githooks
 ```
 
-The same setting enables a `pre-push` hook, which runs `check-changes.sh --quick` and the check of the
+The same setting enables a `pre-push` hook, which runs `check-changes.sh --quick` (the
+[scan for secrets](ci.md#scans-for-secrets-and-workflows) among them, with Docker) and the check of the
 [generated API artifacts](api.md#generated-api-artifacts), and a `commit-msg` hook that requires a
 [Conventional Commits](https://www.conventionalcommits.org/) title (skip it with `SKIP_COMMIT_MSG_CHECK=1 git commit`).
 CI applies the same rule to pull request titles, since `main` only allows squash merges.

@@ -26,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-java-build
+      - uses: $/.github/actions/setup-java-build
       - name: Read the versions
         id: versions
         run: java scripts/release/Release.java cut >> "$GITHUB_OUTPUT"

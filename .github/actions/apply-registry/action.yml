@@ -17,7 +17,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/setup-terraform
+    - uses: $/.github/actions/setup-terraform
     - name: Apply the image registry
       id: apply
       shell: bash
