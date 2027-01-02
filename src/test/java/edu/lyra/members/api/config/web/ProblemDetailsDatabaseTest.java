@@ -11,7 +11,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 
@@ -26,19 +25,12 @@ class ProblemDetailsDatabaseTest
 
     @Test
     void testErrorResponse() {
-        final ResponseEntity<ProblemDetail> response =
-                databaseAdvice.handleDataIntegrityViolationException(new DuplicateKeyException("duplicate key error"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(
-                create("https://lyra.sagittec.com/problems/constraint-violation"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Database constraint violation");
+        final ProblemDetail problemDetail = assertProblem(
+                databaseAdvice.handleDataIntegrityViolationException(new DuplicateKeyException("duplicate key error")),
+                HttpStatus.CONFLICT, "constraint-violation", "Database constraint violation");
         assertThat(problemDetail.getProperties()).containsEntry("errors", List.of(
                 Map.of("code", "UNIQUE_CONSTRAINT",
                        "message", "There already exists a resource with the same constraints")));
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
@@ -81,16 +73,10 @@ class ProblemDetailsDatabaseTest
 
     @Test
     void testDataIntegrityViolationErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = databaseAdvice.handleDataIntegrityViolationException(
-                new DataIntegrityViolationException("foreign key constraint violated"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(
-                create("https://lyra.sagittec.com/problems/referential-integrity-violation"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Referential integrity constraint violation");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
+        assertProblem(
+                databaseAdvice.handleDataIntegrityViolationException(
+                        new DataIntegrityViolationException("foreign key constraint violated")),
+                HttpStatus.CONFLICT, "referential-integrity-violation", "Referential integrity constraint violation");
     }
 
 }

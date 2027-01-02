@@ -11,9 +11,7 @@ import edu.lyra.members.api.school.exceptions.SchoolMismatchException;
 import edu.lyra.members.api.school.exceptions.TeacherAssignedToClassroomException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
 
 import static java.net.URI.create;
 
@@ -32,88 +30,53 @@ class ProblemDetailsDomainTest
 
     @Test
     void testSchoolMismatchErrorResponse() {
-        final ResponseEntity<ProblemDetail> response =
-                advice.handleBusinessRuleException(new SchoolMismatchException("teacher does not belong to school"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(create("https://lyra.sagittec.com/problems/school-mismatch"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Teacher does not belong to classroom's school");
+        final ProblemDetail problemDetail = assertProblem(
+                advice.handleBusinessRuleException(new SchoolMismatchException("teacher does not belong to school")),
+                HttpStatus.UNPROCESSABLE_CONTENT, "school-mismatch", "Teacher does not belong to classroom's school");
         assertThat(problemDetail.getDetail()).isEqualTo("teacher does not belong to school");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
     void testParentHasKidsErrorResponse() {
-        final ResponseEntity<ProblemDetail> response =
-                advice.handleConflictException(new ParentHasKidsException("parent still has 2 kid(s) linked"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(create("https://lyra.sagittec.com/problems/parent-has-kids"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Parent still has kids linked");
+        final ProblemDetail problemDetail = assertProblem(
+                advice.handleConflictException(new ParentHasKidsException("parent still has 2 kid(s) linked")),
+                HttpStatus.CONFLICT, "parent-has-kids", "Parent still has kids linked");
         assertThat(problemDetail.getDetail()).isEqualTo("parent still has 2 kid(s) linked");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
     void testTeacherAssignedToClassroomErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleConflictException(
-                new TeacherAssignedToClassroomException("teacher still tutors a classroom"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(
-                create("https://lyra.sagittec.com/problems/teacher-assigned-to-classroom"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Teacher is still assigned to a classroom");
+        final ProblemDetail problemDetail = assertProblem(
+                advice.handleConflictException(
+                        new TeacherAssignedToClassroomException("teacher still tutors a classroom")),
+                HttpStatus.CONFLICT, "teacher-assigned-to-classroom", "Teacher is still assigned to a classroom");
         assertThat(problemDetail.getDetail()).isEqualTo("teacher still tutors a classroom");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
     void testClassroomHasKidsErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleConflictException(
-                new ClassroomHasKidsException("classroom still has 3 kid(s) enrolled"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(create("https://lyra.sagittec.com/problems/classroom-has-kids"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Classroom still has kids enrolled");
+        final ProblemDetail problemDetail = assertProblem(
+                advice.handleConflictException(
+                        new ClassroomHasKidsException("classroom still has 3 kid(s) enrolled")),
+                HttpStatus.CONFLICT, "classroom-has-kids", "Classroom still has kids enrolled");
         assertThat(problemDetail.getDetail()).isEqualTo("classroom still has 3 kid(s) enrolled");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
     void testSchoolHasReferencesErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleConflictException(
-                new SchoolHasReferencesException("school still has 1 classroom(s) and 2 teacher(s) linked"));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(
-                create("https://lyra.sagittec.com/problems/school-has-references"));
-        assertThat(problemDetail.getTitle()).isEqualTo("School still has classrooms or teachers linked");
+        final ProblemDetail problemDetail = assertProblem(
+                advice.handleConflictException(
+                        new SchoolHasReferencesException("school still has 1 classroom(s) and 2 teacher(s) linked")),
+                HttpStatus.CONFLICT, "school-has-references", "School still has classrooms or teachers linked");
         assertThat(problemDetail.getDetail()).isEqualTo("school still has 1 classroom(s) and 2 teacher(s) linked");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
     void testUnresolvableReferenceErrorResponse() {
-        final ResponseEntity<ProblemDetail> response = advice.handleBusinessRuleException(
-                new UnresolvableReferenceException("No parent found with id " + UUID.randomUUID()));
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(
-                create("https://lyra.sagittec.com/problems/unresolvable-reference"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Referenced resource does not exist");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
+        assertProblem(
+                advice.handleBusinessRuleException(
+                        new UnresolvableReferenceException("No parent found with id " + UUID.randomUUID())),
+                HttpStatus.UNPROCESSABLE_CONTENT, "unresolvable-reference", "Referenced resource does not exist");
     }
 
     @Test

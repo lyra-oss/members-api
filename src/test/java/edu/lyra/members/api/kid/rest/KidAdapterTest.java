@@ -1,44 +1,34 @@
 package edu.lyra.members.api.kid.rest;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
+import edu.lyra.members.api.config.web.RestAdapterFixture;
 import edu.lyra.members.api.kid.application.KidView;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.web.PagedResourcesAssembler;
+import org.springframework.data.domain.Page;
 import org.springframework.hateoas.PagedModel;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import static edu.lyra.members.api.config.web.LinkAssertions.assertRelationsAreDocumented;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-class KidAdapterTest {
-
-    @SuppressWarnings("unchecked")
-    private final PagedResourcesAssembler<KidView> pagedAssembler = mock(PagedResourcesAssembler.class);
+class KidAdapterTest
+        extends RestAdapterFixture<KidView, KidModel> {
 
     private final KidAdapter adapter =
             new KidAdapter(Mappers.getMapper(KidRestMapper.class), this.pagedAssembler);
 
-    @BeforeEach
-    void setUp() {
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+    @Override
+    protected KidAdapter adapter() {
+        return this.adapter;
     }
 
-    @AfterEach
-    void tearDown() {
-        RequestContextHolder.resetRequestAttributes();
+    @Override
+    protected PagedModel<KidModel> toPagedModel(final Page<KidView> page) {
+        return this.adapter.toPagedModel(page);
     }
 
     @Test
@@ -48,14 +38,6 @@ class KidAdapterTest {
                 new KidView(id, "Alicia", "Cristóbal", LocalDate.of(2019, 12, 12), UUID.randomUUID(), null));
         assertEquals("Alicia", model.getName());
         assertTrue(model.getRequiredLink("self").getHref().endsWith("/kids/" + id));
-    }
-
-    @Test
-    void toPagedModelDelegatesToThePagedResourcesAssembler() {
-        final PageImpl<KidView>    page     = new PageImpl<>(List.of());
-        final PagedModel<KidModel> expected = PagedModel.empty();
-        when(this.pagedAssembler.toModel(page, this.adapter)).thenReturn(expected);
-        assertEquals(expected, this.adapter.toPagedModel(page));
     }
 
     @Test

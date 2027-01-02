@@ -50,15 +50,10 @@ class ProblemDetailsControllerAdviceTest
                 "not-a-uuid",
                 new IllegalArgumentException("Invalid UUID string: not-a-uuid"));
         //@formatter:on
-        final ResponseEntity<ProblemDetail> response = advice.handleConversionFailedException(ex);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-        final ProblemDetail problemDetail = response.getBody();
-        assertThat(problemDetail).isNotNull();
-        assertThat(problemDetail.getType()).isEqualTo(create("https://lyra.sagittec.com/problems/invalid-parameter"));
-        assertThat(problemDetail.getTitle()).isEqualTo("Invalid request parameter");
+        final ProblemDetail problemDetail = assertProblem(
+                advice.handleConversionFailedException(ex),
+                HttpStatus.BAD_REQUEST, "invalid-parameter", "Invalid request parameter");
         assertThat(problemDetail.getDetail()).isEqualTo("'not-a-uuid' is not a valid UUID");
-        assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
     @Test
