@@ -56,7 +56,7 @@ Before formatting, it rejects hand edits to files that a tool owns:
 
 `.claude/settings.json` also denies Claude Code's edits of `postman/collections/` and `postman/specs/`. Its
 [permission rules](https://code.claude.com/docs/en/permissions) cover its file tools and the shell redirects and file
-commands that it recognizes, not a program that writes a file itself: the hook and CI catch that.
+commands that it recognizes, not a program that writes a file itself: the pre-commit hook and CI catch that.
 
 The lock files stay protected. For a legitimate exception, where the owning tool changed only the lock file (a
 lock-only `npm audit fix`, say), use `SKIP_PROTECTED_FILES_CHECK=1 git commit`. It turns off every rule above, so commit
