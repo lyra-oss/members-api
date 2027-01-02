@@ -9,8 +9,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 # The files of the working tree alone: a directory scan of the repository would read target/ and node_modules too.
-tree=$(mktemp -d)
-trap 'rm -rf "$tree"' EXIT
+tree=$(mktemp -d) log=$(mktemp)
+trap 'rm -rf "$tree" "$log"' EXIT
 git ls-files -z --cached --others --exclude-standard |
   while IFS= read -r -d '' file; do
     if [[ -f $file && ! -L $file ]]; then printf '%s\0' "$file"; fi
@@ -22,8 +22,12 @@ history=()
 common=$(cd "$(git rev-parse --git-common-dir)" && pwd)
 if [[ $common != "$PWD"/* ]]; then history=(--volume "$common:$common:ro"); fi
 
-gitleaks() { docker compose -f scripts/scanners/compose.yml run --rm -T "$@"; }
+# gitleaks ends with success when git fails, having scanned nothing: only its log says so.
+scan() {
+  docker compose -f scripts/scanners/compose.yml run --rm -T "$@" --redact --verbose --no-banner --no-color 2>&1 |
+    tee "$log" && ! grep -q ' ERR ' "$log"
+}
 status=0
-gitleaks ${history[@]+"${history[@]}"} gitleaks git --log-opts=HEAD --redact --verbose --no-banner /repo || status=1
-gitleaks --volume "$tree:/tree:ro" --workdir /tree gitleaks dir --redact --verbose --no-banner . || status=1
+scan ${history[@]+"${history[@]}"} gitleaks git --log-opts=HEAD /repo || status=1
+scan --volume "$tree:/tree:ro" --workdir /tree gitleaks dir . || status=1
 exit "$status"

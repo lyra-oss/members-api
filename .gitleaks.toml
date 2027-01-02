@@ -7,11 +7,11 @@ useDefault = true
 [[allowlists]]
 description = "Auth0 client ID, which is no secret"
 condition = "AND"
-paths = ['''(^|/)infra/auth0/deployments\.tfdeploy\.hcl$''']
+paths = ['''^infra/auth0/deployments\.tfdeploy\.hcl$''']
 regexes = ['''^L0GdkxTFKysEdqabh8BtMWoHdJxnbT61$''']
 
-# A vendored skill's Compose file holds Azure's public development key, which every emulator of Azure Storage takes. This
-# project does not use Azure, and the file is the skill's. Approved by the owner on 2027-01-02.
+# A vendored skill's Compose file holds Azure's public development key, which every emulator of Azure Storage takes.
+# This project does not use Azure, and the file is the skill's. Approved by the owner on 2027-01-02.
 [[allowlists]]
 description = "Vendored example with Azure's public development key"
-paths = ['''(^|/)\.agents/skills/floci/assets/compose/azure\.yml$''']
+paths = ['''^\.agents/skills/floci/assets/compose/azure\.yml$''']

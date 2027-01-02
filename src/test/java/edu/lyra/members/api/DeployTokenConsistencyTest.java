@@ -24,7 +24,10 @@ class DeployTokenConsistencyTest
     void everyJobWithTheSecretRunsInAnEnvironmentThatTakesMainAlone(final String secret) {
         final Map<String, String> jobs = new TreeMap<>();
         Workflow.all().forEach(workflow -> jobs.putAll(workflow.environmentsOfTheJobsWith("secrets." + secret)));
-        jobs.keySet().removeAll(callers(secret).keySet());
+        // The test below holds the callers of the deploy token. No job may pass on the key of the app.
+        if("TF_DEPLOY_TOKEN".equals(secret)) {
+            jobs.keySet().removeAll(callers(secret).keySet());
+        }
 
         assertThat(jobs).isNotEmpty().allSatisfy((job, environment) -> assertThat(named(environment))
                 .as(job).isNotEmpty().allSatisfy(this::takesMainAlone));
@@ -38,7 +41,9 @@ class DeployTokenConsistencyTest
             assertThat(job.get("if").toString()).as(name).contains("github.ref == 'refs/heads/main'")
                                                 .doesNotContain("||");
             assertThat(job.get("secrets")).as(name).asInstanceOf(map(String.class, String.class))
-                                          .containsEntry("TF_DEPLOY_TOKEN", "${{ secrets.TF_DEPLOY_TOKEN }}");
+                                          .containsEntry("TF_DEPLOY_TOKEN", "${{ secrets.TF_DEPLOY_TOKEN }}")
+                                          .values().filteredOn(value -> value.contains("TF_DEPLOY_TOKEN"))
+                                          .hasSize(1);
             assertThat(String.valueOf(job.get("with"))).as(name).doesNotContain("TF_DEPLOY_TOKEN");
         });
     }
@@ -47,7 +52,8 @@ class DeployTokenConsistencyTest
     @Test
     void noCallerPassesAllItsSecrets() {
         assertThat(Workflow.all()).isNotEmpty().allSatisfy(
-                workflow -> assertThat(workflow.jobs().values()).noneMatch(job -> "inherit".equals(job.get("secrets"))));
+                workflow -> assertThat(workflow.jobs().values())
+                        .noneMatch(job -> "inherit".equals(job.get("secrets"))));
     }
 
     // Set for a whole workflow, it would reach the jobs that have no environment.
