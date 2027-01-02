@@ -181,6 +181,7 @@ when CI gets a check that this command does not have. The pre-push hook runs the
 | Secrets (gitleaks)                                | a commit or a file holds what looks like a secret                                  |
 | Workflows (actionlint, zizmor)                    | there is a mistake or a security flaw                                              |
 | Null safety (NullAway, in the compiler)           | something that can be null (`@Nullable`) is used as if it could not                |
+| Locales (Error Prone, in the compiler)            | a number is formatted, or a text changes case, in the locale of the machine        |
 | Dependencies (Grype)                              | a change brings a vulnerability, of any severity, that was not there before        |
 | The image (OSV-Scanner)                           | it has a fixed vulnerability of CVSS 7.0 or more (high or critical)                |
 | `infra/` (Checkov)                                | there is any insecure setting that `infra/.checkov.yaml` does not leave out        |

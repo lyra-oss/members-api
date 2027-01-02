@@ -3,6 +3,7 @@ package edu.lyra.members.api.config.jpa;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -141,10 +142,12 @@ public final class ListOrder {
 
     private void verify(final Pageable pageable) {
         if(pageable.getPageSize() > MAX_SIZE) {
-            throw new InvalidListRequestException("A page holds %d elements at most".formatted(MAX_SIZE));
+            throw new InvalidListRequestException(
+                    String.format(Locale.ROOT, "A page holds %d elements at most", MAX_SIZE));
         }
         if(pageable.getPageNumber() > MAX_PAGE) {
-            throw new InvalidListRequestException("The last page that can be asked for is %d".formatted(MAX_PAGE));
+            throw new InvalidListRequestException(
+                    String.format(Locale.ROOT, "The last page that can be asked for is %d", MAX_PAGE));
         }
         final List<String> fields = pageable.getSort().stream().map(Sort.Order::getProperty).toList();
         fields.stream().filter(field -> ! this.sortable.contains(field)).findFirst().ifPresent(field -> {

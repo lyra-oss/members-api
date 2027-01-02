@@ -1,5 +1,6 @@
 package edu.lyra.members.api.school.application;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,8 +48,9 @@ class SchoolPolicy {
         if(classrooms > 0 || teachers > 0) {
             //@formatter:off
             throw new SchoolHasReferencesException(
-                    ("School %s still has %d classroom(s) and %d teacher(s) linked; remove them before deleting this " +
-                     "school").formatted(school.getId(), classrooms, teachers));
+                    String.format(Locale.ROOT, "School %s still has %d classroom(s) and %d teacher(s) linked; " +
+                                               "remove them before deleting this school",
+                                  school.getId(), classrooms, teachers));
             //@formatter:on
         }
     }

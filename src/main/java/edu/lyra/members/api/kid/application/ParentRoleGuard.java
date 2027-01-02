@@ -1,5 +1,6 @@
 package edu.lyra.members.api.kid.application;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.Role;
@@ -24,8 +25,8 @@ class ParentRoleGuard
         final long kids = this.kidRepository.countByParentId(adultId);
         if(kids > 0) {
             throw new ParentHasKidsException(
-                    "Parent %s still has %d kid(s) linked; remove or reassign them before removing the parent role"
-                            .formatted(adultId, kids));
+                    String.format(Locale.ROOT, "Parent %s still has %d kid(s) linked; remove or reassign them " +
+                                               "before removing the parent role", adultId, kids));
         }
     }
 

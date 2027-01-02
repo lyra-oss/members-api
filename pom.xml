@@ -791,8 +791,9 @@
     <profiles>
         <profile>
             <!-- NullAway, a check of Error Prone, stops the compilation where something that can be null (@Nullable) is
-                 used as if it could not. It works inside the compiler, which takes the options in .mvn/jvm.config.
-                 IntelliJ compiles without them, so it does not get this. -->
+                 used as if it could not. Two more checks stop what would format a number or change the case of a text
+                 in the locale of the machine. They work inside the compiler, which takes the options in
+                 .mvn/jvm.config. IntelliJ compiles without them, so it does not get these. -->
             <id>null-safety</id>
             <activation>
                 <property>
@@ -826,7 +827,7 @@
                                     <compilerArgs>
                                         <arg>-XDcompilePolicy=simple</arg>
                                         <arg>--should-stop=ifError=FLOW</arg>
-                                        <arg>-Xplugin:ErrorProne -XepDisableAllWarnings -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=edu.lyra -XepExcludedPaths:.*/target/generated-sources/.*</arg>
+                                        <arg>-Xplugin:ErrorProne -XepDisableAllWarnings -Xep:NullAway:ERROR -Xep:DefaultLocale:ERROR -Xep:StringCaseLocaleUsage:ERROR -XepOpt:NullAway:AnnotatedPackages=edu.lyra -XepExcludedPaths:.*/target/generated-sources/.*</arg>
                                     </compilerArgs>
                                 </configuration>
                             </execution>

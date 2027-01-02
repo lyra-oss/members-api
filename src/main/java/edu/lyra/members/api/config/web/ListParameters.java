@@ -2,6 +2,7 @@ package edu.lyra.members.api.config.web;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -105,8 +106,8 @@ record ListParameters(List<String> sortFields) {
      * @return a regular expression that matches the whole value
      */
     String sortPattern() {
-        return "^(%1$s)(,(%1$s)){0,%2$d}(,(asc|desc))?$".formatted(String.join("|", this.sortFields),
-                                                                   this.sortFields.size() - 1);
+        return String.format(Locale.ROOT, "^(%1$s)(,(%1$s)){0,%2$d}(,(asc|desc))?$",
+                             String.join("|", this.sortFields), this.sortFields.size() - 1);
     }
 
 }
