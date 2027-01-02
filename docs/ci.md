@@ -119,7 +119,7 @@ pull requests merge like the others:
 
 | What                                    | Where                                          |
 |-----------------------------------------|------------------------------------------------|
-| The images of gitleaks and zizmor       | `scripts/scanners/compose.yml`                 |
+| The images of the scanners              | `scripts/scanners/compose.yml`                 |
 | Actions                                 | the commit, next to each `uses:`               |
 | The Postman CLI                         | `src/test/k6/package-lock.json`                |
 | The builder of the image                | `src/buildpacks/compose.yml`                   |
@@ -220,6 +220,11 @@ Two rules of the workflows follow from zizmor:
 [OpenSSF Scorecard](https://github.com/ossf/scorecard) rates the repository as a whole, in
 [`scorecard.yml`](../.github/workflows/scorecard.yml): on each push to `main` and once a week. Its results are code
 scanning alerts. It blocks nothing, and nothing runs it before a push.
+
+The workflow runs the image of `ossf/scorecard-action` from
+[`scripts/scanners/compose.yml`](../scripts/scanners/compose.yml), not the action: the action names that image by a
+tag, and Dependabot does not update a `docker://` reference. A new version of the image runs first on `main`, after
+its merge: check that run. A version can ask for a variable that the Compose file does not pass yet.
 
 ## Container image
 
