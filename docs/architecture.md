@@ -82,9 +82,9 @@ A resource's use cases are also split by what they change: `Classroom*Service` m
 `Kid*Service` and `KidAssociations*Service` for kids and their links. Their policies follow (`KidPolicy`,
 `KidAssociationsPolicy`), and the endpoints that change a link live in the resource's `*AssociationsController`.
 
-Registering, updating and removing a parent or a teacher is one flow on a different flag: `ParentCommandService` and
-`TeacherCommandService` check the permission and name their policy's check, and `RoleHolders` does the rest, with what
-`RoleFlag` says of each role.
+Registering, updating and removing a parent or a teacher is one flow on a different flag: `RoleHolders` reads and
+writes the account, with what `RoleFlag` says of each role. `ParentCommandService` and `TeacherCommandService` check
+the permission and ask their policy between the two.
 
 A failure the API reports as a problem extends `ConflictException` (409) or `BusinessRuleException` (422), and
 `ProblemDetailsControllerAdvice` maps it; the database's own failures are answered by

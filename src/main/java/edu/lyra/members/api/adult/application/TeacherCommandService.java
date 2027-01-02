@@ -3,6 +3,7 @@ package edu.lyra.members.api.adult.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
@@ -48,8 +49,9 @@ public class TeacherCommandService {
      */
     public AdultView register(final @Valid RegisterAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_CREATE);
-        final AdultView teacher =
-                this.teachers.register(command, adult -> this.policy.authorizeRegistration(adult));
+        final Adult adult = this.teachers.candidate(command);
+        this.policy.authorizeRegistration(adult);
+        final AdultView teacher = this.teachers.give(adult);
         log.debug("Created teacher {}", teacher.id());
         return teacher;
     }
@@ -64,7 +66,10 @@ public class TeacherCommandService {
      */
     public Optional<AdultView> update(final UUID id, final @Valid UpdateAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_UPDATE);
-        return this.teachers.update(id, command, teacher -> this.policy.authorizeUpdate(teacher));
+        return this.teachers.find(id).map(teacher -> {
+            this.policy.authorizeUpdate(teacher);
+            return this.teachers.update(teacher, command);
+        });
     }
 
     /**
@@ -76,7 +81,11 @@ public class TeacherCommandService {
      */
     public boolean delete(final UUID id) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_DELETE);
-        return this.teachers.delete(id, teacher -> this.policy.authorizeDelete(teacher));
+        return this.teachers.findForRemoval(id).map(teacher -> {
+            this.policy.authorizeDelete(teacher);
+            this.teachers.remove(teacher);
+            return true;
+        }).orElse(false);
     }
 
 }

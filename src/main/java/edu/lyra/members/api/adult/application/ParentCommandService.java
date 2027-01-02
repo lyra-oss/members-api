@@ -3,6 +3,7 @@ package edu.lyra.members.api.adult.application;
 import java.util.Optional;
 import java.util.UUID;
 
+import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
@@ -48,8 +49,9 @@ public class ParentCommandService {
      */
     public AdultView register(final @Valid RegisterAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(PARENTS_CREATE);
-        final AdultView parent =
-                this.parents.register(command, adult -> this.policy.authorizeRegistration(adult));
+        final Adult adult = this.parents.candidate(command);
+        this.policy.authorizeRegistration(adult);
+        final AdultView parent = this.parents.give(adult);
         log.debug("Created parent {}", parent.id());
         return parent;
     }
@@ -64,7 +66,10 @@ public class ParentCommandService {
      */
     public Optional<AdultView> update(final UUID id, final @Valid UpdateAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(PARENTS_UPDATE);
-        return this.parents.update(id, command, parent -> this.policy.authorizeUpdate(parent));
+        return this.parents.find(id).map(parent -> {
+            this.policy.authorizeUpdate(parent);
+            return this.parents.update(parent, command);
+        });
     }
 
     /**
@@ -76,7 +81,11 @@ public class ParentCommandService {
      */
     public boolean delete(final UUID id) {
         AuthenticatedPrincipal.requirePermission(PARENTS_DELETE);
-        return this.parents.delete(id, parent -> this.policy.authorizeDelete(parent));
+        return this.parents.findForRemoval(id).map(parent -> {
+            this.policy.authorizeDelete(parent);
+            this.parents.remove(parent);
+            return true;
+        }).orElse(false);
     }
 
 }
