@@ -127,15 +127,36 @@ pull requests merge like the others:
 | Maven and its wrapper                   | `.mvn/wrapper/maven-wrapper.properties`        |
 
 The scans run theirs with Compose. Nothing runs the other two Compose files: they are where Dependabot can write a
-digest that `ci.yml` and Terraform read. The
-migrations' image is named as on Docker Hub, where Dependabot looks for new versions (`public.ecr.aws` refuses it the
-list of the tags), and CodeBuild takes Amazon's copy, which has the same digest. The integration tests run it from
-Docker Hub, so a digest that the copy lacked would fail only in CodeBuild. A new JDK in its tag fails
-`ImagePinsConsistencyTest` until the pom has it.
+digest that `ci.yml` and Terraform read. The migrations' image is named as on Docker Hub, where Dependabot looks for new
+versions (`public.ecr.aws` refuses it the list of the tags), and CodeBuild takes Amazon's copy, which has the same
+digest. The integration tests run it from Docker Hub, so a digest that the copy lacked would fail only in CodeBuild.
 
 Dependabot updates the version of Maven with its SHA-256, which it computes from the ZIP that it downloads. To change
 them by hand, change `distributionUrl` and `distributionSha256Sum` together, with the SHA-256 of a ZIP that matches
 the `.sha512` that Apache publishes: `./mvnw` refuses any other.
+
+### Java and GraalVM 25
+
+The project stays on 25, and `ImagePinsConsistencyTest` fails when one of these leaves it:
+
+| What chooses the version                          | Where                                      | What Dependabot changes there |
+|---------------------------------------------------|--------------------------------------------|-------------------------------|
+| The Java that the code is compiled for            | `java.version` in `pom.xml`                | nothing                       |
+| The GraalVM of CI's jobs                          | each `actions/setup-java` step             | the action, not its inputs    |
+| The Java of the native image                      | `BP_JVM_VERSION` in `pom.xml`              | nothing                       |
+| The JDK that migrates the database                | `infra/aws/modules/platform/compose.yml`   | the digest                    |
+| The JRE of the integration tests that run the jar | `ApplicationContainer`                     | nothing                       |
+
+The builder of the image brings the build of GraalVM (BellSoft's Liberica Native Image Kit) for the Java that
+`BP_JVM_VERSION` names, so an update of the builder changes the build of 25, not the major version.
+
+Dependabot reads the migrations' tag, `3-eclipse-temurin-25`, as one version: `3.25`. A tag with Maven's whole number,
+such as `3.10.3-eclipse-temurin-25`, becomes `3.10.3.25`, below `3-eclipse-temurin-27` (`3.27`), and no range of
+versions can then tell the JDKs apart. So the tag names only Maven's major version, `dependabot.yml` ignores
+`>= 3.26, < 4` and `>= 4.26, < 5`, and a new release of Maven or of the JDK 25 arrives as a new digest of the same tag.
+If Dependabot stops proposing new digests of that tag, move the digest by hand.
+
+To move to another Java, change `JAVA` in `ImagePinsConsistencyTest`, then what fails.
 
 ## Before a push
 

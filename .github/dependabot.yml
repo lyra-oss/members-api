@@ -48,6 +48,11 @@ updates:
     open-pull-requests-limit: 20
     cooldown:
       default-days: 7
+    # The project stays on Java 25 (ImagePinsConsistencyTest). Dependabot reads the tag of the migrations' image,
+    # "3-eclipse-temurin-25", as one version, 3.25: these ranges are the higher JDKs of Maven 3 and 4.
+    ignore:
+      - dependency-name: "maven"
+        versions: [ ">= 3.26, < 4", ">= 4.26, < 5" ]
     groups:
       images-minor-and-patch:
         update-types: [ "minor", "patch" ]
