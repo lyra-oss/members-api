@@ -2,6 +2,7 @@ package edu.lyra.members.api.config.web;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.util.Locale;
 
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
@@ -30,7 +31,7 @@ class ProblemReportValve
         try {
             final Writer writer = response.getReporter();
             if(writer != null) {
-                writer.write(PROBLEM.formatted(status.getReasonPhrase(), status.value()));
+                writer.write(String.format(Locale.ROOT, PROBLEM, status.getReasonPhrase(), status.value()));
                 response.finishResponse();
             }
         } catch(final IOException ex) {

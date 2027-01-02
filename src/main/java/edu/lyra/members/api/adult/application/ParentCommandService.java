@@ -5,14 +5,9 @@ import java.util.UUID;
 
 import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.adult.domain.AdultRepository;
-import edu.lyra.members.api.adult.exceptions.AlreadyRegisteredException;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
-import edu.lyra.members.api.config.security.SecurityEvents;
-import edu.lyra.members.api.config.security.SecurityEvents.Held;
 import jakarta.validation.Valid;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -27,15 +22,22 @@ import static edu.lyra.members.api.config.security.Permission.PARENTS_UPDATE;
  * @author Esteban Cristóbal Rodríguez
  */
 @Slf4j
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Validated
 @Transactional
 @RetryOnConflict
 public class ParentCommandService {
 
-    private final AdultRepository adultRepository;
-    private final AdultMapper     mapper;
-    private final ParentPolicy    policy;
+    private final RoleHolders  parents;
+    private final ParentPolicy policy;
+
+    ParentCommandService(
+            final AdultRepository adultRepository,
+            final AdultMapper mapper,
+            final ParentPolicy policy
+    ) {
+        this.parents = new RoleHolders(RoleFlag.PARENT, adultRepository, mapper);
+        this.policy  = policy;
+    }
 
     /**
      * Registers the authenticated caller as a parent, keeping their identity if they already have an account. Whoever
@@ -47,21 +49,11 @@ public class ParentCommandService {
      */
     public AdultView register(final @Valid RegisterAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(PARENTS_CREATE);
-        final UUID   subject = AuthenticatedPrincipal.requireCurrentId();
-        final Adult adult  = this.adultRepository.findById(subject).orElseGet(() -> {
-            final Adult newAdult = this.mapper.toEntity(command);
-            newAdult.setId(subject);
-            return newAdult;
-        });
-        if(adult.isParent()) {
-            throw new AlreadyRegisteredException("Adult %s is already registered as a parent".formatted(subject));
-        }
+        final Adult adult = this.parents.candidate(command);
         this.policy.authorizeRegistration(adult);
-        adult.setParent(true);
-        final Adult saved = this.adultRepository.save(adult);
-        log.debug("Created parent {}", saved.getId());
-        SecurityEvents.granted(Held.PARENT, saved.getId());
-        return this.mapper.toView(saved);
+        final AdultView parent = this.parents.give(adult);
+        log.debug("Created parent {}", parent.id());
+        return parent;
     }
 
     /**
@@ -74,10 +66,9 @@ public class ParentCommandService {
      */
     public Optional<AdultView> update(final UUID id, final @Valid UpdateAdultCommand command) {
         AuthenticatedPrincipal.requirePermission(PARENTS_UPDATE);
-        return this.adultRepository.findByIdAndParentTrue(id).map(parent -> {
+        return this.parents.find(id).map(parent -> {
             this.policy.authorizeUpdate(parent);
-            this.mapper.update(command, parent);
-            return this.mapper.toView(this.adultRepository.save(parent));
+            return this.parents.update(parent, command);
         });
     }
 
@@ -90,17 +81,11 @@ public class ParentCommandService {
      */
     public boolean delete(final UUID id) {
         AuthenticatedPrincipal.requirePermission(PARENTS_DELETE);
-        final Optional<Adult> found = this.adultRepository.findParentForUpdate(id);
-        if(found.isEmpty()) {
-            return false;
-        }
-        final Adult parent = found.get();
-        this.policy.authorizeDelete(parent);
-        parent.setParent(false);
-        parent.setParentRevoked(AuthenticatedPrincipal.isAdmin());
-        this.adultRepository.save(parent);
-        SecurityEvents.removed(Held.PARENT, id);
-        return true;
+        return this.parents.findForRemoval(id).map(parent -> {
+            this.policy.authorizeDelete(parent);
+            this.parents.remove(parent);
+            return true;
+        }).orElse(false);
     }
 
 }

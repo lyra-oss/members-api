@@ -1,5 +1,6 @@
 package edu.lyra.members.api.config.web;
 
+import java.util.Locale;
 import java.util.Map;
 
 import io.swagger.v3.oas.models.media.Schema;
@@ -27,7 +28,7 @@ class CollectionRelation {
         if(declared != null) {
             return declared.toString();
         }
-        return model.substring(0, model.length() - MODEL_SUFFIX.length()).toLowerCase() + "s";
+        return model.substring(0, model.length() - MODEL_SUFFIX.length()).toLowerCase(Locale.ROOT) + "s";
     }
 
 }
