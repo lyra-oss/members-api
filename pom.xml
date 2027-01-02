@@ -738,6 +738,9 @@
                     <imageName>ghcr.io/lyra-oss/${project.artifactId}:${project.version}</imageName>
                     <image>
                         <env>
+                            <!-- The Java of the native image. Without it, the buildpacks take that of the JDK which runs
+                                 Maven. -->
+                            <BP_JVM_VERSION>${java.version}</BP_JVM_VERSION>
                             <BP_OCI_SOURCE>https://github.com/lyra-oss/members-api</BP_OCI_SOURCE>
                             <BP_OCI_DESCRIPTION>Lyra OSS Members API</BP_OCI_DESCRIPTION>
                         </env>
