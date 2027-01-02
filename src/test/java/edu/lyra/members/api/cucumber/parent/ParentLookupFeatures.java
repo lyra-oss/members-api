@@ -13,7 +13,6 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
-import tools.jackson.databind.JsonNode;
 
 import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

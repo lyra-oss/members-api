@@ -6,7 +6,6 @@ import edu.lyra.members.api.cucumber.AbstractLookupFeatures;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import tools.jackson.databind.JsonNode;
 
 import static edu.lyra.members.api.ApiRoot.API_PATH;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

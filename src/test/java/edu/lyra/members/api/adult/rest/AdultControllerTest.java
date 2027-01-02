@@ -1,6 +1,5 @@
 package edu.lyra.members.api.adult.rest;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.application.AdultCommandService;
@@ -10,7 +9,6 @@ import edu.lyra.members.api.config.web.ReadControllerFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
-import org.springframework.http.ResponseEntity;
 
 import static edu.lyra.members.api.config.web.ResponseAssertions.assertNoContentThenNotFound;
 import static org.mockito.Mockito.when;
