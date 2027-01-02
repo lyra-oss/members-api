@@ -13,7 +13,7 @@ Feature: Teachers directory
             | José  | García  | jose.garcia@example.com  |
             | Lucía | Moreno  | lucia.moreno@example.com |
             | Diego | Torres  | diego.torres@example.com |
-        And I am authenticated with "teachers.read" scope
+        And I am authenticated as teacher "Marta Ibáñez" with "teachers.read" scope
 
     Scenario: List teachers
         When I request the list of teachers
@@ -38,6 +38,11 @@ Feature: Teachers directory
     Scenario: Get a teacher
         When I request teacher "Marta" "Ibáñez"
         Then I receive the details of teacher "Marta" "Ibáñez"
+
+    Scenario: Somebody who is no teacher reads no e-mail address
+        Given I am authenticated with "teachers.read" scope
+        When I request the list of teachers
+        Then the answer holds no e-mail address
 
     Scenario: Cannot get a teacher that does not exist
         When I request a teacher that does not exist

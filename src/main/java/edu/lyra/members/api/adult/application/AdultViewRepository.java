@@ -25,6 +25,9 @@ interface AdultViewRepository extends Repository<Adult, UUID> {
                   "from Adult a";
     String COUNT = "select count(a) from Adult a";
 
+    /** Whether the adult is a teacher. */
+    boolean existsByIdAndTeacherTrue(UUID id);
+
     /** The adult. */
     @Query(VIEW + " where a.id = :id")
     Optional<AdultView> findById(final @Param("id") UUID id);

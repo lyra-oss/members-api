@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 import static edu.lyra.members.api.config.security.TestAuthentication.authenticateWithoutAPerson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -32,7 +33,9 @@ class TeachersOfAnApplicationTest
         when(this.views.findTeachersByIdIn(Set.of(teacher.getId()), Adult.ORDER.of(pageable)))
                 .thenReturn(new PageImpl<>(List.of(this.mapper.toView(teacher))));
 
-        assertEquals("Marta", this.queries.findAll(pageable).getContent().getFirst().name());
+        final AdultView listed = this.queries.findAll(pageable).getContent().getFirst();
+        assertEquals("Marta", listed.name());
+        assertNull(listed.mail());
         verify(this.views, never()).findTeachers(any());
     }
 
@@ -45,7 +48,7 @@ class TeachersOfAnApplicationTest
         when(this.views.findTeacherById(teacher.getId()))
                 .thenReturn(Optional.of(this.mapper.toView(teacher)));
 
-        assertTrue(this.queries.findById(teacher.getId()).isPresent());
+        assertNull(this.queries.findById(teacher.getId()).orElseThrow().mail());
         assertTrue(this.queries.findById(other).isEmpty());
         verify(this.views, never()).findTeacherById(other);
     }

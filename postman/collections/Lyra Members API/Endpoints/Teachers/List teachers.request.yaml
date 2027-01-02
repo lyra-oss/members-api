@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  Returns a page of teachers.
+  Returns a page of teachers. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.
 
   **Required scope:** `teachers.read`
 

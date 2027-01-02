@@ -19,8 +19,17 @@ import org.springframework.context.annotation.Configuration;
 class AdultApplicationConfiguration {
 
     @Bean
-    AdultDirectory adultDirectory(final AdultRepository adultRepository, final AdultViewRepository views) {
-        return new RepositoryAdultDirectory(adultRepository, views);
+    AdultDirectory adultDirectory(
+            final AdultRepository adultRepository,
+            final AdultViewRepository views,
+            final TeacherMailVisibility mails
+    ) {
+        return new RepositoryAdultDirectory(adultRepository, views, mails);
+    }
+
+    @Bean
+    TeacherMailVisibility teacherMailVisibility(final AdultViewRepository views) {
+        return new TeacherMailVisibility(views);
     }
 
     @Bean
@@ -74,9 +83,10 @@ class AdultApplicationConfiguration {
     @Bean
     TeacherQueryService teacherQueryService(
             final AdultViewRepository views,
-            final ObjectProvider<TeacherScope> scope
+            final ObjectProvider<TeacherScope> scope,
+            final TeacherMailVisibility mails
     ) {
-        return new TeacherQueryService(views, scope.getIfAvailable(() -> Set::of));
+        return new TeacherQueryService(views, scope.getIfAvailable(() -> Set::of), mails);
     }
 
     @Bean

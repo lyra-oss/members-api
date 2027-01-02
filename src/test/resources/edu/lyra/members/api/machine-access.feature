@@ -25,6 +25,17 @@ Feature: An application that calls on its own behalf
       | /teachers/{teacher}        |
       | /classrooms                |
 
+  Scenario Outline: An application reads no teacher's e-mail address
+    When an application holding a consumer's permissions asks for "<path>"
+    Then the answer holds no e-mail address
+
+    Examples:
+      | path                             |
+      | /teachers                        |
+      | /teachers/{teacher}              |
+      | /schools/{school}/teachers       |
+      | /classrooms/{classroom}/teachers |
+
   Scenario Outline: Another school does not exist for an application
     Given a school named "Cervantes" exists
     And a teacher named "Lucas" "Moreno" exists at school "Cervantes" with e-mail "lucas.moreno@example.com"

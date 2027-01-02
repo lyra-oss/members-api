@@ -60,6 +60,14 @@ scenarios:
         body: { name: Lucia, surname: Fernandez, mail: "{{teacherUsername}}" }
       - op: teacherGet
       - op: teacherFindAll
+      - op: teacherFindAll
+        label: List teachers as a parent, without their e-mail addresses
+        as: parent
+      - op: teacherFindAll
+        label: A parent cannot sort teachers by e-mail address
+        as: parent
+        params: { sort: mail }
+        expect: 400
       - op: teacherUpdate
         body: { name: Lucia Maria }
       - op: schoolAssociationsAssignTeacher

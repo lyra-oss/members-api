@@ -26,7 +26,8 @@ class TeacherAssociationsController {
     private final TeacherSummaryAdapter      adapter;
 
     @Operation(summary = "List a school's teachers",
-               description = "Returns a page of the teachers of one school.")
+               description = "Returns a page of the teachers of one school. Only a teacher or an admin gets their " +
+                             "e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.")
     @SecurityRequirement(name = "oauth2", scopes = { "schools.read", "teachers.read" })
     @GetMapping("/schools/{schoolId}/teachers")
     ResponseEntity<PagedModel<TeacherSummaryModel>> findBySchool(
@@ -39,7 +40,8 @@ class TeacherAssociationsController {
     }
 
     @Operation(summary = "List a classroom's teachers",
-               description = "Returns a page of the teachers assigned to one classroom.")
+               description = "Returns a page of the teachers assigned to one classroom. Only a teacher or an admin " +
+                             "gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.")
     @SecurityRequirement(name = "oauth2", scopes = { "classrooms.read", "teachers.read" })
     @GetMapping("/classrooms/{classroomId}/teachers")
     ResponseEntity<PagedModel<TeacherSummaryModel>> findByClassroom(

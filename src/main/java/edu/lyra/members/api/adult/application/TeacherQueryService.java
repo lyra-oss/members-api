@@ -4,7 +4,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import edu.lyra.members.api.adult.TeacherScope;
-import edu.lyra.members.api.adult.domain.Adult;
 import edu.lyra.members.api.config.jpa.RetryOnConflict;
 import edu.lyra.members.api.config.security.AuthenticatedPrincipal;
 import lombok.AccessLevel;
@@ -25,8 +24,9 @@ import static edu.lyra.members.api.config.security.Permission.TEACHERS_READ;
 @RetryOnConflict
 public class TeacherQueryService {
 
-    private final AdultViewRepository views;
-    private final TeacherScope    scope;
+    private final AdultViewRepository   views;
+    private final TeacherScope          scope;
+    private final TeacherMailVisibility mails;
 
     /**
      * Finds a teacher by id.
@@ -40,7 +40,7 @@ public class TeacherQueryService {
         if(AuthenticatedPrincipal.isApplication() && ! this.scope.teachersOfApplication().contains(id)) {
             return Optional.empty();
         }
-        return this.views.findTeacherById(id);
+        return this.views.findTeacherById(id).map(this.mails::shown);
     }
 
     /**
@@ -52,9 +52,12 @@ public class TeacherQueryService {
      */
     public Page<AdultView> findAll(final Pageable pageable) {
         AuthenticatedPrincipal.requirePermission(TEACHERS_READ);
-        return Adult.ORDER.page(pageable, ordered -> AuthenticatedPrincipal.isApplication() ?
-                this.views.findTeachersByIdIn(this.scope.teachersOfApplication(), ordered) :
-                this.views.findTeachers(ordered));
+        final boolean         mail  = this.mails.showsMail();
+        final Page<AdultView> found = TeacherMailVisibility.order(mail).page(pageable, ordered ->
+                AuthenticatedPrincipal.isApplication() ?
+                        this.views.findTeachersByIdIn(this.scope.teachersOfApplication(), ordered) :
+                        this.views.findTeachers(ordered));
+        return mail ? found : found.map(AdultView::withoutMail);
     }
 
 }

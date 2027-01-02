@@ -82,6 +82,13 @@ public class CommonAssertions {
         this.scenarioContext.getResultActions().andExpect(status().isOk());
     }
 
+    @Then("the answer holds no e-mail address")
+    public void receiveNoMailAddress()
+            throws Exception {
+        this.scenarioContext.getResultActions().andExpect(status().isOk())
+                            .andExpect(jsonPath("$..name").exists()).andExpect(jsonPath("$..mail").doesNotExist());
+    }
+
     @Then("I receive an unprocessable content error")
     public void receiveUnprocessableContentError()
             throws Exception {

@@ -44,7 +44,8 @@ public interface AdultDirectory {
     boolean lockIfTeacher(UUID adultId);
 
     /**
-     * Lists the teachers among the given adults, ordered by name.
+     * Lists the teachers among the given adults, ordered by name. Only an admin or a teacher gets their e-mail
+     * addresses, and may sort by them.
      *
      * @param adultIds the adults to look among
      * @param pageable  the requested page

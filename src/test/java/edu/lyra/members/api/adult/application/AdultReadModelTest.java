@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** What the queries of adults select, and that their pages cost one query plus its count. */
@@ -62,6 +63,8 @@ class AdultReadModelTest
         assertTrue(this.adultViews.findTeacherById(this.parentId).isEmpty());
         assertTrue(this.adultViews.findTeacherById(this.tutorId).isPresent());
         assertTrue(this.adultViews.findParentById(this.tutorId).isEmpty());
+        assertTrue(this.adultViews.existsByIdAndTeacherTrue(this.tutorId));
+        assertFalse(this.adultViews.existsByIdAndTeacherTrue(this.parentId));
     }
 
     @Test

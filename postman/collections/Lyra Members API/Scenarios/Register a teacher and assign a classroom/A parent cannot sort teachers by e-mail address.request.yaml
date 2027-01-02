@@ -1,0 +1,42 @@
+$kind: http-request
+description: |-
+  Returns a page of teachers. Only a teacher or an admin gets their e-mail addresses and may sort by mail: for anyone else, sort=mail is a 400.
+
+  **Required scope:** `teachers.read`
+
+  | Status | Meaning |
+  | --- | --- |
+  | 200 | OK |
+  | 400 | A parameter of the request is invalid |
+  | 401 | The access token is missing or invalid |
+  | 403 | The token lacks a required scope, or the caller is not allowed to act on this resource |
+  | 414 | The parameters make the URI too long |
+url: "{{baseUrl}}/teachers?page=0&size=20&sort=mail"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: page
+    value: "0"
+    disabled: false
+    description: Zero-based page index (0..N)
+  - key: size
+    value: "20"
+    disabled: false
+    description: The size of the page to be returned
+  - key: sort
+    value: mail
+    disabled: false
+    description: Some of id, name, surname, mail, each once at most, and then asc (the default) or desc, which all of them take. Give the parameter once.
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_parent}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Responds 400 Bad Request', () => pm.response.to.have.status(400));
+      pm.test('Returns problem details', () => pm.expect(pm.response.json()).to.have.property('title'));
+    language: text/javascript
+examples: ./.resources/A parent cannot sort teachers by e-mail address.resources/examples
+order: 7000
